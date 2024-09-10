@@ -2929,3 +2929,16 @@ BEGIN
 END;
 
 -------------
+---------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'workflowChangedConfimation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'workflowChangedConfimation', N'Would you like to change the workflow?', N'Vil du endre arbeidsflyt for produktet?', N'Would you like to change the workflow?', N'Would you like to change the workflow?')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'closedOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'closedOrder', N'Order is closed', N'Ordre er avsluttet', N'Order is closed', N'Order is closed')
+END;

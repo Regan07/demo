@@ -1621,6 +1621,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowProjectDefaultDashboard { get; set; }
         public virtual bool? SetOrderNrOnInvoiceReference { get; set; }
         public virtual bool? ShowEmployeeKickback { get; set; }
+        public virtual bool? EnableLoggedHours { get; set; }
     }
 
     /// <summary>
@@ -4271,6 +4272,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Started_On { get; set; }
         public virtual string Description { get; set; }
         public virtual string ImportedBatchNumber { get; set; }
+        public virtual string WorkflowStates { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? Workflow_Id { get; set; }
     }
 
     /// <summary>

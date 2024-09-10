@@ -340,6 +340,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
              [FromServices] IDBRepository<ProductWorkFlow> productWorkflowsRepo,
              [FromServices] IDBRepository<Product> productRepo,
+             [FromServices] IDBRepository<ProductionProduct> productionProductRepo,
              [FromServices] IDBRepository<ProductionOrder> productionOrdRepo,
              [FromServices] IDBRepository<ProductWarehouseLocation> defaultProductWarehouseRepository,
              int order_id,
@@ -353,13 +354,13 @@ namespace Avalia.Urdal.API.Controllers
                 var orderItem = await _commonManipulations.GetById(model.OrderItemId);
                 if (orderItem != null)
                 {
-                    var productObj = await productRepo.GetById(orderItem.Product_Id);
+                    var productionItemObj = await productionProductRepo.GetById(orderItem.ProductionItemId ?? 0);
 
-                    if (productObj != null && productObj.Workflow_Id != null && productObj.Workflow_Id > 0)
+                    if (productionItemObj != null)
                     {
                         if (model.WarehouseId == null || model.WarehouseId == 0)
                         {
-                            var getDefaultWarehouseAndLocation = await defaultProductWarehouseRepository.GetSingle(x => x.ProductId == productObj.Id);
+                            var getDefaultWarehouseAndLocation = await defaultProductWarehouseRepository.GetSingle(x => x.ProductId == productionItemObj.Product_Id);
                             if (getDefaultWarehouseAndLocation != null)
                             {
                                 model.WarehouseId = getDefaultWarehouseAndLocation.WarehouseId;
@@ -368,15 +369,15 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
-                        var workFlowObj = await productWorkflowsRepo.GetById(productObj.Workflow_Id ?? 0);
+                        // var workFlowObj = await productWorkflowsRepo.GetById(productObj.Workflow_Id ?? 0);
 
-                        if (workFlowObj != null && !string.IsNullOrEmpty(workFlowObj.States))
+                        if (!string.IsNullOrEmpty(productionItemObj.WorkflowStates))
                         {
                             var workflowStates = new List<int>();
                             
                             try
                             {
-                                workflowStates = JsonConvert.DeserializeObject<List<int>>(workFlowObj.States);
+                                workflowStates = JsonConvert.DeserializeObject<List<int>>(productionItemObj.WorkflowStates);
 
                             } 
                             catch

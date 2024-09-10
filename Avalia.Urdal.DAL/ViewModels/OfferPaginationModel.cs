@@ -22,7 +22,7 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public string CustomerName { get; set; }
         public string CustomerEmail { get; set; }
-        
+        public int Customer_Custom_number { get; set; }
         public string Status_Name { get; set; }
         public string Status_Color { get; set; }
         public bool IsActive { get; set; }
