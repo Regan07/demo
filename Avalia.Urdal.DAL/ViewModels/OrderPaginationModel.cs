@@ -55,6 +55,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectName { get; set; }
         public int ProjectNumber { get; set; }
         public int? UpcomoingTaskId { get; set; }
+        public int? Total_UninvoicedRows_Count { get; set; }
         public DateTime? UpcomoingTaskDueDate { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
