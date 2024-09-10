@@ -464,13 +464,16 @@ namespace Avalia.Urdal.API.Controllers
                         foreach (var user in allowedEmployees)
                         {
                             var order = filteredOrders.FirstOrDefault(x => x.Id == hour.Order_Id);
-                            HourView hourView = new();
-                            hourView = _mapper.Map<HourView>(hour);
-                            hourView.EmployeeColor = user.Color;
-                            hourView.EmployeeId = user.Id;
-                            hourView.OrderName = order.Name;
-                            hourView.OrderNumber = (int)order.Number;
-                            hourViewModels.Add(hourView);
+                            if (order != null) 
+                            {
+                                HourView hourView = new();
+                                hourView = _mapper.Map<HourView>(hour);
+                                hourView.EmployeeColor = user.Color;
+                                hourView.EmployeeId = user.Id;
+                                hourView.OrderName = order.Name;
+                                hourView.OrderNumber = (int)order.Number;
+                                hourViewModels.Add(hourView);
+                            }
                         }
                     }
                 }
