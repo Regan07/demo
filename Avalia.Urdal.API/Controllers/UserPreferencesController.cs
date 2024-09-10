@@ -77,27 +77,11 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<UserPreference>> Post(UserPreference obj)
         {
             var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(obj);
+            if (obj.IsDefault == true)
+            {
+                await UpdateDefaultListItem(obj);
+            }
             return newObj;
-        }
-
-        [HttpPost]
-        [Route("setfilterviewdefault/{id}")]
-        public async Task<ActionResult<UserPreference>> SetDefaultView(int id)
-        {
-            var obj = await _commonManipulations.GetById(id);
-            if (obj != null)
-            {
-                var param = new Dictionary<string, object>();
-                param.Add(nameof(obj.IsDefault).ToLower(), true);
-                var newObj = await _commonManipulations.Update(obj, param);
-                await UpdateDefaultListItem(newObj);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
         }
 
         [HttpPost]
@@ -131,7 +115,10 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                await UpdateDefaultListItem(newObj);
+                if (obj.IsDefault == true)
+                {
+                    await UpdateDefaultListItem(newObj);
+                }
                 return newObj;
             }
             else
