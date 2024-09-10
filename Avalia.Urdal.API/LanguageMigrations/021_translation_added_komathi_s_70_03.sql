@@ -673,3 +673,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrd
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'statusSetTo', N'Status is set to', N'Status er satt til',  N'Status is set to', N'Status is set to')
 END
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'task' AND [Key] = 'addToCalendar')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'task', N'addToCalendar', N'Add to calendar', N'Add to calendar',  N'Add to calendar', N'Add to calendar')
+END
+

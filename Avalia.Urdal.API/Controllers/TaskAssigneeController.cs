@@ -187,10 +187,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_by_equipment/{equipment_id}")]
-        public async Task<IEnumerable<TaskAssignee>> GetByContact(int equipment_id)
+        [Route("get_by_task/{task_id}")]
+        public async Task<IEnumerable<TaskAssignee>> GetByTask(int task_id)
         {
-            return await _commonManipulations.GetMultiple(x => x.TaskId == equipment_id);
+            return await _commonManipulations.GetMultiple(x => x.TaskId == task_id);
         }
 
         [HttpPut]

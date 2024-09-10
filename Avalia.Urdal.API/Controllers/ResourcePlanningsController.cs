@@ -489,9 +489,10 @@ namespace Avalia.Urdal.API.Controllers
             if (getTasks)
             {
                 var allTasks = await todoRepository.GetMultiple(x =>
-                                                        x.DueDate != null &&
-                                                        x.DueDate.Value.Date >= filter.Start.Date &&
-                                                        x.DueDate.Value.Date <= filter.End.Date);
+                                                        x.AddtoCalendar == true &&
+                                                        x.Date != null &&
+                                                        x.Date.Value.Date >= filter.Start.Date &&
+                                                        x.Date.Value.Date <= filter.End.Date);
                 if (allTasks != null)
                 {
                     if (filter.Employees != null && filter.Employees.Any())
