@@ -1,0 +1,2 @@
+﻿UPDATE [dbo].[Translation] SET [En_Value] = N'The link is not valid anymore. You can contact {company_name} if you have any questions.' WHERE [SectionKey] = 'booking' AND [Key] = 'linkExpired';
+UPDATE [dbo].[Translation] SET [No_Value] = N'Denne linken er ikke lenger aktiv. Ta kontakt med {company_name} hvis du har spørsmål.' WHERE [SectionKey] = 'booking' AND [Key] = 'linkExpired';

@@ -21,6 +21,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -99,6 +100,7 @@ namespace Avalia.Urdal.API.Services
         private readonly INotificationHangfireServices _notificationHangfireServices;
         private readonly IInspectionServices _inspectionServices;
         private readonly ISmsServices _smsServices;
+        private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
 
 
         private readonly IMapper _mapper;
@@ -176,6 +178,7 @@ namespace Avalia.Urdal.API.Services
             IInspectionServices inspectionServices,
             INotificationHangfireServices notificationHangfireServices,
             ISmsServices smsServices,
+            IMailHistoryTrackingServices mailHistoryTrackingServices,
 
             IMapper mapper)
         {
@@ -251,6 +254,7 @@ namespace Avalia.Urdal.API.Services
             _notificationHangfireServices = notificationHangfireServices;
             _smsServices = smsServices;
             _inspectionServices = inspectionServices;
+            _mailHistoryTrackingServices = mailHistoryTrackingServices;
 
             _checklistApiServices = checklistApiServices;
 
@@ -2562,7 +2566,7 @@ namespace Avalia.Urdal.API.Services
                                 if (string.IsNullOrEmpty(body)) body = string.Empty;
                                 if (string.IsNullOrEmpty(subject)) subject = string.Empty;
 
-                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(1, order.Id, new Dictionary<string, string>());
+                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, order.Id, new Dictionary<string, string>());
                                 foreach (var item in moduleFieldValues)
                                 {
                                     body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
@@ -2570,6 +2574,8 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+
+                                
 
                                 if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
                                 {
@@ -2588,7 +2594,10 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+                                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+                                    
+                                    //log the mail sent history
+                                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, order.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
                                 }
                             }
                         }
@@ -3655,11 +3664,6 @@ namespace Avalia.Urdal.API.Services
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
 
-                    //add history
-                    await AddHistory(newObj, "Created from equipment");
-
-                    await SendOrderNotificationFromSmsSetting(newObj);
-
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
 
@@ -3688,6 +3692,10 @@ namespace Avalia.Urdal.API.Services
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
+                    //add history
+                    await AddHistory(newObj, "Created from equipment");
+
+                    await SendOrderNotificationFromSmsSetting(newObj);
                 }
             }
            

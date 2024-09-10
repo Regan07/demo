@@ -62,7 +62,8 @@ namespace Avalia.Urdal.BLL.Models
         public CustomerAddress CustomerAddressObjData { get; set; }
         public Customer OrderCustomerObjData { get; set; }
         public ProjectSimplifiedModel ProjectObjData { get; set; }
-        public CommonSetting CommonSettingObjData { get; set; }
+        public CommonSettingForInvoiceRendering CommonSettingObjData { get; set; }
+        public CommonSettingDataForInvoiceDetails CommonSettingDataForInvoiceDetails { get; set; }
         public InvoiceTotalValues TotalValues { get; set; }
         public InvoiceEquipmentModel InvoiceEquipmentModel { get; set; }
         public bool IsReminderInvoice { get; set; }

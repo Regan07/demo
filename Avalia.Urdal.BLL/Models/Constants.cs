@@ -320,6 +320,8 @@ namespace Avalia.Urdal.BLL.Models
         public const int KID_TEMPLATE_6_DIGITS_KID = 4;
         public const int KID_TEMPLATE_FIKEN = 5;
         public const int KID_CUSTOMERNUM_INVOICENUM_CHECKDIGIT_11_DIGITS = 6;
+        public const int KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR = 7;
+        public const int KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR = 8;
 
         // background jobs
         public const string BG_JOB_STATUS_NEW = "new";
@@ -456,7 +458,8 @@ namespace Avalia.Urdal.BLL.Models
         public const string OFFER_FILTER_NO_ZONE = "no_zone";
 
         // booking constants
-        public const string BOOKING_SEND_NOTIFICATION = "booking_send_notification";
+        public const string BOOKING_SEND_NOTIFICATION_EQUIPMENT = "booking_send_notification";
+        public const string BOOKING_SEND_NOTIFICATION_ORDER = "booking_send_notification_order";
         public const int BOOKING_STATUS_OPEN = 1;
         public const int BOOKING_STATUS_CANCELLED = 3;
         public const int BOOKING_STATUS_CLOSED = 2;

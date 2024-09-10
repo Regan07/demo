@@ -52,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
+        private readonly IDBRepository<ProductWorkFlow> _workFlowRepo;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductionProduct> productionProductRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
+            IDBRepository<ProductWorkFlow> workFlowRepo,
             IDBRepository<Project> projectsRepository,
             IDBRepository<Hour> hoursRepository,
             ICurrencyServices currencyServices,
@@ -120,6 +122,7 @@ namespace Avalia.Urdal.API.Controllers
             _textTemplateRepository = textTemplateRepository;
             _projectsRepository = projectsRepository;
             _currencyServices = currencyServices;
+            _workFlowRepo = workFlowRepo;
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
             _orderStatusListRepository = orderStatusListRepository;
@@ -235,10 +238,12 @@ namespace Avalia.Urdal.API.Controllers
             string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
             bool isExternalUser = _authServices.IsExternalEmployee();
-
+            
+            var orderListType = "all";
             if (isExternalUser)//if the user is an external user, need to do restriction from seeing all orders
             {
-                paginationRequest.OnlyMyOrders = true;
+                orderListType = "my_order";
+                // paginationRequest.OnlyMyOrders = true;
             }
 
             DynamicParameters parameters = new DynamicParameters();
@@ -272,7 +277,15 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@responsibleid", responsible);
-            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
+
+            string projectleadids = string.Empty;
+            if (paginationRequest.ProjectLeadIds != null && paginationRequest.ProjectLeadIds.Any())
+            {
+                projectleadids = JsonConvert.SerializeObject(paginationRequest.ProjectLeadIds);
+            }
+            parameters.Add("@projectleadids", projectleadids);
+
+            // parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
             parameters.Add("@projectaddressid", paginationRequest.ProjectAddress_Id ?? 0);
             parameters.Add("@search", searchTerm);
 
@@ -311,8 +324,18 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@ids", ids);
 
             parameters.Add("@user_id", userId);
-            parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
-            parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
+            if (!string.IsNullOrEmpty(paginationRequest.OrderListType))
+            {
+                orderListType = paginationRequest.OrderListType;
+            }
+            parameters.Add("@orderlistType", orderListType);
+            
+            parameters.Add("@canSeeOthersOrder", paginationRequest.UserCanSeeOthersOrder == true ? 1 : 0);
+            parameters.Add("@canSeeUnAssigned", paginationRequest.UserCanSeeUnAssigned == true ? 1 : 0);
+
+            // parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
+            // parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
+
             parameters.Add("@havingSupplierInvoicesOnly", paginationRequest.HavingSupplierInvoicesOnly ? 1 : 0);
 
             parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
@@ -352,7 +375,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_user_active_orders/{user_id}")]
-        public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
+        public async Task<IEnumerable<UserActiveOrderPaginationModel>> GetUserActiveOrders(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int user_id
            )
@@ -366,7 +389,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_user_active_orders_by_search/{user_id}")]
-        public async Task<IEnumerable<OrderPaginationModel>> LiveSearchUserActiveOrders(
+        public async Task<IEnumerable<UserActiveOrderPaginationModel>> LiveSearchUserActiveOrders(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int user_id,
            string search_term
@@ -701,7 +724,7 @@ namespace Avalia.Urdal.API.Controllers
                                                                             int id)
         {
             var offerProducts = await orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
-            var description = String.Empty;
+            var description = string.Empty;
             if (offerProducts.Any())
             {
                 offerProducts = offerProducts.OrderBy(x => x.Order_Index).ToList();
@@ -710,9 +733,13 @@ namespace Avalia.Urdal.API.Controllers
                 var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
                 if (products.Any())
                 {
-                    foreach (var product in products)
+                    foreach (var offerProduct in offerProducts)
                     {
-                        description += product.StandardOfferText;
+                        var productObj = products.FirstOrDefault(x => x.Id == offerProduct.Product_Id);
+                        if (productObj != null && !string.IsNullOrEmpty(productObj.StandardOfferText))
+                        {
+                            description += productObj.StandardOfferText;
+                        }
                     }
                 }
             }
@@ -834,6 +861,7 @@ namespace Avalia.Urdal.API.Controllers
                         product.Order_Id = newObj.Id;
                         product.Quantity = material.Qty;
                         product.Remaining_Qty = 0;
+                        product = await updateWorflowRefInProductionProduct(product);
                         var addedProductionItem = await _productionProductRepository.Add(product);
 
                         // adding production refs on OrderOverview!
@@ -848,6 +876,26 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new ProductionOrder() { Id = 0 };
             }
+        }
+
+        private async Task<ProductionProduct> updateWorflowRefInProductionProduct(ProductionProduct productionProduct)
+        {
+            string states = string.Empty;
+            var productObj = await _productRepo.GetSingle(x => x.Id == productionProduct.Product_Id);
+            if (productObj != null && productObj.Workflow_Id != null)
+            {
+                var wfObj = await _workFlowRepo.GetSingle(x => x.Id == productObj.Workflow_Id);
+                if (wfObj != null)
+                {
+                    productionProduct.Workflow_Id = wfObj.Id;
+                    if (!string.IsNullOrEmpty(wfObj.States))
+                    {
+                        productionProduct.WorkflowStates = wfObj.States;
+                    }
+                }
+            }
+
+            return productionProduct;
         }
 
 

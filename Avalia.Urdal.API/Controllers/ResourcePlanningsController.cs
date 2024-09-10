@@ -71,7 +71,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Permission> permissionRepository,
             [FromServices] IDBRepository<AppointmentOccurrence> appointmentRecurrance,
             [FromServices] IAuthServices _authServices,
-            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true)
+            [FromServices] IDBRepository<Hour> hourRepository,
+            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getHours = true)
         {
             CalendarView calendarView = new CalendarView();
             var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -408,7 +409,76 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+            List<HourView> hourViewModels = new List<HourView>();
+            if (getHours)
+            {
+                var allHours = await hourRepository.GetMultiple(x => ((x.Start_Date != null || x.End_Date != null)
+                                                                            && ((x.Start_Date != null && x.End_Date == null && (x.Start_Date.Value.Date >= filter.Start.Date && x.Start_Date.Value.Date <= filter.End.Date))
+                                                                                || (x.Start_Date == null && x.End_Date != null && (x.End_Date.Value.Date >= filter.Start.Date && x.End_Date.Value.Date <= filter.End.Date))
+                                                                                || (x.Start_Date != null && x.End_Date != null
+                                                                                    && ((x.Start_Date.Value.Date >= filter.Start.Date && x.Start_Date.Value.Date <= filter.End.Date)
+                                                                                        || (x.End_Date.Value.Date >= filter.Start.Date && x.End_Date.Value.Date <= filter.End.Date)
+                                                                                        || (filter.Start.Date >= x.Start_Date.Value.Date && filter.Start.Date <= x.End_Date.Value.Date)
+                                                                                        || (filter.Start.Date >= x.Start_Date.Value.Date && filter.Start.Date <= x.End_Date.Value.Date))))));
+                var filteredOrders = await _ordersRepository.GetAll();
 
+                if (allHours != null)
+                {
+                    if (filter.Employees != null && filter.Employees.Any())
+                    {
+                        allUsersClone = allUsersClone.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                        allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                    }
+                    // Check if the user is an admin or has specific permissions
+                    bool isAdmin = _authServices.IsAdmin();
+                    bool haveAccessToSeeOthers = isAdmin;
+                    foreach (var hour in allHours)
+                    {
+                        List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
+                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+                        if (hour.User_Id != null && hour.User_Id > 0)
+                        {
+                            var user = allUsersClone.FirstOrDefault(x => x.Id == (int)hour.User_Id);
+                            if (user != null) employees.Add(user);
+                        }
+                        if (isAdmin || haveAccessToSeeOthers)
+                        {
+                            allowedEmployees.AddRange(employees);
+                        }
+                        else
+                        {
+                            // If not, only show the current user
+                            var currentUserEmployee = employees.Find(x => x.Id == userId);
+                            if (currentUserEmployee != null)
+                            {
+                                allowedEmployees.Add(currentUserEmployee);
+                            }
+                        }
+
+                        allowedEmployees = allowedEmployees
+                                        .GroupBy(x => x.Id)
+                                        .Select(group => group.First())
+                                        .ToList(); // remove duplications from list
+
+
+                        foreach (var user in allowedEmployees)
+                        {
+                            var order = filteredOrders.FirstOrDefault(x => x.Id == hour.Order_Id);
+                            if (order != null) 
+                            {
+                                HourView hourView = new();
+                                hourView = _mapper.Map<HourView>(hour);
+                                hourView.EmployeeColor = user.Color;
+                                hourView.EmployeeId = user.Id;
+                                hourView.OrderName = order.Name;
+                                hourView.OrderNumber = (int)order.Number;
+                                hourViewModels.Add(hourView);
+                            }
+                        }
+                    }
+                }
+            }
+            calendarView.HoursView = hourViewModels;
             calendarView.OrdersView = resourcePlanningViewModels;
             calendarView.AppointmentsView = appointmentViewModels;
             return calendarView;

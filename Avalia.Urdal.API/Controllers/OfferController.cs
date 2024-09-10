@@ -187,6 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result.CustomerName = customerObj.Name;
                         result.CustomerEmail = customerObj.Email;
+                        result.Customer_Custom_number = customerObj.Custom_Number ?? 0;
                     }
                 }
 
@@ -771,6 +772,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 viewModel.Project = await projectRepository.GetById(offer.Project_Id ?? 0);
             }
+
+            if (offer.ProjectLead_Id != null)
+            {
+                viewModel.ProjectLeader = await _usersRepository.GetById(offer.ProjectLead_Id ?? 0);
+            }
             viewModel.CommonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
         }
@@ -799,7 +805,7 @@ namespace Avalia.Urdal.API.Controllers
            int id)
         {
             var offerProducts = await offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == id);
-            var equipmentDescription = String.Empty;
+            var description = String.Empty;
             if (offerProducts.Any())
             {
                 offerProducts = offerProducts.OrderBy(x => x.Order_Index).ToList();
@@ -808,13 +814,17 @@ namespace Avalia.Urdal.API.Controllers
                 var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
                 if (products.Any())
                 {
-                    foreach (var product in products)
+                    foreach (var offerProduct in offerProducts)
                     {
-                        equipmentDescription += product.StandardOfferText;
+                        var productObj = products.FirstOrDefault(x => x.Id == offerProduct.Product_Id);
+                        if (productObj != null && !string.IsNullOrEmpty(productObj.StandardOfferText))
+                        {
+                            description += productObj.StandardOfferText;
+                        }
                     }
                 }
             }
-            return equipmentDescription;
+            return description;
         }
 
         [HttpPost]
@@ -1565,6 +1575,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offerTemplateHeaderFileName = "offerHeader_scanlift.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                offerTemplateHeaderFileName = "offerHeader_Andheim.txt";
+            }
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
@@ -1605,6 +1619,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offerTemplateFooterFileName = "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterForAndheim.txt";
+            }
             var footerTemplateFile = _hostingEnvironment.WebRootPath + offerTemplateFooterFileName;
             var footerText = string.Empty;
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
@@ -1625,6 +1643,17 @@ namespace Avalia.Urdal.API.Controllers
                 footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
                 footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
                 footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                // If Scanlift offer template then use this footer
+                var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+                if (generalSetting == null)
+                {
+                    generalSetting = new CommonSetting();
+                }
+                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+                footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
             }
 
             return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);

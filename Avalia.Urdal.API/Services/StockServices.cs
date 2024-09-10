@@ -148,10 +148,14 @@ namespace Avalia.Urdal.API.Services
         {
             List<StockWrapper> stocks = new List<StockWrapper>();
             IEnumerable<Stock> allStocks = new List<Stock>();
+
+            bool isFilterApplied = false;
+
             //filter stocks
             if (filter.Warehouse != null && filter.Warehouse != 0)
             {
                 allStocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == filter.Warehouse);
+                isFilterApplied = true;
             }
             else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
             {
@@ -165,6 +169,10 @@ namespace Avalia.Urdal.API.Services
             if (filter.LocationIds != null && filter.LocationIds.Count() > 0)
             {
                 allStocks = allStocks.Where(x => filter.LocationIds.Contains(x.LocationId));
+            }
+            if (!string.IsNullOrEmpty(filter.LocationSearchTerm))
+            {
+                isFilterApplied = true;
             }
 
             var allWarehouse = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
@@ -545,7 +553,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             // _logger.LogInfo("After calculating on_order" + DateTime.Now.ToString());
-
             foreach (var item in stocks)
             {
                 if (filter.LocationIds != null && filter.LocationIds.Any())
@@ -559,6 +566,8 @@ namespace Avalia.Urdal.API.Services
                 // show only the warehouse and location when it has stock and reserved stock!
                 item.StocksPerLocation = item.StocksPerLocation.Where(x => x.OnStock != 0 || x.OnCustomerOrder != 0).ToList();
             }
+
+            stocks = isFilterApplied ? stocks.Where(x => x.StocksPerLocation != null && x.StocksPerLocation.Any()).ToList() : stocks;
 
             return stocks;
         }
@@ -1336,6 +1345,8 @@ namespace Avalia.Urdal.API.Services
                             if (orderLines != null && orderLines.Count > 0)
                             {
                                 item.SaleOrderlineId = orderLines[0].Id;
+                                item.ModifiedOn = DateTime.Now;
+                                item.ModifiedBy = _authServices.GetUserId();
                                 await _orderItemsManipulations.Update(item);
 
                                 //update orderoverview with supplier order item reference
@@ -1463,6 +1474,7 @@ namespace Avalia.Urdal.API.Services
 
                                     receivedOrder.ExpiryDate = recOrder.ExpiryDate;
                                     receivedOrder.UsedQty = 0;
+                                    receivedOrder.ReceivedBy = _authServices.GetUserId();
                                     await _receivedOrdersManipulations.Add(receivedOrder);
 
                                     //update respective sale order line for location
@@ -1671,6 +1683,8 @@ namespace Avalia.Urdal.API.Services
                         orderItem.DiscountedNOK = item.DiscountedNOK;
                         orderItem.CostPrice = item.CostPrice;
                         orderItem.CostPriceNOK = item.CostPriceNOK;
+                        orderItem.ModifiedBy = _authServices.GetUserId();
+                        orderItem.ModifiedOn = DateTime.Now;
                         await _orderItemsManipulations.Update(orderItem);
                     }
 
@@ -1764,6 +1778,8 @@ namespace Avalia.Urdal.API.Services
                         supplierOrderItem.CostPriceNOK = item.CostPriceNOK;
                         supplierOrderItem.Discounted = item.Discounted;
                         supplierOrderItem.DiscountedNOK = item.DiscountedNOK;
+                        supplierOrderItem.ModifiedOn = DateTime.Now;
+                        supplierOrderItem.ModifiedBy = _authServices.GetUserId();
                         await _orderItemsManipulations.Update(supplierOrderItem);
                     }
                 }
@@ -2109,7 +2125,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             receivedOrder.Is_WIN = false;
                         }
-
+                        receivedOrder.ReceivedBy = _authServices.GetUserId();
                         await _receivedOrdersManipulations.Add(receivedOrder);
                     }
                     else if (item.ReceivedQty != null && item.ReceivedQty <= 0)//if the qty is down adjusted need to follow FIFO
@@ -2316,6 +2332,10 @@ namespace Avalia.Urdal.API.Services
                         if (item.Id == 0 && item.ProductId != 0)
                         {
                             item.OrderId = order.Id;
+                            item.CreatedBy = _authServices.GetUserId();
+                            item.CreatedOn = DateTime.Now;
+                            item.ModifiedBy = item.CreatedBy;
+                            item.ModifiedOn = DateTime.Now;
                             var newObj = await _orderItemsManipulations.Add(item);
                             item.Id = newObj.Id;
                             getResultItems.Add(item);
@@ -2462,6 +2482,8 @@ namespace Avalia.Urdal.API.Services
                                     }
 
                                     await updateTransferOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), fromLocationId);
+
+                                    receivedOrder.ReceivedBy = _authServices.GetUserId();
                                     await _receivedOrdersManipulations.Add(receivedOrder);
                                 }
                             }
@@ -2581,6 +2603,10 @@ namespace Avalia.Urdal.API.Services
                 if (itemSaveModel.ProductId != 0)
                 {
                     itemSaveModel.OrderId = order.Id;
+                    itemSaveModel.CreatedBy = _authServices.GetUserId();
+                    itemSaveModel.CreatedOn = DateTime.Now;
+                    itemSaveModel.ModifiedOn = DateTime.Now;
+                    itemSaveModel.ModifiedBy = _authServices.GetUserId();
                     var newObj = await _orderItemsManipulations.Add(itemSaveModel);
                     itemSaveModel.Id = newObj.Id;
                     orderItemId = itemSaveModel.Id;
@@ -2689,6 +2715,8 @@ namespace Avalia.Urdal.API.Services
                                         receivedOrder.Discounted = sourceObj != null ? sourceObj.Discounted : productObj.CostPrice;
                                         receivedOrder.DiscountedNOK = sourceObj != null ? sourceObj.DiscountedNOK : productObj.CostPrice;
                                         await updateTransferOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), fromLocationId);
+
+                                        receivedOrder.ReceivedBy = _authServices.GetUserId();
                                         await _receivedOrdersManipulations.Add(receivedOrder);
                                     }
                                 }
@@ -3292,6 +3320,10 @@ namespace Avalia.Urdal.API.Services
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
             orderItem.OrderId = order.Id;
+            orderItem.CreatedOn = DateTime.Now;
+            orderItem.CreatedBy = _authServices.GetUserId();
+            orderItem.ModifiedBy = _authServices.GetUserId();
+            orderItem.ModifiedOn = DateTime.Now;
             var newObj = await _orderItemsManipulations.Add(orderItem);
             var getMaterialIds = new List<int>();
             if (!string.IsNullOrEmpty(orderItem.CustmerOrderMaterialId))
@@ -3342,6 +3374,10 @@ namespace Avalia.Urdal.API.Services
                 if (item.Id == 0 && item.ProductId != 0)
                 {
                     item.OrderId = order.Id;
+                    item.CreatedBy = _authServices.GetUserId();
+                    item.CreatedOn = DateTime.Now;
+                    item.ModifiedOn = DateTime.Now;
+                    item.ModifiedBy = _authServices.GetUserId();
                     var newObj = await _orderItemsManipulations.Add(item);
                     var getMaterialIds = new List<int>();
                     if (item.CustmerOrderMaterialId != null)
@@ -3404,6 +3440,8 @@ namespace Avalia.Urdal.API.Services
                         oldItem.Discounted = item.Discounted;
                         oldItem.DiscountedNOK = item.DiscountedNOK;
                         oldItem.SaleOrderId = item.SaleOrderId;
+                        oldItem.ModifiedBy = _authServices.GetUserId();
+                        oldItem.ModifiedOn = DateTime.Now;
 
                         var updatedObj = await _orderItemsManipulations.Update(oldItem, new Dictionary<string, object>());
                         var getMaterialIds = new List<int>();

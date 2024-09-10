@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<InvoiceHistory> _invoiceHistoryRepository;
         private readonly IDBRepository<InvoiceItemHistory> _invoiceItemHistoryRepository;
+        private readonly IDBRepository<InvoiceSetting> _invoiceSettingRepository;
         private readonly IDBRepository<Customer> _companyRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
@@ -75,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<InvoiceHistory> invoiceHistoryRepository,
             IDBRepository<InvoiceItemHistory> invoiceItemHistoryRepository,
+            IDBRepository<InvoiceSetting> invoiceSettingRepository,
             IDBRepository<Customer> companyRepository,
             IDBRepository<Product> productRepository,
             IDBRepository<Hour> hoursRepository,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemRepository = invoiceItemRepository;
             _invoiceHistoryRepository = invoiceHistoryRepository;
             _invoiceItemHistoryRepository = invoiceItemHistoryRepository;
+            _invoiceSettingRepository = invoiceSettingRepository;
             _companyRepository = companyRepository;
             _productRepository = productRepository;
             _hoursRepository = hoursRepository;
@@ -492,6 +495,14 @@ namespace Avalia.Urdal.API.Services
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
             invoice.ReferenceComment = order.InvoiceReference;
+
+            //#22255 - set order nr on the invoice reference
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if(systemConfig != null && systemConfig.SetOrderNrOnInvoiceReference != null && (bool)systemConfig.SetOrderNrOnInvoiceReference)
+            {
+                invoice.ReferenceComment = $"{order.Number} {order.InvoiceReference ?? string.Empty}";
+            }
+
             invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
 
             //set if invoice total can be rounded or not
@@ -544,8 +555,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
-                invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
+                throw new Exception("Customer not found");
             }
 
             if (order.Project_Id != null)
@@ -1839,6 +1849,28 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //validate invoice common setting details
+            var order = await _orderRepository.GetById(order_id);
+            if(order == null)
+            {
+                throw new Exception("Order not found!");
+            }
+            string locale = "no";
+            var customerObj = await _companyRepository.GetById(order.CustomerId);
+            if (customerObj != null)
+            {
+                if (order.InvoiceTo > 0)
+                {
+                    customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                }
+                if (customerObj != null)
+                {
+                    locale = customerObj.Language;
+                }
+            }
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
+            InvoiceHelper.ValidateCommonSettingDataForInvoiceDetails(commonSetting, locale);
+
             //check the orderoverview records
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
@@ -2161,6 +2193,48 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
+        public async Task<string> GetInvoiceSenderEmail(string locale, SmtpConfiguration _smtpConfiguration)
+        {
+            string fromAddress = _smtpConfiguration.From;
+            var settingObj = await _invoiceSettingRepository.GetSingle(x => x.Id != 0);
+            if (settingObj != null)
+            {
+                string senderName = null;
+                if (string.IsNullOrEmpty(locale))
+                {
+                    locale = "No";
+                }
+                if (locale.ToLower() == "no")
+                {
+                    fromAddress = settingObj.From_Email;
+                    senderName = settingObj.Sender_Name;
+                    if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                    {
+                        throw new Exception("Sender Email address is missing in 'Nowergian' invoice settings!");
+                    }
+                }
+                else
+                {
+                    fromAddress = settingObj.From_Email_English;
+                    senderName = settingObj.Sender_Name_English;
+                    if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                    {
+                        throw new Exception("Sender Email address is missing in 'English' invoice settings!");
+                    }
+                }
+
+                if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                {
+                    throw new Exception("Sender Email address is missing! Please configure it in invoice settings.");
+                }
+                if (!string.IsNullOrEmpty(senderName) && !string.IsNullOrWhiteSpace(senderName))
+                {
+                    fromAddress = $"{senderName} <{fromAddress}>";
+                }
+            }
+            return fromAddress;
+        }
+
         public async Task<string> ExportToUni(List<int> invoiceIds)
         {
             string filePath = string.Empty;
@@ -2353,6 +2427,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DB";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2391,20 +2469,43 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     {
-                        var value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        decimal? value = null;
+                        if (item.Total_Sum != null)
+                        {
+                            value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                           worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex += 1;
+                    {
+                        decimal? value = null;
+                        if (item.DG_Percentage != null)
+                        {
+                            value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        if (value != 0)
+                        {
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
 
                     columnIndex += 1;
                     {
-                        var value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                        decimal? value = null;
+                        if (item.DG_Sum != null)
+                        {
+                            value = Math.Round(item.DG_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
@@ -2824,8 +2925,10 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
                         worksheet.Cells[$"J{row}"].Value = "DG%";
                         worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"K{row}"].Value = "Status";
+                        worksheet.Cells[$"K{row}"].Value = "DB";
                         worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"L{row}"].Value = "Status";
+                        worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
 
                         foreach (var invoice in invoices)
                         {
@@ -2843,11 +2946,16 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"E{row}"].Value = orderNumber;
                             worksheet.Cells[$"F{row}"].Value = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                             worksheet.Cells[$"G{row}"].Value = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+            
                             worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Total_Sum);
                             worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                            worksheet.Cells[$"I{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Grand_Total);
+                            worksheet.Cells[$"I{row}"].Value = invoice.Grand_Total == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Grand_Total);
                             worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             worksheet.Cells[$"J{row}"].Value = invoice.DG_Percentage == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Percentage);
+                            worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                            worksheet.Cells[$"K{row}"].Value = invoice.DG_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Sum);
+                            worksheet.Cells[$"K{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+
                             string completionType = string.Empty;
                             switch (invoice.Completion_Type)
                             {
@@ -2865,7 +2973,7 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
-                            worksheet.Cells[$"K{row}"].Value = completionType;
+                            worksheet.Cells[$"L{row}"].Value = completionType;
                         }
                         row++;
 
@@ -2878,7 +2986,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumWVat);
                         worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                        for (int i = 1; i <= 10; i++)
+                        for (int i = 1; i <= 11; i++)
                         {
                             worksheet.Column(i).Width = 20;
                         }

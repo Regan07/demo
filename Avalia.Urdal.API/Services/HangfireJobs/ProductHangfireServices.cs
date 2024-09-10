@@ -153,7 +153,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userEmailAddress }, null, null, "Generert vareliste", body, null);
 
                 //add notification
-                await notificationSaverServices.AddNotification("Product export is ready for download", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, downloadUrl);
+                await notificationSaverServices.AddNotification("Product export is ready for download", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
             }
             catch (Exception ex)
             {
@@ -831,7 +831,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].AkontoValue;
                     columnIndex++;
                     // AV
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].AvailableForChecklist;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].AvailableForChecklist?.ToString();
                     columnIndex++;
                     // AW
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
@@ -1097,7 +1097,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
                     //Stocks
-                    existingObj.Available = product.Available != null && product.Available != 0 ? product.Available : existingObj.Available;
+                    // existingObj.Available = product.Available != null && product.Available != 0 ? product.Available : existingObj.Available;
                     existingObj.MinStock = product.MinStock != null ? product.MinStock : existingObj.MinStock;
                     existingObj.OrderQty = product.OrderQty != null ? product.OrderQty : existingObj.OrderQty;
                     // Measures
