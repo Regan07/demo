@@ -1925,12 +1925,12 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
                 // Make sure that we can write to the live, then enable this!
-                //var vismaOrder = await _vismaLakksServices.SyncOrder(order);
-                //if (vismaOrder != null && vismaOrder.OrderNo > 0)
-                //{
-                //    order.VismaBusiness_Id = vismaOrder.OrderNo;
-                //    await _ordersRepository.Update(order);
-                //}
+                var vismaOrder = await _vismaLakksServices.SyncOrder(order);
+                if (vismaOrder != null && vismaOrder.OrderNo > 0)
+                {
+                    order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
+                    await _ordersRepository.Update(order);
+                }
             }
 
             return order;
