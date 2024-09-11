@@ -137,6 +137,8 @@ namespace Avalia.Urdal.API.Controllers
                     filteredOrders = filteredOrders.ToList().FindAll(x => checkUserIncludedInOrder(x, userId));
                 }
 
+                var noParticpantOrders = new List<Order>();
+
                 if (filteredOrders.Any())
                 {
                     if (filter.Employees != null && filter.Employees.Any())
@@ -219,6 +221,18 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 resourcePlanningViewModels.AddRange(viewModels);
                             }
+                        } else
+                        {
+                            noParticpantOrders.Add(order);
+                        }
+                    }
+
+                    if (filter.Show_UnAssigned && noParticpantOrders != null && noParticpantOrders.Any())
+                    {
+                        var unAssignedOrderEvents = constructUnAssignedOrders(filter, noParticpantOrders, allOrderTypes, allCustomerAddresses, allOrderStatus);
+                        if (noParticpantOrders != null && noParticpantOrders.Any())
+                        {
+                            resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
                         }
                     }
                 }
