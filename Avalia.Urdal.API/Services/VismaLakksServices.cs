@@ -180,15 +180,15 @@ namespace Avalia.Urdal.API.Services
             var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrder).Result;
             var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrder>>(responseString);
 
-            if (response.Item != null && response.Item.Count > 1)
+            if (response.Item != null && response.Item.Any())
             {
-                var vismaOrder = response.Item[0];
+                var vismaOrder = response.Item.FirstOrDefault();
                 return vismaOrder;
             }
             return null;
         }
 
-        public async Task<VismaLakksOrder> SyncOrderLines(Order order)
+        public async Task<bool> SyncOrderLines(Order order)
         {
             var vismaConfig = await getVismaLakksConfiguration();
             var vismaOrderNumber = CommonHelper.ParseStringToInt(order.VismaBusiness_Id);
@@ -231,19 +231,21 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrderLine).Result;
-                        var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrder>>(responseString);
+                        var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrderLine>>(responseString);
 
-
-
-                        if (response.Item != null && response.Item.Count > 1)
+                        if (response.Item != null && response.Item.Count > 1 && response.Item.Any())
                         {
-                            var vismaOrder = response.Item[0];
-                            return vismaOrder;
+                            var vismaOrderLineObj = response.Item.FirstOrDefault();
+                            if (vismaOrderLineObj != null)
+                            {
+                                overview.VismaBusiness_Id = vismaOrderLineObj.LineNo.ToString();
+                                await _orderOverviewRepository.Update(overview);
+                            }
                         }
                     }
                 }
             }
-            return null;
+            return true;
         }
 
         private async Task<VismaLakksApiConfiguration> getVismaLakksConfiguration()

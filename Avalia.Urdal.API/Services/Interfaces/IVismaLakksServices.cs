@@ -8,6 +8,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<VismaLakksOrder> SyncOrder(Order order);
 
+        Task<bool> SyncOrderLines(Order order);
+
         Task<VismaLakksContact> SyncContact(Contact contact);
     }
 }
