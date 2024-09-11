@@ -1361,6 +1361,9 @@ namespace Avalia.Urdal.API.Services
                             case "customername":
                                 title = "Kunde";
                                 break;
+                            case "buildingname":
+                                title = "Anleggsadresse";
+                                break;
                             case "startdate":
                                 title = "Startdato";
                                 break;
@@ -1370,11 +1373,23 @@ namespace Avalia.Urdal.API.Services
                             case "typename":
                                 title = "type";
                                 break;
+                            case "equipmentfabricatename":
+                                title = "Anlegg fabrikat";
+                                break;
+                            case "equipmentmodelname":
+                                title = "Anlegg modell";
+                                break;
+                            case "equipmentcategoryname":
+                                title = "Utstyrs kategori";
+                                break;
                             case "status":
                                 title = "Status";
                                 break;
                             case "total_cost":
                                 title = "Total kostnad";
+                                break;
+                            case "total_sale_price":
+                                title = "Salgspris";
                                 break;
                             case "total_db":
                                 title = "Total DB";
@@ -1407,6 +1422,9 @@ namespace Avalia.Urdal.API.Services
                                 case "customername":
                                     value = item.CustomerName;
                                     break;
+                                case "buildingname":
+                                    value = item.BuildingName;
+                                    break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
@@ -1415,6 +1433,15 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "typename":
                                     value = item.TypeName;
+                                    break;
+                                case "equipmentfabricatename":
+                                    value = item.EquipmentFabricateName;
+                                    break;
+                                case "equipmentmodelname":
+                                    value = item.EquipmentModelName;
+                                    break;
+                                case "equipmentcategoryname":
+                                    value = item.EquipmentCategoryName;
                                     break;
                                 case "status":
                                     value = CommonHelper.GetOfferStatus(item.Status ?? 0, offerStatusList);
@@ -1425,6 +1452,17 @@ namespace Avalia.Urdal.API.Services
                                         if (totalCost != 0)
                                         {
                                             value = totalCost;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "total_sale_price":
+                                    {
+                                        var totalSalePrice= Math.Round(item.Total_Sale_Price, 2, MidpointRounding.AwayFromZero);
+                                        if (totalSalePrice != 0)
+                                        {
+                                            value = totalSalePrice;
                                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
@@ -1464,13 +1502,20 @@ namespace Avalia.Urdal.API.Services
                         {
                             case "number":
                             case "customername":
+                            case "buildingname":
                             case "startdate":
                             case "projectlead_name":
                             case "typename":
+                            case "equipmentfabricatename":
+                            case "equipmentmodelname":
+                            case "equipmentcategoryname":
                             case "status":
                                 break;
                             case "total_cost":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "total_sale_price":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Sale_Price, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));

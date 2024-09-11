@@ -58,6 +58,13 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Status_Color { get; set; }
 
         public string CustomerName { get; set; }
+        public string EquipmentFabricateName { get; set; }
+        public string EquipmentModelName { get; set; }
+        public string EquipmentCategoryName { get; set; }
+        public string BuildingName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Total_Sale_Price { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Cost { get; set; }

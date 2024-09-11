@@ -87,12 +87,17 @@ BEGIN
 		[Order].Name As Order_Name,
 		[Order].Project_Id As Order_Project_Id,
 		[Order].Number As Order_Number,
+		[Order].Type_Id As Order_Type_Id,
+		[OrderType].Name As Order_Type_Name,
 		ProjectLead.Name AS ProjectLead_Name,
 		[Order].DepartmentId AS Order_Department_Id,
+		[Department].Name As Order_Department_Name,
 		--ProjectLead.DepartmentIds AS ProjectLead_DepartmentIds,
 		CurrentInvoiceActivity.MailId As MailId
 		FROM Invoice
 		LEFT JOIN [Order]  ON [Order].Id = Invoice.Order_Id
+		LEFT JOIN [OrderType]  ON [OrderType].Id = [Order].Type_Id
+		LEFT JOIN [Department] On [Department].Id = [Order].DepartmentId
 		LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = [Order].ProjectLead_Id
 		LEFT JOIN (
 			SELECT Invoice_Id, MAX(Id) AS MaxId
