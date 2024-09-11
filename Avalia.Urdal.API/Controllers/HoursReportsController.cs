@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
     public class HoursReportsController : ControllerBase
     {
         private readonly IDBRepository<Order> _dBRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Department> _departmentRepository;
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
 
         public HoursReportsController(IDBRepository<Order> dBRepository,
            IDBProcedureRepository dBProcedureRepository,
+           IDBRepository<OrderType> orderTypeRepository,
            IDBRepository<Project> projectRepository,
            IDBRepository<User> userRepository,
            IDBRepository<Department> departmentRepository,
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             _systemConfigRepo = systemConfigRepo;
             _hourAdditionsRepository = hourAdditionsRepository;
             _projectRepository = projectRepository;
+            _orderTypeRepository = orderTypeRepository;
             _dBRepository = dBRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _userRepository = userRepository;
@@ -240,10 +243,21 @@ namespace Avalia.Urdal.API.Controllers
                 var orderObj = item.FirstOrDefault();
                 if (orderObj != null)
                 {
+                    string orderTypeName = string.Empty;
+                    if (orderObj.OrderTypeId != null && orderObj.OrderTypeId != 0) {
+                        var orderTypeObj = await _orderTypeRepository.GetById((int)orderObj.OrderTypeId);
+                        if (orderTypeObj != null)
+                        {
+                            orderTypeName = orderTypeObj.Name;
+                        }
+                    }
+
                     HourReportsByWorkType singleRecord = new HourReportsByWorkType();
                     singleRecord.OrderId = orderObj.Order_Id ?? 0;
                     singleRecord.OrderNumber = orderObj.OrderNumber;
                     singleRecord.OrderName = orderObj.OrderName;
+                    singleRecord.OrderType = orderTypeName;
+                    singleRecord.OrderDate = orderObj.OrderDate;
                     singleRecord.CustomerName = orderObj.CustomerName;
                     singleRecord.WorkTypeName = orderObj.WorkTypeName;
 

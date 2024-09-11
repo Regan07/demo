@@ -4,6 +4,7 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.DateTime;
 using OfficeOpenXml.Style;
 using RtfPipe.Tokens;
 using System;
@@ -57,29 +58,43 @@ namespace Avalia.Urdal.API.HoursReport
                 //First add the headers
                 worksheet.Cells[$"A{row}"].Value = havingProjectModule ? "Ordre" : "Prosjekt";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Totalt";
+                worksheet.Cells[$"B{row}"].Value = "Kundenavn";
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Faktura";
+                worksheet.Cells[$"C{row}"].Value = "Ordre Type";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Tillegg";
+                worksheet.Cells[$"D{row}"].Value = "Ordredato";
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Totalt";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "Faktura";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Tillegg";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                row++;
                 foreach (var item in records)
                 {
                     worksheet.Cells[$"A{row}"].Value = $"{item.OrderNumber}";// {item.OrderName}
                     worksheet.Cells[$"A{row}"].AutoFitColumns();
+                    worksheet.Cells[$"B{row}"].Value = $"{item.CustomerName}";
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
+                    worksheet.Cells[$"C{row}"].Value = $"{item.OrderType}";
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+                    worksheet.Cells[$"D{row}"].Value = $"{(item.OrderDate != null ? item.OrderDate.Value.ToString("dd.MM.yyyy") : "")}";
+                    worksheet.Cells[$"D{row}"].AutoFitColumns();
+
                     var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                     if (sumVal != 0)
                     {
-                        worksheet.Cells[$"B{row}"].Value = sumVal;
-                        worksheet.Cells[$"B{row}"].AutoFitColumns();
-                        worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
+                        worksheet.Cells[$"E{row}"].Value = sumVal;
+                        worksheet.Cells[$"E{row}"].AutoFitColumns();
+                        worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
                     }
                     var invoiceVal = Math.Round(item.Hours.Sum(x => x.To_Invoice) ?? 0, 2, MidpointRounding.AwayFromZero);
                     if (invoiceVal != 0)
                     {
-                        worksheet.Cells[$"C{row}"].Value = invoiceVal;
-                        worksheet.Cells[$"C{row}"].AutoFitColumns();
-                        worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
+                        worksheet.Cells[$"F{row}"].Value = invoiceVal;
+                        worksheet.Cells[$"F{row}"].AutoFitColumns();
+                        worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
                     }
 
                     decimal additionVal = 0;
@@ -113,9 +128,9 @@ namespace Avalia.Urdal.API.HoursReport
 
                     if (additionVal != 0)
                     {
-                        worksheet.Cells[$"D{row}"].Value = additionVal;
-                        worksheet.Cells[$"D{row}"].AutoFitColumns();
-                        worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                        worksheet.Cells[$"G{row}"].Value = additionVal;
+                        worksheet.Cells[$"G{row}"].AutoFitColumns();
+                        worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
                     }
 
                     row++;
@@ -281,6 +296,10 @@ namespace Avalia.Urdal.API.HoursReport
                 int excelColumnIndex = 0;
                 foreach (var item in records)
                 {
+                    var customername_transText = TranslationHelper.GetTextByTranslationKey("message.customer.customerName", lang, translations);
+                    var ordertype_transText = TranslationHelper.GetTextByTranslationKey("message.order.orderType", lang, translations);
+                    var orderdate_transText = TranslationHelper.GetTextByTranslationKey("message.orders.orderDate", lang, translations);
+
                     //project row
                     row++;
                     var projectCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
@@ -292,6 +311,34 @@ namespace Avalia.Urdal.API.HoursReport
                     projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
                     projectCell.Style.Font.Color.SetColor(textColFromHex);
 
+                    //customer/order row
+                    row++;
+                    int excessWidth = columns.Count % 3;
+                    int equalWidth = columns.Count / 3;
+
+                    int lastColindex = (equalWidth + excessWidth) - 1;
+                    var custCell = worksheet.Cells[$"A{row}:{_excelColumns[lastColindex]}{row}"];
+                    custCell.Merge = true;
+                    custCell.Value = $"{customername_transText} : {item.OrderNumber} {item.OrderName}";
+                    custCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    custCell.Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#5bc0de"));
+                    custCell.Style.Font.Color.SetColor(ColorTranslator.FromHtml("#ffffff"));
+
+                    lastColindex = lastColindex + 1;
+                    var ordTypeCell = worksheet.Cells[$"{_excelColumns[lastColindex]}{row}:{_excelColumns[(lastColindex + equalWidth) - 1]}{row}"];
+                    ordTypeCell.Merge = true;
+                    ordTypeCell.Value = $"{ordertype_transText} : {item.OrderType}";
+                    ordTypeCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    ordTypeCell.Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#5bc0de"));
+                    ordTypeCell.Style.Font.Color.SetColor(ColorTranslator.FromHtml("#ffffff"));
+
+                    lastColindex = lastColindex + equalWidth;
+                    var ordDateCell = worksheet.Cells[$"{_excelColumns[lastColindex]}{row}:{_excelColumns[(lastColindex + equalWidth) - 1]}{row}"];
+                    ordDateCell.Merge = true;
+                    ordDateCell.Value = $"{orderdate_transText} : {(item.OrderDate != null ? Convert.ToDateTime(item.OrderDate).ToString("dd.MM.yyyy") : "")}";
+                    ordDateCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                    ordDateCell.Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#5bc0de"));
+                    ordDateCell.Style.Font.Color.SetColor(ColorTranslator.FromHtml("#ffffff"));
 
                     decimal additionSum = 0;
 
