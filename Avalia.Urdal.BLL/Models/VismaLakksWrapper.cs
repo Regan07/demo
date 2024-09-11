@@ -72,17 +72,21 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int OrderNo { get; set; }
         public int LineNo { get; set; }
+        
         public string ProductNo { get; set; }
         public string Description { get; set; }
-        public int? Quantity { get; set; }
-        public int? VatRate { get; set; }
+
+        public decimal? Quantity { get; set; }
+        public decimal? VatRate { get; set; }
+        public decimal? PriceInCurrency { get; set; }
+
+        public decimal? DiscountPercent1 { get; set; }
+        public decimal? DiscountPercent2 { get; set; }
+
         public DateTime RequiredDeliveryDate { get; set; }
         public string TransactionInformation1 { get; set; }
         public string TransactionInformation2 { get; set; }
-        public int? PriceInCurrency { get; set; }
         public int? Finished { get; set; }
-        public int? DiscountPercent1 { get; set; }
-        public int? DiscountPercent2 { get; set; }
         public int? WarehouseNo { get; set; }
         public int? ProcessingMethod1 { get; set; }
         public int? UnitNo { get; set; }

@@ -20,6 +20,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<VismaLakksApiConfiguration> _vismaLakksConfigRepo;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<CurrencyList> _currencyRepository;
@@ -30,6 +31,7 @@ namespace Avalia.Urdal.API.Services
            IDBRepository<Contact> contactRepository,
            IDBRepository<User> userRepository,
            IDBRepository<CurrencyList> currencyRepository,
+           IDBRepository<Product> productRepository,
            IDBRepository<OrderOverview> orderOverviewRepository,
            IAuthServices authServices,
            ILoggerManager logger)
@@ -39,6 +41,7 @@ namespace Avalia.Urdal.API.Services
             _contactRepository = contactRepository;
             _userRepository = userRepository;
             _currencyRepository = currencyRepository;
+            _productRepository = productRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _logger = logger;
         }
@@ -185,7 +188,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task<VismaLakksOrder> SyncOrderLines(Order order, OrderOverview orderOverview)
+        public async Task<VismaLakksOrder> SyncOrderLines(Order order)
         {
             var vismaConfig = await getVismaLakksConfiguration();
             var vismaOrderNumber = CommonHelper.ParseStringToInt(order.VismaBusiness_Id);
@@ -194,13 +197,30 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order.Id);
                 if (orderOverviews != null && orderOverviews.Any())
                 {
+                    var productIds = orderOverviews.Select(x => x.Product_Id ?? 0).Where(x => x > 0).ToList();
+                    var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+
                     foreach (var overview in orderOverviews)
                     {
-                        var vismaLineNumber = CommonHelper.ParseStringToInt(orderOverview.VismaBusiness_Id);
+                        var vismaLineNumber = CommonHelper.ParseStringToInt(overview.VismaBusiness_Id);
 
                         VismaLakksOrderLine lakksOrderLine = new VismaLakksOrderLine();
                         lakksOrderLine.OrderNo = vismaOrderNumber;
                         lakksOrderLine.LineNo = vismaLineNumber;
+
+                        if (overview.Product_Id != null && overview.Product_Id > 0)
+                        {
+                            var productObj = products.FirstOrDefault(x => x.Id == overview.Product_Id);
+                            if (productObj != null && !string.IsNullOrEmpty(productObj.VismaBusiness_Id))
+                            {
+                                lakksOrderLine.ProductNo = productObj.VismaBusiness_Id;
+                            }
+                        }
+
+                        lakksOrderLine.Quantity = overview.To_Invoice ?? 0;
+                        lakksOrderLine.PriceInCurrency = overview.Sum_Ex_Vat ?? 0;
+
+                        lakksOrderLine.DiscountPercent1 = overview.Discount ?? 0;
 
                         var url = $"api/OrderLine/{vismaOrderNumber}";
                         var method = "POST";
@@ -212,6 +232,8 @@ namespace Avalia.Urdal.API.Services
 
                         var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrderLine).Result;
                         var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrder>>(responseString);
+
+
 
                         if (response.Item != null && response.Item.Count > 1)
                         {
