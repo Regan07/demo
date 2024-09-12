@@ -125,16 +125,26 @@ namespace Avalia.Urdal.BLL.Models
         public string message { get; set; }
     }
 
+    public class TripletexProductWithElNumberOnly : TripletexEntity 
+    {
+        public string elNumber { get; set; }
+    }
+
+    public class TripletexProductSyncResult
+    {
+        public TripletexProductWithElNumberOnly Product { get; set; }
+        public TripletexEntity Supplier { get; set; }
+    }
     public class TripletexProduct : TripletexEntity
     {
         public string name { get; set; }
         public string number { get; set; }
         public string description { get; set; }
         public string elNumber { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal costExcludingVatCurrency { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal profitInPercent { get; set; }
 
@@ -148,16 +158,29 @@ namespace Avalia.Urdal.BLL.Models
         public bool isInactive { get; set; }
     }
 
-    public class TripletexProductWithElNumberOnly : TripletexEntity 
-    {
-        public string elNumber { get; set; }
-    }
 
-    public class TripletexProductSyncResult
-    {
-        public TripletexProductWithElNumberOnly Product { get; set; }
-        public TripletexEntity Supplier { get; set; }
-    }
+    //public class TripletexSupplierProduct : TripletexEntity
+    //{
+    //    public string name { get; set; }
+    //    public string number { get; set; }
+    //    public string description { get; set; }
+    //    public string ean { get; set; }
+        
+    //    [JsonConverter(typeof(NumericConverter<decimal>))]
+    //    public decimal costExcludingVatCurrency { get; set; }
+
+    //    [JsonConverter(typeof(NumericConverter<decimal>))]
+    //    public decimal priceExcludingVatCurrency { get; set; }
+    //    public bool isStockItem { get; set; }
+
+    //    public TripletexEntity productUnit { get; set; }
+    //    public TripletexEntity supplier { get; set; }
+    //    public TripletexEntity currency { get; set; }
+    //    // public TripletexEntity resaleProduct { get; set; }
+    //    public TripletexVatType vatType { get; set; }
+    //    public bool isMainSupplierProduct { get; set; }
+    //    public bool isInactive { get; set; }
+    //}
 
     public class TripletexSupplierProduct : TripletexEntity
     {
@@ -165,7 +188,7 @@ namespace Avalia.Urdal.BLL.Models
         public string number { get; set; }
         public string description { get; set; }
         public string ean { get; set; }
-        
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal costExcludingVatCurrency { get; set; }
 
@@ -177,7 +200,7 @@ namespace Avalia.Urdal.BLL.Models
         public TripletexEntity supplier { get; set; }
         public TripletexEntity currency { get; set; }
         // public TripletexEntity resaleProduct { get; set; }
-        public TripletexVatType vatType { get; set; }
+       // public TripletexVatType vatType { get; set; }
         public bool isMainSupplierProduct { get; set; }
         public bool isInactive { get; set; }
     }
@@ -189,6 +212,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class TripletexSupplierProductWithAccount: TripletexSupplierProduct
     {
+        public TripletexVatType vatType { get; set; }
         public Models.TripletexLedgerAccount account { get; set; }
         public TripletexEntity resaleProduct { get; set; }
     }
@@ -233,7 +257,7 @@ namespace Avalia.Urdal.BLL.Models
         public string number { get; set; }
         public string name { get; set; }
         public List<TripletexEntity> legalVatTypes { get; set; }
-        public TripletexEntity VatType { get; set; }
+        public TripletexEntity vatType { get; set; }
     }
 
     public class TripletexVatType : TripletexEntity
