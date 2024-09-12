@@ -26,6 +26,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
         private readonly IDBRepository<OpenDocument> _openDocumentsRepository;
+        private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
+        private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentRepository;
 
 
         private string _field_Name = "FileLeafRef";
@@ -35,7 +37,9 @@ namespace Avalia.Urdal.API.Services
             IGraphAPIConfiguration graphAPIConfiguration,
             IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepository,
-            IDBRepository<OpenDocument> openDocumentsRepository
+            IDBRepository<OpenDocument> openDocumentsRepository,
+            IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
+            IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository
             )
         {
             _logger = logger;
@@ -44,6 +48,8 @@ namespace Avalia.Urdal.API.Services
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _sharePointSettingRepository = sharePointSettingRepository;
             _openDocumentsRepository = openDocumentsRepository;
+            _productOfferAttachmentRepository = productOfferAttachmentRepository;
+            _productInvoiceAttachmentRepository = productInvoiceAttachmentRepository;
         }
 
         private async Task<SharePointInitializeModel> initialize()
@@ -421,9 +427,16 @@ namespace Avalia.Urdal.API.Services
             {
                 var sharepointIds = sharePointDocuments.Select(x => x.Id).ToList();
                 var openDocuments = await _openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId));
+
+                var autoAddToOfferDocuments = await _productOfferAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference) && sharepointIds.Contains(x.FileStorageReference));
+                var autoAddToInvoiceDocuments = await _productInvoiceAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference) && sharepointIds.Contains(x.FileStorageReference));
+
                 foreach (var item in sharePointItems)
                 {
                     var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.SharePointId) && x.SharePointId == item.Id);
+
+                    var autoAddToOfferDocumentObj = autoAddToOfferDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) && x.FileStorageReference == item.Id);
+                    var autoAddToInvoiceDocumentObj = autoAddToInvoiceDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) && x.FileStorageReference == item.Id);
 
                     if (item.File != null)
                     {
@@ -444,6 +457,9 @@ namespace Avalia.Urdal.API.Services
                             document.ShowInPublic = openDocumentObj.ShowInPublic;
                             document.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
                         }
+
+                        document.IsAutoAddToInvoice = autoAddToInvoiceDocumentObj != null;
+                        document.IsAutoAddToOffer = autoAddToOfferDocumentObj != null;
 
                         sharePointDocuments.Add(document);
                     }
@@ -657,6 +673,10 @@ namespace Avalia.Urdal.API.Services
             {
                 var sharepointIds = sharePointItems.Select(x => x.Id).ToList();
                 var openDocuments = await _openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId));
+                
+                var autoAddToOfferDocuments = await _productOfferAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference) && sharepointIds.Contains(x.FileStorageReference));
+                var autoAddToInvoiceDocuments = await _productInvoiceAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference) && sharepointIds.Contains(x.FileStorageReference));
+
 
                 foreach (var sharePointItem in sharePointItems)
                 {
@@ -666,6 +686,13 @@ namespace Avalia.Urdal.API.Services
                         sharePointItem.ShowInPublic = openDocumentObj.ShowInPublic;
                         sharePointItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
                     }
+
+                    var autoAddToOfferDocumentObj = autoAddToOfferDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) && x.FileStorageReference == sharePointItem.Id);
+                    var autoAddToInvoiceDocumentObj = autoAddToInvoiceDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) && x.FileStorageReference == sharePointItem.Id);
+
+                    sharePointItem.IsAutoAddToInvoice = autoAddToInvoiceDocumentObj != null;
+                    sharePointItem.IsAutoAddToOffer = autoAddToOfferDocumentObj != null;
+
                 }
 
                 if (fromCustomerPortal || _authServices.IsCustomerUser())
