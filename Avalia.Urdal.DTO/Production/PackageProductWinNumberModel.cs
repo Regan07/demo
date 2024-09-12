@@ -12,6 +12,8 @@ namespace Avalia.Urdal.DTO.Production
         public int ProductId { get; set; }
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
+        public string WarehouseName { get; set; }
+        public string LocationName { get; set; }
     }
 
     public class ProductionWorkList

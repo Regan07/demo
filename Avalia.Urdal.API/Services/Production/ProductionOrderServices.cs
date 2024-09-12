@@ -286,7 +286,7 @@ namespace Avalia.Urdal.API.Services.Production
                                     productionOrderItemViewModel.Having_Return_Production = true;
                                 }
 
-                                if (productionItem.BatchRequired && (!productionItem.Is_Generate_WIN && !productionItem.IsCopyWin))
+                                if ((productionItem.BatchRequired || productionItem.Is_Generate_WIN) && !productionItem.IsCopyWin)
                                 {
                                     if (!string.IsNullOrEmpty(item.ImportedBatchNumber))
                                     {
@@ -306,7 +306,7 @@ namespace Avalia.Urdal.API.Services.Production
                         }
                         else
                         {
-                            if (productionItem.BatchRequired && (!productionItem.Is_Generate_WIN && !productionItem.IsCopyWin))
+                            if ((productionItem.BatchRequired || productionItem.Is_Generate_WIN) && !productionItem.IsCopyWin)
                             {
                                 if (!string.IsNullOrEmpty(item.ImportedBatchNumber))
                                 {
@@ -717,6 +717,14 @@ namespace Avalia.Urdal.API.Services.Production
             var productsInStock = await _dBProcedureManipulations.GetProductStockModels();
             var returnOrderObj = await _returnProductionManipulations.GetSingle(x => x.Order_Id == order_id && x.Product_Production_Id == product_production_id && x.Status != null && x.Status.Equals(status));
 
+            decimal producedQty = 1;
+            var productionItem = await _orderItemsManipulations.GetById(product_production_id);
+            if (productionItem != null)
+            {
+                producedQty = productionItem.In_Production ?? 0;
+            }
+            if (producedQty == 0) producedQty = 1;
+
             var allProducts = await _productManipulations.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
 
             // List<ProductPackage> packageItems = new List<ProductPackage>();
@@ -752,9 +760,20 @@ namespace Avalia.Urdal.API.Services.Production
 
                             ReturnProductExistingItem returnProductExistingItem = new ReturnProductExistingItem();
                             returnProductExistingItem.Product_Id = rawMaterialObj.Id;
-                            returnProductExistingItem.Qty = item.Qty;
+                            returnProductExistingItem.Qty = item.Qty * producedQty;
+                            returnProductExistingItem.OriginalQty = item.Qty;
                             returnProductExistingItem.IsCopyWin = item.IsCopyWin ?? false;
-                            returnProductExistingItem.ProductInStocks = productsInStock.Where(x => x.ProductId == rawMaterialObj.Id).ToList();
+
+                            if (rawMaterialObj.StockItem == true)
+                            {
+                                returnProductExistingItem.ProductInStocks = productsInStock.Where(x => x.ProductId == rawMaterialObj.Id).ToList();
+                            }
+                            else
+                            {
+                                returnProductExistingItem.ProductInStocks = new List<DTO.Production.ProductStockModel>();
+                            }
+
+                            returnProductExistingItem.IsStockItem = rawMaterialObj.StockItem ?? false;
                             returnProductsWrapper.ExistingProducts.Add(returnProductExistingItem);
                         }
                     }
@@ -794,9 +813,20 @@ namespace Avalia.Urdal.API.Services.Production
 
                             ReturnProductExistingItem returnProductExistingItem = new ReturnProductExistingItem();
                             returnProductExistingItem.Product_Id = rawMaterialObj.Id;
-                            returnProductExistingItem.Qty = item.Qty;
+                            returnProductExistingItem.Qty = item.Qty * producedQty;
+                            returnProductExistingItem.OriginalQty = item.Qty;
                             returnProductExistingItem.IsCopyWin = item.IsCopyWin ?? false;
-                            returnProductExistingItem.ProductInStocks = productsInStock.Where(x => x.ProductId == rawMaterialObj.Id).ToList();
+
+                            if (rawMaterialObj.StockItem == true)
+                            {
+                                returnProductExistingItem.ProductInStocks = productsInStock.Where(x => x.ProductId == rawMaterialObj.Id).ToList();
+                            }
+                            else
+                            {
+                                returnProductExistingItem.ProductInStocks = new List<DTO.Production.ProductStockModel>();
+                            }
+                            
+                            returnProductExistingItem.IsStockItem = rawMaterialObj.StockItem ?? false;
                             returnProductsWrapper.TakeoutExistingProducts.Add(returnProductExistingItem);
                         }
                     }
@@ -1011,23 +1041,36 @@ namespace Avalia.Urdal.API.Services.Production
             await _productionOrderItemHistoryManipulations.Add(history);
         }
 
-        public async Task<string> GetWINNumber(int productId, bool hasWinAlready)
+        public async Task<string> GetWINNumber(int productId, bool hasWinAlready, string batchFormat)
         {
-            return await GenerateWINNumber(productId, hasWinAlready);
+            return await GenerateWINNumber(productId, hasWinAlready, batchFormat);
         }
 
         public async Task<bool> ReduceCountForProductAsync(int productId)
         {
-            // var currentYear = DateTime.Now.Year;
-            var orderModelYearObj = await _orderModelYearManipulations.GetSingle(x => x.Id != 0);  //x => x.ProductIdd == productId //changed as asked by Vitali on 13.1.2022 #13496
-            if (orderModelYearObj != null)
+            var product = await _productManipulations.GetSingle(x => x.Id == productId);
+            if (product != null)
             {
-                if (orderModelYearObj.Count > 0)
+                var productWorkflow = await _workFlowManipulations.GetSingle(x => x.Id == product.Workflow_Id);
+                if (productWorkflow != null && productWorkflow.StartNumber != null && productWorkflow.LastCount > 0)
                 {
-                    orderModelYearObj.Count--;
+                    if (productWorkflow.LastCount > productWorkflow.StartNumber)
+                    {
+                        productWorkflow.LastCount--;
+                    }
+                    await _workFlowManipulations.Update(productWorkflow);
                 }
-                await _orderModelYearManipulations.Update(orderModelYearObj);
             }
+
+            //var orderModelYearObj = await _orderModelYearManipulations.GetSingle(x => x.Id != 0);  //x => x.ProductIdd == productId //changed as asked by Vitali on 13.1.2022 #13496
+            //if (orderModelYearObj != null)
+            //{
+            //    if (orderModelYearObj.Count > 0)
+            //    {
+            //        orderModelYearObj.Count--;
+            //    }
+            //    await _orderModelYearManipulations.Update(orderModelYearObj);
+            //}
             return true;
         }
 
@@ -1343,56 +1386,86 @@ namespace Avalia.Urdal.API.Services.Production
             return true;
         }
 
-        private async Task<string> GenerateWINNumber(int productId, bool hasWINAlready)
+        private async Task<string> GenerateWINNumber(int productId, bool hasWINAlready, string batchFormat)
         {
-            var orderModelYearObj = await _orderModelYearManipulations.GetSingle(x => x.Id != 0);  //x => x.ProductIdd == productId //changed as asked by Vitali on 13.1.2022 #13496
-            if (orderModelYearObj == null)
-            {
-                orderModelYearObj = new OrderModelYear();
-                orderModelYearObj.ProductIdd = productId;
-                if (orderModelYearObj.Count == null)
-                {
-                    orderModelYearObj.Count = 0;
-                }
-                orderModelYearObj.Count++;
-                await _orderModelYearManipulations.Add(orderModelYearObj);
-            }
-            else
-            {
-                if (orderModelYearObj.Count == null)
-                {
-                    orderModelYearObj.Count = 0;
-                }
-                if (!hasWINAlready)
-                {
-                    if (orderModelYearObj.Count == 9999)
-                    {
-                        orderModelYearObj.Count = 0;
-                    }
-                    orderModelYearObj.Count++;
-                    await _orderModelYearManipulations.Update(orderModelYearObj);
-                }
-            }
-            var currentYear = DateTime.Now.Year;
-            var modelNumber = "";
-            var lastDigitOfYear = currentYear % 10;
-            var lastTwoDigitsOfModelYear = 0;
-
-            if (orderModelYearObj != null && orderModelYearObj.ModelYear > 0)
-            {
-                lastTwoDigitsOfModelYear = orderModelYearObj.ModelYear % 100;
-            }
-            var getMonthAlphabet = "";
             var productPrefix = string.Empty;
             var product = await _productManipulations.GetSingle(x => x.Id == productId);
+            int increaseCount = 0;
             if (product != null)
             {
                 productPrefix = product.WIN_Prefix;
+                var productWorkflow = await _workFlowManipulations.GetSingle(x => x.Id == product.Workflow_Id);
+                if (productWorkflow != null && productWorkflow.StartNumber != null)
+                {
+                    string format = batchFormat;
+                    bool hasNumberPlaceholder = format.Contains("{number}");
+                    // batchPlaceHolders.Replace("{description}", productName);
+
+                    if (hasNumberPlaceholder && !hasWINAlready)
+                    {
+                        increaseCount = productWorkflow.LastCount != null ? productWorkflow.LastCount ?? 0 : productWorkflow.StartNumber ?? 0;
+                        increaseCount++;
+                        productWorkflow.LastCount = increaseCount;
+                        await _workFlowManipulations.Update(productWorkflow);
+                    }
+
+                    format = format.Replace("{number}", increaseCount.ToString());
+
+                    var winOrBatchNumber = $"{productPrefix}{format}";
+                    return winOrBatchNumber;
+                }
+                return productPrefix;
             }
-            getMonthAlphabet = GetMonthAlphebet();
-            modelNumber = orderModelYearObj.Count.ToString().PadLeft(4, '0');
-            var winNumber = $"{productPrefix}{modelNumber}{getMonthAlphabet}{lastDigitOfYear}{lastTwoDigitsOfModelYear}";
-            return winNumber;
+            return string.Empty;
+
+            //var orderModelYearObj = await _orderModelYearManipulations.GetSingle(x => x.Id != 0);  //x => x.ProductIdd == productId //changed as asked by Vitali on 13.1.2022 #13496
+            //if (orderModelYearObj == null)
+            //{
+            //    orderModelYearObj = new OrderModelYear();
+            //    orderModelYearObj.ProductIdd = productId;
+            //    if (orderModelYearObj.Count == null)
+            //    {
+            //        orderModelYearObj.Count = 0;
+            //    }
+            //    orderModelYearObj.Count++;
+            //    await _orderModelYearManipulations.Add(orderModelYearObj);
+            //}
+            //else
+            //{
+            //    if (orderModelYearObj.Count == null)
+            //    {
+            //        orderModelYearObj.Count = 0;
+            //    }
+            //    if (!hasWINAlready)
+            //    {
+            //        if (orderModelYearObj.Count == 9999)
+            //        {
+            //            orderModelYearObj.Count = 0;
+            //        }
+            //        orderModelYearObj.Count++;
+            //        await _orderModelYearManipulations.Update(orderModelYearObj);
+            //    }
+            //}
+            //var currentYear = DateTime.Now.Year;
+            //var modelNumber = "";
+            //var lastDigitOfYear = currentYear % 10;
+            //var lastTwoDigitsOfModelYear = 0;
+
+            //if (orderModelYearObj != null && orderModelYearObj.ModelYear > 0)
+            //{
+            //    lastTwoDigitsOfModelYear = orderModelYearObj.ModelYear % 100;
+            //}
+            //var getMonthAlphabet = "";
+            //var productPrefix = string.Empty;
+            //var product = await _productManipulations.GetSingle(x => x.Id == productId);
+            //if (product != null)
+            //{
+            //    productPrefix = product.WIN_Prefix;
+            //}
+            //getMonthAlphabet = GetMonthAlphebet();
+            //modelNumber = orderModelYearObj.Count.ToString().PadLeft(4, '0');
+            //var winNumber = $"{productPrefix}{modelNumber}{getMonthAlphabet}{lastDigitOfYear}{lastTwoDigitsOfModelYear}";
+            //return winNumber;
         }
 
         private string GetMonthAlphebet()

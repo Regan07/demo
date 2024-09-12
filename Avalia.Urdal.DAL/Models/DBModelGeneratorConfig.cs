@@ -1987,6 +1987,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string States { get; set; }
         public virtual string BatchNumberFormat { get; set; }
         public virtual bool? Is_Generate_WIN { get; set; }
+        public virtual int? StartNumber { get; set; }
+        public virtual int? LastCount { get; set; }
     }
 
     /// <summary>

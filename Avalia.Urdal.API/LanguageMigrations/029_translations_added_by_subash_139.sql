@@ -1833,3 +1833,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overv
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'recalculatePriceTip', N'Sales price of the fixed price row will be recalculated and the value will be overwritten.', N'Fastpris vil bli beregnet på nytt basert på innhold. Vil overskrive salgspris verdi for fastpris.', N'Sales price of the fixed price row will be recalculated and the value will be overwritten.', N'Sales price of the fixed price row will be recalculated and the value will be overwritten.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'startNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'production', N'startNumber', N'Start number', N'Start number', N'Start number', N'Start number')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'copyBatch')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'production', N'copyBatch', N'Copy batch', N'Copy batch', N'Copy batch', N'Copy batch')
+END;
