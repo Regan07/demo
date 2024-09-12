@@ -1054,7 +1054,11 @@ namespace Avalia.Urdal.API.Services.Production
                 var productWorkflow = await _workFlowManipulations.GetSingle(x => x.Id == product.Workflow_Id);
                 if (productWorkflow != null && productWorkflow.StartNumber != null && productWorkflow.LastCount > 0)
                 {
-                    if (productWorkflow.LastCount > productWorkflow.StartNumber)
+                    if (productWorkflow.StartNumber == productWorkflow.LastCount)
+                    {
+                        productWorkflow.LastCount = null;
+                    }
+                    else if (productWorkflow.LastCount > productWorkflow.StartNumber)
                     {
                         productWorkflow.LastCount--;
                     }
@@ -1403,7 +1407,8 @@ namespace Avalia.Urdal.API.Services.Production
 
                     if (hasNumberPlaceholder && !hasWINAlready)
                     {
-                        increaseCount = productWorkflow.LastCount != null ? productWorkflow.LastCount ?? 0 : productWorkflow.StartNumber ?? 0;
+                        var startNumber = (productWorkflow.StartNumber - 1) ?? 0;
+                        increaseCount = productWorkflow.LastCount != null ? productWorkflow.LastCount ?? 0 : startNumber;
                         increaseCount++;
                         productWorkflow.LastCount = increaseCount;
                         await _workFlowManipulations.Update(productWorkflow);
