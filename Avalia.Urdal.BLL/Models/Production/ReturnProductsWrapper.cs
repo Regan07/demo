@@ -19,6 +19,7 @@ namespace Avalia.Urdal.BLL.Models.Production
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Qty { get; set; }
+        public decimal? OriginalQty { get; set; }
         public bool IsCopyWin { get; set; }
         public bool IsStockItem { get; set; }
         public List<ProductStockModel> ProductInStocks { get; set; }

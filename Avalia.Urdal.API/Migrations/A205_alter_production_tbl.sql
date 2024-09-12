@@ -1,5 +1,6 @@
 ﻿ALTER TABLE [ProductWorkFlow]
-	ADD StartNumber int;
+	ADD StartNumber int,
+		LastCount int;
 
 GO
 
