@@ -754,7 +754,17 @@ namespace Avalia.Urdal.API.Services.Production
                             returnProductExistingItem.Product_Id = rawMaterialObj.Id;
                             returnProductExistingItem.Qty = item.Qty;
                             returnProductExistingItem.IsCopyWin = item.IsCopyWin ?? false;
-                            returnProductExistingItem.ProductInStocks = productsInStock.Where(x => x.ProductId == rawMaterialObj.Id).ToList();
+
+                            if (rawMaterialObj.StockItem == true)
+                            {
+                                returnProductExistingItem.ProductInStocks = productsInStock.Where(x => x.ProductId == rawMaterialObj.Id).ToList();
+                            }
+                            else
+                            {
+                                returnProductExistingItem.ProductInStocks = new List<DTO.Production.ProductStockModel>();
+                            }
+
+                            returnProductExistingItem.IsStockItem = rawMaterialObj.StockItem ?? false;
                             returnProductsWrapper.ExistingProducts.Add(returnProductExistingItem);
                         }
                     }
@@ -796,7 +806,17 @@ namespace Avalia.Urdal.API.Services.Production
                             returnProductExistingItem.Product_Id = rawMaterialObj.Id;
                             returnProductExistingItem.Qty = item.Qty;
                             returnProductExistingItem.IsCopyWin = item.IsCopyWin ?? false;
-                            returnProductExistingItem.ProductInStocks = productsInStock.Where(x => x.ProductId == rawMaterialObj.Id).ToList();
+
+                            if (rawMaterialObj.StockItem == true)
+                            {
+                                returnProductExistingItem.ProductInStocks = productsInStock.Where(x => x.ProductId == rawMaterialObj.Id).ToList();
+                            }
+                            else
+                            {
+                                returnProductExistingItem.ProductInStocks = new List<DTO.Production.ProductStockModel>();
+                            }
+                            
+                            returnProductExistingItem.IsStockItem = rawMaterialObj.StockItem ?? false;
                             returnProductsWrapper.TakeoutExistingProducts.Add(returnProductExistingItem);
                         }
                     }
