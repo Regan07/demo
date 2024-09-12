@@ -71,6 +71,12 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         }
                     }
                     break;
+                case nameof(DAL.Models.OrderOverview)://Order table
+                    {
+                        // sync orderlines to visma lakks
+                        int orderId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderOverview.Order_Id));
+                    }
+                    break;
                 case nameof(OrderEquipment):
                     {
                         int equipmentId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderEquipment.Equipment_Id));

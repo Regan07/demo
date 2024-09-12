@@ -188,6 +188,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
+        // If you do the change here, we need to copy the same under IVismaLakksDbActionServices
         public async Task<bool> SyncOrderLines(Order order)
         {
             var vismaConfig = await getVismaLakksConfiguration();
@@ -200,27 +201,27 @@ namespace Avalia.Urdal.API.Services
                     var productIds = orderOverviews.Select(x => x.Product_Id ?? 0).Where(x => x > 0).ToList();
                     var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
 
-                    foreach (var overview in orderOverviews)
+                    foreach (var orderOverview in orderOverviews)
                     {
-                        var vismaLineNumber = CommonHelper.ParseStringToInt(overview.VismaBusiness_Id);
+                        var vismaLineNumber = CommonHelper.ParseStringToInt(orderOverview.VismaBusiness_Id);
 
                         VismaLakksOrderLine lakksOrderLine = new VismaLakksOrderLine();
                         lakksOrderLine.OrderNo = vismaOrderNumber;
                         lakksOrderLine.LineNo = vismaLineNumber;
 
-                        if (overview.Product_Id != null && overview.Product_Id > 0)
+                        if (orderOverview.Product_Id != null && orderOverview.Product_Id > 0)
                         {
-                            var productObj = products.FirstOrDefault(x => x.Id == overview.Product_Id);
+                            var productObj = products.FirstOrDefault(x => x.Id == orderOverview.Product_Id);
                             if (productObj != null && !string.IsNullOrEmpty(productObj.VismaBusiness_Id))
                             {
                                 lakksOrderLine.ProductNo = productObj.VismaBusiness_Id;
                             }
                         }
 
-                        lakksOrderLine.Quantity = overview.To_Invoice ?? 0;
-                        lakksOrderLine.PriceInCurrency = overview.Sum_Ex_Vat ?? 0;
+                        lakksOrderLine.Quantity = orderOverview.To_Invoice ?? 0;
+                        lakksOrderLine.PriceInCurrency = orderOverview.Sum_Ex_Vat ?? 0;
 
-                        lakksOrderLine.DiscountPercent1 = overview.Discount ?? 0;
+                        lakksOrderLine.DiscountPercent1 = orderOverview.Discount ?? 0;
 
                         var url = $"api/OrderLine/{vismaOrderNumber}";
                         var method = "POST";
@@ -238,8 +239,8 @@ namespace Avalia.Urdal.API.Services
                             var vismaOrderLineObj = response.Item.FirstOrDefault();
                             if (vismaOrderLineObj != null)
                             {
-                                overview.VismaBusiness_Id = vismaOrderLineObj.LineNo.ToString();
-                                await _orderOverviewRepository.Update(overview);
+                                orderOverview.VismaBusiness_Id = vismaOrderLineObj.LineNo.ToString();
+                                await _orderOverviewRepository.Update(orderOverview);
                             }
                         }
                     }

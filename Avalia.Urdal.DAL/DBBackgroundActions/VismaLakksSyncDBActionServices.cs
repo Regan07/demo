@@ -37,7 +37,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
         [AutomaticRetry(Attempts = 1)]
-        public async Task<bool> SyncOrderLines(string dbName, string connectionStringId, int orderId)
+        public async Task<bool> SyncOrderLines(string dbName, string connectionStringId, int orderOverviewId)
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var tenant = await adminDBRepository.GetSingle(x => x.DBName == dbName);
@@ -50,38 +50,37 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 {
                     IDBRepository<OrderOverview> _orderOverviewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBRepository<Order> _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                    Order order = null;
-                    var vismaOrderNumber = ParseStringToInt(order.VismaBusiness_Id);
-                    if (vismaOrderNumber > 0)
+                    var orderOverview = await _orderOverviewRepository.GetSingle(x => x.Id == orderOverviewId);
+
+                    if (orderOverview != null)
                     {
-                        var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
-                        if (orderOverviews != null && orderOverviews.Any())
+                        var order = await _orderRepository.GetSingle(x => x.Id == orderOverview.Id);
+                        if (order != null)
                         {
-                            var productIds = orderOverviews.Select(x => x.Product_Id ?? 0).Where(x => x > 0).ToList();
-                            var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
-
-                            foreach (var overview in orderOverviews)
+                            var vismaOrderNumber = ParseStringToInt(order.VismaBusiness_Id);
+                            if (vismaOrderNumber > 0)
                             {
-                                var vismaLineNumber = ParseStringToInt(overview.VismaBusiness_Id);
+                                var vismaLineNumber = ParseStringToInt(orderOverview.VismaBusiness_Id);
 
                                 VismaLakksOrderLine lakksOrderLine = new VismaLakksOrderLine();
                                 lakksOrderLine.OrderNo = vismaOrderNumber;
                                 lakksOrderLine.LineNo = vismaLineNumber;
 
-                                if (overview.Product_Id != null && overview.Product_Id > 0)
+                                if (orderOverview.Product_Id != null && orderOverview.Product_Id > 0)
                                 {
-                                    var productObj = products.FirstOrDefault(x => x.Id == overview.Product_Id);
+                                    var productObj = await _productRepository.GetSingle(x => x.Id == orderOverview.Product_Id);
                                     if (productObj != null && !string.IsNullOrEmpty(productObj.VismaBusiness_Id))
                                     {
                                         lakksOrderLine.ProductNo = productObj.VismaBusiness_Id;
                                     }
                                 }
 
-                                lakksOrderLine.Quantity = overview.To_Invoice ?? 0;
-                                lakksOrderLine.PriceInCurrency = overview.Sum_Ex_Vat ?? 0;
+                                lakksOrderLine.Quantity = orderOverview.To_Invoice ?? 0;
+                                lakksOrderLine.PriceInCurrency = orderOverview.Sum_Ex_Vat ?? 0;
 
-                                lakksOrderLine.DiscountPercent1 = overview.Discount ?? 0;
+                                lakksOrderLine.DiscountPercent1 = orderOverview.Discount ?? 0;
 
                                 var url = $"api/OrderLine/{vismaOrderNumber}";
                                 var method = "POST";
@@ -99,13 +98,13 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                     var vismaOrderLineObj = response.Item.FirstOrDefault();
                                     if (vismaOrderLineObj != null)
                                     {
-                                        overview.VismaBusiness_Id = vismaOrderLineObj.LineNo.ToString();
-                                        await _orderOverviewRepository.Update(overview);
+                                        orderOverview.VismaBusiness_Id = vismaOrderLineObj.LineNo.ToString();
+                                        await _orderOverviewRepository.Update(orderOverview);
                                     }
                                 }
                             }
                         }
-                    }
+                    } 
                 }
 
             }
