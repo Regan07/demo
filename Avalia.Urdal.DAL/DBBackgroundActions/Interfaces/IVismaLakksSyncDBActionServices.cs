@@ -8,6 +8,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions.Interfaces
 {
     public interface IVismaLakksSyncDBActionServices
     {
-        Task<bool> SyncOrderLines(string dbName, string connectionStringId, int orderOverviewId);
+        Task<bool> SyncOrderLines(string dbName, string connectionStringId, int orderId);
     }
 }

@@ -37,74 +37,81 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
         [AutomaticRetry(Attempts = 1)]
-        public async Task<bool> SyncOrderLines(string dbName, string connectionStringId, int orderOverviewId)
+        public async Task<bool> SyncOrderLines(string dbName, string connectionStringId, int orderId)
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var tenant = await adminDBRepository.GetSingle(x => x.DBName == dbName);
+            
             if (tenant != null)
             {
                 IDBRepository<VismaLakksApiConfiguration> _vismaLakksConfigRepo = new DBRepository<VismaLakksApiConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
                 var vismaConfig = await _vismaLakksConfigRepo.GetSingle(x => x.Id != 0);
+                
                 if (vismaConfig != null)
                 {
-                    IDBRepository<OrderOverview> _orderOverviewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                    IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     IDBRepository<Order> _orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-                    var orderOverview = await _orderOverviewRepository.GetSingle(x => x.Id == orderOverviewId);
-
-                    if (orderOverview != null)
+                    var order = await _orderRepository.GetSingle(x => x.Id == orderId);
+                    
+                    if (order != null)
                     {
-                        var order = await _orderRepository.GetSingle(x => x.Id == orderOverview.Id);
-                        if (order != null)
+                        var vismaOrderNumber = ParseStringToInt(order.VismaBusiness_Id);
+                        if (vismaOrderNumber > 0)
                         {
-                            var vismaOrderNumber = ParseStringToInt(order.VismaBusiness_Id);
-                            if (vismaOrderNumber > 0)
+                            IDBRepository<OrderOverview> _orderOverviewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            
+                            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order.Id);
+                            if (orderOverviews != null && orderOverviews.Any())
                             {
-                                var vismaLineNumber = ParseStringToInt(orderOverview.VismaBusiness_Id);
+                                var productIds = orderOverviews.Select(x => x.Product_Id ?? 0).Where(x => x > 0).ToList();
+                                var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
 
-                                VismaLakksOrderLine lakksOrderLine = new VismaLakksOrderLine();
-                                lakksOrderLine.OrderNo = vismaOrderNumber;
-                                lakksOrderLine.LineNo = vismaLineNumber;
-
-                                if (orderOverview.Product_Id != null && orderOverview.Product_Id > 0)
+                                foreach (var orderOverview in orderOverviews)
                                 {
-                                    var productObj = await _productRepository.GetSingle(x => x.Id == orderOverview.Product_Id);
-                                    if (productObj != null && !string.IsNullOrEmpty(productObj.VismaBusiness_Id))
+                                    var vismaLineNumber = ParseStringToInt(orderOverview.VismaBusiness_Id);
+
+                                    VismaLakksOrderLine lakksOrderLine = new VismaLakksOrderLine();
+                                    lakksOrderLine.OrderNo = vismaOrderNumber;
+                                    lakksOrderLine.LineNo = vismaLineNumber;
+
+                                    if (orderOverview.Product_Id != null && orderOverview.Product_Id > 0)
                                     {
-                                        lakksOrderLine.ProductNo = productObj.VismaBusiness_Id;
+                                        var productObj = await _productRepository.GetSingle(x => x.Id == orderOverview.Product_Id);
+                                        if (productObj != null && !string.IsNullOrEmpty(productObj.VismaBusiness_Id))
+                                        {
+                                            lakksOrderLine.ProductNo = productObj.VismaBusiness_Id;
+                                        }
                                     }
-                                }
 
-                                lakksOrderLine.Quantity = orderOverview.To_Invoice ?? 0;
-                                lakksOrderLine.PriceInCurrency = orderOverview.Sum_Ex_Vat ?? 0;
+                                    lakksOrderLine.Quantity = orderOverview.To_Invoice ?? 0;
+                                    lakksOrderLine.PriceInCurrency = orderOverview.Sum_Ex_Vat ?? 0;
 
-                                lakksOrderLine.DiscountPercent1 = orderOverview.Discount ?? 0;
+                                    lakksOrderLine.DiscountPercent1 = orderOverview.Discount ?? 0;
 
-                                var url = $"api/OrderLine/{vismaOrderNumber}";
-                                var method = "POST";
-                                if (vismaLineNumber > 0)
-                                {
-                                    url = $"api/OrderLine?orderNo={vismaOrderNumber}&lineNo={vismaLineNumber}";
-                                    method = "PUT";
-                                }
-
-                                var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrderLine).Result;
-                                var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrderLine>>(responseString);
-
-                                if (response.Item != null && response.Item.Count > 1 && response.Item.Any())
-                                {
-                                    var vismaOrderLineObj = response.Item.FirstOrDefault();
-                                    if (vismaOrderLineObj != null)
+                                    var url = $"api/OrderLine/{vismaOrderNumber}";
+                                    var method = "POST";
+                                    if (vismaLineNumber > 0)
                                     {
-                                        orderOverview.VismaBusiness_Id = vismaOrderLineObj.LineNo.ToString();
-                                        await _orderOverviewRepository.Update(orderOverview);
+                                        url = $"api/OrderLine?orderNo={vismaOrderNumber}&lineNo={vismaLineNumber}";
+                                        method = "PUT";
+                                    }
+
+                                    var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrderLine).Result;
+                                    var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrderLine>>(responseString);
+
+                                    if (response.Item != null && response.Item.Count > 1 && response.Item.Any())
+                                    {
+                                        var vismaOrderLineObj = response.Item.FirstOrDefault();
+                                        if (vismaOrderLineObj != null)
+                                        {
+                                            orderOverview.VismaBusiness_Id = vismaOrderLineObj.LineNo.ToString();
+                                            await _orderOverviewRepository.Update(orderOverview);
+                                        }
                                     }
                                 }
                             }
                         }
-                    } 
+                    }
                 }
 
             }
