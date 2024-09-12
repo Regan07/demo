@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
 
-namespace Avalia.Urdal.BLL.Models
+namespace Avalia.Urdal.DAL.Models
 {
     public class VismaLakksWrapper
     {
