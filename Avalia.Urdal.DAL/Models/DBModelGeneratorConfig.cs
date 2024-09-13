@@ -7807,4 +7807,38 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string? Content { get; set; }
         public virtual bool? IsHeader { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the InspectionType table.
+    /// </summary>
+    [Table("InspectionType", Schema = "dbo")]
+    public partial class InspectionType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string? ControlType { get; set; }
+        public virtual int? Interval { get; set; }
+        public virtual bool? SetDueDateToEndOfMonth { get; set; }
+        public virtual bool? DefaultChoice { get; set; }
+
+    }
+    /// <summary>
+    /// A class which represents the EquipmentInspectionType table.
+    /// </summary>
+    [Table("EquipmentInspectionType", Schema = "dbo")]
+    public partial class EquipmentInspectionType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int ControlTypeId { get; set; }
+        public virtual int? ChecklistId { get; set; }
+        public virtual int? ServiceInterval { get; set; }
+        public virtual DateTime? CalculatedLastVisitDate { get; set; }
+        public virtual DateTime? CalculatedNextVisitDate { get; set; }
+
+    }
 }

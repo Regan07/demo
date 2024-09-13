@@ -976,6 +976,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ChecklistLeakageOrRepair>, DBRepository<ChecklistLeakageOrRepair>>();
             services.AddScoped<IPDOData<ChecklistLeakageOrRepair>, PDOData<ChecklistLeakageOrRepair>>();
+
+            services.AddScoped<IDBRepository<InspectionType>, DBRepository<InspectionType>>();
+            services.AddScoped<IPDOData<InspectionType>, PDOData<InspectionType>>();
+
+            services.AddScoped<IDBRepository<EquipmentInspectionType>, DBRepository<EquipmentInspectionType>>();
+            services.AddScoped<IPDOData<EquipmentInspectionType>, PDOData<EquipmentInspectionType>>();
         }
     }
 }
