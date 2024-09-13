@@ -438,6 +438,7 @@ namespace Avalia.Urdal.API.Services
                     var autoAddToOfferDocumentObj = autoAddToOfferDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) && x.FileStorageReference == item.Id);
                     var autoAddToInvoiceDocumentObj = autoAddToInvoiceDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) && x.FileStorageReference == item.Id);
 
+                    
                     if (item.File != null)
                     {
                         SharePointDocument document = new SharePointDocument();
@@ -460,6 +461,7 @@ namespace Avalia.Urdal.API.Services
 
                         document.IsAutoAddToInvoice = autoAddToInvoiceDocumentObj != null;
                         document.IsAutoAddToOffer = autoAddToOfferDocumentObj != null;
+
 
                         sharePointDocuments.Add(document);
                     }
