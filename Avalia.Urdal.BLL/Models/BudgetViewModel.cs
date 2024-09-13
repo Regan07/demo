@@ -50,6 +50,7 @@ namespace Avalia.Urdal.BLL.Models
     public class BudgetViewModelWithAndProjectName : BudgetViewModel
     {
         public string ProjectNumberWithName { get; set; }
+        public string ProjectLeaderName { get; set; }
     }
     public class BudgetReportFilter
     {

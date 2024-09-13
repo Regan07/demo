@@ -172,8 +172,10 @@ namespace Avalia.Urdal.API.Services
                 if (filterModel.ProjectLead_Id != null && filterModel.ProjectLead_Id != 0) allProjects = allProjects.Where(x => x.ProjectLead_Id == filterModel.ProjectLead_Id);
                 // if (filterModel.DateFrom != null) budgetYear = filterModel.DateFrom.Value.Year;
             }
-            if (allProjects != null && allProjects.Count() > 0)
+            if (allProjects != null && allProjects.Any())
             {
+                var users = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+
                 foreach (DTO_ProjectPropertiesForBudgetModel project in allProjects)
                 {
                     var projectBudgetView = await getProjectBudgetResult(module, project.Id, filterModel.Year);
@@ -182,6 +184,16 @@ namespace Avalia.Urdal.API.Services
                         var projectBudget = _mapper.Map<BudgetViewModelWithAndProjectName>(projectBudgetView);
                         projectBudget.ProjectId = project.Id;
                         projectBudget.ProjectNumberWithName = project.Number != 0 ? $"{project.Number} - {project.Name}" : project.Name;
+
+                        if (project.ProjectLead_Id != null && project.ProjectLead_Id > 0)
+                        {
+                            var projectLeadObj = users.FirstOrDefault(x => x.Id == project.ProjectLead_Id);
+                            if (projectLeadObj != null)
+                            {
+                                projectBudget.ProjectLeaderName = projectLeadObj.Name;
+                            }
+                        }
+                        
                         budgetViews.Add(projectBudget);
                     }
                 }
