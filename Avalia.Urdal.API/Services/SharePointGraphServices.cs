@@ -1462,6 +1462,21 @@ namespace Avalia.Urdal.API.Services
         {
             var init = await initialize();
             await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Request().DeleteAsync();
+
+            //
+            var autoAddToOfferDocumnetObj = await _productOfferAttachmentRepository.GetSingle(x => !string.IsNullOrEmpty(x.FileStorageReference) && x.FileStorageReference ==  id);
+            if (autoAddToOfferDocumnetObj != null)
+            {
+                await _productOfferAttachmentRepository.Delete(autoAddToOfferDocumnetObj);
+            }
+
+            //
+            var autoAddToInvoiceDocumnetObj = await _productInvoiceAttachmentRepository.GetSingle(x => !string.IsNullOrEmpty(x.FileStorageReference) && x.FileStorageReference == id);
+            if (autoAddToInvoiceDocumnetObj != null)
+            {
+                await _productInvoiceAttachmentRepository.Delete(autoAddToInvoiceDocumnetObj);
+            }
+
             return true;
         }
 
