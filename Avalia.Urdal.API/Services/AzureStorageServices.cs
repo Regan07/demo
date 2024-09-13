@@ -480,18 +480,43 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> Delete(string path, bool isDirectory)
         {
             var setting = await getSetting();
+            var isDeleted = false;
             if (isDirectory)
             {
                 ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
                 var deleted = await shareDirectoryClient.DeleteIfExistsAsync();
-                return deleted.Value;
+                isDeleted = deleted.Value;
             }
             else
             {
                 ShareFileClient shareFileClient = new ShareFileClient(setting.ConnectionString, setting.ShareName, path);
                 var deleted = await shareFileClient.DeleteIfExistsAsync();
-                return deleted.Value;
+                isDeleted = deleted.Value;
             }
+
+            var pathWithOutStartSlash = path;
+            if (pathWithOutStartSlash.StartsWith("/"))
+            {
+                pathWithOutStartSlash = pathWithOutStartSlash.Substring(1);
+            }
+
+            //
+            var autoAddToOfferDocumnetObj = await _productOfferAttachmentRepository.GetSingle(x => !string.IsNullOrEmpty(x.FileStorageReference)
+                                                                                                        && (x.FileStorageReference == path || x.FileStorageReference == pathWithOutStartSlash));
+            if (autoAddToOfferDocumnetObj != null)
+            {
+                await _productOfferAttachmentRepository.Delete(autoAddToOfferDocumnetObj);
+            }
+
+            //
+            var autoAddToInvoiceDocumnetObj = await _productInvoiceAttachmentRepository.GetSingle(x => !string.IsNullOrEmpty(x.FileStorageReference)
+                                                                                                         && (x.FileStorageReference == path || x.FileStorageReference == pathWithOutStartSlash));
+            if (autoAddToInvoiceDocumnetObj != null)
+            {
+                await _productInvoiceAttachmentRepository.Delete(autoAddToInvoiceDocumnetObj);
+            }
+
+            return isDeleted;
         }
 
         private string getSafeName(string name)
