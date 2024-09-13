@@ -205,7 +205,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // sync to sharepoint 
             //13.09.2024 - this needs to be called only after .Add() since we need the Id for syncing
-            obj = await _sharePointFolderServices.SyncTodoFolder(obj);
+            newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
 
             //if(newObj.AssignedTo != null)
             //{
