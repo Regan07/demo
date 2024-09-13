@@ -7,6 +7,7 @@ namespace Avalia.Urdal.BLL.Models
         public int RecordId { get; set; }
         public int Module { get; set; }
         public string Action { get; set; }
+        public int UserId { get; set; }
     }
 
     public class DefaultMailContentViewModel : DefaultMailContent
@@ -18,7 +19,8 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int CustomerBookingId { get; set; }
         public int CustomerId { get; set; }
-        public int EquipmentId { get; set; }
+        public int RecordModuleId { get; set; }
+        public int ModuleId { get; set; }
     }
 
 }

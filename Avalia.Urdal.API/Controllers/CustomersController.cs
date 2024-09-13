@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<CustomerBuilding> _buildingsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICustomerService _customerServiceRepository;
         private readonly IModuleFolderServices _moduleFolderServices;
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CustomerBuilding> buildingsRepository,
             IDBRepository<CustomerHistory> customerHistoryRepository,
             IDBRepository<Equipment> equipmentsRepository,
+            IDBRepository<ProductSupplier> productSupplierRepository,
             ISyncForIntegrations syncForIntegrations,
             ILoggerManager loggerManager,
             IModuleFolderServices moduleFolderServices,
@@ -63,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
             _ordersRepository = ordersRepository;
             _buildingsRepository = buildingsRepository;
             _equipmentsRepository = equipmentsRepository;
+            _productSupplierRepository = productSupplierRepository;
             _syncForIntegrations = syncForIntegrations;
             _customerServiceRepository = customerServiceRepository;
             _customerHistoryRepository = customerHistoryRepository;
@@ -881,6 +884,12 @@ namespace Avalia.Urdal.API.Controllers
 
             var equipments = await _equipmentsRepository.GetSingle(x => x.Customer_Id == customer.Id);
             if (equipments != null)
+            {
+                return false;
+            }
+
+            var productSupplier = await _productSupplierRepository.GetSingle(x =>x.SupplierId == customer.Id);
+            if(productSupplier != null)
             {
                 return false;
             }

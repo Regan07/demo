@@ -84,6 +84,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             IDBRepository<MailSentHistory> mailSentHistoryRepository = new DBRepository<MailSentHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             IDBRepository<CustomerHistory> customerHistoryRepository = new DBRepository<CustomerHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
             var bookingObj = await bookingRepository.GetById(view.Booking.Id);
             if (bookingObj != null && bookingObj.BookingStatus == Constants.BOOKING_STATUS_OPEN)
@@ -99,11 +100,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                     var mailId = MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, toEmail, null, null, view.Subject, view.Body, null);
 
-                    string equipmentName = string.Empty;
-                    var equipmentObj = await equipmentRepository.GetById(view.EquipmentId);
-                    if (equipmentObj != null && !string.IsNullOrEmpty(equipmentObj.Machine))
+                    string recordName = string.Empty;
+                    
+                    if (bookingObj.ModuleId == (int) ModuleIdConstants.EQUIPMENT)
                     {
-                        equipmentName += " for " + equipmentObj.Machine;
+                        var equipmentObj = await equipmentRepository.GetById(view.RecordId);
+                        if (equipmentObj != null && !string.IsNullOrEmpty(equipmentObj.Machine))
+                        {
+                            recordName += equipmentObj.Machine;
+                        }
+                    }
+
+                    if (bookingObj.ModuleId == (int)ModuleIdConstants.ORDER)
+                    {
+                        var orderObj = await orderRepository.GetById(view.RecordId);
+                        if (orderObj != null)
+                        {
+                            recordName += orderObj.Number.ToString() + (!string.IsNullOrEmpty(orderObj.Name) ? " - " + orderObj.Name : string.Empty);
+                        }
                     }
 
                     MailSentHistory mailSentHistory = new MailSentHistory();
@@ -124,7 +138,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     CustomerHistory cstomerHistory = new CustomerHistory();
                     cstomerHistory.CustomerId = view.CustomerId;
-                    cstomerHistory.Comments = "Booking notification sent " + equipmentName;
+                    cstomerHistory.Comments = "Booking notification sent for " + recordName;
                     cstomerHistory.Content = null;
                     cstomerHistory.Type = "MAIL";
                     cstomerHistory.MailSentId = newMailSentHistory != null ? newMailSentHistory.Id : 0;

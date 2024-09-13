@@ -32,6 +32,8 @@ using Newtonsoft.Json;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.Extensions.Logging.Abstractions;
+using System.Net.Http.Headers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -54,6 +56,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly IDBRepository<Warehouse> _warehousesRepository;
+        private readonly IDBRepository<Expense> _expenseRepo;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
+        private readonly IDBRepository<ExpenseHistory> _expenseHistoryRepo;
+        private readonly IDBRepository<ProductUnit> _productUnitRepo;
+        private readonly IDBRepository<SalesAccount> _salesAccountRepo;
+        private readonly IDBRepository<CostAccount> _costAccountRepo;
+        private readonly IDBRepository<TripletexSupplierInvoice> _triplexSupplierInvoiceRepository;
 
         private readonly IConfiguration _configuration;
         private readonly IConnectionStringProvider _connectionStringProvider;
@@ -62,10 +73,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly ICurrencyServices _currencyServices;
         private readonly IStockServices _stockServices;
-        private readonly IWarehouseServices _warehousServices;
+        private readonly IWarehouseServices _warehouseServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+
+        private readonly IOrderOverviewServices _orderOverviewServices;
 
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -80,6 +93,15 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigRepo,
             IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<Expense> expenseRepo,
+            IDBRepository<Warehouse> warehousesRepository,
+            IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            IDBRepository<ExpenseHistory> expenseHistoryRepo,
+            IDBRepository<ProductUnit> productUnitRepo,
+            IDBRepository<SalesAccount> salesAccountRepo,
+            IDBRepository<CostAccount> costAccountRepo,
+            IDBRepository<TripletexSupplierInvoice> triplexSupplierInvoiceRepository,
             IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
@@ -87,9 +109,10 @@ namespace Avalia.Urdal.API.Controllers
             IDocumentManagementServices documentManagementServices,
             IStockServices stockServices,
             ICurrencyServices currencyServices,
-            IWarehouseServices warehousServices,
+            IWarehouseServices warehouseServices,
             IDBRepository<DAL.Models.Translation> translationRepository,
-            IDBProcedureRepository dBProcedureRepository)
+            IDBProcedureRepository dBProcedureRepository,
+            IOrderOverviewServices orderOverviewServices)
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
@@ -101,6 +124,15 @@ namespace Avalia.Urdal.API.Controllers
             _commonSettingRepo = commonSettingRepo;
             _invoiceItemRepository = invoiceItemRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _expenseRepo = expenseRepo;
+            _warehousesRepository = warehousesRepository;
+            _warehouseLocationRepository = warehouseLocationRepository;
+            _warehouseOrderRepository = warehouseOrderRepository;
+            _expenseHistoryRepo = expenseHistoryRepo;
+            _productUnitRepo = productUnitRepo;
+            _salesAccountRepo = salesAccountRepo;
+            _costAccountRepo = costAccountRepo;
+            _triplexSupplierInvoiceRepository = triplexSupplierInvoiceRepository;
 
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -112,9 +144,10 @@ namespace Avalia.Urdal.API.Controllers
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             _stockServices = stockServices;
-            _warehousServices = warehousServices;
+            _warehouseServices = warehouseServices;
             _translationRepository = translationRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _orderOverviewServices = orderOverviewServices;
         }
 
         [HttpGet]
@@ -210,165 +243,47 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost]
-        [Route("bulk_save/{id}")]
-        public async Task<ActionResult<bool>> BulkUpdate(
-            [FromServices] IOrderOverviewServices orderOverviewServices,
-            [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Expense> expenseRepo,
-            [FromServices] IDBRepository<Warehouse> warehousesRepository,
-            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
-            [FromServices] IDBRepository<WarehouseOrder> warehouseOrderRepository,
-            [FromServices] IWarehouseServices warehouseServices,
-            [FromServices] IDBRepository<ExpenseHistory> expenseHistoryRepo,
-            int id, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_lines_from_excel/{orderId}")]
+        public async Task<ActionResult<ImportLineStatusModel>> ImportExcel(int orderId)
         {
-            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
-            string tempStoragePath = CommonHelper.GetTempFolderPath();
-            string shareCoBuilderIdPointId = string.Empty;
-            List<string> productIds = new List<string>();
-            if (list != null)
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
             {
-
-                var allCurrencies = await _currencyRepository.GetAll();
-                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
-                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
-
-                var allOrderProductWithExpenseItemIdSet = await _dBRepository.GetMultiple(x  => x.ExpenseItemId != null && x.ExpenseItemId != 0);
-                var orderObj = await _orderRepository.GetById(id);
-                for (int i = 0; i < list.Count; i++)
+                for (int i = 0; i < files.Count; i++)
                 {
-                    list[i].OrderId = id;
-                    list[i].UserId = _authServices.GetUserId();
-
-                    list[i] = currencyCalculationBeforeAdd(orderObj, list[i], allCurrencies, nokCurrency);
-
-                    var productObj = await _productRepository.GetById(list[i].ProductId ?? 0);
-                    if (productObj != null)
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
                     {
-                        productIds.Add(productObj.Number);
+                        Directory.CreateDirectory(storagePath);
                     }
-                    string sharePointId = orderObj?.SharePoint_Id ?? "";
-                    if (string.IsNullOrEmpty(sharePointId))
+                    if (file.Length > 0)
                     {
-                        sharePointId = orderObj?.AzureSharePath ?? "";
-                    }
-                    shareCoBuilderIdPointId = orderObj?.CoBuilder_Folder_SharePoint_Id ?? "";
-                    if (productObj != null && productObj.IsDatasheetIncluded != null
-                        && (bool)productObj.IsDatasheetIncluded)
-                    {
-                        var productAttachmentsObjs = await _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
-                        var productAttachmentsObj = productAttachmentsObjs.ToList();
-                        for (int j = 0; j < productAttachmentsObj.Count; j++)
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
                         {
-                            string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
-                            string tempFilePath = Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
-                            if (System.IO.File.Exists(sourcefullPath))
-                            {
-                                System.IO.File.Copy(sourcefullPath, tempFilePath, true);
-
-                                var spDoc = await _documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
-                            }
+                            await file.CopyToAsync(stream);
                         }
-                    }
-                    if (list[i].ExpenseItemId != null && list[i].ExpenseItemId != 0)
-                    {
-                        var expenseItemOrderProduct = allOrderProductWithExpenseItemIdSet.FirstOrDefault(x => x.ExpenseItemId == list[i].ExpenseItemId);
-                        if (expenseItemOrderProduct != null) list[i].Id = expenseItemOrderProduct.Id;
-                    }
-                    if (list[i].Id != 0)
-                    {
-                        list[i] = await _dBRepository.Update(list[i]);
-                    }
-                    else
-                    {
-                        list[i] = await _dBRepository.Add(list[i]);
+
+                        return await importOrderLines(orderId, fullPath);
                     }
                 }
-                
-                // 
-                if (adjustStockFromSupplierInvoice)
-                {
-                    var allWarehouses = await warehousesRepository.GetAll();
-                    var allWarehouseLocations = await warehouseLocationRepository.GetAll();
-                    var adjustmentProducts = new List<OrderProduct>();
-                    foreach (var orderProduct in list)
-                    {
-                        if (orderProduct.ProductId != null && orderProduct.ProductId > 0)
-                        {
-                            var orderProductWithWarehouse = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
-                            orderProduct.WarehouseId = orderProductWithWarehouse.WarehouseId;
-                            orderProduct.LocationId = orderProduct.LocationId;
-
-                            if (orderProduct.WarehouseId != null && orderProduct.WarehouseId > 0 && orderProduct.LocationId != null && orderProduct.LocationId > 0)
-                            {
-                                adjustmentProducts.Add(orderProduct);
-                            }
-                        }
-                    }
-
-                    if (adjustmentProducts.Count > 0)
-                    {
-                        var adjustmentProductsGroupedByWarehouse = adjustmentProducts.GroupBy(x => x.WarehouseId);
-                        foreach (var item in adjustmentProductsGroupedByWarehouse)
-                        {
-                            var warehouseId = item.FirstOrDefault().WarehouseId;
-                            var warehouseOrderProducts = item.ToList();
-
-                            var warehouseOrder = new WarehouseOrder();
-                            warehouseOrder.WarehouseId = warehouseId ?? 0;
-                            warehouseOrder.Type = Constants.ORDER_TYPE_ADJUSTMENT;
-                            warehouseOrder.OrderDate = DateTime.Now;
-                            warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
-                            warehouseOrder.Status = Constants.ORDER_STATE_IN_PROGRESS;
-                            
-                            warehouseOrder.UpdatedBy = _authServices.GetUserId();
-                            warehouseOrder.UpdatedOn = DateTime.Now;
-                            warehouseOrder.Number = await warehouseServices.GetOrderNumber();
-                            var newObj = await warehouseOrderRepository.Add(warehouseOrder);
-
-
-                            var warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
-                            foreach (var orderProduct in warehouseOrderProducts)
-                            {
-                                var warehouseOrderItem = new WarehouseOrderItemSaveModel();
-                                warehouseOrderItem.ProductId = orderProduct.ProductId ?? 0;
-                                warehouseOrderItem.Qty = orderProduct.Qty;
-                                warehouseOrderItem.ReceivedQty = orderProduct.Qty;
-                                
-                                warehouseOrderItem.AdjustOrder = new WarehouseAdjustOrder();
-                                warehouseOrderItem.AdjustOrder.LocationId = orderProduct.LocationId ?? 0;
-
-                                warehouseOrderItems.Add(warehouseOrderItem);
-                            }
-
-                            await _stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, true);
-                        }
-                    }
-                }
-
-                await orderOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
-
-
-                if (list.Count > 0)
-                {
-                    int expenseId = list[0].ExpenseId ?? 0;
-                    if (expenseId > 0)
-                    {
-                        // set the expense status to COMPLETED
-                        var expense = await expenseRepo.GetById(expenseId);
-                        if (expense != null)
-                        {
-                            expense.Status = Constants.INVOICE_STATUS_COMPLETED;
-                            await expenseRepo.Update(expense);
-                            // add expense history
-                            await expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = expenseId, Status = expense.Status, UserId = authServices.GetUserId() });
-                        }
-                    }
-                }
-                //Sync Documents from Co Builder 
             }
-            return true;
+            else
+            {
+                throw new Exception("Import file is missing!");
+            }
+            return null;
+        }
+
+        [HttpPost]
+        [Route("bulk_save/{orderId}")]
+        public async Task<ActionResult<bool>> BulkUpdate(int orderId, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
+        {
+            return await bulkAddProductsToOrderOverview(orderId, list, adjustStockFromSupplierInvoice, fromVismaLakksSync);
         }
 
         [AllowAnonymous]
@@ -496,10 +411,10 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<IEnumerable<ProductUsageLocationWithNoStockResult>> filterLocatrionsWithZeroStock(ProductUsageLocationWithNoStockFilter request)
         {
             DynamicParameters parameters = new DynamicParameters();
-            
+
             // string warehouseIds = string.Empty;
 
-            var myWarehouses = await _warehousServices.GetMyWarehouses();
+            var myWarehouses = await _warehouseServices.GetMyWarehouses();
             
             var myWarehouseIds = myWarehouses.Select(x => x.Id);
 
@@ -605,7 +520,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            
+
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await GetReportResult(shareReportModel.Request);
@@ -619,7 +534,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
@@ -639,7 +554,7 @@ namespace Avalia.Urdal.API.Controllers
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             string fileNameExcel = fileName + ".xlsx";
             string fileNamePdf = fileName + ".pdf";
-            
+
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf, shareReportModel.IsLandscape);
@@ -648,7 +563,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-           
+
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
@@ -658,7 +573,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-           
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
@@ -675,7 +590,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = $"Rapport_Lokasjoner_uten_beholdning_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             string fileNameExcel = fileName + ".xlsx";
             string fileNamePdf = fileName + ".pdf";
-            
+
             if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf, shareReportModel.IsLandscape);
@@ -684,7 +599,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            
+
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await filterLocatrionsWithZeroStock(shareReportModel.Request);
@@ -695,9 +610,189 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Lokasjoner uten beholdning rapport", string.Empty, attachments);
+            return true;
+        }
+
+        private async Task<bool> bulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
+            string tempStoragePath = CommonHelper.GetTempFolderPath();
+            string shareCoBuilderIdPointId = string.Empty;
+            List<string> productIds = new List<string>();
+            if (list != null)
+            {
+
+                var allCurrencies = await _currencyRepository.GetAll();
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+
+                var allOrderProductWithExpenseItemIdSet = await _dBRepository.GetMultiple(x => x.ExpenseItemId != null && x.ExpenseItemId != 0);
+                var orderObj = await _orderRepository.GetById(id);
+
+                IEnumerable<DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate> supplierInvoices = new List<DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate>();
+                if (list != null && list.Any(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId > 0))
+                {
+                    var supplierInvoiceIds = list.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0).Select(x => (long)x.Supplier_InvoiceId);
+                    if (supplierInvoiceIds.Any())
+                    {
+                        supplierInvoices = await _triplexSupplierInvoiceRepository.GetMultipleWithProjection<DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate>(x => supplierInvoiceIds.Contains(x.SupplierInvoiceId));
+                    }
+                }
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    list[i].OrderId = id;
+                    list[i].UserId = _authServices.GetUserId();
+
+                    list[i] = currencyCalculationBeforeAdd(orderObj, list[i], allCurrencies, nokCurrency);
+
+                    var productObj = await _productRepository.GetById(list[i].ProductId ?? 0);
+                    if (productObj != null)
+                    {
+                        productIds.Add(productObj.Number);
+                    }
+                    string sharePointId = orderObj?.SharePoint_Id ?? "";
+                    if (string.IsNullOrEmpty(sharePointId))
+                    {
+                        sharePointId = orderObj?.AzureSharePath ?? "";
+                    }
+                    shareCoBuilderIdPointId = orderObj?.CoBuilder_Folder_SharePoint_Id ?? "";
+                    if (productObj != null && productObj.IsDatasheetIncluded != null
+                        && (bool)productObj.IsDatasheetIncluded)
+                    {
+                        var productAttachmentsObjs = await _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
+                        var productAttachmentsObj = productAttachmentsObjs.ToList();
+                        for (int j = 0; j < productAttachmentsObj.Count; j++)
+                        {
+                            string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
+                            string tempFilePath = Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
+                            if (System.IO.File.Exists(sourcefullPath))
+                            {
+                                System.IO.File.Copy(sourcefullPath, tempFilePath, true);
+
+                                var spDoc = await _documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
+                            }
+                        }
+                    }
+                    if (list[i].ExpenseItemId != null && list[i].ExpenseItemId != 0)
+                    {
+                        var expenseItemOrderProduct = allOrderProductWithExpenseItemIdSet.FirstOrDefault(x => x.ExpenseItemId == list[i].ExpenseItemId);
+                        if (expenseItemOrderProduct != null) list[i].Id = expenseItemOrderProduct.Id;
+                    }
+
+                    //if it is coming from supplier invoice import and order is fixed price, set the "addtoorderoverview" flag, so it gets added under fixed price row
+                    if (list[i].Supplier_InvoiceId != null && list[i].Supplier_InvoiceId > 0)
+                    {
+                        if (orderObj.IsFixedPriceOrder != null && (bool)orderObj.IsFixedPriceOrder)
+                        {
+                            list[i].AddToFixedPriceRow = true;
+                        }
+
+                        if (supplierInvoices != null && supplierInvoices.Count() > 0)
+                        {
+                            var supplierInvoice = supplierInvoices.FirstOrDefault(x => x.SupplierInvoiceId == list[i].Supplier_InvoiceId);
+                            if (supplierInvoice != null && !string.IsNullOrEmpty(supplierInvoice.InvoiceDate))
+                            {
+                                list[i].DateUsed = CommonHelper.ParseStringToDate(supplierInvoice.InvoiceDate, "yyyy-MM-dd");
+                            }
+                        }
+                    }
+
+                    if (list[i].Id != 0)
+                    {
+                        list[i] = await _dBRepository.Update(list[i]);
+                    }
+                    else
+                    {
+                        list[i] = await _dBRepository.Add(list[i]);
+                    }
+                }
+
+                // 
+                if (adjustStockFromSupplierInvoice)
+                {
+                    var allWarehouses = await _warehousesRepository.GetAll();
+                    var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+                    var adjustmentProducts = new List<OrderProduct>();
+                    foreach (var orderProduct in list)
+                    {
+                        if (orderProduct.ProductId != null && orderProduct.ProductId > 0)
+                        {
+                            var orderProductWithWarehouse = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+                            orderProduct.WarehouseId = orderProductWithWarehouse.WarehouseId;
+                            orderProduct.LocationId = orderProduct.LocationId;
+
+                            if (orderProduct.WarehouseId != null && orderProduct.WarehouseId > 0 && orderProduct.LocationId != null && orderProduct.LocationId > 0)
+                            {
+                                adjustmentProducts.Add(orderProduct);
+                            }
+                        }
+                    }
+
+                    if (adjustmentProducts.Count > 0)
+                    {
+                        var adjustmentProductsGroupedByWarehouse = adjustmentProducts.GroupBy(x => x.WarehouseId);
+                        foreach (var item in adjustmentProductsGroupedByWarehouse)
+                        {
+                            var warehouseId = item.FirstOrDefault().WarehouseId;
+                            var warehouseOrderProducts = item.ToList();
+
+                            var warehouseOrder = new WarehouseOrder();
+                            warehouseOrder.WarehouseId = warehouseId ?? 0;
+                            warehouseOrder.Type = Constants.ORDER_TYPE_ADJUSTMENT;
+                            warehouseOrder.OrderDate = DateTime.Now;
+                            warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+                            warehouseOrder.Status = Constants.ORDER_STATE_IN_PROGRESS;
+
+                            warehouseOrder.UpdatedBy = _authServices.GetUserId();
+                            warehouseOrder.UpdatedOn = DateTime.Now;
+                            warehouseOrder.Number = await _warehouseServices.GetOrderNumber();
+                            var newObj = await _warehouseOrderRepository.Add(warehouseOrder);
+
+
+                            var warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
+                            foreach (var orderProduct in warehouseOrderProducts)
+                            {
+                                var warehouseOrderItem = new WarehouseOrderItemSaveModel();
+                                warehouseOrderItem.ProductId = orderProduct.ProductId ?? 0;
+                                warehouseOrderItem.Qty = orderProduct.Qty;
+                                warehouseOrderItem.ReceivedQty = orderProduct.Qty;
+
+                                warehouseOrderItem.AdjustOrder = new WarehouseAdjustOrder();
+                                warehouseOrderItem.AdjustOrder.LocationId = orderProduct.LocationId ?? 0;
+
+                                warehouseOrderItems.Add(warehouseOrderItem);
+                            }
+
+                            await _stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, true);
+                        }
+                    }
+                }
+
+                await _orderOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+
+
+                if (list.Count > 0)
+                {
+                    int expenseId = list[0].ExpenseId ?? 0;
+                    if (expenseId > 0)
+                    {
+                        // set the expense status to COMPLETED
+                        var expense = await _expenseRepo.GetById(expenseId);
+                        if (expense != null)
+                        {
+                            expense.Status = Constants.INVOICE_STATUS_COMPLETED;
+                            await _expenseRepo.Update(expense);
+                            // add expense history
+                            await _expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = expenseId, Status = expense.Status, UserId = _authServices.GetUserId() });
+                        }
+                    }
+                }
+                //Sync Documents from Co Builder 
+            }
             return true;
         }
 
@@ -712,7 +807,7 @@ namespace Avalia.Urdal.API.Controllers
             result.Orders = new List<OrderOverviewReportOrder>();
 
             var getAllOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
-            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => (x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT 
+            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => (x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
                 && (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
             orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
@@ -1582,5 +1677,251 @@ namespace Avalia.Urdal.API.Controllers
             }
             return item;
         }
+
+        #region ImportOrderLines
+        private async Task<ImportLineStatusModel> importOrderLines(int orderId, string filePath)
+        {
+            ImportLineStatusModel importLines = new ImportLineStatusModel();
+
+            var results = await ExtractDataFromXlsx(orderId, filePath);
+            if (results != null)
+            {
+                if (results.Exceptions != null && results.Exceptions.Any())
+                {
+                    importLines.IsSuccess = false;
+                    importLines.Exceptions = results.Exceptions;
+                    return importLines; // don't proceed to import!
+                }
+
+                try
+                {
+                    if (results.Products != null && results.Products.Any())
+                    {
+                        importLines.IsSuccess = true;
+                        await bulkAddProductsToOrderOverview(orderId, results.Products, false, false);
+                    }
+                    else
+                    {
+                        importLines.IsSuccess = false;
+                        importLines.GlobalException = "No products found to be imported!";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    importLines.IsSuccess = false;
+                    importLines.GlobalException = ex.Message;
+                }
+            }
+            else
+            {
+                importLines.IsSuccess = false;
+                importLines.GlobalException = "Failed to extract data from the Excel file!";
+            }
+
+            return importLines;
+        }
+
+        private async Task<ImportLinesModel> ExtractDataFromXlsx(int orderId, string filePath)
+        {
+            ImportLinesModel importLinesModel = new ImportLinesModel();
+
+            List<OrderProduct> models = new List<OrderProduct>();
+            List<ImportLinesException> exceptions = new List<ImportLinesException>();
+
+            var allWarehouses = await _warehousesRepository.GetAll();
+            var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModelWithWarehouseId>();
+            var allSaleAccounts = await _salesAccountRepo.GetAll();
+            var allCostAccounts = await _costAccountRepo.GetAll();
+            var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithIsPackage>();
+            var allProductUnits = await _productUnitRepo.GetAllWithProjection<DTO_ProductUnitSimplifiedModel>();
+
+            var orderObj = await _orderRepository.GetById(orderId);
+
+            if (orderObj != null)
+            {
+                FileInfo file = new FileInfo(filePath);
+                using (ExcelPackage package = new ExcelPackage(file))
+                {
+                    var workSheet = package.Workbook.Worksheets[0];
+                    var cells = workSheet.Cells;
+                    int row = 1; // Start from the 2nd row
+                    bool read = true;
+
+                    while (read)
+                    {
+                        row++;
+                        var productNumber = cells[$"A{row}"].Text.Trim();
+                        var description = cells[$"B{row}"].Text.Trim();
+                        var qty = cells[$"C{row}"].Text;
+                        var unit = cells[$"D{row}"].Text;
+                        var costPrice = cells[$"E{row}"].Text;
+                        var salePrice = cells[$"F{row}"].Text;
+                        var saleAccount = cells[$"G{row}"].Text;
+                        var costAccount = cells[$"H{row}"].Text;
+                        var discount = cells[$"I{row}"].Text;
+                        var vat = cells[$"J{row}"].Text;
+                        var zone = cells[$"K{row}"].Text.Trim();
+
+                        if (string.IsNullOrEmpty(description) 
+                            && string.IsNullOrEmpty(productNumber)
+                            && string.IsNullOrEmpty(qty)
+                            && string.IsNullOrEmpty(costPrice)) // end of the file so skip it;
+                        {
+                            read = false;
+                            continue;
+                        }
+
+                        if (string.IsNullOrEmpty(productNumber) && string.IsNullOrEmpty(description))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'number' and 'description' values.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+                        else if (string.IsNullOrEmpty(description))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'description' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        if (string.IsNullOrEmpty(qty))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = string.Empty,
+                                Description = description,
+                                Exception = $"Missing 'Qty' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        if (string.IsNullOrEmpty(costPrice))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'Costprice' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        if (string.IsNullOrEmpty(salePrice))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'Saleprice' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        OrderProduct model = new OrderProduct
+                        {
+                            ZoneValue = zone,
+                            ProductNumber = productNumber,
+                            Product_Text = description,
+                            Qty = CommonHelper.ParseStringToDecimal(qty),
+                            Cost = CommonHelper.ParseStringToDecimal(costPrice),
+                            Price = CommonHelper.ParseStringToDecimal(salePrice),
+                            Discount = CommonHelper.ParseStringToDecimal(discount),
+                            Vat = CommonHelper.ParseStringToDecimal(vat),
+                            OrderId = orderId,
+                            UserId = _authServices.GetUserId(),
+                            AddToFixedPriceRow = orderObj.IsFixedPriceOrder ?? false,
+                            HasOnlyContent = false
+                        };
+
+                        var productObj = allProducts.FirstOrDefault(x => x.Number != null && x.Number.ToLower() == model.ProductNumber.ToLower());
+                        if (productObj != null)
+                        {
+                            model.ProductId = productObj.Id;
+                            if (productObj.IsPackage)
+                            {
+                                model.IsPackage = false; // Treat as a normal product, not a package
+                            }
+                        }
+
+                        ImportLinesException saleAccountException = new ImportLinesException();
+                        if (int.TryParse(saleAccount, out int parsedSaleAccountId))
+                        {
+                            if (parsedSaleAccountId != 0)
+                            {
+                                var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == parsedSaleAccountId);
+                                if (saleAccountObj != null)
+                                {
+                                    model.SaleAccountId = saleAccountObj.Id;
+                                }
+                                else
+                                {
+                                    saleAccountException.LineNo = row;
+                                    saleAccountException.ProductNumber = model.ProductNumber;
+                                    saleAccountException.Description = model.Product_Text;
+                                    saleAccountException.Exception = $"Invalid Sale account number {parsedSaleAccountId}.";
+                                }
+                            }
+                        }
+                        if (!string.IsNullOrEmpty(saleAccountException.Exception))
+                        {
+                            exceptions.Add(saleAccountException);
+                        }
+
+
+                        ImportLinesException costAccountException = new ImportLinesException();
+                        if (int.TryParse(costAccount, out int parsedCostAccountId))
+                        {
+                            if (parsedCostAccountId != 0)
+                            {
+                                var costAccountObj = allCostAccounts.FirstOrDefault(x => x.AccountNumber == parsedCostAccountId);
+                                if (costAccountObj != null)
+                                {
+                                    model.CostAccountId = costAccountObj.Id;
+                                }
+                                else
+                                {
+                                    costAccountException.LineNo = row;
+                                    costAccountException.ProductNumber = model.ProductNumber;
+                                    costAccountException.Description = model.Product_Text;
+                                    costAccountException.Exception = $"Invalid Cost account number {parsedCostAccountId}.";
+                                }
+                            }
+                        }
+
+                        if (!string.IsNullOrEmpty(costAccountException.Exception))
+                        {
+                            exceptions.Add(costAccountException);
+                        }
+
+                        var unitObj = allProductUnits.FirstOrDefault(x => x.Name.Equals(unit, StringComparison.OrdinalIgnoreCase));
+                        if (unitObj != null)
+                        {
+                            model.Unit_Id = unitObj.Id;
+                        }
+
+                        models.Add(model);
+                    }
+                }
+            }
+
+            importLinesModel.Products = models;
+            importLinesModel.Exceptions = exceptions;
+            return importLinesModel;
+
+        }
+        #endregion
     }
 }

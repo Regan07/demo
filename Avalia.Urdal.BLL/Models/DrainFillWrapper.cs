@@ -16,6 +16,7 @@ namespace Avalia.Urdal.BLL.Models
         public string DrainProductNumber { get; set; }
         public string FillProductNumber { get; set; }
         public string ExpertiseCertNumber { get; set; }
+        public List<ChecklistLeakageOrRepair> LeakageOrDisposals { get; set; }
     }
 
     public class EquipmentRefrigerantDetailViewModel : EquipmentRefrigerantDetail

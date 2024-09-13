@@ -75,4 +75,32 @@ namespace Avalia.Urdal.DAL.ViewModels
         public virtual int? Status { get; set; }
 
     }
+
+    public class UserActiveOrderPaginationModel
+    {
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual int? Category_Id { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual int? Responsible_Id { get; set; }
+        public virtual string Description { get; set; }
+        // public virtual DateTime? Updated_On { get; set; }
+        // public virtual int? Updated_By { get; set; }
+        // public virtual string SharePoint_Id { get; set; }
+        // public virtual string SharePoint_Link { get; set; }
+        // public virtual string Tasks_Performed { get; set; }
+        public virtual string Heading { get; set; }
+        public virtual int? ProjectLead_Id { get; set; }
+        public string CustomerName { get; set; }
+        public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
+        public bool OrderHasIncompleteChecklists { get; set; }
+        public virtual string StartAt { get; set; }
+        public virtual string EndAt { get; set; }
+    }
 }

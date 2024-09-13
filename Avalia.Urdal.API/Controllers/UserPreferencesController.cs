@@ -77,6 +77,10 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<UserPreference>> Post(UserPreference obj)
         {
             var newObj = await _commonManipulations.Add(obj);
+            if (obj.IsDefault == true)
+            {
+                await UpdateDefaultListItem(obj);
+            }
             return newObj;
         }
 
@@ -111,6 +115,10 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
+                if (obj.IsDefault == true)
+                {
+                    await UpdateDefaultListItem(newObj);
+                }
                 return newObj;
             }
             else
@@ -144,6 +152,23 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        private async Task UpdateDefaultListItem(UserPreference obj)
+        {
+            if (obj.IsDefault != null && (bool)obj.IsDefault)
+            {
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id && obj.Identifier == item.Identifier)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsDefault).ToLower(), false);
+                        await _commonManipulations.Update(item, param);
+                    }
+                }
             }
         }
     }

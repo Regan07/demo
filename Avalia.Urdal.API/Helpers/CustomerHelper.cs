@@ -27,6 +27,11 @@ namespace Avalia.Urdal.API.Helpers
                 numStarts = 50000;
             }
 
+            if(tenantDomain == "utstyrsleverandoren_no")
+            {
+                numStarts = 10001;
+            }
+
             int maxNumber = 0;
             if (allRecords != null && allRecords.Any())
             {

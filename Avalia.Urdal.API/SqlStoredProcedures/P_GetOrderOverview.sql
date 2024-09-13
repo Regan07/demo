@@ -1,5 +1,4 @@
-﻿
-Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
+﻿Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
     -- Add the parameters for the stored procedure here
     @order_id int,
     @enabledColumns varchar(max),
@@ -153,6 +152,7 @@ BEGIN
     Product.StockItem as StockItem,
 	Product.OpenStructure as IsOpenStructure,
 	Product.CostPrice as ProductCostPrice,
+	CurrencyList.Name as CurrencyName,
     IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)), 
                     (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview Where 
                                 ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0) 
@@ -194,6 +194,8 @@ BEGIN
     LEFT JOIN SalesAccount ON SalesAccount.Id = OrderOverview.SaleAccountId
 	LEFT JOIN CostAccount ON CostAccount.Id = OrderOverview.CostAccountId
     LEFT JOIN ProductWorkFlow ON ProductWorkFlow.Id = Product.Workflow_Id
+	LEFT JOIN [Order] OriginalOrder ON OriginalOrder.Id = OrderOverview.Order_Id
+	LEFT JOIN CurrencyList ON CurrencyList.Id = OriginalOrder.InvoiceCurrencyId
     LEFT JOIN SystemConfiguration AS sc ON 1 = 1
     WHERE 
 	OrderOverview.Order_Id = @order_id

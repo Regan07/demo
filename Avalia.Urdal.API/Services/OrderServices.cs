@@ -21,6 +21,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentCategory> _equipmentCategoryRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
 
         private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
         private readonly IDBRepository<OrderStandard> _orderStandardRepository;
@@ -99,6 +102,7 @@ namespace Avalia.Urdal.API.Services
         private readonly INotificationHangfireServices _notificationHangfireServices;
         private readonly IInspectionServices _inspectionServices;
         private readonly ISmsServices _smsServices;
+        private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
 
 
         private readonly IMapper _mapper;
@@ -121,6 +125,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<EquipmentCategory> equipmentCategoryRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<OrderProduct> orderProductRepository,
@@ -128,6 +133,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<Department> departmentRepository,
 
             IDBRepository<OrderStandard> orderStandardRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -176,6 +182,7 @@ namespace Avalia.Urdal.API.Services
             IInspectionServices inspectionServices,
             INotificationHangfireServices notificationHangfireServices,
             ISmsServices smsServices,
+            IMailHistoryTrackingServices mailHistoryTrackingServices,
 
             IMapper mapper)
         {
@@ -192,6 +199,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentRepository = equipmentRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentModelRepository = equipmentModelRepository;
+            _equipmentCategoryRepository = equipmentCategoryRepository;
             _usersRepository = usersRepository;
             _contactRepository = contactRepository;
             _customerNetpricessRepository = customerNetpricessRepository;
@@ -205,6 +213,7 @@ namespace Avalia.Urdal.API.Services
             _orderStatusRepo = orderStatusRepo;
             // _orderStatusNotificationRepository = orderStatusNotificationRepository;
             _customersRepository = customersRepository;
+            _departmentRepository = departmentRepository;
 
             _orderStandardRepository = orderStandardRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -251,6 +260,7 @@ namespace Avalia.Urdal.API.Services
             _notificationHangfireServices = notificationHangfireServices;
             _smsServices = smsServices;
             _inspectionServices = inspectionServices;
+            _mailHistoryTrackingServices = mailHistoryTrackingServices;
 
             _checklistApiServices = checklistApiServices;
 
@@ -479,6 +489,10 @@ namespace Avalia.Urdal.API.Services
                 bool getHourCostFromEmployee = systemConfig != null && systemConfig.Get_Hour_Cost_From_Employee;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                 var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
+                var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
+                var allEquipmentModels = await _equipmentModelRepository.GetAll();
+                var allEquipmentCategories = await _equipmentCategoryRepository.GetAll();
+                var allDepartments = await _departmentRepository.GetAll();
 
                 var allProjects = await _projectsRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
 
@@ -487,9 +501,13 @@ namespace Avalia.Urdal.API.Services
 
                 var orderIds = getAllOrders.Select(x => x.Id).ToList();
                 var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+                var allOrderBuildings = await _orderBuildingsRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
 
                 var equipmentIds = allOrderEquipments.Select(x => x.Equipment_Id).ToList();
                 var allEquipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+
+                var buildingIds = allOrderBuildings.Select(x => x.Building_Id).ToList();
+                var allBuildings = await _buildingRepository.GetMultiple(x => buildingIds.Contains(x.Id));
 
                 foreach (var order in getAllOrders)
                 {
@@ -546,6 +564,40 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    if (order.DepartmentId != null && order.DepartmentId > 0)
+                    {
+                        var deparmentObj = allDepartments.FirstOrDefault(x => x.Id == order.DepartmentId);
+                        if (deparmentObj != null)
+                        {
+                            reportItem.DepartmentName = deparmentObj.Name;
+                        }
+                    }
+
+                    var orderBuildings = allOrderBuildings.Where(x => x.Order_Id == order.Id);
+                    if (orderBuildings.Any())
+                    {
+                        var orderBuildingIds = orderBuildings.Select(x => x.Building_Id).ToList();
+                        var buildings = allBuildings.Where(x => orderBuildingIds.Contains(x.Id));
+
+                        if (buildings != null && buildings.Any())
+                        {
+                            List<string> buildingText = new List<string> { string.Empty };
+
+                            foreach (Building building in buildings)
+                            {
+                                string[] text =
+                                {
+                                    building.Short_Name,
+                                    building.Address
+                                };
+                                text = text.Except(new List<string> { string.Empty }).ToArray();
+                                buildingText.Add(string.Join(" ", text));
+                            }
+
+                            reportItem.BuildingName = string.Join(", ", buildingText.Where(x => !string.IsNullOrEmpty(x)));
+                        }
+                    }
+
                     var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == order.Id);
                     if (orderEquipments.Any())
                     {
@@ -554,9 +606,26 @@ namespace Avalia.Urdal.API.Services
 
                         if (equipments != null && equipments.Any())
                         {
-                            var equipmentNumbers = equipments.Where(x => !string.IsNullOrEmpty(x.Number)).Select(x => x.Number);
+                            List<string> equipmentText = new List<string> { string.Empty };
 
-                            reportItem.OrderEquipmentsNumber = string.Join(", ", equipmentNumbers);
+                            foreach (Equipment equipment in equipments)
+                            {
+                                EquipmentFabricate eqFab = allEquipmentFabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
+                                EquipmentModel eqModel= allEquipmentModels.FirstOrDefault(x => x.Id == equipment.Model_Id);
+                                EquipmentCategory eqCategory = allEquipmentCategories.FirstOrDefault(x => x.Id == equipment.CategoryId);
+
+                                string[] text =
+                                {
+                                    equipment.Number,
+                                    eqFab != null ? eqFab.Name : "",
+                                    eqModel != null ? eqModel.Name : "",
+                                    eqCategory != null ? eqCategory.Name : ""
+                                };
+                                text = text.Except(new List<string> { string.Empty }).ToArray();
+                                equipmentText.Add(string.Join(" ", text));
+                            }
+
+                            reportItem.OrderEquipmentsNumber = string.Join(", ", equipmentText.Where(x => !string.IsNullOrEmpty(x)));
                         }
                     }
 
@@ -854,6 +923,12 @@ namespace Avalia.Urdal.API.Services
                             case "customer_name":
                                 title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
                                 break;
+                            case "departmentname":
+                                title = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                                break;
+                            case "buildingname":
+                                title = TranslationHelper.GetTextByTranslationKey("message.facilities.address", lang, translations);
+                                break;
                             case "startdate":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.startDate", lang, translations);
                                 break;
@@ -874,6 +949,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.actualCostOnlySupplierInvAndHours", lang, translations);
+                                break;
+                            case "costofunimportedsupplierinvoices":
+                                title = TranslationHelper.GetTextByTranslationKey("message.reports.costOfUnImportedSupplierInvoices", lang, translations);
                                 break;
                             case "materialcost":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.materialCost", lang, translations);
@@ -932,6 +1010,12 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "customer_name":
                                     value = item.Customer_Name;
+                                    break;
+                                case "departmentname":
+                                    value = item.DepartmentName;
+                                    break;
+                                case "buildingname":
+                                    value = item.BuildingName;
                                     break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
@@ -1041,6 +1125,17 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
+                                case "costofunimportedsupplierinvoices":
+                                    {
+                                        var costofunimportedsupplierinvoices = Math.Round(item.CostOfUnImportedSupplierInvoices, 2, MidpointRounding.AwayFromZero);
+                                        if (costofunimportedsupplierinvoices != 0)
+                                        {
+                                            value = costofunimportedsupplierinvoices;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
                                 case "uninvoiced_excl_vat":
                                     {
                                         var totalUninvoicedPrice = Math.Round(item.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
@@ -1130,6 +1225,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "costofunimportedsupplierinvoices":
+                                value = recordsList.Sum(x => Math.Round(x.CostOfUnImportedSupplierInvoices, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "uninvoiced_excl_vat":
                                 value = recordsList.Sum(x => Math.Round(x.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
@@ -2541,19 +2639,20 @@ namespace Avalia.Urdal.API.Services
                             if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
                             {
                                 var orderCustomer = await _customersRepository.GetById(order.CustomerId);
-                                if (string.IsNullOrEmpty(phone))
+                                if (orderCustomer != null)
                                 {
-                                    if (orderCustomer != null && !string.IsNullOrEmpty(orderCustomer.Phone))
+                                    if (string.IsNullOrEmpty(phone) && !string.IsNullOrEmpty(orderCustomer.Phone))
                                     {
                                         var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
                                         phone = $"{dialCode}{orderCustomer.Phone}";
                                     }
+
+                                    if (string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(orderCustomer.Email))
+                                    {
+                                        email = orderCustomer.Email;
+                                    }
                                 }
 
-                                if (string.IsNullOrEmpty(email))
-                                {
-                                    email = order.CustomerEmail;
-                                }
                             }
 
                             if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
@@ -2563,7 +2662,7 @@ namespace Avalia.Urdal.API.Services
                                 if (string.IsNullOrEmpty(body)) body = string.Empty;
                                 if (string.IsNullOrEmpty(subject)) subject = string.Empty;
 
-                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(1, order.Id, new Dictionary<string, string>());
+                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, order.Id, new Dictionary<string, string>());
                                 foreach (var item in moduleFieldValues)
                                 {
                                     body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
@@ -2571,6 +2670,8 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+
+                                
 
                                 if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
                                 {
@@ -2589,7 +2690,10 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+                                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+                                    
+                                    //log the mail sent history
+                                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, order.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
                                 }
                             }
                         }
@@ -3656,11 +3760,6 @@ namespace Avalia.Urdal.API.Services
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
 
-                    //add history
-                    await AddHistory(newObj, "Created from equipment");
-
-                    await SendOrderNotificationFromSmsSetting(newObj);
-
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
 
@@ -3689,6 +3788,10 @@ namespace Avalia.Urdal.API.Services
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
+                    //add history
+                    await AddHistory(newObj, "Created from equipment");
+
+                    await SendOrderNotificationFromSmsSetting(newObj);
                 }
             }
            

@@ -43,6 +43,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<EquipmentRefrigerantDetail> _refrigerantRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
+        private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<EquipmentType> _equipmentTypesRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelsRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository;
+        private readonly IDBRepository<Refrigerant> _refrigerantsRepository;
+        private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<Expertise> _expertisesRepository;
+        private readonly IDBRepository<ExpertiseType> _expertiseTypesRepository;
+        private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerantRepository;
+        private readonly IDBRepository<ChecklistLeakageOrRepair> _leakageOrDisposalRepository;
         public DrainFillsController(
             IDBRepository<User> userRepository,
             IDBRepository<DrainFill> dBRepository,
@@ -50,6 +62,18 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
             IDBRepository<EquipmentRefrigerantDetail> refrigerantRepository,
+            IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
+            IDBRepository<EquipmentType> equipmentTypesRepository,
+            IDBRepository<Equipment> equipmentsRepository,
+            IDBRepository<EquipmentModel> equipmentModelsRepository,
+            IDBRepository<EquipmentFabricate> equipmentFabricatesRepository,
+            IDBRepository<Refrigerant> refrigerantsRepository,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<Building> buildingsRepository,
+            IDBRepository<Expertise> expertisesRepository,
+            IDBRepository<ExpertiseType> expertiseTypesRepository,
+            IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
+            IDBRepository<ChecklistLeakageOrRepair> leakageOrDisposalRepository,
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
@@ -63,6 +87,18 @@ namespace Avalia.Urdal.API.Controllers
             _drainFillHistoryRepository = drainFillHistoryRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _refrigerantRepository = refrigerantRepository;
+            _equipmentChecklistsRepository = equipmentChecklistsRepository;
+            _equipmentsRepository = equipmentsRepository;
+            _equipmentTypesRepository = equipmentTypesRepository;
+            _equipmentModelsRepository = equipmentModelsRepository;
+            _equipmentFabricatesRepository = equipmentFabricatesRepository;
+            _refrigerantsRepository = refrigerantsRepository;
+            _buildingsRepository = buildingsRepository;
+            _customersRepository = customersRepository;
+            _expertisesRepository = expertisesRepository;
+            _expertiseTypesRepository = expertiseTypesRepository;
+            _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
+            _leakageOrDisposalRepository = leakageOrDisposalRepository;
             _mapper = mapper;
             _authServices = authServices;
             _configuration = configuration;
@@ -101,112 +137,166 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_dataset_for_cooling_report/{equipment_id}")]
-        public async Task<ActionResult<DrainFillReportResult>> GetCoolingReportResult(
-            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
-            [FromServices] IDBRepository<Equipment> equipmentsRepository,
-            [FromServices] IDBRepository<EquipmentType> equipmentTypesRepository,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelsRepository,
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricatesRepository,
-            [FromServices] IDBRepository<Refrigerant> refrigerantsRepository,
-            [FromServices] IDBRepository<Building> buildingsRepository,
-            [FromServices] IDBRepository<Customer> customersRepository,
-            [FromServices] IDBRepository<Expertise> expertisesRepository,
-            [FromServices] IDBRepository<ExpertiseType> expertiseTypesRepository,
-            [FromServices] IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
-            int equipment_id)
+        public async Task<ActionResult<DrainFillReportResult>> GetCoolingReportResult(int equipment_id)
         {
-            DrainFillReportResult result = new DrainFillReportResult();
-            var equipment = await equipmentsRepository.GetById(equipment_id);
-            if (equipment == null)
+            var result = await generateListForCoolingReport(new List<int> { equipment_id });
+            if (result != null)
             {
-                return NotFound();
-            }
-            result.Equipment = equipment;
-            result.Customer = await customersRepository.GetById(result.Equipment.Customer_Id ?? 0);
-            if (result.Customer == null)
+                return result.FirstOrDefault();
+            } else
             {
-                result.Customer = new Customer();
+                return null;
             }
-            result.EquipmentFabricate = await equipmentFabricatesRepository.GetById(equipment.Fabricate_Id ?? 0);
-            if (result.EquipmentFabricate == null)
-            {
-                result.EquipmentFabricate = new EquipmentFabricate();
-            }
-            result.EquipmentType = await equipmentTypesRepository.GetById(equipment.Type_Id ?? 0);
-            if (result.EquipmentType == null)
-            {
-                result.EquipmentType = new EquipmentType();
-            }
-            result.Building = await buildingsRepository.GetById(equipment.Building_Id ?? 0);
-            if (result.Building == null)
-            {
-                result.Building = new Building();
-            }
-            result.EquipmentModel = await equipmentModelsRepository.GetById(equipment.Model_Id ?? 0);
-            if (result.EquipmentModel == null)
-            {
-                result.EquipmentModel = new EquipmentModel();
-            }
-            result.Refrigerant = await refrigerantsRepository.GetById(equipment.Refrigerant_Id ?? 0);
-            if (result.Refrigerant == null)
-            {
-                result.Refrigerant = new Refrigerant();
-            }
+        }
 
-            result.EquipmentRefrigerant = new List<EquipmentRefrigerantDetailViewModel>();
+        [HttpPost]
+        [Route("bulk_get_dataset_for_cooling_report")]
+        public async Task<ActionResult<List<DrainFillReportResult>>> GetCoolingReportResult(List<int> equipmentIds)
+        {
+            var result = await generateListForCoolingReport(equipmentIds);
+            return result;
+        }
 
-            result.DrainFills = new List<DrainFillViewModel>();
-            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-
-            List<DTO_ExpertiseSimplifiedModelWithCertNumber> expertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
-            var expertiseTypesForProtocol = await expertiseTypesRepository.GetSingle(x => x.IsDefaultInProtocol != null && (bool)x.IsDefaultInProtocol);
-            if (expertiseTypesForProtocol != null)
+        private async Task<List<DrainFillReportResult>> generateListForCoolingReport(List<int> equipmentIds)
+        {
+            List<DrainFillReportResult> drainFillReportResults = new List<DrainFillReportResult>();
+            if (equipmentIds != null && equipmentIds.Any())
             {
-                var expertisesEnum = await expertisesRepository.GetMultipleWithProjection<DTO_ExpertiseSimplifiedModelWithCertNumber>(x => x.ExpertiseType != null && x.ExpertiseType == expertiseTypesForProtocol.Id);
-                expertises = expertisesEnum.ToList();
-            }
+                var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
-            var checklists = await equipmentChecklistsRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
-            var checklistIds = checklists.Select(x => x.Id).ToList();
-            if (checklistIds != null)
-            {
-                var drainFills = await _dBRepository.GetMultiple(x => checklistIds.Contains(x.ChecklistId) && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
-                if (drainFills != null)
+                var equipments = await _equipmentsRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+
+                var allRelatedChecklists = await _equipmentChecklistsRepository.GetMultiple(x => equipmentIds.Contains(x.Equipment_Id));
+                if (allRelatedChecklists == null) allRelatedChecklists = new List<EquipmentChecklist>();
+
+                var allRelatedChecklistsIds = allRelatedChecklists.Select(x => x.Id).ToList();
+                if (allRelatedChecklistsIds == null) allRelatedChecklistsIds = new List<int>();
+
+                var allEquipmentRefrigerants = await _equipmentRefrigerantRepository.GetMultiple(x => equipmentIds.Contains(x.EquipmentId));
+
+                var allDrainAndFills = await _dBRepository.GetMultiple(x => allRelatedChecklistsIds.Contains(x.ChecklistId) && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
+                var allLeakageOrDisposals = await _leakageOrDisposalRepository.GetMultiple(x => allRelatedChecklistsIds.Contains(x.ChecklistId) && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
+
+                var expertiseTypesForProtocol = await _expertiseTypesRepository.GetSingle(x => x.IsDefaultInProtocol != null && (bool)x.IsDefaultInProtocol);
+                IEnumerable<DTO_ExpertiseSimplifiedModelWithCertNumber> allExpertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
+                if (expertiseTypesForProtocol != null)
                 {
-                    foreach (var drainFill in drainFills)
-                    {
-                        var viewModel = _mapper.Map<DrainFillViewModel>(drainFill);
-                        var userObj = users.FirstOrDefault(x => x.Id == drainFill.UserId);
-                        if (userObj != null)
-                        {
-                            viewModel.UserInitial = userObj.Initial;
+                    allExpertises = await _expertisesRepository.GetMultipleWithProjection<DTO_ExpertiseSimplifiedModelWithCertNumber>(x => x.ExpertiseType != null && x.ExpertiseType == expertiseTypesForProtocol.Id);
+                }
 
-                            var expertiseObj = expertises.FirstOrDefault(x => x.UserId == userObj.Id);
-                            if (expertiseObj != null)
+                foreach (var equipment_id in equipmentIds)
+                {
+                    DrainFillReportResult result = new DrainFillReportResult();
+                    var equipment = equipments.FirstOrDefault(x => x.Id == equipment_id);
+                    if (equipment == null)
+                    {
+                        return null;
+                    }
+                    result.Equipment = equipment;
+
+                    result.Customer = await _customersRepository.GetById(result.Equipment.Customer_Id ?? 0);
+                    if (result.Customer == null)
+                    {
+                        result.Customer = new Customer();
+                    }
+                    result.EquipmentFabricate = await _equipmentFabricatesRepository.GetById(equipment.Fabricate_Id ?? 0);
+                    if (result.EquipmentFabricate == null)
+                    {
+                        result.EquipmentFabricate = new EquipmentFabricate();
+                    }
+                    result.EquipmentType = await _equipmentTypesRepository.GetById(equipment.Type_Id ?? 0);
+                    if (result.EquipmentType == null)
+                    {
+                        result.EquipmentType = new EquipmentType();
+                    }
+                    result.Building = await _buildingsRepository.GetById(equipment.Building_Id ?? 0);
+                    if (result.Building == null)
+                    {
+                        result.Building = new Building();
+                    }
+                    result.EquipmentModel = await _equipmentModelsRepository.GetById(equipment.Model_Id ?? 0);
+                    if (result.EquipmentModel == null)
+                    {
+                        result.EquipmentModel = new EquipmentModel();
+                    }
+                    result.Refrigerant = await _refrigerantsRepository.GetById(equipment.Refrigerant_Id ?? 0);
+                    if (result.Refrigerant == null)
+                    {
+                        result.Refrigerant = new Refrigerant();
+                    }
+
+                    result.EquipmentRefrigerant = new List<EquipmentRefrigerantDetailViewModel>();
+
+                    result.DrainFills = new List<DrainFillViewModel>();
+                    
+                    List<DTO_ExpertiseSimplifiedModelWithCertNumber> expertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
+                    if (expertiseTypesForProtocol != null)
+                    {
+                        expertises = allExpertises.ToList();
+                    }
+
+                    var checklists = allRelatedChecklists.Where(x => x.Equipment_Id == equipment_id);
+                    var checklistIds = checklists.Select(x => x.Id).ToList();
+                    if (checklistIds != null)
+                    {
+                        var drainFills = allDrainAndFills.Where(x => checklistIds.Contains(x.ChecklistId));
+                        if (drainFills != null)
+                        {
+                            var leakageOrDisposals = allLeakageOrDisposals.Where(x => checklistIds.Contains(x.ChecklistId));
+
+                            drainFills = drainFills.OrderBy(x => x.ChecklistId).ThenBy(x => x.CircleNo).ToList();
+
+                            foreach (var drainFill in drainFills)
                             {
-                                viewModel.ExpertiseCertNumber = expertiseObj.CertificateNumber;
+                                var viewModel = _mapper.Map<DrainFillViewModel>(drainFill);
+                                var userObj = users.FirstOrDefault(x => x.Id == drainFill.UserId);
+                                if (userObj != null)
+                                {
+                                    viewModel.UserInitial = userObj.Initial;
+
+                                    var expertiseObj = expertises.FirstOrDefault(x => x.UserId == userObj.Id);
+                                    if (expertiseObj != null)
+                                    {
+                                        viewModel.ExpertiseCertNumber = expertiseObj.CertificateNumber;
+                                    }
+                                }
+
+                                viewModel.LeakageOrDisposals = new List<ChecklistLeakageOrRepair>();
+                                if (leakageOrDisposals != null && leakageOrDisposals.Any())
+                                {
+                                    var model = leakageOrDisposals.Where(x => x.DrainFillId == drainFill.Id);
+                                    if (model != null)
+                                    {
+                                        viewModel.LeakageOrDisposals.AddRange(model);
+                                    }
+                                }
+
+                                result.DrainFills.Add(viewModel);
                             }
                         }
-                        result.DrainFills.Add(viewModel);
-                    }
-                }
 
-                var equipmentRefrigerants = await equipmentRefrigerantRepository.GetMultiple(x => x.EquipmentId == equipment.Id);
-                if (equipmentRefrigerants != null)
-                {
-                    foreach (var equipmentRefrigerant in equipmentRefrigerants)
-                    {
-                        var viewModel = _mapper.Map<EquipmentRefrigerantDetailViewModel>(equipmentRefrigerant);
-                        if (equipmentRefrigerant.Refrigerant_Id != 0 && equipmentRefrigerant.Refrigerant_Id != null)
+                        var equipmentRefrigerants = allEquipmentRefrigerants.Where(x => x.EquipmentId == equipment.Id);
+                        if (equipmentRefrigerants != null)
                         {
-                            var refrigerants = await refrigerantsRepository.GetById(equipmentRefrigerant.Refrigerant_Id ?? 0);
-                            viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                            equipmentRefrigerants = equipmentRefrigerants.OrderBy(x => x.CircleNo).ToList();
+
+                            foreach (var equipmentRefrigerant in equipmentRefrigerants)
+                            {
+                                var viewModel = _mapper.Map<EquipmentRefrigerantDetailViewModel>(equipmentRefrigerant);
+                                if (equipmentRefrigerant.Refrigerant_Id != 0 && equipmentRefrigerant.Refrigerant_Id != null)
+                                {
+                                    var refrigerants = await _refrigerantsRepository.GetById(equipmentRefrigerant.Refrigerant_Id ?? 0);
+                                    viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                                }
+                                result.EquipmentRefrigerant.Add(viewModel);
+                            }
                         }
-                        result.EquipmentRefrigerant.Add(viewModel);
                     }
+                    drainFillReportResults.Add(result);
                 }
+                return drainFillReportResults;
             }
-            return result;
+            else return null;
         }
 
         [HttpGet("{id}")]
@@ -348,6 +438,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_f_gas_excel_report")]
+        public async Task<ActionResult<string>> GetFGasReportsExcel(FGasReportsRequest request)
+        {
+            var results = await GetFGasReportView(request);
+            var lang = _authServices.GetSystemLang();
+            return Path.GetFileName(await GenerateFGasReportExcel(results));
+        }
+
+        [HttpPost]
         [Route("generate_excel_report")]
         public async Task<ActionResult<string>> GenerateXlsxReport(DrainFillReportsRequest filter)
         {
@@ -429,28 +528,55 @@ namespace Avalia.Urdal.API.Controllers
 
             return results;
         }
+
         private async Task<List<FGasReportResultModel>> GetFGasReportView(FGasReportsRequest request)
         {
             DynamicParameters parameters = new DynamicParameters();
 
-            var productIds = string.Empty;
+            var customerIds = string.Empty;
+            var buildingIds = string.Empty;
+            var equipmentIds = string.Empty;
+
             if (request.CustomerIds != null && request.CustomerIds.Count > 0)
             {
-                productIds = JsonConvert.SerializeObject(request.CustomerIds);
+                customerIds = JsonConvert.SerializeObject(request.CustomerIds);
             }
-            parameters.Add("@customerIds", productIds);
+
+            if (request.BuildingIds != null && request.BuildingIds.Count > 0)
+            {
+                buildingIds = JsonConvert.SerializeObject(request.BuildingIds);
+            }
+
+            if (request.EquipmentIds != null && request.EquipmentIds.Count > 0)
+            {
+                equipmentIds = JsonConvert.SerializeObject(request.EquipmentIds);
+            }
+
+            parameters.Add("@customerIds", customerIds);
+            parameters.Add("@buildingIds", buildingIds);
+            parameters.Add("@equipmentIds", equipmentIds);
 
             var results = await _dBProcedureRepository.GetFGasReportModel(parameters);
 
-            var groupedResults = results.GroupBy(x => new { x.Customer_Id, x.CustomerName});
+            var groupedResults = (request.CustomerIds != null && request.CustomerIds.Count > 0)
+                  ? results.GroupBy(x => (dynamic)new { x.Customer_Id, x.CustomerName })
+                  : results.GroupBy(x => (dynamic)new { x.Building_Id, x.BuildingFullAddress });
+
 
             List<FGasReportResultModel> fGasReportResults = new List<FGasReportResultModel>();
             foreach (var grouping in groupedResults)
             {
                 FGasReportResultModel fGasReport = new FGasReportResultModel();
-
-                fGasReport.Customer_Id = grouping.Key.Customer_Id;
-                fGasReport.Customer_Name = grouping.Key.CustomerName;
+                if (request.CustomerIds != null && request.CustomerIds.Count > 0)
+                {
+                    fGasReport.Customer_Id = grouping.Key.Customer_Id;
+                    fGasReport.Customer_Name = grouping.Key.CustomerName;
+                } 
+                else
+                {
+                    fGasReport.Building_Id = grouping.Key.Building_Id;
+                    fGasReport.BuildingFullAddress = grouping.Key.BuildingFullAddress;
+                }
                 fGasReport.Results = new List<FGasReportModel>();
                 foreach (var item in grouping)
                 {
@@ -619,6 +745,198 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
 
+                package.Save();
+            }
+            return filePath;
+        }
+
+        private async Task<string> GenerateFGasReportExcel(IEnumerable<FGasReportResultModel> records)
+        {
+            string reportName = "Rapport_Customer_Equipment" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+
+            var lang = _authServices.GetSystemLang();
+
+
+            var translations = await _translationRepository.GetAll();
+
+            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    if (System.IO.File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+                foreach (var record in records)
+                {
+                    var columnIndex = 0;
+                    row++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.reportHeader", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    row++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.anlegg", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    row++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.anlegg", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Customer_Name;
+                    row++;
+
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.oppstillingssted", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    row++;
+
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.adresse", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = (record?.Results != null && record.Results.Count > 0) ? record.Results[0].CustomerFullAddress ?? "" : "";
+                    row++;
+
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.anleggsoversikt", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    row++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.anleggsnummer", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex = columnIndex + 1;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.funksjon", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.kuldemedium", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.mengdekg", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "GWP";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.tCO2eq", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.lds", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.hls", lang, translations);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    foreach (var item in record.Results)
+                    {
+                        row++;
+                        columnIndex = 0;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Serial_Number;
+
+                        //columnIndex = columnIndex + 1;
+                        //{
+                        //    var value = Math.Round(item.DrainQty, 2, MidpointRounding.AwayFromZero);
+                        //    if (value != 0)
+                        //    {
+                        //        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        //        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        //    }
+                        //}
+
+                        columnIndex = columnIndex + 1;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Machine;
+
+                        columnIndex = columnIndex + 1;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Refrigerant_Name;
+
+                        columnIndex = columnIndex + 1;
+                        {
+                            var refrigerantVolume = item.Refrigerant_Volume ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                            var value = Math.Round(refrigerantVolume, 2, MidpointRounding.AwayFromZero);
+                            if (value != 0)
+                            {
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            }
+                        }
+                            columnIndex = columnIndex + 1;
+                            {
+                                var gwp = item.GWP ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                                var value = Math.Round(gwp, 2, MidpointRounding.AwayFromZero);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+                            }
+                            columnIndex = columnIndex + 1;
+                            {
+                                var co2Value = item.CO2 ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                                var value = Math.Round(co2Value, 2, MidpointRounding.AwayFromZero);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+                            }
+                            columnIndex = columnIndex + 1;
+                            {
+                                var lds = item.LDS ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                                var value = Math.Round(lds, 2, MidpointRounding.AwayFromZero);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+                            }
+                            columnIndex = columnIndex + 1;
+                            {
+                                var hls = item.HLS ?? 0.0m; // Use a default value of 0.0m if item.CO2 is null
+                                var value = Math.Round(hls, 2, MidpointRounding.AwayFromZero);
+                                if (value != 0)
+                                {
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                }
+                            }
+
+                        }
+                        row++;
+                        for (int i = 1; i <= columnIndex + 1; i++)
+                        {
+                            worksheet.Column(i).AutoFit();
+                        }
+                    }
                 package.Save();
             }
             return filePath;

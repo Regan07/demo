@@ -1,15 +1,54 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_SearchForProduct]
-    -- Add the parameters for the stored procedure here
-    @id int,
-	@limit int,
-    @excludeProductId int,
-    @term varchar(255)
+    @id INT,
+    @orderId INT = NULL,
+    @offerId INT = NULL,
+    @limit INT,
+    @excludeProductId INT,
+    @term VARCHAR(255)
 AS
 BEGIN
-    -- SET NOCOUNT ON added to prevent extra result sets from
-    -- interfering with SELECT statements.
-    SET NOCOUNT ON;
-    WITH RankedSuppliers AS (
+    SET NOCOUNT ON;
+
+    DECLARE @InvoiceCurrencyId INT;
+    DECLARE @ExchangeRate DECIMAL(18, 4) = 1;
+    DECLARE @Today DATE = GETDATE();
+
+    -- Determine the CurrencyId from either Order or Offer
+    IF @orderId IS NOT NULL AND @orderId > 0
+    BEGIN
+        SELECT @InvoiceCurrencyId = ORD.InvoiceCurrencyId
+        FROM [Order] AS ORD
+        WHERE ORD.Id = @orderId;
+    END
+    ELSE IF @offerId IS NOT NULL AND @offerId > 0
+    BEGIN
+        SELECT @InvoiceCurrencyId = OFR.InvoiceCurrencyId
+        FROM [Offer] AS OFR
+        WHERE OFR.Id = @offerId;
+    END
+
+    -- If @InvoiceCurrencyId is found, calculate the ExchangeRate
+    IF @InvoiceCurrencyId IS NOT NULL
+    BEGIN
+        ;WITH OrderedCurrencies AS (
+            SELECT 
+                CurrencyId,
+                ExchangeRate,
+                ValidFrom,
+                ROW_NUMBER() OVER (PARTITION BY CurrencyId ORDER BY ValidFrom DESC) AS RowNum
+            FROM 
+                Currency
+            WHERE 
+                CurrencyId = @InvoiceCurrencyId
+        )
+        SELECT TOP 1 @ExchangeRate = ExchangeRate
+        FROM OrderedCurrencies
+        WHERE ValidFrom <= @Today
+        ORDER BY ValidFrom DESC;
+    END
+
+    -- Main query with the exchange rate applied
+    ;WITH RankedSuppliers AS (
         SELECT
             ProductId,
             Id AS ProductSupplierId,
@@ -21,29 +60,30 @@ BEGIN
             ROW_NUMBER() OVER(PARTITION BY ProductId ORDER BY IsMain DESC) AS Rank
         FROM ProductSupplier
     )
-    SELECT top (@limit)
+    SELECT TOP (@limit)
         Product.Id,
         Product.Number,
+        PAP.SalePrice AS ForeignSalePrice,
         Product.Name,
         Product.BatchRequired,
         Product.UnitId,
         P_Unit.Name AS UnitName,
         Product.IsActive,
         Product.CostPrice,
-        Product.SalesPrice,
+        IIF(PAP.SalePrice IS NOT NULL AND PAP.SalePrice > 0, PAP.SalePrice * @ExchangeRate, Product.SalesPrice) AS SalesPrice,
         Product.EarningGroupId,
         Product.OpenStructure,
         Product.Type,
         Product.Operation_Type,
         Product.Workflow_Id,
         Product.IsPackage,
-        P_Workflow.Is_Generate_WIN as ProductWorkFlow_Is_Generate_Win,
-        P_Workflow.States as Workflow_States,
+        P_Workflow.Is_Generate_WIN AS ProductWorkFlow_Is_Generate_Win,
+        P_Workflow.States AS Workflow_States,
         Product.Group_Id,
         Product.Equipment,
         Product.SetNoDiscountAndEarning,
         Product.StockItem,
-		Product.VATId,
+        Product.VATId,
         RS.ProductSupplierId,
         RS.AlternativeProductNumber_1,
         RS.AlternativeProductNumber_2,
@@ -52,9 +92,15 @@ BEGIN
         RS.IsMain
     FROM Product
     LEFT JOIN ProductUnit AS P_Unit ON Product.UnitId = P_Unit.Id
-    LEFT JOIN ProductWorkFlow AS P_Workflow ON Product.Workflow_Id = P_Workflow.Id
+    LEFT JOIN ProductWorkFlow AS P_Workflow ON Product.Workflow_Id = P_Workflow.Id
+    LEFT JOIN [Order] AS ORD ON @orderId IS NOT NULL AND ORD.Id = @orderId
+    LEFT JOIN [Offer] AS OFR ON @offerId IS NOT NULL AND OFR.Id = @offerId
+    LEFT JOIN [ProductAdditionalPrice] AS PAP ON (ORD.Id IS NOT NULL OR OFR.Id IS NOT NULL) AND PAP.ProductId = Product.Id
+        AND PAP.CurrencyId = IIF(@InvoiceCurrencyId > 0, @InvoiceCurrencyId, 0)
     LEFT JOIN RankedSuppliers RS ON Product.Id = RS.ProductId AND RS.Rank = 1
-    WHERE Product.IsActive = 1 AND Product.Is_Rate = 0
+    WHERE Product.IsActive = 1 
+        AND Product.Is_Rate = 0 
+        AND (Product.NotASaleProduct is NULL OR Product.NotASaleProduct = 0)
         AND (@id = 0 OR Product.Id = @id)
         AND (@excludeProductId = 0 OR Product.Id != @excludeProductId)
         AND (Product.Number LIKE '%' + @term + '%'
@@ -64,9 +110,8 @@ BEGIN
             OR RS.SupplierArticleName LIKE '%' + @term + '%'
             OR RS.AlternativeProductNumber_1 LIKE '%' + @term + '%'
             OR RS.AlternativeProductNumber_2 LIKE '%' + @term + '%')
-    ORDER BY Product.Number, Product.Name
+    ORDER BY Product.Number, Product.Name;
 
-
-EXEC sp_recompile P_SearchForProduct
+    EXEC sp_recompile N'[dbo].[P_SearchForProduct]';
 
 END

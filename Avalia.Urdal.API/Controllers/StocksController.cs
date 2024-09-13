@@ -112,6 +112,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
                     paginationRequest.LocationIds = filteredLocationIds.ToList();
+
+                    // just take only the location's warehouse not any all my warehouses when location search performed!
+                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
+                    {
+                        paginationRequest.WarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
+                    }
                 }
 
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
@@ -164,6 +170,12 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
                     paginationRequest.LocationIds = filteredLocationIds.ToList();
+
+                    // just take only the location's warehouse not any all my warehouses when location search performed!
+                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
+                    {
+                        paginationRequest.WarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
+                    }
                 }
 
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
@@ -818,9 +830,13 @@ namespace Avalia.Urdal.API.Controllers
             GenerateStockReport generateStockReport = new GenerateStockReport();
             var stockRecords = new List<StockWrapper>();
             var myWarehouses = await warehousServices.GetMyWarehouses();
+
+            var allWarehouseLocations = new List<WarehouseLocation>();
+
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
                 List<int> listOfWarehouseIds = new List<int>();
+                List<int> listOfLocationIds = new List<int>();
                 if (filter.Warehouse > 0)
                 {
                     listOfWarehouseIds = new List<int>() { (int)filter.Warehouse };
@@ -829,16 +845,41 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     listOfWarehouseIds = myWarehouses.Select(x => x.Id).ToList();
                 }
+
+                if (listOfWarehouseIds != null && listOfWarehouseIds.Any())
+                {
+                    if (!string.IsNullOrEmpty(filter.LocationSearchTerm))
+                    {
+                        var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.Contains(filter.LocationSearchTerm));
+                        allWarehouseLocations = locations.ToList();
+                    }
+
+                    var filteredLocationIds = allWarehouseLocations.Where(x => listOfWarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
+                    listOfLocationIds = filteredLocationIds.ToList();
+
+                    // just take only the location's warehouse not any all my warehouses when location search performed!
+                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
+                    {
+                        listOfWarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
+                    }
+                }
+
                 filter.WarehouseIds = listOfWarehouseIds;
+                filter.LocationIds = listOfLocationIds;
                 string warehouseIds = string.Empty;
+                string locationIds = string.Empty;
                 if (listOfWarehouseIds != null && listOfWarehouseIds.Count > 0)
                 {
                     warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
                 }
+                if (listOfLocationIds != null && listOfLocationIds.Count > 0)
+                {
+                    locationIds = JsonConvert.SerializeObject(listOfLocationIds);
+                }
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@searchterm", string.Empty);
                 parameters.Add("@warehouseIds", warehouseIds);
-                parameters.Add("@locationIds", string.Empty);
+                parameters.Add("@locationIds", locationIds);
                 parameters.Add("@offset", 0);
                 parameters.Add("@limit", Int32.MaxValue);
                 parameters.Add("@productid", filter.ProductId ?? 0);

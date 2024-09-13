@@ -30,6 +30,8 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HLS { get; set; }
+
+        public Dictionary<string, string> DetailVales { get; set; }
     }
 
 
@@ -71,8 +73,16 @@ namespace Avalia.Urdal.BLL.Models
 
 
 
-    public class EquipmentViewForRental : Equipment
+    public class EquipmentViewForRental
     {
+        public virtual int Id { get; set; }
+        public virtual int? Fabricate_Id { get; set; }
+        public virtual string Number { get; set; }
+        public virtual int? Model_Id { get; set; }
+        public virtual string Serial_Number { get; set; }
+        public virtual string Machine { get; set; }
+        public virtual int? Pnr { get; set; }
+        public virtual string Location { get; set; }
         public string Title { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -116,5 +126,11 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> ids { get; set; }
         public string Body { get; set; }
         public List<string> Phone_Numbers { get; set; }
+    }
+
+    public class EquipmentDetailSelectOption
+    {
+        public string value { get; set; }
+        public string label { get; set; }
     }
 }

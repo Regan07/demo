@@ -223,6 +223,7 @@ namespace Avalia.Urdal.API.Services
                                 Name = inspectionChecklistForm?.Name,
                                 Checklist_Id = checklist._id,
                                 Checklist_Template_Id = inspectionChecklistForm.Id,
+                                IncludeFillAndDrain = inspectionChecklistForm.IncludeFillAndDrain,
                                 Inspection_Id = inspection.Id,
                                 Created_On = DateTime.Now,
                                 Created_By = userId,

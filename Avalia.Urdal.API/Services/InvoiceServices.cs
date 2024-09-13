@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<InvoiceHistory> _invoiceHistoryRepository;
         private readonly IDBRepository<InvoiceItemHistory> _invoiceItemHistoryRepository;
+        private readonly IDBRepository<InvoiceSetting> _invoiceSettingRepository;
         private readonly IDBRepository<Customer> _companyRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
@@ -76,6 +77,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<InvoiceHistory> invoiceHistoryRepository,
             IDBRepository<InvoiceItemHistory> invoiceItemHistoryRepository,
+            IDBRepository<InvoiceSetting> invoiceSettingRepository,
             IDBRepository<Customer> companyRepository,
             IDBRepository<Product> productRepository,
             IDBRepository<Hour> hoursRepository,
@@ -115,6 +117,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemRepository = invoiceItemRepository;
             _invoiceHistoryRepository = invoiceHistoryRepository;
             _invoiceItemHistoryRepository = invoiceItemHistoryRepository;
+            _invoiceSettingRepository = invoiceSettingRepository;
             _companyRepository = companyRepository;
             _productRepository = productRepository;
             _hoursRepository = hoursRepository;
@@ -495,6 +498,14 @@ namespace Avalia.Urdal.API.Services
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
             invoice.ReferenceComment = order.InvoiceReference;
+
+            //#22255 - set order nr on the invoice reference
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if(systemConfig != null && systemConfig.SetOrderNrOnInvoiceReference != null && (bool)systemConfig.SetOrderNrOnInvoiceReference)
+            {
+                invoice.ReferenceComment = $"{order.Number} {order.InvoiceReference ?? string.Empty}";
+            }
+
             invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
 
             //set if invoice total can be rounded or not
@@ -1535,6 +1546,18 @@ namespace Avalia.Urdal.API.Services
 
             records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
 
+            var productIds = records.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
+            if (productIds == null) productIds = new List<int?>();
+
+            var stockAbleProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+            if (stockProductIds != null)
+            {
+                records = records.Where(x => stockProductIds.Contains(x.Product_Id ?? 0)); // Allow only STOCKITEM products for Stock reduction!
+            }
+
+
             await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
 
             // Stock handling for Drain & Fill!
@@ -1574,6 +1597,17 @@ namespace Avalia.Urdal.API.Services
             }
 
             records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
+
+            // Allow only STOCKITEM products for Stock reduction!
+            var productIds = records.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
+            if (productIds == null) productIds = new List<int?>();
+            var stockAbleProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+            if (stockProductIds != null)
+            {
+                records = records.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
+            }
 
             if (isPartialCreditNote)
             {
@@ -1621,6 +1655,17 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> CanStockBePutBackWhenCreationOfCreditNote(int invoiceId)
         {
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false));
+
+            var productIds = orderOverviews.Select(x => x.Product_Id).ToList();
+
+            var stockAbleProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+            if (stockProductIds != null)
+            {
+                orderOverviews = orderOverviews.Where(x => stockProductIds.Contains(x.Product_Id ?? 0)); // Allow only STOCKITEM products for Stock reduction!
+            }
+
             return orderOverviews != null && orderOverviews.Count() > 0;
         }
 
@@ -2205,6 +2250,48 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
+        public async Task<string> GetInvoiceSenderEmail(string locale, SmtpConfiguration _smtpConfiguration)
+        {
+            string fromAddress = _smtpConfiguration.From;
+            var settingObj = await _invoiceSettingRepository.GetSingle(x => x.Id != 0);
+            if (settingObj != null)
+            {
+                string senderName = null;
+                if (string.IsNullOrEmpty(locale))
+                {
+                    locale = "No";
+                }
+                if (locale.ToLower() == "no")
+                {
+                    fromAddress = settingObj.From_Email;
+                    senderName = settingObj.Sender_Name;
+                    if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                    {
+                        throw new Exception("Sender Email address is missing in 'Nowergian' invoice settings!");
+                    }
+                }
+                else
+                {
+                    fromAddress = settingObj.From_Email_English;
+                    senderName = settingObj.Sender_Name_English;
+                    if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                    {
+                        throw new Exception("Sender Email address is missing in 'English' invoice settings!");
+                    }
+                }
+
+                if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                {
+                    throw new Exception("Sender Email address is missing! Please configure it in invoice settings.");
+                }
+                if (!string.IsNullOrEmpty(senderName) && !string.IsNullOrWhiteSpace(senderName))
+                {
+                    fromAddress = $"{senderName} <{fromAddress}>";
+                }
+            }
+            return fromAddress;
+        }
+
         public async Task<string> ExportToUni(List<int> invoiceIds)
         {
             string filePath = string.Empty;
@@ -2365,6 +2452,14 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.orderType", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoiceTo", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2397,6 +2492,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DB";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2409,6 +2508,12 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ProjectLead_Name;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Department_Name;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Type_Name;
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;
@@ -2435,20 +2540,43 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     {
-                        var value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        decimal? value = null;
+                        if (item.Total_Sum != null)
+                        {
+                            value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                           worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex += 1;
+                    {
+                        decimal? value = null;
+                        if (item.DG_Percentage != null)
+                        {
+                            value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        if (value != 0)
+                        {
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
 
                     columnIndex += 1;
                     {
-                        var value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                        decimal? value = null;
+                        if (item.DG_Sum != null)
+                        {
+                            value = Math.Round(item.DG_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }

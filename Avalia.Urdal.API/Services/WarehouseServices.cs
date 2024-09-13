@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
+        private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IMapper _mapper;
@@ -95,6 +96,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<WarehouseAdjustOrder> adjustOrderManipulations,
              IDBRepository<Order> saleOrdersRepository,
              IDBRepository<Invoice> invoiceRepository,
+             IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
 
              IMapper mapper,
              ILoggerManager logger,
@@ -131,6 +133,7 @@ namespace Avalia.Urdal.API.Services
             _currencyServices = currencyServices;
             _systemConfigRepository = systemConfigRepository;
             _invoiceRepository = invoiceRepository;
+            _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
 
             _configuration = configuration;
             _logger = logger;
@@ -1741,6 +1744,12 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
                             warehouseOrderItem.SaleOrderlineId = item.Id;
                             warehouseOrderItem.IsCreatedFromBackOrder = isFromBackOrder;
+
+                            warehouseOrderItem.CreatedBy = _authServices.GetUserId();
+                            warehouseOrderItem.CreatedOn = DateTime.Now;
+                            warehouseOrderItem.ModifiedBy = _authServices.GetUserId();
+                            warehouseOrderItem.ModifiedOn = DateTime.Now;
+
                             warehouseOrderItem = await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
 
                             //update the orderitem ref in orderline
@@ -1971,6 +1980,111 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients, string actionFor, string toStatus)
+        {
+            WarehouseOrderTracking warehouseOrderTracking = new WarehouseOrderTracking();
+            warehouseOrderTracking.Date_On = DateTime.Now;
+            warehouseOrderTracking.WarehouseOrder_Id = orderId;
+            warehouseOrderTracking.Action = action;
+            warehouseOrderTracking.UserId = _authServices.GetUserId();
+            if (string.IsNullOrEmpty(actionFor))
+            {
+                warehouseOrderTracking.ActionFor = "Updated";
+            }
+            else
+            {
+                warehouseOrderTracking.ActionFor = actionFor;
+            }
+            warehouseOrderTracking.ToStatus = toStatus;
+            if (recipients != null)
+            {
+                warehouseOrderTracking.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+
+            await _warehouseOrderTrackingRepo.Add(warehouseOrderTracking);
+        }
+
+        public string FindOrderStatusTextByValue(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case Constants.ORDER_STATE_DRAFT:
+                        status = "Draft";
+                        break;
+                    case Constants.ORDER_STATE_ORDERED:
+                        status = "Ordered";
+                        break;
+                    case Constants.ORDER_STATE_READY:
+                        status = "Ready";
+                        break;
+                    case Constants.ORDER_STATE_IN_PROGRESS:
+                        status = "In Progress";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                        status = "Partially Received";
+                        break;
+                    case Constants.ORDER_STATE_PICKED:
+                        status = "Picked";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                        status = "Partially Picked";
+                        break;
+                    case Constants.ORDER_STATE_REQUEST:
+                        status = "Request";
+                        break;
+                    case Constants.ORDER_STATE_RECEIVED:
+                        status = "Received";
+                        break;
+                    case Constants.ORDER_STATE_ARCHIVED:
+                        status = "Draft";
+                        break;
+                }
+            }
+            return status;
+        }
+
+        public string FindOrderStatusTranslationByValue(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case Constants.ORDER_STATE_DRAFT:
+                        status = "message.common.draft";
+                        break;
+                    case Constants.ORDER_STATE_ORDERED:
+                        status = "message.common.ordered";
+                        break;
+                    case Constants.ORDER_STATE_READY:
+                        status = "message.common.ready";
+                        break;
+                    case Constants.ORDER_STATE_IN_PROGRESS:
+                        status = "message.common.inProgress";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                        status = "message.common.partiallyReceived";
+                        break;
+                    case Constants.ORDER_STATE_PICKED:
+                        status = "message.common.picked";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                        status = "message.common.partiallyPicked";
+                        break;
+                    case Constants.ORDER_STATE_REQUEST:
+                        status = "message.common.request";
+                        break;
+                    case Constants.ORDER_STATE_RECEIVED:
+                        status = "message.common.received";
+                        break;
+                    case Constants.ORDER_STATE_ARCHIVED:
+                        status = "message.common.draft";
+                        break;
+                }
+            }
+            return status;
+        }
         public async Task<string> GetTypeOfOrderOrProduct(string value)
         {
             if (!string.IsNullOrEmpty(value))

@@ -328,6 +328,7 @@ namespace Avalia.Urdal.API.Controllers
                     var vatValue = getProduct.VATId;
                     getProduct.SalesPrice = salesPrice;
                     getProduct.SalesPriceIncVat = (getProduct.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                    getProduct.Supplier_Id = obj.SupplierId;
                     getProduct = await _productRepository.Update(getProduct);
 
                     //need to update the price history

@@ -172,7 +172,12 @@ namespace Avalia.Urdal.API.Services
                                     var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
                                     if (parentPackage != null)
                                     {
-                                        await _offerOrderOverviewRepository.Update(parentPackage);
+                                        var updateItem = await _offerOrderOverviewRepository.Update(parentPackage);
+                                        var index = orderOverviews.FindIndex(x => x.Id == updateItem.Id);
+                                        if (index != -1)
+                                        {
+                                            orderOverviews[index] = updateItem;
+                                        }
                                     }
                                 }
 
@@ -215,7 +220,12 @@ namespace Avalia.Urdal.API.Services
                                 var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
                                 if (parentPackage != null)
                                 {
-                                    await _offerOrderOverviewRepository.Update(parentPackage);
+                                    var updateItem = await _offerOrderOverviewRepository.Update(parentPackage);
+                                    var index = orderOverviews.FindIndex(x => x.Id == updateItem.Id);
+                                    if (index != -1)
+                                    {
+                                        orderOverviews[index] = updateItem;
+                                    }
                                 }
                             }
 
@@ -387,12 +397,28 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task CalculateTotalSalePriceForFixedPriceRow(List<OfferOrderOverview> allOrderOverviews, int fixedRowId)
+        {
+            var fixedRowObj = allOrderOverviews.Find(x => x.Id == fixedRowId);
+            if (fixedRowObj != null)
+            {
+                decimal? totalSalePrice = allOrderOverviews.Where(x => x.Id != fixedRowId && (x.PackageId != null && x.PackageId == fixedRowId) || (x.MainPackageId != null && x.MainPackageId == fixedRowId)).Sum(x => x.Sum_Ex_Vat);
+                if (totalSalePrice != null)
+                {
+                    fixedRowObj.Base_Price = totalSalePrice;
+                    fixedRowObj = DoAllSummingForOrderOverview(fixedRowObj);
+                    fixedRowObj.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(fixedRowObj);
+                    await _offerOrderOverviewRepository.Update(fixedRowObj);
+                }
+            }
+        }
+
         private async Task<OfferOrderOverview> checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(Offer offerObj, OfferOrderOverview orderOverview)
         {
             if (offerObj.IsFixedPriceOffer != null && (bool)offerObj.IsFixedPriceOffer && orderOverview.AddToFixedPriceRow != null && (bool)orderOverview.AddToFixedPriceRow)
             {
                 var fixedPriceRow = await _offerOrderOverviewRepository.GetSingle(x => x.Offer_Id == offerObj.Id && x.IsFixedPriceRow != null && (bool)x.IsFixedPriceRow);
-                if (fixedPriceRow != null)
+                if (fixedPriceRow != null && orderOverview.PackageId == null)
                 {
                     orderOverview.PackageId = fixedPriceRow.Id;
                 }
@@ -678,11 +704,15 @@ namespace Avalia.Urdal.API.Services
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
 
+            orderOverview.ZoneValue = orderProduct.ZoneValue;
+            orderOverview.Number = orderProduct.Number;
+
             var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
             // decimal productTax = 0;
             if (productObj != null)
             {
                 orderOverview.Product_Id = productObj.Id;
+
                 orderOverview.Is_Rate = productObj.Is_Rate;
                 orderOverview.Number = productObj.Number;
                 orderOverview.Description = productObj.Name;
@@ -703,13 +733,28 @@ namespace Avalia.Urdal.API.Services
 
                 // productTax = productObj.Tax ?? 0;
 
-                var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
-                if (unitObj != null)
+                if (orderProduct.Unit_Id != null && orderProduct.Unit_Id != 0)
                 {
-                    orderOverview.Unit_Id = unitObj.Id;
+                    orderOverview.Unit_Id = orderProduct.Unit_Id;
                 }
 
-                orderOverview.Vat = productObj.VATId;
+                if (orderOverview.Unit_Id == null || orderOverview.Unit_Id == 0)
+                {
+                    var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
+                    if (unitObj != null)
+                    {
+                        orderOverview.Unit_Id = unitObj.Id;
+                    }
+                }
+
+                if (orderProduct.Vat != null && orderProduct.Vat != 0)
+                {
+                    orderOverview.Vat = orderProduct.Vat;
+                }
+                else
+                {
+                    orderOverview.Vat = productObj.VATId;
+                }
 
                 if (orderOverview.Vat == null)
                 {
@@ -730,14 +775,26 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 orderOverview.Description = orderProduct.Product_Text;
-                // var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
-                if (defaultUnit != null)
+
+                if (orderProduct.Unit_Id != null && orderProduct.Unit_Id != 0)
+                {
+                    orderOverview.Unit_Id = orderProduct.Unit_Id;
+                }
+                if ((orderOverview.Unit_Id == null || orderOverview.Unit_Id == 0) && defaultUnit != null)
                 {
                     orderOverview.Unit_Id = defaultUnit.Id;
                 }
-                orderOverview.Vat = 25;
-            }
 
+                if (orderProduct.Vat != null && orderProduct.Vat != 0)
+                {
+                    orderOverview.Vat = orderProduct.Vat;
+                }
+
+                if (orderOverview.Vat == null || orderOverview.Vat == 0)
+                {
+                    orderOverview.Vat = 25;
+                }
+            }
 
             if (fromVismaLakksSync == true)
             {
@@ -930,12 +987,13 @@ namespace Avalia.Urdal.API.Services
         public decimal? GetCostMarginFromCostAndSalePrice(OfferOrderOverview orderOverview)
         {
             decimal costPrice = orderOverview.Net_Price ?? 0;
-            // if (orderOverview.CostEarning_Percentage == null || orderOverview.CostEarning_Percentage == 0)
-            // {
-            decimal grossmargin = (((orderOverview.Base_Price ?? 0) - costPrice) / (costPrice != 0 ? costPrice : 1)) * 100;
-            orderOverview.CostEarning_Percentage = Math.Round(grossmargin, 2, MidpointRounding.AwayFromZero);
-            // }
+            decimal grossMargin = 0;
+            if (costPrice != 0)
+            {
+                grossMargin = ((orderOverview.Base_Price ?? 0) - costPrice) / costPrice * 100;
+            }
 
+            orderOverview.CostEarning_Percentage = Math.Round(grossMargin, 2, MidpointRounding.AwayFromZero);
             return orderOverview.CostEarning_Percentage;
         }
 

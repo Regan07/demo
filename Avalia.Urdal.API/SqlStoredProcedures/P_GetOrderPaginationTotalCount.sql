@@ -1,0 +1,199 @@
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderPaginationTotalCount]
+	-- Add the parameters for the stored procedure here
+	@offset int,
+    @limit int,
+	@search NVARCHAR(255),
+    @sortcolumn NVARCHAR(MAX),
+    @sortOrder NVARCHAR(MAX),
+    @customerid int,
+    @responsibleid  NVARCHAR(max),
+	@departmentIds NVARCHAR(max),
+    @standardIds NVARCHAR(max),
+	--@ProjectLeadDepartmentIds NVARCHAR(max),
+	@projectleadids NVARCHAR(max),
+    @typeIds NVARCHAR(max),
+    @projectIds NVARCHAR(max),
+	@status NVARCHAR(MAX),
+	@fromdate NVARCHAR(50),
+    @tilldate NVARCHAR(50),
+    @equipmentid int,
+	@zipfrom int,
+	@zipto int,
+	@ids NVARCHAR(MAX),
+	@user_id int,
+	@projectaddressid int,
+
+	@orderlistType NVARCHAR(50),
+	@canSeeOthersOrder int,
+	@canSeeUnAssigned int,
+	
+	@havingSupplierInvoicesOnly int
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+	IF OBJECT_ID('tempdb..#OrdersWithSupplierInoviceCount') IS NOT NULL DROP TABLE #OrdersWithSupplierInoviceCount;
+	CREATE TABLE #OrdersWithSupplierInoviceCount(OrderId INT, [TotalCount] int);
+
+	INSERT INTO #OrdersWithSupplierInoviceCount (OrderId, TotalCount)
+		SELECT 
+				OrderId, 
+				COUNT(*)  as TotalCount
+				FROM TripletexSupplierInvoice 
+				WHERE 
+				TripletexSupplierInvoice.IsImported = 0 
+				AND (TripletexSupplierInvoice.IsDeleted is null OR TripletexSupplierInvoice.IsDeleted = 0)
+				AND OrderId > 0
+				Group By TripletexSupplierInvoice.OrderId;
+
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithParticipantInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithParticipantInfo;
+	CREATE TABLE #CurrentUserOrdersWithParticipantInfo (OrderId INT, [Status] int, UserId int, UserState int);
+	
+	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
+	CREATE TABLE #CurrentUserOrdersWithResponsibleInfo (OrderId INT, [Status] int, UserId int, UserState int);
+	
+	IF (@orderlistType = 'my_order' and @user_id > 0)
+	BEGIN
+		
+		--
+		INSERT INTO #CurrentUserOrdersWithParticipantInfo (OrderId, [Status], UserId, UserState)
+		SELECT DISTINCT 
+				o.Id as OrderId,
+				o.Status as [Status],
+				participantInfo.userid as UserId,
+				participantInfo.state as UserState
+				FROM [Order] o
+				CROSS APPLY OPENJSON(o.Participant_Status) AS participants
+				CROSS APPLY OPENJSON(participants.value) WITH (userid INT '$.userid', state int '$.state') AS participantInfo
+				Where participantInfo.userid = @user_id;
+
+
+		-- Create the temporary table to hold the Ids
+		INSERT INTO #CurrentUserOrdersWithResponsibleInfo (OrderId, [Status], UserId, UserState)
+		SELECT DISTINCT 
+				o.Id as OrderId,
+				o.Status as [Status],
+				responsibleInfo.userid as UserId,
+				responsibleInfo.state as UserState
+				FROM [Order] o
+				CROSS APPLY OPENJSON(o.Responsible_status) WITH (userid INT '$.userid', state INT '$.state') AS responsibleInfo
+				Where responsibleInfo.userid = @user_id;
+	END
+
+	
+	SELECT COUNT(*) AS Total FROM ( SELECT
+			-- 1 - My Order
+			[Order].Status,
+			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
+								OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+			(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
+            IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+			CASE 
+				WHEN ISJSON([Order].Responsible_Status) = 1
+						OR (ISJSON([Order].Participant_Status) = 1 AND EXISTS (SELECT 1  FROM OPENJSON([Order].Participant_Status)))
+				THEN 1
+				ELSE 0
+			END AS ResponsibleOrParticipantExists
+            FROM [Order]
+			LEFT JOIN 
+				[dbo].Equipment 
+			ON 
+				Equipment.Id = (
+					SELECT TOP(1) Equipment_Id 
+					FROM OrderEquipment 
+					WHERE (@equipmentid = 0 OR OrderEquipment.Equipment_Id = @equipmentid) 
+						AND OrderEquipment.Order_Id = [Order].Id
+				)
+				LEFT JOIN [dbo].EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
+				LEFT JOIN [dbo].EquipmentModel EM ON EM.Id = Equipment.Model_Id
+				LEFT JOIN [dbo].[User] Responsible ON Responsible.Id = [Order].Responsible_Id
+				LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = ProjectLead_Id
+				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
+				LEFT JOIN [dbo].[Customer] ON [Customer].Id = CustomerId
+				LEFT JOIN OrderStatusList ON OrderStatusList.Status = [Order].Status
+				LEFT JOIN [dbo].CustomerAddress As ProjectAddress ON ProjectAddress.Id = [Order].ProjectAddressId
+				LEFT JOIN [dbo].[OrderStandard] ON [OrderStandard].Id = [Order].Standard_Id
+				LEFT JOIN [dbo].Project ON Project.Id = [Order].Project_Id
+				LEFT JOIN #OrdersWithSupplierInoviceCount as OrdersWithSupplierInoviceCount ON OrdersWithSupplierInoviceCount.OrderId = [Order].Id
+				LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = [Order].Id
+				LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = [Order].Id
+				WHERE
+				(@equipmentid = 0 OR @equipmentid = Equipment.Id) -- equipment filter
+				AND (([Order].Id = (Select IIF(@zipfrom = 0 AND @zipto = 0, [Order].Id,
+                        ((Select TOP(1) OrderBuilding.Order_Id FROM OrderBuilding
+                                WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
+                                IN (Select Building.Id From Building WHERE 
+                                        ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) >= @zipfrom AND TRY_CAST(Building.Zip as int) <= @zipto))
+                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST(Building.Zip as int) = @zipfrom))
+                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) = @zipto))))
+                                        
+                        
+					))))
+					OR 
+					((@zipfrom = 0 AND @zipto = 0) 
+							OR ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST([Customer].PostCode as int) >= @zipfrom AND TRY_CAST([Customer].PostCode as int) <= @zipto))
+							OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST([Customer].PostCode as int) = @zipfrom))
+							OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST([Customer].PostCode as int) = @zipto))))
+
+					AND (@ids = '' OR ([Order].Id IN (SELECT value FROM OPENJSON(@ids)))) -- type filter
+					AND (@status = '' OR ([Order].Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
+					AND ([Order].PcKasse_Id is null or [Order].PcKasse_Id = 0)
+					AND (@havingSupplierInvoicesOnly = 0 or OrdersWithSupplierInoviceCount.TotalCount > 0)
+					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
+					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
+					AND (@projectleadids = '' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
+					AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
+					--AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
+					--			INTERSECT 
+					--			SELECT value FROM OPENJSON(ProjectLead.DepartmentIds)) AS common_values) > 0)) -- ProjectLeadDepartment filter
+					AND (@typeIds = '' OR ([Order].Type_Id IN (SELECT value FROM OPENJSON(@typeIds)))) -- type filter
+					AND (@standardIds = '' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
+                    AND (@projectIds = '' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
+					AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
+					AND
+					(
+						[Order].Number LIKE '%'+@search+'%'
+						OR [Order].Name LIKE '%'+@search+'%'
+						OR [Customer].Name LIKE '%'+@search+'%'
+						OR [Order].Heading LIKE '%'+@search+'%'
+						OR [OrderStandard].Name LIKE '%'+@search+'%'
+						OR Responsible.Initial LIKE '%'+@search+'%'
+						OR Equipment.Serial_Number LIKE '%'+@search+'%'
+						OR EF.Name LIKE '%'+@search+'%'
+						OR EM.Name LIKE '%'+@search+'%'
+						OR ProjectLead.Name LIKE '%'+@search+'%'
+						OR OrderType.Name LIKE '%'+@search+'%'
+						OR Your_Reference LIKE '%'+@search+'%'
+						OR InvoiceReference LIKE '%'+@search+'%'
+						OR OrderStatusList.Name LIKE '%'+@search+'%'
+						OR [Order].Description LIKE '%'+@search+'%'
+						OR Tasks_Performed LIKE '%'+@search+'%'
+						OR ProjectLead.Name LIKE '%'+@search+'%'
+						OR Project.Number LIKE '%'+@search+'%'
+						OR Project.Name LIKE '%'+@search+'%'
+						OR (CONCAT_WS(', ', IIF (ProjectAddress.Address1 = '', NULL, ProjectAddress.Address1), 
+								IIF (ProjectAddress.Address2 = '', NULL, ProjectAddress.Address2), 
+								IIF (ProjectAddress.City = '', NULL, ProjectAddress.City),
+								IIF (ProjectAddress.PostCode = '', NULL, ProjectAddress.PostCode)
+								)) LIKE '%'+@search+'%'
+						OR ([Order].Id IN (Select OrderEquipment.Order_Id from OrderEquipment WHERE OrderEquipment.Equipment_Id IN
+									(Select Equipment.Id from Equipment WHERE Equipment.Number LIKE '%'+@search+'%' OR Equipment.Serial_Number LIKE '%'+@search+'%' OR Equipment.Barcode LIKE '%'+@search+'%')))
+					)
+			
+			) AS OrderRecords --just adding some content here
+			WHERE 
+				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ','))) OR  (ParticipantCount > 0))
+				-- 20233 my order should return only ongoing (stateId: 2) orders
+				AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
+				AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND (Status = 1 OR ResponsibleOrParticipantExists = 0)))
+				AND (
+					@orderlistType != 'all'
+					OR  (@orderlistType = 'all'
+						AND (((Status = 1 AND @canSeeUnAssigned = 1) OR Status != 1)
+							OR ((IsMyOrder = 0 AND @canSeeOthersOrder = 1) OR IsMyOrder != 0)))
+					)
+
+			EXEC sp_recompile P_GetOrderPaginationTotalCount
+END

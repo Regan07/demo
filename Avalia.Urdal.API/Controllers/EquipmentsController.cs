@@ -1110,7 +1110,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (!string.IsNullOrEmpty(filter.Search))
             {
-                equipments = equipments.Where(x => !string.IsNullOrEmpty(x.Title) && x.Title.ToLower().Contains(filter.Search.ToLower()));
+                equipments = equipments.Where(x => (!string.IsNullOrEmpty(x.Title) && x.Title.ToLower().Contains(filter.Search.ToLower())) || (!string.IsNullOrEmpty(x.Location) && x.Location.ToLower().Contains(filter.Search.ToLower())));
             }
 
             if (filter.SortDescending == true)
@@ -1289,6 +1289,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices] IEquipmentReportServices equipmentReportServices,
             int id, Equipment parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1311,6 +1312,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var newObj = await _dBRepository.Update(parameters);
+
+                //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
+                await equipmentReportServices.RemoveRentalOrNormalProductsWhenFlagChanges(obj, newObj);
+
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
                 {
@@ -1355,6 +1360,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices] IEquipmentReportServices equipmentReportServices,
             int id, Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1383,6 +1389,10 @@ namespace Avalia.Urdal.API.Controllers
 
 
                 var newObj = await _dBRepository.Update(obj, parameters);
+
+                //if the equipment was flagged as Rental EQ earlier, but is been removed now, then set all its products as not rental products
+                await equipmentReportServices.RemoveRentalOrNormalProductsWhenFlagChanges(obj, newObj);
+
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
                 {
@@ -1758,7 +1768,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
-            
+
             int page = paginationRequest.page;
             int rowsPerPage = paginationRequest.rowsPerPage;
 
@@ -1798,13 +1808,14 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
 
             string customerIdsForCP = string.Empty;
-            if(paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Count > 0)
+            if (paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Count > 0)
             {
                 paginationRequest.Customer_Id = 0;//if the customer ids are passed from customer portal then customer id filter is not needed
                 customerIdsForCP = JsonConvert.SerializeObject(paginationRequest.Customer_Ids_For_CP);
             }
 
             parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
+            parameters.Add("@customer_customfieldid", paginationRequest.Customer_CustomFieldId ?? 0);
             parameters.Add("@customer_ids_for_cp", customerIdsForCP);
 
             parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
@@ -1824,8 +1835,6 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
 
-            
-
             // InspectionStatuses filter
             var InspectionStatuses = string.Empty;
             if (paginationRequest.InspectionStatuses != null && paginationRequest.InspectionStatuses.Count > 0)
@@ -1833,7 +1842,7 @@ namespace Avalia.Urdal.API.Controllers
                 InspectionStatuses = JsonConvert.SerializeObject(paginationRequest.InspectionStatuses);
             }
             parameters.Add("@inspectionStatuses", InspectionStatuses);
-            
+
             // OwnStatusIds
             string ownStatusIds = string.Empty;
             if (paginationRequest.OwnStatusIds != null && paginationRequest.OwnStatusIds.Count > 0)
@@ -1865,7 +1874,6 @@ namespace Avalia.Urdal.API.Controllers
                 modelIds = JsonConvert.SerializeObject(paginationRequest.ModelIds);
             }
             parameters.Add("@modelIds", modelIds);
-            
             // 
             string responsibleIds = string.Empty;
             if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Count > 0)
@@ -1880,7 +1888,6 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var detailFilterApplied = false;
-            
             string ids = string.Empty;
             if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
             {
@@ -1905,7 +1912,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     var gropuedByEquipmentId = equipmentDetails.GroupBy(x => x.EquipmentId);
 
-                    foreach (var group in  gropuedByEquipmentId)
+                    foreach (var group in gropuedByEquipmentId)
                     {
                         var allDetailSucceeded = group.ToList().All(x => x.IsFilterSucceed);
 

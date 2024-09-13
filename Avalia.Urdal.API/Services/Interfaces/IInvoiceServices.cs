@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> GenerateExcelReserveReport(IEnumerable<InvoiceReserveModel> records);
 
         Task<bool> CanStockBePutBackWhenCreationOfCreditNote(int invoiceId);
+        Task<string> GetInvoiceSenderEmail(string locale, SmtpConfiguration _smtpConfiguration);
         Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds);
         bool TestFunc(string num);
     }

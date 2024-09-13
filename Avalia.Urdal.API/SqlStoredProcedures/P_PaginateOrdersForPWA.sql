@@ -1,17 +1,17 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateOrdersForPWA]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateOrdersForPWA]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
-    @search NVARCHAR(255),
+	@search NVARCHAR(255),
     @sortcolumn NVARCHAR(MAX),
     @sortOrder NVARCHAR(MAX),
     @customerid int,
     @responsibleid  NVARCHAR(max),
-	@projectleadid int,
 	@departmentIds NVARCHAR(max),
-	--@ProjectLeadDepartmentIds NVARCHAR(max),
-    @typeIds NVARCHAR(max),
     @standardIds NVARCHAR(max),
+	--@ProjectLeadDepartmentIds NVARCHAR(max),
+	@projectleadids NVARCHAR(max),
+    @typeIds NVARCHAR(max),
     @projectIds NVARCHAR(max),
 	@status NVARCHAR(MAX),
 	@fromdate NVARCHAR(50),
@@ -21,9 +21,12 @@
 	@zipto int,
 	@ids NVARCHAR(MAX),
 	@user_id int,
-	@myOrderOnly int,
 	@projectaddressid int,
-	@unAssignedOrderOnly int,
+
+	@orderlistType NVARCHAR(50),
+	@canSeeOthersOrder int,
+	@canSeeUnAssigned int,
+	
 	@havingSupplierInvoicesOnly int
 AS
 BEGIN
@@ -36,7 +39,7 @@ BEGIN
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
 	CREATE TABLE #CurrentUserOrdersWithResponsibleInfo (OrderId INT, [Status] int, UserId int, UserState int);
 	
-	IF (@myOrderOnly = 1 and @user_id > 0)
+	IF (@orderlistType = 'my_order' and @user_id > 0)
 	BEGIN
 		
 		--
@@ -94,7 +97,7 @@ BEGIN
 					AND ([Order].PcKasse_Id is null or [Order].PcKasse_Id = 0)
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
-					AND (@projectleadid = 0 OR @projectleadid = [Order].ProjectLead_Id) -- ProjectLead filter
+					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 					AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
 					--AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
 					--			INTERSECT 
@@ -103,13 +106,6 @@ BEGIN
 					AND (@standardIds = '''' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
                     AND (@projectIds = '''' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
 					AND ((@fromdate = ''1950-01-01 00:00:00'' AND @tilldate = ''9999-01-01 00:00:00'') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
-					-- 20233 my order should return only ongoing (stateId: 2) orders
-					AND (@myOrderOnly = 0 
-							OR (@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
-							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2)
-							)
-					--  to_be_assigned status id : 1
-					AND (@unAssignedOrderOnly = 0 OR [Order].Status = 1)
 					AND
 					(
 						[Order].Number LIKE ''%''+@search+''%''
@@ -137,6 +133,14 @@ BEGIN
 
 	SET @CommonSearchQuery_2 = N'
 				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '',''))) OR  (ParticipantCount > 0))
+				AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
+				AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND (Status = 1 OR ResponsibleOrParticipantExists = 0)))
+				AND (
+					@orderlistType != ''all''
+					OR  (@orderlistType = ''all''
+						AND (((Status = 1 AND @canSeeUnAssigned = 1) OR Status != 1)
+							OR ((IsMyOrder = 0 AND @canSeeOthersOrder = 1) OR IsMyOrder != 0)))
+					)
 	'
 
 	SET @SqlQuery = N'SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
@@ -157,8 +161,16 @@ BEGIN
             [Order].Status,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
+			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
+							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
 			(select TOP(1) * FROM SplitString(@responsibleid, '','') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '',''))) AS ParticipantCount,
-            IIF(@responsibleid = '''', 0, [Order].Responsible_Id) AS ResponsibleFilter
+            IIF(@responsibleid = '''', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+			CASE 
+				WHEN ISJSON([Order].Responsible_Status) = 1
+						OR (ISJSON([Order].Participant_Status) = 1 AND EXISTS (SELECT 1  FROM OPENJSON([Order].Participant_Status)))
+				THEN 1
+				ELSE 0
+			END AS ResponsibleOrParticipantExists
 			
             FROM [Order]
 				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
@@ -179,11 +191,14 @@ BEGIN
 			'
 
 	EXEC sp_executesql @SqlQuery, 
-        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadid int, @departmentIds NVARCHAR(max), @typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
-		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, @myOrderOnly int, @projectaddressid int, @unAssignedOrderOnly int, @havingSupplierInvoicesOnly int',
-        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid,
-		@projectleadid, @departmentIds, @typeIds, @projectIds, @status, @standardIds,
-		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, @myOrderOnly, @projectaddressid, @unAssignedOrderOnly, @havingSupplierInvoicesOnly;
+        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @departmentIds NVARCHAR(max), 
+		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
+		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
+		@projectaddressid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int',
+        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds,
+		@typeIds, @projectIds, @status, @standardIds,
+		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, 
+		@projectaddressid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly;
 	
 
 	EXEC sp_recompile P_PaginateOrdersForPWA

@@ -22,7 +22,8 @@ using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DTO;
 using AutoMapper;
-using Avalia.Urdal.DAL;
+using OfficeOpenXml;
+using Microsoft.AspNetCore.Hosting;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -396,7 +397,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<VatAndCustomerSaleType>> GetVatValueForNewOrderProduct(
             [FromServices] IDBRepository<Product> productRepository,
             [FromServices] IDBRepository<ProductTax> productTaxRepository,
-            [FromServices] IDBRepository<Customer > _customersRepository,
+            [FromServices] IDBRepository<Customer> _customersRepository,
             [FromServices] IDBRepository<CustomerSaleType> _customerSaleTypesRepository,
             int order_id, int product_id)
         {
@@ -452,6 +453,93 @@ namespace Avalia.Urdal.API.Controllers
             vatAndCustomerSaleType.Vat = vat;
             vatAndCustomerSaleType.CustomerSaleType = customerSaleTypeObj;
             return vatAndCustomerSaleType;
+        }
+
+        [HttpGet("download_overview_template/{locale}")]
+        public async Task<ActionResult<string>> DownloadMaterialTemplate([FromServices] IWebHostEnvironment _hostingEnvironment,
+            [FromServices] IDBRepository<Translation> translationsRepo,
+            string locale)
+        {
+            locale = char.ToUpper(locale[0]) + locale.Substring(1).ToLower();
+
+            string filePath = _hostingEnvironment.WebRootPath + "\\OrderMaterial\\OrderOverview_Materials_Import_Template.xlsx";
+            if (System.IO.File.Exists(filePath))
+            {
+                string tempPath = Path.GetTempPath();
+                string tempFilePath = Path.Combine(tempPath, Path.GetFileName(filePath));
+
+                System.IO.File.Copy(filePath, tempFilePath, overwrite: true);
+
+                FileInfo file = new FileInfo(tempFilePath);
+                using (ExcelPackage package = new ExcelPackage(file))
+                {
+                    var result = await translationsRepo.GetAll();
+                    var workSheet = package.Workbook.Worksheets[0];
+
+                    var numberObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "product");
+                    workSheet.Cells["A1"].Value = numberObj != null ? GetLocalizedName(numberObj, locale) : nameof(Product.Number);
+                    workSheet.Cells["A1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["A1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+
+                    var descriptionObj = result.FirstOrDefault(x => x.SectionKey == "customer" && x.Key == "description");
+                    workSheet.Cells["B1"].Value = descriptionObj != null ? GetLocalizedName(descriptionObj, locale) : nameof(Product.Description);
+                    workSheet.Cells["B1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["B1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+
+                    var qtyObj = result.FirstOrDefault(x => x.SectionKey == "invoice" && x.Key == "qty");
+                    workSheet.Cells["C1"].Value = qtyObj != null ? GetLocalizedName(qtyObj, locale) : nameof(OrderOverview.Qty);
+                    workSheet.Cells["C1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["C1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+
+                    var unitObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "unit");
+                    workSheet.Cells["D1"].Value = unitObj != null ? GetLocalizedName(unitObj, locale) : nameof(Product.UnitId);
+
+                    var costObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "costPrice");
+                    workSheet.Cells["E1"].Value = costObj != null ? GetLocalizedName(costObj, locale) : nameof(Product.CostPrice);
+                    workSheet.Cells["E1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["E1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+
+                    var saleObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "salesPrice");
+                    workSheet.Cells["F1"].Value = saleObj != null ? GetLocalizedName(saleObj, locale) : nameof(Product.SalesPrice);
+                    workSheet.Cells["F1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["F1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+
+                    var saleAccObj = result.FirstOrDefault(x => x.SectionKey == "product" && x.Key == "salesAccount");
+                    workSheet.Cells["G1"].Value = saleAccObj != null ? GetLocalizedName(saleAccObj, locale) : nameof(Product.SalesAccountId);
+
+                    var costAccObj = result.FirstOrDefault(x => x.SectionKey == "product" && x.Key == "costAccount");
+                    workSheet.Cells["H1"].Value = costAccObj != null ? GetLocalizedName(costAccObj, locale) : nameof(Product.CostAccountId);
+
+                    var discountObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "discount");
+                    workSheet.Cells["I1"].Value = discountObj != null ? GetLocalizedName(discountObj, locale) : nameof(OrderOverview.Discount);
+
+                    var vatObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "vat");
+                    workSheet.Cells["J1"].Value = vatObj != null ? GetLocalizedName(vatObj, locale) : nameof(OrderOverview.Vat);
+
+                    var zoneObj = result.FirstOrDefault(x => x.SectionKey == "orderOverview" && x.Key == "zone");
+                    workSheet.Cells["K1"].Value = zoneObj != null ? GetLocalizedName(zoneObj, locale) : nameof(OrderOverview.ZoneValue);
+
+                    package.Save();
+                }
+
+                return Path.GetFileName(tempFilePath);
+            } 
+            else
+            {
+                throw new Exception("No template found!. Please contact support");
+            }
+        }
+
+        private string GetLocalizedName(Translation translation, string locale)
+        {
+            string propertyName = $"{locale}_Value";
+            var property = translation.GetType().GetProperty(propertyName);
+            return property != null ? property.GetValue(translation)?.ToString() : null;
         }
 
         [HttpPost]
@@ -645,9 +733,9 @@ namespace Avalia.Urdal.API.Controllers
                         if (existingObj != null && existingObj.Modified_On != null && item.Modified_On != null
                             && CommonHelper.TrimMilliseconds(existingObj.Modified_On.Value) > CommonHelper.TrimMilliseconds(item.Modified_On.Value))
                         {
-                            _loggerManager.LogError("From UI Date => " + item.Modified_On.Value);
-                            _loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
-                            throw new Exception("Cannot update! Found latest data in DB.");
+                          //  _loggerManager.LogError("From UI Date => " + item.Modified_On.Value);
+                          //  _loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
+                           // throw new Exception("Cannot update! Found latest data in DB.");
                         }
                     }
                 }
@@ -693,6 +781,9 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
                         await _dBRepository.Add(item);
                     }
                     else
@@ -715,6 +806,20 @@ namespace Avalia.Urdal.API.Controllers
 
                         item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
 
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
+                        if (item.IsPackage == true)
+                        {
+                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+                            if(allOverviewRecords == null)
+                            {
+                                allOverviewRecords = new List<OrderOverview>();
+                            }
+                            // update order index for rest of the rows!
+                            await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
+                        }
+
                         await _dBRepository.Update(item);
 
                         if (fromPWA)
@@ -728,15 +833,6 @@ namespace Avalia.Urdal.API.Controllers
                                 await _orderOverviewServices.UpdateCalculationOnRelatedParentData(orderObj, item);
                             }
                         }
-                        // if (item.IsPackage == true)
-                        // {
-                        //     var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-                        //     // update order index for rest of the rows!
-                        //     await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
-                        // }
-
-                        var newObj = await _dBRepository.Update(item);
-                        result.Add(newObj);
                     }
                 }
             }
@@ -753,6 +849,20 @@ namespace Avalia.Urdal.API.Controllers
             }
             await _orderOverviewServices.MakeSureTheProductExistsInStock(result);
             return result;
+        }
+
+        [HttpPost]
+        [Route("set_saleprice_for_fixedprice/{orderId}")]
+        public async Task CalculateSalePriceForFixedPriceRow(int orderId)
+        {
+            var allOrderOverviews = await _dBRepository.GetMultiple(x => x.Order_Id == orderId);
+
+            var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
+
+            if (fixedPriceRow != null)
+            {
+                await _orderOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
+            }
         }
 
         [HttpPost]
@@ -842,6 +952,10 @@ namespace Avalia.Urdal.API.Controllers
                 item.Modified_On = DateTime.Now;
                 item.Modified_By = userId;
                 item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
+
+                //calculate the cost earning 
+                item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
+
                 var newObj = await _dBRepository.Update(item);
 
                 await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
@@ -1446,6 +1560,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var orderOverview = CommonHelper.Clone(overview);
                     orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
+
+                    //calculate the cost earning 
+                    orderOverview.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(orderOverview);
+
                     orderOverview.Modified_By = _authServices.GetUserId();
                     orderOverview.Modified_On = DateTime.Now;
                     await _dBRepository.Update(orderOverview);
@@ -1499,6 +1617,9 @@ namespace Avalia.Urdal.API.Controllers
                         supplierOrderItem.SaleOrderId = null;
                         supplierOrderItem.SaleOrderlineId = null;
                         supplierOrderItem.IsCreatedFromBackOrder = false;
+
+                        supplierOrderItem.ModifiedOn = DateTime.Now;
+                        supplierOrderItem.ModifiedBy = _authServices.GetUserId();
 
                         await _warehouseOrderItemRepository.Update(supplierOrderItem);
                     }

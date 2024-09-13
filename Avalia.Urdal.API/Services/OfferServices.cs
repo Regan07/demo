@@ -52,7 +52,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
+
         private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<OfferType> _offerTypeRepository;
+        
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Contact> _customerContactsRepository;
@@ -99,7 +102,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
+
             IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<OfferType> offerTypeRepository,
+            
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<CostAccount> costAccountsRepository,
             IDBRepository<Product> productsRepository,
@@ -148,7 +154,10 @@ namespace Avalia.Urdal.API.Services
             _orderProductsRepository = orderProductsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _orderCategoryRepository = orderCategoryRepository;
+
             _orderTypeRepository = orderTypeRepository;
+            _offerTypeRepository = offerTypeRepository;
+            
             _customerAddressRepository = customerAddressRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
             _warehousesRepository = warehousesRepository;
@@ -202,14 +211,13 @@ namespace Avalia.Urdal.API.Services
             order.Name = offerObj.Name;
             order.CustomerId = offerObj.Customer_Id ?? 0;
 
+            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+            if (nokCurrency == null) nokCurrency = new CurrencyList();
+
+
             if (offerObj.Customer_Id != null)
             {
-                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
-                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
-                if (nokCurrency == null) nokCurrency = new CurrencyList();
-
-                order.InvoiceCurrencyId = nokCurrency.Id;
-
 
                 if (order.CustomerId > 0)
                 {
@@ -222,7 +230,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         // setting a customer default address
                         var customerAdresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == order.CustomerId);
-                        if (customerAdresses.Count() > 0)
+                        if (customerAdresses.Any())
                         {
                             var customerAddressObj = customerAdresses.FirstOrDefault(x => x.IsDefault == true);
                             if (customerAddressObj != null)
@@ -237,11 +245,6 @@ namespace Avalia.Urdal.API.Services
                     var customerObj = await _customersRepository.GetById(order.CustomerId);
                     if (customerObj != null)
                     {
-                        if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
-                        {
-                            order.InvoiceCurrencyId = customerObj.CurrencyId;
-                        }
-
                         if (customerObj.Company_Id != null && customerObj.Company_Id > 0)
                         {
 
@@ -260,13 +263,11 @@ namespace Avalia.Urdal.API.Services
                         order.CustomerPhone = customerObj.Phone;
                         order.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
                         order.PaymentMethod = customerObj.PaymentMethod;
-                        order.InvoiceCurrencyId = customerObj.CurrencyId;
 
-                        customerSaleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
-                    }
-                    else
-                    {
-                        order.InvoiceCurrencyId = nokCurrency.Id;
+                        if(customerObj.SaleTypeId != null && customerObj.SaleTypeId != 0)
+                        {
+                            customerSaleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
+                        }
                     }
                 }
             }
@@ -354,6 +355,14 @@ namespace Avalia.Urdal.API.Services
             {
                 // copy offer documents to order
                 await _documentManagementServices.CopyFolder(offerObj.SharePoint_Id, order.SharePoint_Id, offerObj.AzureSharePath, order.AzureSharePath);
+            }
+
+            //set currency
+
+            order.InvoiceCurrencyId = offerObj.InvoiceCurrencyId;
+            if(order.InvoiceCurrencyId == null || order.InvoiceCurrencyId == 0)
+            {
+                order.InvoiceCurrencyId = nokCurrency.Id;
             }
 
             order = await _ordersRepository.Add(order);
@@ -772,7 +781,13 @@ namespace Avalia.Urdal.API.Services
 
             offer.Payment_Term = orderObj.Payment_Term;
             offer.Our_Reference = userId;
+
+            offer.StartDate = orderObj.StartDate;
+            offer.EndDate = orderObj.EndDate;
+
             offer.Project_Id = orderObj.Project_Id;
+            offer.ProjectLead_Id = orderObj.ProjectLead_Id;
+            offer.DeliveryAddress = orderObj.DeliveryAddress;
             //Order text and deliverty terms 
             offer.StandardOrderText = orderObj.StandardOrderText;
             offer.StandardDeliveryTerms = orderObj.StandardDeliveryTerms;
@@ -780,8 +795,25 @@ namespace Avalia.Urdal.API.Services
             offer.HasFixedPrice = orderObj.HasFixedPrice;
             offer.IsHourlyBased = orderObj.IsHourlyBased;
 
+            var defaultOfferType = await _offerTypeRepository.GetSingle(x => x.IsDefault == true);
+            if (defaultOfferType != null)
+            {
+                offer.Type = defaultOfferType.Id;
+            }
+
             //sync to sharepoint
             offer = await _moduleFolderServices.SyncOfferFolder(offer);
+
+            offer.InvoiceCurrencyId = orderObj.InvoiceCurrencyId;
+
+            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+            if (nokCurrency == null) nokCurrency = new CurrencyList();
+
+            if(offer.InvoiceCurrencyId == null || offer.InvoiceCurrencyId == 0)
+            {
+                offer.InvoiceCurrencyId = nokCurrency.Id;
+            }
 
             offer = await _offersRepository.Add(offer);
 
@@ -1329,6 +1361,9 @@ namespace Avalia.Urdal.API.Services
                             case "customername":
                                 title = "Kunde";
                                 break;
+                            case "buildingname":
+                                title = "Anleggsadresse";
+                                break;
                             case "startdate":
                                 title = "Startdato";
                                 break;
@@ -1338,11 +1373,23 @@ namespace Avalia.Urdal.API.Services
                             case "typename":
                                 title = "type";
                                 break;
+                            case "equipmentfabricatename":
+                                title = "Anlegg fabrikat";
+                                break;
+                            case "equipmentmodelname":
+                                title = "Anlegg modell";
+                                break;
+                            case "equipmentcategoryname":
+                                title = "Utstyrs kategori";
+                                break;
                             case "status":
                                 title = "Status";
                                 break;
                             case "total_cost":
                                 title = "Total kostnad";
+                                break;
+                            case "total_sale_price":
+                                title = "Salgspris";
                                 break;
                             case "total_db":
                                 title = "Total DB";
@@ -1375,6 +1422,9 @@ namespace Avalia.Urdal.API.Services
                                 case "customername":
                                     value = item.CustomerName;
                                     break;
+                                case "buildingname":
+                                    value = item.BuildingName;
+                                    break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
@@ -1383,6 +1433,15 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "typename":
                                     value = item.TypeName;
+                                    break;
+                                case "equipmentfabricatename":
+                                    value = item.EquipmentFabricateName;
+                                    break;
+                                case "equipmentmodelname":
+                                    value = item.EquipmentModelName;
+                                    break;
+                                case "equipmentcategoryname":
+                                    value = item.EquipmentCategoryName;
                                     break;
                                 case "status":
                                     value = CommonHelper.GetOfferStatus(item.Status ?? 0, offerStatusList);
@@ -1393,6 +1452,17 @@ namespace Avalia.Urdal.API.Services
                                         if (totalCost != 0)
                                         {
                                             value = totalCost;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "total_sale_price":
+                                    {
+                                        var totalSalePrice= Math.Round(item.Total_Sale_Price, 2, MidpointRounding.AwayFromZero);
+                                        if (totalSalePrice != 0)
+                                        {
+                                            value = totalSalePrice;
                                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
@@ -1432,13 +1502,20 @@ namespace Avalia.Urdal.API.Services
                         {
                             case "number":
                             case "customername":
+                            case "buildingname":
                             case "startdate":
                             case "projectlead_name":
                             case "typename":
+                            case "equipmentfabricatename":
+                            case "equipmentmodelname":
+                            case "equipmentcategoryname":
                             case "status":
                                 break;
                             case "total_cost":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "total_sale_price":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Sale_Price, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));

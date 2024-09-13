@@ -74,6 +74,25 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        public async Task<ActionResult<ChecklistLeakageOrRepair>> Post(ChecklistLeakageOrRepair obj)
+        {
+            obj.UpdatedBy = _authServices.GetUserId();
+            obj.UpdatedOn = DateTime.Now;
+            if (obj.Id == 0)
+            {
+                obj.CreatedBy = _authServices.GetUserId();
+                obj.CreatedOn = DateTime.Now;
+                return await _commonManipulations.Add(obj);
+            } else
+            {
+                var data = await _commonManipulations.GetById(obj.Id);
+                obj.CreatedOn = data.CreatedOn;
+                obj.CreatedBy = data.CreatedBy;
+                return await _commonManipulations.Update(obj);
+            }
+        }
+
+        [HttpPost]
         [Route("bulk_save")]
         public async Task Post(List<ChecklistLeakageOrRepair> objs)
         {
