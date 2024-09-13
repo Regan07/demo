@@ -501,21 +501,13 @@ namespace Avalia.Urdal.API.Services
             }
 
             //
-            var autoAddToOfferDocumnetObj = await _productOfferAttachmentRepository.GetSingle(x => !string.IsNullOrEmpty(x.FileStorageReference)
+            var autoAddToOfferDocumnetObj = await _productOfferAttachmentRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference)
                                                                                                         && (x.FileStorageReference == path || x.FileStorageReference == pathWithOutStartSlash));
-            if (autoAddToOfferDocumnetObj != null)
-            {
-                await _productOfferAttachmentRepository.Delete(autoAddToOfferDocumnetObj);
-            }
 
             //
-            var autoAddToInvoiceDocumnetObj = await _productInvoiceAttachmentRepository.GetSingle(x => !string.IsNullOrEmpty(x.FileStorageReference)
+            var autoAddToInvoiceDocumnetObj = await _productInvoiceAttachmentRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference)
                                                                                                          && (x.FileStorageReference == path || x.FileStorageReference == pathWithOutStartSlash));
-            if (autoAddToInvoiceDocumnetObj != null)
-            {
-                await _productInvoiceAttachmentRepository.Delete(autoAddToInvoiceDocumnetObj);
-            }
-
+            
             return isDeleted;
         }
 
