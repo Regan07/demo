@@ -369,7 +369,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@myAppointmentOnly", paginationRequest.MyAppointmentsOnly == true ? 1 : 0);
 
 
-            if (length <= 0) length = Int32.MaxValue;
+            if (length <= 0) length = Int32.MaxValue - 1;
 
             int offset = (start * length) - length;
 
@@ -777,7 +777,7 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"J{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.leadName", lang, translations);  // "Approved by";
                 worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = TranslationHelper.GetTextByTranslationKey("messagemessage.invoice.order", lang, translations);  // "Approved by";
+                worksheet.Cells[$"K{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.order", lang, translations);  // "Approved by";
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
 
 
@@ -786,24 +786,24 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var appointment in appointments)
                     {
                         row++;
-                        worksheet.Cells[$"A{row}"].Value = appointment.Name;
-                        worksheet.Cells[$"B{row}"].Value = appointment.AppointmentForName;
+                        worksheet.Cells[$"A{row}"].Value = appointment.Name ?? string.Empty;
+                        worksheet.Cells[$"B{row}"].Value = appointment.AppointmentForName ?? string.Empty;
 
-                        worksheet.Cells[$"C{row}"].Value = appointment.StatusName;
-                        worksheet.Cells[$"D{row}"].Value = appointment.TypeName;
+                        worksheet.Cells[$"C{row}"].Value = appointment.StatusName ?? string.Empty;
+                        worksheet.Cells[$"D{row}"].Value = appointment.TypeName ?? string.Empty;
 
                         worksheet.Cells[$"E{row}"].Value = appointment.StartDate != null ? appointment.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
                         worksheet.Cells[$"F{row}"].Value = appointment.EndDate != null ? appointment.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
-                        
+
                         worksheet.Cells[$"G{row}"].Value = !string.IsNullOrEmpty(appointment.StartAt) ? appointment.StartAt : string.Empty;
                         worksheet.Cells[$"H{row}"].Value = !string.IsNullOrEmpty(appointment.EndAt) ? appointment.EndAt : string.Empty;
 
-                        worksheet.Cells[$"I{row}"].Value = appointment.Customer_Name;
-                        worksheet.Cells[$"J{row}"].Value = appointment.Lead_Name;
+                        worksheet.Cells[$"I{row}"].Value = appointment.Customer_Name ?? string.Empty;
+                        worksheet.Cells[$"J{row}"].Value = appointment.Lead_Name ?? string.Empty;
 
                         var orderTextProps = new List<string>() { appointment.Order_Number != null && appointment.Order_Number > 0 ? appointment.Order_Number.ToString() : string.Empty, appointment.Order_Name };
                         orderTextProps = orderTextProps.Where(x => !string.IsNullOrEmpty(x)).ToList();
-                        
+
                         worksheet.Cells[$"K{row}"].Value = string.Join(" - ", orderTextProps.ToArray());
                     }
                 }
