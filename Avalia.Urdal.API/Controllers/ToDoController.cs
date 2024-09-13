@@ -203,10 +203,11 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
             if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
 
-            // sync to sharepoint
-            obj = await _sharePointFolderServices.SyncTodoFolder(obj);
             var newObj = await _toDoList.Add(obj);
 
+            // sync to sharepoint 
+            //13.09.2024 - this needs to be called only after .Add() since we need the Id for syncing
+            newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
             //if(newObj.AssignedTo != null)
             //{
             //    //notify assigned to
