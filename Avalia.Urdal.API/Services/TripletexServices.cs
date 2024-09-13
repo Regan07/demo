@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.TripletexVatType> _tripletexVatTypeRepository;
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
 
         // private readonly IAdminDBRepository<Tenant> _adminTenantRepository;
 
@@ -100,6 +101,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.TripletexVatType> tripletexVatTypeRepository,
             IDBRepository<Department> departmentRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<Currency> currencyRepository,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger)
         {
@@ -130,6 +132,7 @@ namespace Avalia.Urdal.API.Services
             _tripletexVatTypeRepository = tripletexVatTypeRepository;
             _departmentRepository = departmentRepository;
             _currencyListRepository = currencyListRepository;
+            _currencyRepository = currencyRepository;
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
@@ -166,6 +169,7 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = new DBRepository<Project>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
             _saleAccountsRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -174,6 +178,7 @@ namespace Avalia.Urdal.API.Services
             _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _currencyRepository = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<TripletexSetting> getTripletexConfiguration()
@@ -1802,10 +1807,9 @@ namespace Avalia.Urdal.API.Services
 
             //mapping from product
             tripletexSupplierProduct.description = product.Description;
-            tripletexSupplierProduct.priceExcludingVatCurrency = product.SalesPrice ?? 0;
             tripletexSupplierProduct.ean = product.Barcode;
 
-            tripletexSupplierProduct.costExcludingVatCurrency = productSupplier.RealCostNOK ?? 0;
+            tripletexSupplierProduct.costExcludingVatCurrency = productSupplier.RealCost ?? 0;
             tripletexSupplierProduct.name = productSupplier.ArticleName;
             tripletexSupplierProduct.number = productSupplier.ArticleNumber;
 
@@ -2133,6 +2137,17 @@ namespace Avalia.Urdal.API.Services
             if (supplierProducts != null && supplierProducts.Count > 0)
             {
                 int mainSupplierRecordId = 0;
+                int defaultCurrencyId = 3;//NOK
+
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.DefaultCurrency))
+                {
+                    var currencyObj = await _currencyListRepository.GetSingle(x => x.Name.ToLower() == systemConfig.DefaultCurrency.ToLower());
+                    if(currencyObj != null)
+                    {
+                        defaultCurrencyId = currencyObj.Id;
+                    }
+                }
                 var digitoolSupplierProducts = await _productSupplierRepository.GetMultiple(x => x.ProductId == digitoolProductId);
                 foreach (var tripletexSupplierProduct in supplierProducts)
                 {
@@ -2155,7 +2170,6 @@ namespace Avalia.Urdal.API.Services
                             digitoolSupplierProduct.SupplierPrice = tripletexSupplierProduct.costExcludingVatCurrency;
                             digitoolSupplierProduct.Discounted = tripletexSupplierProduct.costExcludingVatCurrency;
                             digitoolSupplierProduct.RealCost = tripletexSupplierProduct.costExcludingVatCurrency;
-                            digitoolSupplierProduct.RealCostNOK = tripletexSupplierProduct.costExcludingVatCurrency;
 
                             if (tripletexSupplierProduct.currency != null)
                             {
@@ -2166,11 +2180,27 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 else
                                 {
-                                    digitoolSupplierProduct.CurrencyId = 3;
+
+                                    digitoolSupplierProduct.CurrencyId = defaultCurrencyId;
                                 }
                             }
 
-                            if(tripletexSupplierProduct.isMainSupplierProduct)
+                            digitoolSupplierProduct.RealCostNOK = tripletexSupplierProduct.costExcludingVatCurrency;
+                            if(digitoolSupplierProduct.CurrencyId != null && digitoolSupplierProduct.CurrencyId != 0 && digitoolSupplierProduct.CurrencyId != defaultCurrencyId)
+                            {
+                                //need to do currency conversion
+                                var currencyObjs = await _currencyRepository.GetMultiple(x => x.CurrencyId == digitoolSupplierProduct.CurrencyId);
+                                if(currencyObjs != null && currencyObjs.Count() > 0)
+                                {
+                                    var currencyRate = currencyObjs.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= DateTime.Now);
+                                    if(currencyRate != null)
+                                    {
+                                        digitoolSupplierProduct.RealCostNOK = Math.Round((digitoolSupplierProduct.RealCostNOK ?? 0) * currencyRate.ExchangeRate, 2, MidpointRounding.AwayFromZero);
+                                    }
+                                }
+                            }
+
+                            if (tripletexSupplierProduct.isMainSupplierProduct)
                             {
                                 digitoolSupplierProduct.IsMain = true;
                             }

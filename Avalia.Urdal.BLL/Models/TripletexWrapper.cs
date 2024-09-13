@@ -192,8 +192,8 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal costExcludingVatCurrency { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal priceExcludingVatCurrency { get; set; }
+       // [JsonConverter(typeof(NumericConverter<decimal>))]
+       // public decimal priceExcludingVatCurrency { get; set; }
         public bool isStockItem { get; set; }
 
         public TripletexEntity productUnit { get; set; }
@@ -215,6 +215,9 @@ namespace Avalia.Urdal.BLL.Models
         public TripletexVatType vatType { get; set; }
         public Models.TripletexLedgerAccount account { get; set; }
         public TripletexEntity resaleProduct { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal priceExcludingVatCurrency { get; set; }
     }
 
     public class TripletexEntity
