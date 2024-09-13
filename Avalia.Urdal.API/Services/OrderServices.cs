@@ -2544,19 +2544,20 @@ namespace Avalia.Urdal.API.Services
                             if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
                             {
                                 var orderCustomer = await _customersRepository.GetById(order.CustomerId);
-                                if (string.IsNullOrEmpty(phone))
+                                if (orderCustomer != null)
                                 {
-                                    if (orderCustomer != null && !string.IsNullOrEmpty(orderCustomer.Phone))
+                                    if (string.IsNullOrEmpty(phone) && !string.IsNullOrEmpty(orderCustomer.Phone))
                                     {
                                         var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
                                         phone = $"{dialCode}{orderCustomer.Phone}";
                                     }
+
+                                    if (string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(orderCustomer.Email))
+                                    {
+                                        email = orderCustomer.Email;
+                                    }
                                 }
 
-                                if (string.IsNullOrEmpty(email))
-                                {
-                                    email = order.CustomerEmail;
-                                }
                             }
 
                             if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
