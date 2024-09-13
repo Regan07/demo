@@ -23,6 +23,7 @@ using System.Threading.Tasks;
 using Newtonsoft.Json;
 using AutoMapper;
 using Avalia.Urdal.API.Services;
+using RtfPipe.Tokens;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -888,6 +889,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
+
+                records = sortWorkTypeHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
+
                 reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl, translations, lang);
             }
             return reportFile;
@@ -923,6 +927,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
+                    records = sortEmployeeHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
+
                     reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
                 }
             }
@@ -960,9 +966,608 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
+                records = sortCustomerHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
+
                 reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl, translations, lang);
             }
             return reportFile;
+        }
+
+        private List<HourReportsByProject> sortProjectHourReportRecords(List<HourReportsByProject> records, string sortBy, bool sortDesc = false)
+        {
+            switch (sortBy)
+            {
+                case "worktypename":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.WorkTypeName).ToList() : order.Hours.OrderBy(x => x.WorkTypeName).ToList();
+                        }
+                    }
+                    break;
+                case "worktype_ext_salary_code":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.WorkType_Ext_Salary_Code).ToList() : order.Hours.OrderBy(x => x.WorkType_Ext_Salary_Code).ToList();
+                        }
+                    }
+                    break;
+                case "employee_number":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Number).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                        }
+                    }
+                    break;
+                case "employeename":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.EmployeeName).ToList() : order.Hours.OrderBy(x => x.EmployeeName).ToList();
+                        }
+                    }
+                    break;
+                case "employee_department_name":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Department_Name).ToList() : order.Hours.OrderBy(x => x.Employee_Department_Name).ToList();
+                        }
+                    }
+                    break;
+                case "start_date":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Start_Date).ToList() : order.Hours.OrderBy(x => x.Start_Date).ToList();
+                        }
+                    }
+                    break;
+                case "created_at":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Created_At).ToList() : order.Hours.OrderBy(x => x.Created_At).ToList();
+                        }
+                    }
+                    break;
+                case "startdateweeknr":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.StartDateWeekNr).ToList() : order.Hours.OrderBy(x => x.StartDateWeekNr).ToList();
+                        }
+                    }
+                    break;
+                case "amount":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Amount).ToList() : order.Hours.OrderBy(x => x.Amount).ToList();
+                        }
+                    }
+                    break;
+                case "to_invoice":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.To_Invoice).ToList() : order.Hours.OrderBy(x => x.To_Invoice).ToList();
+                        }
+                    }
+                    break;
+                case "state_name":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.State_Name).ToList() : order.Hours.OrderBy(x => x.State_Name).ToList();
+                        }
+                    }
+                    break;
+                case "houradditions":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Number).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                        }
+                    }
+                    break;
+                case "comments":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Comments).ToList() : order.Hours.OrderBy(x => x.Comments).ToList();
+                        }
+                    }
+                    break;
+                case "updatedbyinitial":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.UpdatedByInitial).ToList() : order.Hours.OrderBy(x => x.UpdatedByInitial).ToList();
+                        }
+                    }
+                    break;
+                case "invoicesetbyinitial":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.InvoiceSetByInitial).ToList() : order.Hours.OrderBy(x => x.InvoiceSetByInitial).ToList();
+                        }
+                    }
+                    break;
+                case "ordernumber":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.OrderNumber).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                        }
+                    }
+                    break;
+                default:
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Start_Date).ToList() : order.Hours.OrderBy(x => x.Start_Date).ToList();
+                        }
+                    }
+                    break;
+            }
+
+            return records;
+        }
+
+        private List<HourReportsByWorkType> sortWorkTypeHourReportRecords(List<HourReportsByWorkType> records, string sortBy, bool sortDesc = false)
+        {
+            switch (sortBy)
+            {
+                case "worktypename":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.WorkTypeName).ToList() : order.Hours.OrderBy(x => x.WorkTypeName).ToList();
+                    }
+                    break;
+                case "worktype_ext_salary_code":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.WorkType_Ext_Salary_Code).ToList() : order.Hours.OrderBy(x => x.WorkType_Ext_Salary_Code).ToList();
+                    }
+                    break;
+                case "employee_number":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Number).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                    }
+                    break;
+                case "employeename":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.EmployeeName).ToList() : order.Hours.OrderBy(x => x.EmployeeName).ToList();
+                    }
+                    break;
+                case "employee_department_name":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Department_Name).ToList() : order.Hours.OrderBy(x => x.Employee_Department_Name).ToList();
+                    }
+                    break;
+                case "start_date":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Start_Date).ToList() : order.Hours.OrderBy(x => x.Start_Date).ToList();
+                    }
+                    break;
+                case "created_at":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Created_At).ToList() : order.Hours.OrderBy(x => x.Created_At).ToList();
+                    }
+                    break;
+                case "startdateweeknr":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.StartDateWeekNr).ToList() : order.Hours.OrderBy(x => x.StartDateWeekNr).ToList();
+                    }
+                    break;
+                case "amount":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Amount).ToList() : order.Hours.OrderBy(x => x.Amount).ToList();
+                    }
+                    break;
+                case "to_invoice":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.To_Invoice).ToList() : order.Hours.OrderBy(x => x.To_Invoice).ToList();
+                    }
+                    break;
+                case "state_name":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.State_Name).ToList() : order.Hours.OrderBy(x => x.State_Name).ToList();
+                    }
+                    break;
+                case "houradditions":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Number).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                    }
+                    break;
+                case "comments":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Comments).ToList() : order.Hours.OrderBy(x => x.Comments).ToList();
+                    }
+                    break;
+                case "updatedbyinitial":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.UpdatedByInitial).ToList() : order.Hours.OrderBy(x => x.UpdatedByInitial).ToList();
+                    }
+                    break;
+                case "invoicesetbyinitial":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.InvoiceSetByInitial).ToList() : order.Hours.OrderBy(x => x.InvoiceSetByInitial).ToList();
+                    }
+                    break;
+                case "ordernumber":
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.OrderNumber).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                    }
+                    break;
+                default:
+                    foreach (var order in records)
+                    {
+                        order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Start_Date).ToList() : order.Hours.OrderBy(x => x.Start_Date).ToList();
+                    }
+                    break;
+            }
+
+            return records;
+        }
+
+        private List<HourReportsByCustomer> sortCustomerHourReportRecords(List<HourReportsByCustomer> records, string sortBy, bool sortDesc = false)
+        {
+            switch (sortBy)
+            {
+                case "worktypename":
+                    foreach(var customerHours in records)
+                    {
+                        foreach(var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.WorkTypeName).ToList() : order.Hours.OrderBy(x => x.WorkTypeName).ToList();
+                        }
+                    }
+                    break;
+                case "worktype_ext_salary_code":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.WorkType_Ext_Salary_Code).ToList() : order.Hours.OrderBy(x => x.WorkType_Ext_Salary_Code).ToList();
+                        }
+                    }
+                    break;
+                case "employee_number":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Number).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                        }
+                    }
+                    break;
+                case "employeename":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.EmployeeName).ToList() : order.Hours.OrderBy(x => x.EmployeeName).ToList();
+                        }
+                    }
+                    break;
+                case "employee_department_name":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Department_Name).ToList() : order.Hours.OrderBy(x => x.Employee_Department_Name).ToList();
+                        }
+                    }
+                    break;
+                case "start_date":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Start_Date).ToList() : order.Hours.OrderBy(x => x.Start_Date).ToList();
+                        }
+                    }
+                    break;
+                case "created_at":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Created_At).ToList() : order.Hours.OrderBy(x => x.Created_At).ToList();
+                        }
+                    }
+                    break;
+                case "startdateweeknr":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.StartDateWeekNr).ToList() : order.Hours.OrderBy(x => x.StartDateWeekNr).ToList();
+                        }
+                    }
+                    break;
+                case "amount":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Amount).ToList() : order.Hours.OrderBy(x => x.Amount).ToList();
+                        }
+                    }
+                    break;
+                case "to_invoice":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.To_Invoice).ToList() : order.Hours.OrderBy(x => x.To_Invoice).ToList();
+                        }
+                    }
+                    break;
+                case "state_name":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.State_Name).ToList() : order.Hours.OrderBy(x => x.State_Name).ToList();
+                        }
+                    }
+                    break;
+                case "houradditions":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Number).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                        }
+                    }
+                    break;
+                case "comments":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Comments).ToList() : order.Hours.OrderBy(x => x.Comments).ToList();
+                        }
+                    }
+                    break;
+                case "updatedbyinitial":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.UpdatedByInitial).ToList() : order.Hours.OrderBy(x => x.UpdatedByInitial).ToList();
+                        }
+                    }
+                    break;
+                case "invoicesetbyinitial":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.InvoiceSetByInitial).ToList() : order.Hours.OrderBy(x => x.InvoiceSetByInitial).ToList();
+                        }
+                    }
+                    break;
+                case "ordernumber":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.OrderNumber).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                        }
+                    }
+                    break;
+                default:
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Start_Date).ToList() : order.Hours.OrderBy(x => x.Start_Date).ToList();
+                        }
+                    }
+                    break;
+            }
+
+            return records;
+        }
+
+        private List<HourReportsByEmployee> sortEmployeeHourReportRecords(List<HourReportsByEmployee> records, string sortBy, bool sortDesc = false)
+        {
+            switch (sortBy)
+            {
+                case "worktypename":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.WorkTypeName).ToList() : order.Hours.OrderBy(x => x.WorkTypeName).ToList();
+                        }
+                    }
+                    break;
+                case "worktype_ext_salary_code":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.WorkType_Ext_Salary_Code).ToList() : order.Hours.OrderBy(x => x.WorkType_Ext_Salary_Code).ToList();
+                        }
+                    }
+                    break;
+                case "employee_number":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Number).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                        }
+                    }
+                    break;
+                case "employeename":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.EmployeeName).ToList() : order.Hours.OrderBy(x => x.EmployeeName).ToList();
+                        }
+                    }
+                    break;
+                case "employee_department_name":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Department_Name).ToList() : order.Hours.OrderBy(x => x.Employee_Department_Name).ToList();
+                        }
+                    }
+                    break;
+                case "start_date":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Start_Date).ToList() : order.Hours.OrderBy(x => x.Start_Date).ToList();
+                        }
+                    }
+                    break;
+                case "created_at":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Created_At).ToList() : order.Hours.OrderBy(x => x.Created_At).ToList();
+                        }
+                    }
+                    break;
+                case "startdateweeknr":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.StartDateWeekNr).ToList() : order.Hours.OrderBy(x => x.StartDateWeekNr).ToList();
+                        }
+                    }
+                    break;
+                case "amount":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Amount).ToList() : order.Hours.OrderBy(x => x.Amount).ToList();
+                        }
+                    }
+                    break;
+                case "to_invoice":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.To_Invoice).ToList() : order.Hours.OrderBy(x => x.To_Invoice).ToList();
+                        }
+                    }
+                    break;
+                case "state_name":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.State_Name).ToList() : order.Hours.OrderBy(x => x.State_Name).ToList();
+                        }
+                    }
+                    break;
+                case "houradditions":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Employee_Number).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                        }
+                    }
+                    break;
+                case "comments":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Comments).ToList() : order.Hours.OrderBy(x => x.Comments).ToList();
+                        }
+                    }
+                    break;
+                case "updatedbyinitial":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.UpdatedByInitial).ToList() : order.Hours.OrderBy(x => x.UpdatedByInitial).ToList();
+                        }
+                    }
+                    break;
+                case "invoicesetbyinitial":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.InvoiceSetByInitial).ToList() : order.Hours.OrderBy(x => x.InvoiceSetByInitial).ToList();
+                        }
+                    }
+                    break;
+                case "ordernumber":
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.OrderNumber).ToList() : order.Hours.OrderBy(x => x.Employee_Number).ToList();
+                        }
+                    }
+                    break;
+                default:
+                    foreach (var customerHours in records)
+                    {
+                        foreach (var order in customerHours.Orders)
+                        {
+                            order.Hours = sortDesc ? order.Hours.OrderByDescending(x => x.Start_Date).ToList() : order.Hours.OrderBy(x => x.Start_Date).ToList();
+                        }
+                    }
+                    break;
+            }
+
+            return records;
         }
 
         private async Task<string> GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions, string reportLogoUrl, IEnumerable<Translation> translations, string lang)
@@ -977,6 +1582,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
+                records = sortProjectHourReportRecords(records, filter.SortBy, filter.SortDesc ?? false);
+
                 reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, fileName, reportLogoUrl, translations, lang);
             }
             return reportFile;
