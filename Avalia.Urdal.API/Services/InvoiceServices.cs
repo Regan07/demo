@@ -465,7 +465,8 @@ namespace Avalia.Urdal.API.Services
                                                     && (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0)
                                                     && (x.Parent_Row == null || x.Parent_Row == 0) // exclude the children!
-                                                    );
+                                                    );//any change here need to be done in orderservice.cs order report as well, where 'unInvoicedExcludingVat' is calcualted
+
             var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
 
             if (specificOrderLines != null && specificOrderLines.Count > 0)
