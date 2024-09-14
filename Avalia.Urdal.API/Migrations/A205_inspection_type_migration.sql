@@ -21,22 +21,6 @@ BEGIN
     UPDATE Inspection 
     SET [TypeId] = (SELECT TOP (1) Id FROM InspectionType);
 
-    -- Insert new records into EquipmentInspectionType based on equipment data
-    INSERT INTO [EquipmentInspectionType]
-        ([EquipmentId]
-        ,[ControlTypeId]
-        ,[ChecklistId]
-        ,[ServiceInterval]
-        ,[CalculatedLastVisitDate]
-        ,[CalculatedNextVisitDate])
-    SELECT 
-        Equipment.Id, 
-        (SELECT TOP (1) Id FROM InspectionType), 
-        Equipment.Checklist_Id,
-        Equipment.ServiceInterval,
-        Equipment.CalculatedLastVisitDate, 
-        Equipment.CalculatedNextVisitDate  
-    FROM Equipment;
 END
 ELSE
 BEGIN
@@ -50,21 +34,22 @@ BEGIN
     VALUES
        ('Periodisk', 'periodic', 12, 1, 1);
 
-	-- Insert new records into EquipmentInspectionType based on equipment data
-    INSERT INTO [EquipmentInspectionType]
-        ([EquipmentId]
-        ,[ControlTypeId]
-        ,[ChecklistId]
-        ,[ServiceInterval]
-        ,[CalculatedLastVisitDate]
-        ,[CalculatedNextVisitDate])
-    SELECT 
-        Equipment.Id, 
-        (SELECT TOP (1) Id FROM InspectionType), 
-        Equipment.Checklist_Id,
-        Equipment.ServiceInterval,
-        Equipment.CalculatedLastVisitDate, 
-        Equipment.CalculatedNextVisitDate  
-    FROM Equipment;
-
 END
+
+
+-- Insert new records into EquipmentInspectionType based on equipment data
+INSERT INTO [EquipmentInspectionType]
+    ([EquipmentId]
+    ,[ControlTypeId]
+    ,[ChecklistId]
+    ,[ServiceInterval]
+    ,[CalculatedLastVisitDate]
+    ,[CalculatedNextVisitDate])
+SELECT 
+    Equipment.Id, 
+    (SELECT TOP (1) Id FROM InspectionType), 
+    Equipment.Checklist_Id,
+    Equipment.ServiceInterval,
+    Equipment.CalculatedLastVisitDate, 
+    Equipment.CalculatedNextVisitDate  
+FROM Equipment;
