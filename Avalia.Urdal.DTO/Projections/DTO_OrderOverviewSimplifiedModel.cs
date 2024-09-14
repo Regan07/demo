@@ -66,7 +66,13 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Product_Id { get; set; }
         public virtual int? Invoice_Id { get; set; }
         public virtual bool? IsPackedAndStockAdjusted { get; set; }
+
         public virtual int? Parent_Row { get; set; }
+        public virtual bool? IsPackage { get; set; }
+        public virtual bool? Is_Parent_Row { get; set; }
+        public virtual bool? IsFixedPriceRow { get; set; }
+        public virtual int? PackageId { get; set; }
+
         public virtual int? Invoice_Item_Id { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

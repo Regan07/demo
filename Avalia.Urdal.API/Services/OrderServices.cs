@@ -446,6 +446,21 @@ namespace Avalia.Urdal.API.Services
                 {
                     getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On <= request.EndDate);
                 }
+
+                //if orderitem date filters are applied, apply the same filters on the orders as well, only then they wont be shown without any orderlines, refer comments#4 on #22910
+                if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
+                }
+                else if (request.OrderItemCreatedFrom != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom);
+                }
+                else if (request.OrderItemCreatedTo != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
+                }
+
                 if (request.Category_Id != null && request.Category_Id != 0)
                 {
                     getAllOrders = getAllOrders.Where(x => x.Category_Id != null && x.Category_Id == request.Category_Id);
@@ -620,15 +635,15 @@ namespace Avalia.Urdal.API.Services
             {
                 if (request.OrderItemInvoicedFrom != null && request.OrderItemInvoicedTo != null)
                 {
-                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.OrderItemInvoicedFrom && x.Invoice_Date <= request.OrderItemInvoicedTo);
+                    invoices = invoices.Where(x => x.CreatedOn != null && x.CreatedOn >= request.OrderItemInvoicedFrom && x.CreatedOn <= request.OrderItemInvoicedTo);
                 }
                 else if (request.OrderItemInvoicedFrom != null)
                 {
-                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.OrderItemInvoicedFrom);
+                    invoices = invoices.Where(x => x.CreatedOn != null && x.CreatedOn >= request.OrderItemInvoicedFrom);
                 }
                 else if (request.OrderItemInvoicedTo != null)
                 {
-                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.OrderItemInvoicedTo);
+                    invoices = invoices.Where(x => x.CreatedOn != null && x.CreatedOn <= request.OrderItemInvoicedTo);
                 }
 
                 var inovicedDateFilterRecordIds = invoices.Select(x => x.Id).ToList();
@@ -640,13 +655,22 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var orderProduct in getOrderOverviews)
                 {
-                    if (orderProduct.Parent_Row == null)
+                    if ((orderProduct.Parent_Row == null || orderProduct.Parent_Row == 0)
+                        && (orderProduct.IsPackage == null || orderProduct.IsPackage == false)
+                        && (orderProduct.Is_Parent_Row == null || orderProduct.Is_Parent_Row == false)
+                        && (orderProduct.IsFixedPriceRow == null || orderProduct.IsFixedPriceRow == false)
+                        )
                     {
                         materialCost = materialCost + (orderProduct.Cost ?? 0);
                     }
 
                     decimal uninvoicedCost = 0;
-                    if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
+                    if ((orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
+                        && (orderProduct.Parent_Row == null || orderProduct.Parent_Row == 0)
+                        && (orderProduct.IsPackage == null || orderProduct.IsPackage == false)
+                        && (orderProduct.Is_Parent_Row == null || orderProduct.Is_Parent_Row == false)
+                        && (orderProduct.IsFixedPriceRow == null || orderProduct.IsFixedPriceRow == false)
+                        )
                     {
                         uninvoicedCost = orderProduct.Cost ?? 0;
                         unInvoicedExcludingVat = unInvoicedExcludingVat + orderProduct.Sum_Ex_Vat ?? 0;
