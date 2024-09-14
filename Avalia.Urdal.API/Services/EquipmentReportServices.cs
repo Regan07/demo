@@ -1247,7 +1247,42 @@ namespace Avalia.Urdal.API.Services
             if (item.InspectionTypes != null && item.InspectionTypes.Any())
             {
                 var exisitngEquipmentInspectionTypes = allEquipmentInspectionTypes.Where(x => x.EquipmentId == existingObj.Id);
-                //
+                foreach (var inspectionType in allInspectionTypes)
+                {
+                    if (item.InspectionTypes.ContainsKey(inspectionType.Name) && !string.IsNullOrEmpty(item.DetailVales[inspectionType.Name]))
+                    {
+                        var exisitngEquipmentInspectionType = exisitngEquipmentInspectionTypes.FirstOrDefault(x => x.ControlTypeId == inspectionType.Id);
+                        
+                        var equipmentInspectionValue = item.DetailVales[inspectionType.Name];
+                        bool valueExists = false;
+
+                        //
+                        if (exisitngEquipmentInspectionType == null)
+                        {
+                            exisitngEquipmentInspectionType = new EquipmentInspectionType()
+                            {
+                                ControlTypeId = inspectionType.Id,
+                                EquipmentId = existingObj.Id,
+                                ServiceInterval = inspectionType.Interval
+                            };
+                        }
+
+                        //
+
+
+                        if (exisitngEquipmentInspectionType.Id == 0)
+                        {
+                            if (valueExists)
+                            {
+                                exisitngEquipmentInspectionType = await _equipmentInspectionTypesRepository.Add(exisitngEquipmentInspectionType);
+                            }
+                        }
+                        else
+                        {
+                            exisitngEquipmentInspectionType = await _equipmentInspectionTypesRepository.Update(exisitngEquipmentInspectionType);
+                        }
+                    }
+                }
             }
 
             if (items.Any(x => x.Refrigerant_Id != null && x.Refrigerant_Id > 0))
