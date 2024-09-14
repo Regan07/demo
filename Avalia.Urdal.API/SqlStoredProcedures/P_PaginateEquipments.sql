@@ -324,7 +324,7 @@ BEGIN
 		JOIN 
 			InspectionType it ON eit.[ControlTypeId] = it.Id
 		WHERE 
-			eit.[EquipmentId] = Equipment.Id
+			eit.[EquipmentId] = EquipmentResultRecords2.Id
 		FOR JSON PATH
 	) AS InspectionTypes
 	 FROM 
