@@ -184,7 +184,12 @@ BEGIN
 			UpcomoingTask.DueDate as UpcomoingTaskDueDate,
 			SmsSentTrack.DateOn As LastSmsSent,
 			MailSentHistory.SentOn As LastMailSent,
-			(SELECT COUNT(*) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)) AS Total_UninvoicedRows_Count,
+			(SELECT COUNT(*) FROM  [OrderOverview] 
+					WHERE 
+						Order_Id = OrderRecords_3.Id 
+						AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+						AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+					) AS Total_UninvoicedRows_Count,
 			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)) AS Total_Ex_Vat,
 			(SELECT ISNULL(SUM(DB), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)) AS Total_DB,
 			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)) AS Total_Incl_Vat,
