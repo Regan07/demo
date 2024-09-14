@@ -73,6 +73,10 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual bool? IsFixedPriceRow { get; set; }
         public virtual int? PackageId { get; set; }
 
+        public virtual bool? Is_Excluded { get; set; }
+        public virtual bool? Is_Excluded_From_Invoice { get; set; }
+        public virtual int? MainPackageId { get; set; }
+
         public virtual int? Invoice_Item_Id { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

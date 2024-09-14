@@ -738,7 +738,17 @@ namespace Avalia.Urdal.API.Services
                         )
                     {
                         uninvoicedCost = orderProduct.Cost ?? 0;
-                        unInvoicedExcludingVat = unInvoicedExcludingVat + orderProduct.Sum_Ex_Vat ?? 0;
+
+                        //do more condition for calculating invoice sum
+                        if((orderProduct.Invoice_Id == null || orderProduct.Invoice_Id == 0)
+                                                    && orderProduct.Is_Excluded != true
+                                                    && orderProduct.Is_Excluded_From_Invoice != true
+                                                    && (orderProduct.PackageId == null || orderProduct.PackageId == 0)
+                                                    && (orderProduct.MainPackageId == null || orderProduct.MainPackageId == 0)
+                                                    && (orderProduct.Parent_Row == null || orderProduct.Parent_Row == 0))
+                        {
+                            unInvoicedExcludingVat = unInvoicedExcludingVat + orderProduct.Sum_Ex_Vat ?? 0;
+                        }
                     }
                     reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
@@ -778,7 +788,16 @@ namespace Avalia.Urdal.API.Services
                     if (hour.Invoice_Id == null && hour.Invoice_Item_Id == null)
                     {
                         uninvoicedCost = hour.Cost ?? 0;
-                        unInvoicedExcludingVat = unInvoicedExcludingVat + hour.Sum_Ex_Vat ?? 0;
+
+                        if ((hour.Invoice_Id == null || hour.Invoice_Id == 0)
+                                                   && hour.Is_Excluded != true
+                                                   && hour.Is_Excluded_From_Invoice != true
+                                                   && (hour.PackageId == null || hour.PackageId == 0)
+                                                   && (hour.MainPackageId == null || hour.MainPackageId == 0)
+                                                   && (hour.Parent_Row == null || hour.Parent_Row == 0))
+                        {
+                            unInvoicedExcludingVat = unInvoicedExcludingVat + hour.Sum_Ex_Vat ?? 0;
+                        }
                     }
                     reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
