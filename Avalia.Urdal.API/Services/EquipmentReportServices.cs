@@ -1253,10 +1253,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         var exisitngEquipmentInspectionType = exisitngEquipmentInspectionTypes.FirstOrDefault(x => x.ControlTypeId == inspectionType.Id);
                         
-                        var equipmentInspectionValue = item.DetailVales[inspectionType.Name];
-                        bool valueExists = false;
+                        var equipmentInspectionValue = item.InspectionTypes[inspectionType.Name];
+                        bool valueExists = true;
 
-                        //
                         if (exisitngEquipmentInspectionType == null)
                         {
                             exisitngEquipmentInspectionType = new EquipmentInspectionType()
@@ -1267,8 +1266,16 @@ namespace Avalia.Urdal.API.Services
                             };
                         }
 
-                        //
+                        if (equipmentInspectionValue != null)
+                        {
+                            if (equipmentInspectionValue.CalculatedLastVisitDate != null || equipmentInspectionValue.CalculatedNextVisitDate != null)
+                            {
+                                exisitngEquipmentInspectionType.CalculatedLastVisitDate = equipmentInspectionValue.CalculatedNextVisitDate;
+                                exisitngEquipmentInspectionType.CalculatedNextVisitDate = equipmentInspectionValue.CalculatedNextVisitDate;
 
+                                valueExists = true;
+                            }
+                        }
 
                         if (exisitngEquipmentInspectionType.Id == 0)
                         {
