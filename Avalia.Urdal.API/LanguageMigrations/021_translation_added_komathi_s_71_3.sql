@@ -672,3 +672,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'timer', N'enableLoggedHoursInCalendar', N'Enable hour view on calendar', N'Enable hour view on calendar',  N'Enable hour view on calendar', N'Enable hour view on calendar')
 END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'controlType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'controlType', N'Controll type', N'Kontrolltype',  N'Controll type', N'Controll type')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'controlType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'controlType', N'Controll type', N'Kontrolltype',  N'Controll type', N'Controll type')
+END
