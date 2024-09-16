@@ -762,6 +762,10 @@ namespace Avalia.Urdal.API.Services
             customerObj.Email = tripletexObj.email;
             customerObj.Invoice_Email = tripletexObj.invoiceEmail;
             customerObj.PaymentTerm = tripletexObj.invoicesDueIn;
+            if(customerObj.PaymentTerm == null || customerObj.PaymentTerm == 0)
+            {
+                customerObj.PaymentTerm = 14;//if no payment term is set on tripletex, always set it to 14 as Kent said here #21809
+            }
             customerObj.PaymentMethod = getPaymentType(tripletexObj.invoiceSendMethod);
 
             TripletexCustomerAddress postalAddress = null;
@@ -1477,6 +1481,13 @@ namespace Avalia.Urdal.API.Services
                 TripletexProductSyncResult result = new TripletexProductSyncResult();
                 result.Product = new TripletexProductWithElNumberOnly() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url, elNumber = tripleTexResponseObj.value.elNumber };
 
+                //temporary fix
+                var mainSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == product.Id && x.IsMain);
+                if(mainSupplier != null)
+                {
+                    product.Supplier_Id = mainSupplier.SupplierId;
+                }
+
                 if (product.Supplier_Id != null)
                 {
                     try
@@ -1485,7 +1496,12 @@ namespace Avalia.Urdal.API.Services
                         url = tripletexConfiguration.Api_Url + "/product/supplierProduct";
                         if (supplierProduct.id == 0)
                         {
-                            response = MakePOSTORPUTRequest(url, _sessionToken, supplierProduct);
+                            //while creating new product, set resaleproduct to set supplier
+                            var supplierProductWithResale = _mapper.Map<TripletexSupplierProductWithReSaleProduct>(supplierProduct);
+
+                            supplierProductWithResale.resaleProduct = new TripletexEntity() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url };
+
+                            response = MakePOSTORPUTRequest(url, _sessionToken, supplierProductWithResale);
                         }
                         else
                         {
@@ -1521,11 +1537,15 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
+                            if(!string.IsNullOrEmpty(errorMsg) && !string.IsNullOrWhiteSpace(errorMsg))
+                            {
+                                throw new Exception(errorMsg);
+                            }
                         }
                     }
                     catch (Exception ex)
                     {
-
+                        throw new Exception($"Error: {ex.Message}");
                     }
                 }
                 return result;
@@ -1774,7 +1794,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            tripletexProduct.resaleProduct = new TripletexEntity() { id = syncedProductObj.id, url = syncedProductObj.url };
+            //tripletexProduct.resaleProduct = new TripletexEntity() { id = syncedProductObj.id, url = syncedProductObj.url };
 
             if (product.IsActive == null || !(bool)product.IsActive)
             {

@@ -58,7 +58,7 @@ namespace Avalia.Urdal.BLL.Models
         public int CustomerId { get; set; }
         public int? EquipmentId { get; set; }
         public List<int> ResponsibleId { get; set; }
-        public int ProjectLeadId { get; set; }
+        public List<int> ProjectLeadIds { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
         public int? ProjectAddress_Id { get; set; }
@@ -68,13 +68,18 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Status { get; set; }
         public List<int> Standard { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
-        public bool OnlyMyOrders { get; set; }
-        public bool OnlyUnAssignedOrders { get; set; }
         public bool HavingSupplierInvoicesOnly { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
         public List<int> Ids { get; set; }
         public bool? FromPwa { get; internal set; }
+
+        //
+        public string OrderListType { get; set; }
+        public bool? UserCanSeeUnAssigned { get; set; }
+        public bool? UserCanSeeOthersOrder { get; set; }
+        // public bool OnlyMyOrders { get; set; }
+        // public bool OnlyUnAssignedOrders { get; set; }
     }
 
     public class ProductPaginationRequest : PaginationRequest
@@ -147,6 +152,7 @@ namespace Avalia.Urdal.BLL.Models
     public class EquipmentPaginationRequest : PaginationRequest
     {
         public int? Customer_Id { get; set; }
+        public int? Customer_CustomFieldId { get; set; }
         public List<int> Customer_Ids_For_CP { get; set; }//for customer portal
         public int? FabricateId { get; set; }
         public List<int> FabricateIds { get; set; }
@@ -433,5 +439,10 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? NextInspectionDate_From { get; set; }
         public DateTime? NextInspectionDate_Till { get; set; }
 
+    }
+
+    public class BookingPaginationRequest : PaginationRequest
+    {
+        public int? CustomersAcceptedCount { get; set; }
     }
 }

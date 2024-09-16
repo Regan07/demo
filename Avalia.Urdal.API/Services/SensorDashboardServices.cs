@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Services
             var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.DateOn != null && x.DateOn.Value.Date == filter.Date.Date && !string.IsNullOrEmpty(x.Data));
             if (records != null && records.Any())
             {
-                var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithMachine>(x => !string.IsNullOrEmpty(x.SensorId));
+                var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndMachine>(x => !string.IsNullOrEmpty(x.SensorId));
 
                 records = records.OrderBy(x => x.DateOn);
                 var groupedByDateTimeList = records.GroupBy(x => x.DateOn);
@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Services
                                                                         && x.DateOn.Value.Date <= filter.EndDate.Date && !string.IsNullOrEmpty(x.Data));
             if (records != null && records.Any())
             {
-                var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithMachine>(x => !string.IsNullOrEmpty(x.SensorId));
+                var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndMachine>(x => !string.IsNullOrEmpty(x.SensorId));
 
                 records = records.OrderBy(x => x.DateOn);
                 var groupedByDateTimeList = records.GroupBy(x => x.DateOn.Value.Date);
@@ -269,7 +269,7 @@ namespace Avalia.Urdal.API.Services
                                                                         && x.DateOn.Value.Date <= filter.EndDate.Date && !string.IsNullOrEmpty(x.Data));
             if (records != null && records.Any())
             {
-                var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithMachine>(x => !string.IsNullOrEmpty(x.SensorId));
+                var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndMachine>(x => !string.IsNullOrEmpty(x.SensorId));
 
                 records = records.OrderBy(x => x.DateOn);
                 var groupedByDateTimeList = records.GroupBy(x => x.DateOn.Value.Date);

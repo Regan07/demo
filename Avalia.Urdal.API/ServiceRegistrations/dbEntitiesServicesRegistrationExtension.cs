@@ -614,6 +614,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<CustomerSaleType>, DBRepository<CustomerSaleType>>();
             services.AddScoped<IPDOData<CustomerSaleType>, PDOData<CustomerSaleType>>();
 
+            services.AddScoped<IDBRepository<CustomerCustomField>, DBRepository<CustomerCustomField>>();
+            services.AddScoped<IPDOData<CustomerCustomField>, PDOData<CustomerCustomField>>();
+
             services.AddScoped<IDBRepository<ClickSendConfiguration>, DBRepository<ClickSendConfiguration>>();
             services.AddScoped<IPDOData<ClickSendConfiguration>, PDOData<ClickSendConfiguration>>();
 
@@ -973,6 +976,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ChecklistLeakageOrRepair>, DBRepository<ChecklistLeakageOrRepair>>();
             services.AddScoped<IPDOData<ChecklistLeakageOrRepair>, PDOData<ChecklistLeakageOrRepair>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrderHistory>, DBRepository<WarehouseOrderHistory>>();
+            services.AddScoped<IPDOData<WarehouseOrderHistory>, PDOData<WarehouseOrderHistory>>();
+       
+            services.AddScoped<IDBRepository<ProductAdditionalPrice>, DBRepository<ProductAdditionalPrice>>();
+            services.AddScoped<IPDOData<ProductAdditionalPrice>, PDOData<ProductAdditionalPrice>>();
         }
     }
 }

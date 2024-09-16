@@ -474,6 +474,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<OrderOverviewProvisionReportResult>> GetProvisionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderOverviewProvisionReportResult>("P_GetProvisionReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<InvoiceResultEHF> GetInvoiceEHFResult(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -539,14 +548,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<OrderPaginationModel>> GetMyOrdersWithGlobalState(DynamicParameters parameters)
+        public async Task<IEnumerable<UserActiveOrderPaginationModel>> GetMyOrdersWithGlobalState(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                await _con.OpenAsync();
-                return await _con.QueryAsync<OrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<UserActiveOrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+        
         public async Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -555,6 +565,14 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+        //public async Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters)
+        //{
+        //    using (var _con = new SqlConnection(_connString))
+        //    {
+        //       await _con.OpenAsync();
+        //        return await _con.QueryAsync<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
+        //    }
+        //}
 
         public async Task<IEnumerable<OrderPaginationModel>> GetOrders(DynamicParameters parameters)
         {
@@ -756,6 +774,15 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<FGasReportModel>("P_GetFGasReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<BookingPaginationModel>> PaginateBookings(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<BookingPaginationModel>("P_PaginateBookings", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

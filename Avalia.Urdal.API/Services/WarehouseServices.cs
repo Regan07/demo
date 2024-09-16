@@ -1744,6 +1744,12 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
                             warehouseOrderItem.SaleOrderlineId = item.Id;
                             warehouseOrderItem.IsCreatedFromBackOrder = isFromBackOrder;
+
+                            warehouseOrderItem.CreatedBy = _authServices.GetUserId();
+                            warehouseOrderItem.CreatedOn = DateTime.Now;
+                            warehouseOrderItem.ModifiedBy = _authServices.GetUserId();
+                            warehouseOrderItem.ModifiedOn = DateTime.Now;
+
                             warehouseOrderItem = await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
 
                             //update the orderitem ref in orderline

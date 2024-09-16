@@ -39,15 +39,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IDBRepository<WarehouseOrderHistory> _orderHistoriesRepository;
+
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
-            IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
             IDBRepository<Currency> currenciesRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IDBRepository<WarehouseOrderHistory> orderHistoriesRepository)
         {
             _authServices = authServices;
             _commonManipulations = commonManipulations;
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _warehouseServices = warehouseServices;
             _documentManagementServices = documentManagementServices;
+            _orderHistoriesRepository = orderHistoriesRepository;
         }
 
         [HttpGet]
@@ -367,6 +370,8 @@ namespace Avalia.Urdal.API.Controllers
             obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
 
             var newObj = await _commonManipulations.Add(obj);
+            
+            await AddHistory(newObj, "Created");
 
             var oldStatus = string.Empty;
             var newStatus = _warehouseServices.FindOrderStatusTextByValue(newObj.Status);
@@ -693,6 +698,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
                     await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null, newStatusTranslation);
+                    await AddHistory(updateDataModel);
                 }
                 return updateDataModel;
             }
@@ -1090,6 +1096,23 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@warehouseIds", JsonConvert.SerializeObject(warehouseIds));
             return parameters;
+        }
+
+        public async Task AddHistory(WarehouseOrder obj, string comments = null, string recipients = null, string mailId = null)
+        {
+            if (string.IsNullOrEmpty(comments))
+            {
+                comments = "Updated";
+            }
+            WarehouseOrderHistory orderHistory = new WarehouseOrderHistory
+            {
+                OrderId = obj.Id,
+                Status = obj.Status,
+                UpdatedOn = DateTime.Now,
+                Comments = comments,
+                UpdatedBy = _authServices.GetUserId()
+            };
+            await _orderHistoriesRepository.Add(orderHistory);
         }
     }
 }

@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using System.Collections.Generic;
@@ -8,6 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IEquipmentReportServices
     {
+        Task RemoveRentalOrNormalProductsWhenFlagChanges(Equipment oldObj, Equipment newObj);
         Task<List<EquipmentOverAllReportResult>> GetEquipmentOverAllReports(EquipmentOverAllReportFilter filter);
         Task<string> GenerateOverallReportExcel(List<EquipmentOverAllReportResult> records);
         Task<string> GenerateEquipmentWithBarcodeExcel(MultipleIntIds ids);

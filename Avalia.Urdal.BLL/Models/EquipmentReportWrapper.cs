@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
 using System;
 using System.Collections.Generic;
 
@@ -20,16 +21,17 @@ namespace Avalia.Urdal.BLL.Models
 
     public class EquipmentOverAllReportResult
     {
-        public Equipment Equipment { get; set; }
+        public DTO_EquipmentSimplifiedModelWithBarcodeAndMachine Equipment { get; set; }
         public DateTime? Last_Service_Date { get; set; }
         public int OrderId { get; set; }
         public string Order_Name { get; set; }
+        public int? Order_Number { get; set; }
 
-        public string SharePoint_Id { get; set; }
-        public int? Responsible_Id { get; set; }
-        public string Participant { get; set; }
-        public int? ProjectLead_Id { get; set; }
-        public int? Status { get; set; }
+        // public string SharePoint_Id { get; set; }
+        // public int? Responsible_Id { get; set; }
+        // public string Participant { get; set; }
+        // public int? ProjectLead_Id { get; set; }
+        //public int? Status { get; set; }
 
 
         public string Building_Name { get; set; }
