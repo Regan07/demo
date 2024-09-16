@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
+        private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IMapper _mapper;
@@ -95,6 +96,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<WarehouseAdjustOrder> adjustOrderManipulations,
              IDBRepository<Order> saleOrdersRepository,
              IDBRepository<Invoice> invoiceRepository,
+             IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
 
              IMapper mapper,
              ILoggerManager logger,
@@ -131,6 +133,7 @@ namespace Avalia.Urdal.API.Services
             _currencyServices = currencyServices;
             _systemConfigRepository = systemConfigRepository;
             _invoiceRepository = invoiceRepository;
+            _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
 
             _configuration = configuration;
             _logger = logger;
@@ -1789,6 +1792,7 @@ namespace Avalia.Urdal.API.Services
                                                         (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false) && 
                                                         x.Product_Id.HasValue && x.Product_Id > 0 &&
                                                         x.SupplierId.HasValue && x.SupplierId > 0 &&
+                                                        x.WarehouseId != null && x.WarehouseId > 0 &&
                                                         x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                     );
 
@@ -1796,6 +1800,11 @@ namespace Avalia.Urdal.API.Services
             if (filter.SaleOrderIds != null && filter.SaleOrderIds.Count() > 0)
             {
                 orderOverviewItems = orderOverviewItems.Where(x => filter.SaleOrderIds.Contains(x.Order_Id));
+            }
+
+            if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
+            {
+                orderOverviewItems = orderOverviewItems.Where(x => x.WarehouseId != null && x.WarehouseId > 0 && filter.WarehouseIds.Contains(x.WarehouseId ?? 0));
             }
 
             var involvedWarhouseItems = orderOverviewItems.Select(x => x.SupplierOrderItemIdRef).ToList();
@@ -1827,8 +1836,8 @@ namespace Avalia.Urdal.API.Services
             var involvedSaleOrders = orderOverviewItems.Select(x => x.Order_Id).Distinct().ToList();
             if (involvedSaleOrders == null) involvedSaleOrders = new List<int>();
 
-            var saleOrders = await _saleOrdersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => involvedSaleOrders.Contains(x.Id));
-            if (saleOrders == null) saleOrders = new List<DTO_OrderSimplifiedModel>();
+            var saleOrders = await _saleOrdersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>(x => involvedSaleOrders.Contains(x.Id));
+            if (saleOrders == null) saleOrders = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
 
             var involvedCustomerIds = saleOrders.Select(x => x.CustomerId).Distinct().ToList();
             if (involvedCustomerIds == null) involvedCustomerIds = new List<int>();
@@ -1898,6 +1907,8 @@ namespace Avalia.Urdal.API.Services
 
             if (toBePickedList != null)
             {
+                var allWarehouses = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
+
                 var finalReportList = toBePickedList.GroupBy(x => x.Order_Id);
                 foreach (var saleOrder in finalReportList)
                 {
@@ -1907,6 +1918,11 @@ namespace Avalia.Urdal.API.Services
                     if (saleOrderObj != null)
                     {
                         pickReport.SaleOrderNumber = saleOrderObj.Number ?? 0;
+                        pickReport.SaleOrderLeadId = saleOrderObj.ProjectLead_Id ?? 0;
+                        pickReport.SaleOrderParticipant = saleOrderObj.Participant;
+                        pickReport.SaleOrderResponsible = saleOrderObj.Responsible_Id ?? 0;
+                        pickReport.SaleOrderSharepointId = saleOrderObj.SharePoint_Id;
+                        pickReport.SaleOrderStatus = saleOrderObj.Status ?? 0;
 
                         var customerObj = allCustomers.FirstOrDefault(x => x.Id == saleOrderObj.CustomerId);
                         if (customerObj != null)
@@ -1924,6 +1940,17 @@ namespace Avalia.Urdal.API.Services
                         stockPickReport.OrderItemId = orderItem.Id;
                         stockPickReport.ProductNumber = orderItem.Number;
                         stockPickReport.ProductName = orderItem.Description;
+                        stockPickReport.WarehouseId = orderItem.WarehouseId;
+
+                        if (allWarehouses != null && allWarehouses.Any())
+                        {
+                            var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == stockPickReport.WarehouseId);
+                            if (warehouseObj != null)
+                            {
+                                stockPickReport.WarehouseName = warehouseObj.Name;
+                            }
+                        }
+
                         pickReport.Products.Add(stockPickReport);
                     }
                     stockPickReports.Add(pickReport);
@@ -1953,6 +1980,111 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients, string actionFor, string toStatus)
+        {
+            WarehouseOrderTracking warehouseOrderTracking = new WarehouseOrderTracking();
+            warehouseOrderTracking.Date_On = DateTime.Now;
+            warehouseOrderTracking.WarehouseOrder_Id = orderId;
+            warehouseOrderTracking.Action = action;
+            warehouseOrderTracking.UserId = _authServices.GetUserId();
+            if (string.IsNullOrEmpty(actionFor))
+            {
+                warehouseOrderTracking.ActionFor = "Updated";
+            }
+            else
+            {
+                warehouseOrderTracking.ActionFor = actionFor;
+            }
+            warehouseOrderTracking.ToStatus = toStatus;
+            if (recipients != null)
+            {
+                warehouseOrderTracking.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+
+            await _warehouseOrderTrackingRepo.Add(warehouseOrderTracking);
+        }
+
+        public string FindOrderStatusTextByValue(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case Constants.ORDER_STATE_DRAFT:
+                        status = "Draft";
+                        break;
+                    case Constants.ORDER_STATE_ORDERED:
+                        status = "Ordered";
+                        break;
+                    case Constants.ORDER_STATE_READY:
+                        status = "Ready";
+                        break;
+                    case Constants.ORDER_STATE_IN_PROGRESS:
+                        status = "In Progress";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                        status = "Partially Received";
+                        break;
+                    case Constants.ORDER_STATE_PICKED:
+                        status = "Picked";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                        status = "Partially Picked";
+                        break;
+                    case Constants.ORDER_STATE_REQUEST:
+                        status = "Request";
+                        break;
+                    case Constants.ORDER_STATE_RECEIVED:
+                        status = "Received";
+                        break;
+                    case Constants.ORDER_STATE_ARCHIVED:
+                        status = "Draft";
+                        break;
+                }
+            }
+            return status;
+        }
+
+        public string FindOrderStatusTranslationByValue(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case Constants.ORDER_STATE_DRAFT:
+                        status = "message.common.draft";
+                        break;
+                    case Constants.ORDER_STATE_ORDERED:
+                        status = "message.common.ordered";
+                        break;
+                    case Constants.ORDER_STATE_READY:
+                        status = "message.common.ready";
+                        break;
+                    case Constants.ORDER_STATE_IN_PROGRESS:
+                        status = "message.common.inProgress";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                        status = "message.common.partiallyReceived";
+                        break;
+                    case Constants.ORDER_STATE_PICKED:
+                        status = "message.common.picked";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                        status = "message.common.partiallyPicked";
+                        break;
+                    case Constants.ORDER_STATE_REQUEST:
+                        status = "message.common.request";
+                        break;
+                    case Constants.ORDER_STATE_RECEIVED:
+                        status = "message.common.received";
+                        break;
+                    case Constants.ORDER_STATE_ARCHIVED:
+                        status = "message.common.draft";
+                        break;
+                }
+            }
+            return status;
+        }
         public async Task<string> GetTypeOfOrderOrProduct(string value)
         {
             if (!string.IsNullOrEmpty(value))

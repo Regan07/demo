@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateOrders]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateOrders]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -163,7 +163,7 @@ BEGIN
 								((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '',''))) OR  (ParticipantCount > 0))
 								-- 20233 my order should return only ongoing (stateId: 2) orders
 								AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
-								AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
+								AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND (Status = 1 OR ResponsibleOrParticipantExists = 0)))
 								AND (
 									@orderlistType != ''all''
 									OR  (@orderlistType = ''all''
@@ -184,7 +184,12 @@ BEGIN
 			UpcomoingTask.DueDate as UpcomoingTaskDueDate,
 			SmsSentTrack.DateOn As LastSmsSent,
 			MailSentHistory.SentOn As LastMailSent,
-			(SELECT COUNT(*) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)) AS Total_UninvoicedRows_Count,
+			(SELECT COUNT(*) FROM  [OrderOverview] 
+					WHERE 
+						Order_Id = OrderRecords_3.Id 
+						AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+						AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+					) AS Total_UninvoicedRows_Count,
 			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)) AS Total_Ex_Vat,
 			(SELECT ISNULL(SUM(DB), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)) AS Total_DB,
 			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0)) AS Total_Incl_Vat,
@@ -252,6 +257,12 @@ BEGIN
 							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
 			(select TOP(1) * FROM SplitString(@responsibleid, '','') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '',''))) AS ParticipantCount,
             IIF(@responsibleid = '''', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+			CASE 
+				WHEN ISJSON([Order].Responsible_Status) = 1
+						OR (ISJSON([Order].Participant_Status) = 1 AND EXISTS (SELECT 1  FROM OPENJSON([Order].Participant_Status)))
+				THEN 1
+				ELSE 0
+			END AS ResponsibleOrParticipantExists,
 			IIF(@status = '''', 0, [Order].Status) AS StatusFilter
 			
             FROM [Order]

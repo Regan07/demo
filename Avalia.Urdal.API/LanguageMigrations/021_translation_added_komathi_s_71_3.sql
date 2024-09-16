@@ -667,3 +667,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'custo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'saveWithoutOrgNumber', N'Are you sure you want to save without organization number ?', N'Are you sure you want to save without organization number ?',  N'Are you sure you want to save without organization number ?', N'Are you sure you want to save without organization number ?')
 END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer' AND [Key] = 'enableLoggedHoursInCalendar')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'timer', N'enableLoggedHoursInCalendar', N'Enable hour view on calendar', N'Enable hour view on calendar',  N'Enable hour view on calendar', N'Enable hour view on calendar')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'task' AND [Key] = 'addToCalendar')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'task', N'addToCalendar', N'Add to calendar', N'Add to calendar',  N'Add to calendar', N'Add to calendar')
+END

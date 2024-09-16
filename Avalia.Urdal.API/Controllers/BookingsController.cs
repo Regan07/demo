@@ -417,7 +417,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _connectionStringProvider, _smtpConfiguration, _loggerManager);
+                    IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
                     var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, includeAlreadyBooked);
                     foreach (var noticationView in noticationViews)
                     {
@@ -456,7 +456,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (tenantObj != null)
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _connectionStringProvider, _smtpConfiguration, _loggerManager);
+                        IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
                         var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, false);
                         foreach (var noticationView in noticationViews)
                         {

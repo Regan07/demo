@@ -56,8 +56,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         decimal? GetCostMarginFromCostAndSalePrice(OrderOverview orderOverview);
         Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock);
         Task<decimal> CalculateFIFOPriceForProduct(CalculateFIFOPriceModel priceModel);
-        Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews);
         Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview);
         Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview);
+        Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews);
+        Task CalculateTotalSalePriceForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedRowId);
     }
 }

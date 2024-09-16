@@ -3,14 +3,18 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json.Linq;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.DAL.DBBackgroundActions
 {
@@ -30,18 +34,31 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             _connectionStringProvider = connectionStringProvider;
         }
 
-        public async Task ProcessAction<T>(string dbName, string connectionStringId, T obj)
+        public async Task ProcessAction<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            //equipment dates update
+            await DoEquipmentDatesUpdate(dbName, connectionStringId, obj);
+
+            //product pagination handling
+            DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
+
+            //equipment pagination handling
+            DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
+        }
+
+        private async Task DoEquipmentDatesUpdate<T>(string dbName, string connectionStringId, T obj)
         {
             IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
             IOrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+            IStockTransactionDBActionsServices stockDBActionsServices = new StockTransactionDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
             {
                 case nameof(DAL.Models.Order)://Order table
                     {
                         int orderId = GetIntPropertyValue(obj, nameof(DAL.Models.Order.Id));
-                        if(orderId != 0)
+                        if (orderId != 0)
                         {
-                        
+
                             IDatabase cache = _redisConnectionManager.GetDatabase();
                             {
                                 string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
@@ -68,6 +85,16 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             {
                                 Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));//update project status!
                             }
+                        }
+                    }
+                    break;
+                case nameof(WarehouseReceivedOrder):
+                    {
+                        int receivedOrderId = GetIntPropertyValue(obj, nameof(DAL.Models.WarehouseReceivedOrder.Id));
+                        int productId = GetIntPropertyValue(obj, nameof(DAL.Models.WarehouseReceivedOrder.ProductId));
+                        if (receivedOrderId != 0 && productId != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId));
                         }
                     }
                     break;
@@ -134,7 +161,63 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         }
                     }
                     break;
-                default: 
+                default:
+                    break;
+            }
+        }
+
+        private void DoProductPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            ProductDBActionsServices productDBActionsServices = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Product):
+                case nameof(ProductSupplier):
+                case nameof(Customer):
+                case nameof(SalesAccount):
+                case nameof(CostAccount):
+                case nameof(ProductGroup):
+                    {
+                        int record = GetIntPropertyValue(obj, nameof(DAL.Models.Product.Id));
+                        if (record != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => productDBActionsServices.ProductPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        private void DoEquipmentPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            EquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Equipment):
+                case nameof(EquipmentDetail):
+                case nameof(EquipmentModel):
+                case nameof(EquipmentOwnStatusList):
+                case nameof(EquipmentType):
+                case nameof(EquipmentFabricate):
+                case nameof(Customer):
+                case nameof(EquipmentCategory):
+                case nameof(Building):
+                case nameof(OfferEquipment):
+                case nameof(User):
+                case nameof(SmsSentTrack):
+                case nameof(MailSentHistory):
+                case nameof(EquipmentRefrigerantDetail):
+                    {
+                        int record = GetIntPropertyValue(obj, nameof(DAL.Models.Equipment.Id));
+                        if (record != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => equipmentDBActionsServices.EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                        }
+                    }
+                    break;
+                default:
                     break;
             }
         }
@@ -171,5 +254,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             return $"{envName}:{dbName}";
         }
 
+        
     }
 }

@@ -474,6 +474,9 @@
     <None Update="SpireLicenseKey.txt">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Update="SqlStoredProcedures\P_GetOffersWithFiltersForReport.sql">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="SqlStoredProcedures\GetPaginatedCustomers.sql">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

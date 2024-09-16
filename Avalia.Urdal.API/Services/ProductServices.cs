@@ -155,16 +155,18 @@ namespace Avalia.Urdal.API.Services
                 {
                     foreach(var defaultWarehouse in productWarehouseLocations) 
                     {
+
+                        var viewModelClone = CommonHelper.Clone(viewModel);
                         var warehouseObj = allWarehosues.FirstOrDefault(x => x.Id == defaultWarehouse.WarehouseId);
                         if (warehouseObj != null)
                         {
-                            viewModel.WarehouseName = warehouseObj.Name;
+                            viewModelClone.WarehouseName = warehouseObj.Name;
                         }
 
                         var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == defaultWarehouse.LocationId);
                         if (locationObj != null)
                         {
-                            viewModel.LocationName = locationObj.Name;
+                            viewModelClone.LocationName = locationObj.Name;
                         }
 
                         if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
@@ -172,14 +174,14 @@ namespace Avalia.Urdal.API.Services
                             var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
                             if (unitObj != null)
                             {
-                                viewModel.UnitName = unitObj.Name;
+                                viewModelClone.UnitName = unitObj.Name;
                             }
                         }
 
-                        viewModel.MinQty = defaultWarehouse.MinQty;
-                        viewModel.OrderQty = defaultWarehouse.OrderQty;
+                        viewModelClone.MinQty = defaultWarehouse.MinQty;
+                        viewModelClone.OrderQty = defaultWarehouse.OrderQty;
 
-                        productsViewModels.Add(viewModel);
+                        productsViewModels.Add(viewModelClone);
                     }
                 }
 
@@ -741,42 +743,39 @@ namespace Avalia.Urdal.API.Services
                     if (productWarehouseLocationsFromExcel != null && productWarehouseLocationsFromExcel.Any())
                     {
                         // delete the existing records
-                        var productDefaultWarehouseLocations = allDefaultWarehouseLocations.Where(x => x.ProductId == productId);
-                        if (productDefaultWarehouseLocations != null && productDefaultWarehouseLocations.Any())
-                        {
-                            var productDefaultWarehouseLocationIds = productDefaultWarehouseLocations.Select(x => x.Id).ToList();
-
-                            await _productWarehouseLocationRepository.DeleteMultiple(x => productDefaultWarehouseLocationIds.Contains(x.Id));
-                        }
-
+                        var exitingDefaultWarehouseLocations = allDefaultWarehouseLocations.Where(x => x.ProductId == productId);
                         var newDefaultWarehouseLoctions = new List<ProductWarehouseLocation>();
 
                         foreach (var productWarehouseLocation in productWarehouseLocationsFromExcel)
                         {
-                            var warehouseObj = allWarehosues.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.WarehouseName.Trim().ToLower());
+                            var warehouseName = productWarehouseLocation.WarehouseName?.Trim().ToLower();
+                            var warehouseObj = allWarehosues.FirstOrDefault(x => x.Name.Trim().ToLower() == warehouseName);
                             if (warehouseObj != null)
                             {
-                                var loccationObj = allWarehouseLocations.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.LocationName.Trim().ToLower());
-                                if (loccationObj != null)
+                                var locationName = productWarehouseLocation.LocationName?.Trim().ToLower();
+                                var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Name.Trim().ToLower() == locationName);
+                                if (locationObj != null)
                                 {
-                                    if (loccationObj.WarehouseId == warehouseObj.Id)
+                                    if (locationObj.WarehouseId == warehouseObj.Id)
                                     {
-                                        var warehouseExists = newDefaultWarehouseLoctions.FirstOrDefault(x => x.ProductId == productId && x.WarehouseId == loccationObj.WarehouseId);
+                                        var warehouseExists = newDefaultWarehouseLoctions.FirstOrDefault(x => x.ProductId == productId && x.WarehouseId == locationObj.WarehouseId);
 
                                         if (warehouseExists == null)
                                         {
                                             var newProductWarehouseLocation = new ProductWarehouseLocation
                                             {
                                                 ProductId = productId,
-                                                WarehouseId = loccationObj.WarehouseId,
-                                                LocationId = loccationObj.Id,
+                                                WarehouseId = locationObj.WarehouseId,
+                                                LocationId = locationObj.Id,
                                                 MinQty = productWarehouseLocation.MinQty ?? 0,
                                                 OrderQty = productWarehouseLocation.OrderQty ?? 0
                                             };
 
                                             if (!string.IsNullOrEmpty(productWarehouseLocation.UnitName))
                                             {
-                                                var unitObj = allProductUnits.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.UnitName.Trim().ToLower());
+                                                var unitName = productWarehouseLocation.UnitName.Trim().ToLower();
+
+                                                var unitObj = allProductUnits.FirstOrDefault(x => x.Name.Trim().ToLower() == unitName);
                                                 if (unitObj != null)
                                                 {
                                                     newProductWarehouseLocation.UnitId = unitObj.Id;
@@ -791,6 +790,14 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
+                        }
+
+                        // cleanup the existing records
+                        if (exitingDefaultWarehouseLocations != null && exitingDefaultWarehouseLocations.Any())
+                        {
+                            var exitingDefaultWarehouseLocationIds = exitingDefaultWarehouseLocations.Select(x => x.Id).ToList();
+
+                            await _productWarehouseLocationRepository.DeleteMultiple(x => exitingDefaultWarehouseLocationIds.Contains(x.Id));
                         }
                     }
                 }

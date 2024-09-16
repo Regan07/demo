@@ -275,7 +275,7 @@ BEGIN
 					InspectionChecklist.Form_Id, 
 					InspectionChecklist.Status, 
 					InspectionChecklist.Name, 
-					0 as IncludeFillAndDrain,
+					InspectionChecklist.IncludeFillAndDrain as IncludeFillAndDrain,
 					0 as HasOpenDeviation,
 					InspectionChecklist.ChecklistProgressPercentage,
 					0 as ShowWarningForOverview,

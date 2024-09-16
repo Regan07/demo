@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderPaginationTotalCount]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderPaginationTotalCount]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -83,13 +83,19 @@ BEGIN
 	END
 
 	
-	SELECT COUNT(*) AS Total FROM (SELECT
+	SELECT COUNT(*) AS Total FROM ( SELECT
 			-- 1 - My Order
 			[Order].Status,
+			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
+								OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
 			(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
             IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
-			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
-							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder
+			CASE 
+				WHEN ISJSON([Order].Responsible_Status) = 1
+						OR (ISJSON([Order].Participant_Status) = 1 AND EXISTS (SELECT 1  FROM OPENJSON([Order].Participant_Status)))
+				THEN 1
+				ELSE 0
+			END AS ResponsibleOrParticipantExists
             FROM [Order]
 			LEFT JOIN 
 				[dbo].Equipment 
@@ -146,7 +152,6 @@ BEGIN
 					AND (@standardIds = '' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
                     AND (@projectIds = '' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
 					AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
-					-- 20233 my order should return only ongoing (stateId: 2) orders
 					AND
 					(
 						[Order].Number LIKE '%'+@search+'%'
@@ -182,7 +187,7 @@ BEGIN
 				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ','))) OR  (ParticipantCount > 0))
 				-- 20233 my order should return only ongoing (stateId: 2) orders
 				AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
-				AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
+				AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND (Status = 1 OR ResponsibleOrParticipantExists = 0)))
 				AND (
 					@orderlistType != 'all'
 					OR  (@orderlistType = 'all'

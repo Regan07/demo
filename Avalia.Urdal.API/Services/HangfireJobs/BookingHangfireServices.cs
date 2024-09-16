@@ -30,20 +30,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
     public class BookingHangfireServices : IBookingHangfireServices
     {
         private readonly IConfiguration _configuration;
-        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public BookingHangfireServices(IConfiguration configuration,
-                                            IDBBackgroundActionsManager backgroundActionsManager,
                                             IConnectionStringProvider connectionStringProvider,
+                                            IDBBackgroundActionsManager backgroundActionsManager,
                                             ISmtpConfiguration smtpConfiguration,
                                             ILoggerManager loggerManager)
         {
             _configuration = configuration;
-            _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpConfiguration = smtpConfiguration;
             _loggerManager = loggerManager;
         }
@@ -53,7 +53,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (view.Booking.NotificationTime != null)
             {
                 if (view.CustomerBooking.HangfireJobId > 0) DeleteHangfireJobId((int)view.CustomerBooking.HangfireJobId);
-                string jobId = Hangfire.BackgroundJob.Schedule(() => SendNotificationFromHangFireAsync(view, tenant), (DateTimeOffset)view.Booking.NotificationTime);
+                string jobId = Hangfire.BackgroundJob.Schedule(() => SendNotificationFromHangFireAsync(view, tenant.DBName), (DateTimeOffset)view.Booking.NotificationTime);
                 return Convert.ToInt32(jobId);
             }
             return 0;
@@ -69,19 +69,28 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return true;
         }
 
-        public async Task SendNotificationFromHangFireAsync(BookingNotificationView view, Tenant tenant)
+        private async Task<Tenant> getTenantByDbName(string dbName)
         {
-            IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<MailSentHistory> mailSentHistoryRepository = new DBRepository<MailSentHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<CustomerHistory> customerHistoryRepository = new DBRepository<CustomerHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
+            return tenantObj;
+        }
+
+        public async Task SendNotificationFromHangFireAsync(BookingNotificationView view, string dbName)
+        {
+            var tenantObj = await getTenantByDbName(dbName);
+
+            IDBRepository<Booking> bookingRepository = new DBRepository<Booking>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<MailSentHistory> mailSentHistoryRepository = new DBRepository<MailSentHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<CustomerHistory> customerHistoryRepository = new DBRepository<CustomerHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
             var bookingObj = await bookingRepository.GetById(view.Booking.Id);
             if (bookingObj != null && bookingObj.BookingStatus == Constants.BOOKING_STATUS_OPEN)
             {
-                ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenant);
-                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenantObj);
+                ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
                 // Send email
                 List<string> toEmail = new List<string>();

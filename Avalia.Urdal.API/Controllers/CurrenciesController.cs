@@ -85,6 +85,26 @@ namespace Avalia.Urdal.API.Controllers
             return await _currencyListManipulations.GetMultiple(x => currencyIds.Contains(x.Id));
         }
 
+        [HttpGet("all_currencies_with_rate")]
+        public async Task<IEnumerable<CurrencyList>> GetAllCurrenciesWithExchangeRate()
+        {
+            var currencies = await _commonManipulations.GetAll();
+            var currencyIds = currencies.ToList().Select(x => x.CurrencyId);
+            var allCurrencies = await _currencyListManipulations.GetAll();
+
+            List<CurrencyWithRateSet> currencyWithRates = new List<CurrencyWithRateSet>();
+            foreach (var item in allCurrencies)
+            {
+                var currenyObj = new CurrencyWithRateSet() { Id = item.Id, Name = item.Name, IsActive = item.IsActive };
+                if (currencyIds.Contains(item.Id))
+                {
+                    currenyObj.HasRate = true;
+                }
+                currencyWithRates.Add(currenyObj);
+            }
+            return currencyWithRates;
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(

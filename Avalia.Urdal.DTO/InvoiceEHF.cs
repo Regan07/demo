@@ -37,6 +37,7 @@ namespace Avalia.Urdal.DTO
         public bool? DontDoTotalRounding { get; set; }
         public string Ref_Invoice_Number { get; set; }
         public string ProjectData { get; set; }
+        public string ProjectAddressData { get; set; }
 
         public string Comments { get; set; }
     }

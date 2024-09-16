@@ -178,22 +178,27 @@ namespace Avalia.Urdal.API.Services
             var allWarehouse = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
             var allReceivedOrders = await _receivedOrdersManipulations.GetAllWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>();
 
-            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(filter.ProductId ?? 0);
-
-            var allWareHouseLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModelWithWarehouseId>();
             var allOrders = await _orderManipulations.GetMultipleWithProjection<DTO_WarehouseOrderSimplifiedModelWithWarehouseId>(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
                 (x.Status.Equals(Constants.ORDER_STATE_ORDERED) || x.Status.Equals(Constants.ORDER_STATE_READY) ||
                 x.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS) || x.Status.Equals(Constants.ORDER_STATE_PARTIALLY_RECEIVED)));
 
+            List<int> warehouseIds = new List<int>();
             //warehouse filter
             if (filter.Warehouse != null && filter.Warehouse != 0)
             {
                 allOrders = allOrders.Where(x => x.WarehouseId == filter.Warehouse).ToList();
+                warehouseIds.Add(filter.Warehouse ?? 0);
             }
             else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
             {
                 allWarehouse = allWarehouse.Where(x => filter.WarehouseIds.Contains(x.Id));
+                warehouseIds.AddRange(filter.WarehouseIds);
             }
+
+            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(filter.ProductId ?? 0, warehouseIds, filter.LocationIds);
+
+            var allWareHouseLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModelWithWarehouseId>();
+
 
             List<int> allOrderIds = new List<int>();
             if (allOrders != null)
@@ -575,7 +580,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel)
         {
             var getRecords = await _stockManipulations.GetAll();
-            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice>(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice>(x => ((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0)); // Since we allow negative stock to be registered only on Digitool!
             var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             if (requestModel.WarehouseIds != null && requestModel.WarehouseIds.Count > 0)
             {
@@ -650,12 +655,9 @@ namespace Avalia.Urdal.API.Services
                         decimal receivedQties = currentReceivedItem.ReceivedQty;
                         decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                         var stock = receivedQties + adjustedQties;
-                        if (stock > 0)
-                        {
-                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                            costValue += stock * costPrice;
-                            productStock = productStock + stock;
-                        }
+                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0;
+                        costValue += stock * costPrice;
+                        productStock = productStock + stock;
                     }
                     // productStock = item.OnStock;
 
@@ -672,7 +674,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    if (productStock != 0)
+                    if (productStock > 0)
                     {
 
                         inventory.Available = productStock;
@@ -685,7 +687,6 @@ namespace Avalia.Urdal.API.Services
                         inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
                         inventoryRecords.Add(inventory);
                     }
-
                 }
             }
             inventoryRecord.InventoryRecords = new List<InventoryRecord>();
@@ -1286,6 +1287,7 @@ namespace Avalia.Urdal.API.Services
                                 if (orderOverviewObj.Order_Id == item.SaleOrderId)
                                 {
                                     // orderOverviewObj.Qty = (decimal)(item.Qty * (item.UnitQty ?? 0)); // since they can receive more if needed!
+
                                     if (item.DiscountedNOK != null)
                                     {
                                         var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
@@ -1383,6 +1385,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<List<WarehouseOrderItem>> ManageSupplierOrder(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool orderItemCostUpdated = false)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
+            var oldStatus = _warehouseServices.FindOrderStatusTextByValue(order.Status);
             if (isFromPWA) order.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
 
             var supplierOrderItemIds = orderItems.Select(x => x.Id);
@@ -1647,18 +1650,21 @@ namespace Avalia.Urdal.API.Services
                     item.ReceivedQty = totalReceivedCount;
                 }
 
+                var oldOrder = CommonHelper.Clone(order);
                 if (allReceived)
                 {
                     order.Status = Constants.ORDER_STATE_RECEIVED;
-                    await _orderManipulations.Update(order, new Dictionary<string, object>());
+                    var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
+                    await updateOrderTrackStatus(oldOrder, updatedOrder);
 
                     result = await AddOrUpdateOrderItems(order, orderItems);
                 }
                 else
                 {
                     order.Status = orderStatus;
-                    await _orderManipulations.Update(order, new Dictionary<string, object>());
+                    var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
                     result = await AddOrUpdateOrderItems(order, orderItems);
+                    await updateOrderTrackStatus(oldOrder, updatedOrder);
                 }
             }
             else if (order.Status.Equals(Constants.ORDER_STATE_RECEIVED))
@@ -1784,6 +1790,16 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+            if (isFromPWA)
+            {
+                var newStatus = _warehouseServices.FindOrderStatusTextByValue(order.Status);
+                var newStatusTransaltion = _warehouseServices.FindOrderStatusTranslationByValue(order.Status);
+                if (oldStatus != newStatus && order.Status != Constants.ORDER_STATE_RECEIVED)
+                {
+                    string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
+                    await _warehouseServices.AddWarehouseOrderTrackingActivity(order.Id, action, null, null, newStatusTransaltion);
+                }
+            }
 
             // Update the cost price history on supplier order!
             await Task.Run(() => addSupplierCostHistory(order, orderItems, _authServices.GetUserId()));
@@ -1791,6 +1807,18 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        private async Task updateOrderTrackStatus(WarehouseOrder obj, WarehouseOrder newObj)
+        {
+            var oldStatus = obj != null ? _warehouseServices.FindOrderStatusTextByValue(obj.Status) : string.Empty;
+            var newStatus = newObj != null ? _warehouseServices.FindOrderStatusTextByValue(newObj.Status) : string.Empty;
+            var newStatusTranslation = newObj != null ? _warehouseServices.FindOrderStatusTextByValue(newObj.Status) : string.Empty;
+
+            if (oldStatus != newStatus)
+            {
+                string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
+                await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, null, newStatusTranslation);
+            }
+        }
         private async void addSupplierCostHistory(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, int userId)
         {
             var allSupplierHistories = await _supplierOrderCostHistoryManipulations.GetMultiple(x => x.OrderId == order.Id);
@@ -2135,6 +2163,9 @@ namespace Avalia.Urdal.API.Services
 
                     await UpdateOnStock(order, item, allProducts.ToList());
                 }
+
+                var oldOrder = CommonHelper.Clone(order);
+
                 if (grandTotalCount == allReceived && !isFromPWA)
                 {
                     order.Status = Constants.ORDER_STATE_RECEIVED;
@@ -2143,8 +2174,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
                 }
-                await _orderManipulations.Update(order, new Dictionary<string, object>());
+                var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
                 result = await AddOrUpdateOrderItems(order, orderItems);
+
+                await updateOrderTrackStatus(oldOrder, updatedOrder);
             }
             return result;
         }
@@ -2239,12 +2272,15 @@ namespace Avalia.Urdal.API.Services
             }
             else if (order.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS))
             {
+                var oldOrder = CommonHelper.Clone(order);
                 var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
                 var allWorkflows = await _productWorkFlowRepository.GetAll();
                 var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
 
                 order.Status = Constants.ORDER_STATE_RECEIVED;
-                await _orderManipulations.Update(order, new Dictionary<string, object>());
+                var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
+
+                await updateOrderTrackStatus(oldOrder, updatedOrder);
 
                 foreach (var item in orderItems)
                 {
@@ -2491,6 +2527,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                var oldOrder = CommonHelper.Clone(order);
                 if (grandTotalCount == allPicked)
                 {
                     order.Status = Constants.ORDER_STATE_PICKED;
@@ -2508,8 +2545,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
                 }
-                await _orderManipulations.Update(order, new Dictionary<string, object>());
+
+                var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
                 if (!isNewProduct) result = await AddOrUpdateOrderItems(order, orderItems);
+
+                await updateOrderTrackStatus(oldOrder, updatedOrder);
             }
             return result;
         }

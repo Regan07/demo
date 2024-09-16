@@ -19,7 +19,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Equipment_Info { get; set; }
         public string Equipment_Machine { get; set; }
         public string Equipment_Serial_Number { get; set; }
-    }
+}
 
     public class FGasReportResultModel
     {

@@ -6,8 +6,10 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Graph;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 using System;
 using System.Collections;
@@ -36,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IAdminDBRepository<OpenBookingLink> adminDBBookingLinkRepository,
             [FromServices] IConfiguration configuration,
+            [FromServices] ITenantProvider tenantProvider,
             BookingOpenModel model
         )
         {

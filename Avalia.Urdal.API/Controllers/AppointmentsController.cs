@@ -28,6 +28,10 @@ using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL;
+using System.IO;
+using Avalia.Urdal.DTO.Projections;
+using OfficeOpenXml;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -41,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<AppointmentOccurrence> _appointmentOccuranceRepo;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IAdminDBRepository<Tenant> _adminRepository;
         private readonly IOutlookServices _outlookServices;
         private readonly ICalendarServices _calendarServices;
@@ -55,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         public AppointmentsController(IDBRepository<Appointment> commonManipulations,
                                        IDBRepository<AppointmentOccurrence> appointmentOccuranceRepo,
                                        IDBRepository<Order> ordersRepository,
+                                       IDBRepository<DAL.Models.Translation> translationRepository,
                                        IDBRepository<Customer> customersRepository,
                                        IAdminDBRepository<Tenant> adminRepository,
                                        IOutlookServices outlookServices,
@@ -74,6 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             _outlookServices = outlookServices;
             _calendarServices = calendarServices;
             _smtpMailboxServices = smtpMailboxServices;
+            _translationRepository = translationRepository;
             _adminRepository = adminRepository;
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -295,11 +302,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-        [HttpPost]
-        [Route("paginate_filter")]
-        public async Task<ActionResult<PaginationResponse<AppointmentPaginationModel>>> PaginateAndFilter(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            AppointmentPaginationRequest paginationRequest)
+        private DynamicParameters constructPaginationParams(AppointmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
 
@@ -365,9 +368,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@user_id", userId);
             parameters.Add("@myAppointmentOnly", paginationRequest.MyAppointmentsOnly == true ? 1 : 0);
 
-            PaginationResponse<AppointmentPaginationModel> appointmentPaginationResult = new PaginationResponse<AppointmentPaginationModel>();
 
-            if (length <= 0) length = Int32.MaxValue;
+            if (length <= 0) length = Int32.MaxValue - 1;
 
             int offset = (start * length) - length;
 
@@ -378,6 +380,19 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
+
+            return parameters;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<AppointmentPaginationModel>>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            AppointmentPaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+            
+            PaginationResponse<AppointmentPaginationModel> appointmentPaginationResult = new PaginationResponse<AppointmentPaginationModel>();
             appointmentPaginationResult.items = await dBProcedureRepository.P_PaginateAppointments(parameters);
             appointmentPaginationResult.total = appointmentPaginationResult.items != null && appointmentPaginationResult.items.Any() ? (int)appointmentPaginationResult.items.FirstOrDefault().Total : 0;
 
@@ -423,6 +438,19 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return true;
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> ExportXlsx(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            AppointmentPaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+            var items = await dBProcedureRepository.P_PaginateAppointments(parameters);
+            
+            var filePath = await ConstructXlsx(items);
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]
@@ -711,6 +739,82 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return hasAppointmentUpdate;
+        }
+
+        private async Task<string> ConstructXlsx(IEnumerable<AppointmentPaginationModel> appointments)
+        {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            // var internalApprovalList = await _approvalHistoryRepository.GetAll();
+            // var usersList = await _userDBRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Appointments_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Appointments");
+                int row = 1;
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.appointment.name", lang, translations); // "Serial Number";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.appointment.appointmentFor", lang, translations); // "Equipment Name";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations); // "Equipment Type";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations); // "Approved";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.startDate", lang, translations);  // "Approved by";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.endDate", lang, translations);  // "Approved by";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.from", lang, translations);  // "Approved by";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.till", lang, translations);  // "Approved by";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerName", lang, translations);  // "Approved by";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.leadName", lang, translations);  // "Approved by";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.order", lang, translations);  // "Approved by";
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+
+
+                if (appointments != null && appointments.Any())
+                {
+                    foreach (var appointment in appointments)
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = appointment.Name ?? string.Empty;
+                        worksheet.Cells[$"B{row}"].Value = appointment.AppointmentForName ?? string.Empty;
+
+                        worksheet.Cells[$"C{row}"].Value = appointment.StatusName ?? string.Empty;
+                        worksheet.Cells[$"D{row}"].Value = appointment.TypeName ?? string.Empty;
+
+                        worksheet.Cells[$"E{row}"].Value = appointment.StartDate != null ? appointment.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                        worksheet.Cells[$"F{row}"].Value = appointment.EndDate != null ? appointment.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                        worksheet.Cells[$"G{row}"].Value = !string.IsNullOrEmpty(appointment.StartAt) ? appointment.StartAt : string.Empty;
+                        worksheet.Cells[$"H{row}"].Value = !string.IsNullOrEmpty(appointment.EndAt) ? appointment.EndAt : string.Empty;
+
+                        worksheet.Cells[$"I{row}"].Value = appointment.Customer_Name ?? string.Empty;
+                        worksheet.Cells[$"J{row}"].Value = appointment.Lead_Name ?? string.Empty;
+
+                        var orderTextProps = new List<string>() { appointment.Order_Number != null && appointment.Order_Number > 0 ? appointment.Order_Number.ToString() : string.Empty, appointment.Order_Name };
+                        orderTextProps = orderTextProps.Where(x => !string.IsNullOrEmpty(x)).ToList();
+
+                        worksheet.Cells[$"K{row}"].Value = string.Join(" - ", orderTextProps.ToArray());
+                    }
+                }
+
+                for (int i = 1; i <= 9; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
         }
     }
 }

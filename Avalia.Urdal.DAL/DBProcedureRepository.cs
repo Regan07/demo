@@ -548,22 +548,22 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<OrderPaginationModel>> GetMyOrdersWithGlobalState(DynamicParameters parameters)
+        public async Task<IEnumerable<UserActiveOrderPaginationModel>> GetMyOrdersWithGlobalState(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                await _con.OpenAsync();
-                return await _con.QueryAsync<OrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<UserActiveOrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
             }
         }
-        public async Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-               await _con.OpenAsync();
-                return await _con.QueryAsync<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
-            }
-        }
+        //public async Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters)
+        //{
+        //    using (var _con = new SqlConnection(_connString))
+        //    {
+        //       await _con.OpenAsync();
+        //        return await _con.QueryAsync<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
+        //    }
+        //}
 
         public async Task<IEnumerable<OrderPaginationModel>> GetOrders(DynamicParameters parameters)
         {
@@ -739,13 +739,19 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(int productId = 0)
+        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(int productId = 0, List<int> warehouseIds = null, List<int> locationIds = null)
         {
             using (var _con = new SqlConnection(_connString))
             {
                await _con.OpenAsync();
+
+                string warehouses = warehouseIds != null && warehouseIds.Count > 0 ? JsonConvert.SerializeObject(warehouseIds) : string.Empty;
+                string locations = locationIds != null && locationIds.Count > 0 ? JsonConvert.SerializeObject(locationIds) : string.Empty;
+
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@productId", productId);
+                parameters.Add("@warehouseIds", warehouses);
+                parameters.Add("@locationIds", locations);
                 return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
             }
         }

@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var approvalObjOfCurrentEquipment = await orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == obj.Id && !x.IsApproved);
-                if(approvalObjOfCurrentEquipment != null)
+                if (approvalObjOfCurrentEquipment != null)
                 {
                     return true;
                 }
@@ -106,6 +106,23 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("is_rental_having_invoiced_orderlines")]
+        public async Task<ActionResult<bool>> IsHavingInvoicedOrderlines(
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                ids.ids = ids.ids.Where(x => x != 0).ToList();
+                var invoicedRowsCount = await orderOverviewRepository.GetTotalCount(x => ids.ids.Contains(x.EquipmentRentalId ?? 0) && x.Invoice_Id != null && x.Invoice_Id > 0);
+                if (invoicedRowsCount > 0)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         [HttpPost]
         [Route("query")]
@@ -453,6 +470,7 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.rentEnd", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
+                columnIndex = columnIndex + 1;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.rental.rentalPeriod", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 

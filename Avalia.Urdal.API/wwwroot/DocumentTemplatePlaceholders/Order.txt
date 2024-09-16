@@ -11,6 +11,7 @@
 {"title":"Utført","name":"Tasks_Performed"},
 {"title":"Adresse","name":"address"},
 {"title":"Ansvarlig","name":"responsible"},
+{"title":"Responsible's phone number","name":"responsible_phone"},
 {"title":"Deltakere","name":"participants"},
 {"title":"Kontakt","name":"contact"},
 {"title":"Kunde","name":"customer"},

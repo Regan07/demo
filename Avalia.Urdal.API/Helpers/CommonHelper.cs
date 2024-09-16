@@ -36,12 +36,14 @@ namespace Avalia.Urdal.API.Helpers
             double alpha = double.Parse(parts[3].Trim());
 
             // Convert RGBA to Hex
-            int alphaHex = (int)Math.Round(alpha * 255);
-
             // Convert RGBA to Hex
-            string hex = $"#{red:X2}{green:X2}{blue:X2}{alphaHex:X2}";
+            // Floor the alpha value after multiplication to ensure rounding down
+            int alphaHex = (int)Math.Floor(alpha * 255);
 
-            return hex;
+            // Create hex string with proper formatting
+            string hex = $"#{red:X2}{green:X2}{blue:X2}";
+
+            return hex.ToLower(); // Convert to lowercase to match expected result
         }
 
         public static string ToHashHmac(string key, string message)

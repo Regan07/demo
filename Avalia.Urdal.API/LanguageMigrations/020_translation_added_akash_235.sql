@@ -2766,6 +2766,14 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isRequired', N'Is required', N'Is required', N'Is required', N'Is required')
 END;
 ------------------------------
+ 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'deleteWarningOrderRentalEquipmentsHasInvoicedRows')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'deleteWarningOrderRentalEquipmentsHasInvoicedRows', N'Equipment has invoiced rows, would you still want to delete it ?', N'Equipment has invoiced rows, would you still want to delete it ?', N'Equipment has invoiced rows, would you still want to delete it ?', N'Equipment has invoiced rows, would you still want to delete it ?')
+END;
+
+
+-----------
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'akontoInclVat')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'akontoInclVat', N'Akonto incl. VAT', N'Akonto m/mva', N'Akonto incl. VAT', N'Akonto incl. VAT')

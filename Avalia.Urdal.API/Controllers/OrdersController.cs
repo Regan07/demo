@@ -52,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
+        private readonly IDBRepository<ProductWorkFlow> _workFlowRepo;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductionProduct> productionProductRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
+            IDBRepository<ProductWorkFlow> workFlowRepo,
             IDBRepository<Project> projectsRepository,
             IDBRepository<Hour> hoursRepository,
             ICurrencyServices currencyServices,
@@ -120,6 +122,7 @@ namespace Avalia.Urdal.API.Controllers
             _textTemplateRepository = textTemplateRepository;
             _projectsRepository = projectsRepository;
             _currencyServices = currencyServices;
+            _workFlowRepo = workFlowRepo;
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
             _orderStatusListRepository = orderStatusListRepository;
@@ -372,7 +375,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_user_active_orders/{user_id}")]
-        public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
+        public async Task<IEnumerable<UserActiveOrderPaginationModel>> GetUserActiveOrders(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int user_id
            )
@@ -386,7 +389,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_user_active_orders_by_search/{user_id}")]
-        public async Task<IEnumerable<OrderPaginationModel>> LiveSearchUserActiveOrders(
+        public async Task<IEnumerable<UserActiveOrderPaginationModel>> LiveSearchUserActiveOrders(
            [FromServices] IDBProcedureRepository dBProcedureRepository,
            int user_id,
            string search_term
@@ -858,6 +861,7 @@ namespace Avalia.Urdal.API.Controllers
                         product.Order_Id = newObj.Id;
                         product.Quantity = material.Qty;
                         product.Remaining_Qty = 0;
+                        product = await updateWorflowRefInProductionProduct(product);
                         var addedProductionItem = await _productionProductRepository.Add(product);
 
                         // adding production refs on OrderOverview!
@@ -872,6 +876,26 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new ProductionOrder() { Id = 0 };
             }
+        }
+
+        private async Task<ProductionProduct> updateWorflowRefInProductionProduct(ProductionProduct productionProduct)
+        {
+            string states = string.Empty;
+            var productObj = await _productRepo.GetSingle(x => x.Id == productionProduct.Product_Id);
+            if (productObj != null && productObj.Workflow_Id != null)
+            {
+                var wfObj = await _workFlowRepo.GetSingle(x => x.Id == productObj.Workflow_Id);
+                if (wfObj != null)
+                {
+                    productionProduct.Workflow_Id = wfObj.Id;
+                    if (!string.IsNullOrEmpty(wfObj.States))
+                    {
+                        productionProduct.WorkflowStates = wfObj.States;
+                    }
+                }
+            }
+
+            return productionProduct;
         }
 
 

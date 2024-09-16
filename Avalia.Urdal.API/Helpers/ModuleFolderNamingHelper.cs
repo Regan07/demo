@@ -172,7 +172,7 @@ namespace Avalia.Urdal.API.Helpers
             string name = string.Empty;
             if (obj.Title != null)
             {
-                name = obj.Title;
+                name = $"{obj.Id}-{obj.Title}";
             }
             return name;
         }

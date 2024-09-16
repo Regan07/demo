@@ -136,6 +136,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@equipmentIds", equipmentIds);
 
+            var taskIds = string.Empty;
+            if (paginationRequest.TaskIds != null && paginationRequest.TaskIds.Count > 0)
+            {
+                taskIds = JsonConvert.SerializeObject(paginationRequest.TaskIds);
+            }
+            parameters.Add("@taskIds", taskIds);
+
             // Created by filter
             var createdByIds = string.Empty;
             if (paginationRequest.CreatedByIds != null && paginationRequest.CreatedByIds.Count > 0)
