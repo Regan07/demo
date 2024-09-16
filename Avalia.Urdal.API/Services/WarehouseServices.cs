@@ -2021,6 +2021,46 @@ namespace Avalia.Urdal.API.Services
             return status;
         }
 
+        public string FindOrderStatusTranslationByValue(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case Constants.ORDER_STATE_DRAFT:
+                        status = "message.common.draft";
+                        break;
+                    case Constants.ORDER_STATE_ORDERED:
+                        status = "message.common.ordered";
+                        break;
+                    case Constants.ORDER_STATE_READY:
+                        status = "message.common.ready";
+                        break;
+                    case Constants.ORDER_STATE_IN_PROGRESS:
+                        status = "message.common.inProgress";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                        status = "message.common.partiallyReceived";
+                        break;
+                    case Constants.ORDER_STATE_PICKED:
+                        status = "message.common.picked";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                        status = "message.common.partiallyPicked";
+                        break;
+                    case Constants.ORDER_STATE_REQUEST:
+                        status = "message.common.request";
+                        break;
+                    case Constants.ORDER_STATE_RECEIVED:
+                        status = "message.common.received";
+                        break;
+                    case Constants.ORDER_STATE_ARCHIVED:
+                        status = "message.common.draft";
+                        break;
+                }
+            }
+            return status;
+        }
         public async Task<string> GetTypeOfOrderOrProduct(string value)
         {
             if (!string.IsNullOrEmpty(value))

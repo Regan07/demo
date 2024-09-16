@@ -375,9 +375,10 @@ namespace Avalia.Urdal.API.Controllers
 
             var oldStatus = string.Empty;
             var newStatus = _warehouseServices.FindOrderStatusTextByValue(newObj.Status);
+            var newStatusTranslation = _warehouseServices.FindOrderStatusTranslationByValue(newObj.Status);
             string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
             string actionFor = "Created";
-            await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor, newStatus);
+            await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor, newStatusTranslation);
 
             return newObj;
         }
@@ -691,12 +692,13 @@ namespace Avalia.Urdal.API.Controllers
                 updateDataModel = await _commonManipulations.Update(updateDataModel);
 
                 var newStatus = _warehouseServices.FindOrderStatusTextByValue(updateDataModel.Status);
+                var newStatusTranslation = _warehouseServices.FindOrderStatusTranslationByValue(updateDataModel.Status);
+
                 if (oldStatus != newStatus)
                 {
                     string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
+                    await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null, newStatusTranslation);
                     await AddHistory(updateDataModel);
-                    
-                    await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null, newStatus);
                 }
                 return updateDataModel;
             }
