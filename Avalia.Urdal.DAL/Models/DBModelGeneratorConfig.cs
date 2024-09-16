@@ -7749,6 +7749,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
     }
+
+    /// A class which represents the ProductAdditionalPrice table.
+    /// </summary>
+    [Table("ProductAdditionalPrice", Schema = "dbo")]
+    public partial class ProductAdditionalPrice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int CurrencyId { get; set; }
+        public virtual decimal SalePrice { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
     
     /// A class which represents the Placeholder table.
     /// </summary>
@@ -7829,5 +7844,4 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
 
     }
-
 }
