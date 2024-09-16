@@ -28,6 +28,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<Equipment> Equipments { get; set; }
         public List<OrderOverviewViewModel> OrderOverviews { get; set; }
         public List<OrderRentalEquipmentView> OrderRentalEquipments { get; set; }
+        public CommonSetting CommonSetting { get; set; }
     }
 
     public class OrderRentalEquipmentView : OrderRentalEquipment

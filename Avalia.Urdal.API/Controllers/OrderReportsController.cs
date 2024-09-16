@@ -99,6 +99,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OrderConfirmationReportInfo>> GetConfirmationReportInfo(int order_id,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -299,6 +300,8 @@ namespace Avalia.Urdal.API.Controllers
                     equipmentViews.Add(orderRental);
                 }
                 reportInfo.OrderRentalEquipments = equipmentViews;
+
+                reportInfo.CommonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
             }
             return reportInfo;
         }
