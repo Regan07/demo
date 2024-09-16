@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderChecklist> _orderChecklistsRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
         private readonly IDBRepository<Project> _projectsRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -69,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
+            IDBRepository<CommonSetting> commonSettingRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment)
@@ -89,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentChecklistsRepository = equipmentChecklistsRepository;
             _projectsRepository = projectsRepository;
             _orderRentalEquipmentsRepository = orderRentalEquipmentsRepository;
+            _commonSettingRepository = commonSettingRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
@@ -100,6 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<Offer> _offerRepo,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -219,6 +223,13 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Order.Type_Name= typeObj.Name;
                 }
 
+                // parent offer
+                var offerParentObj = await _offerRepo.GetById(orderObj.ParentOfferId ?? 0);
+                if (offerParentObj != null)
+                {
+                    reportInfo.Order.ParentOfferNumber = offerParentObj.Number;
+                }
+
                 //order buildings
                 var orderBuildingRelations = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                 if (orderBuildingRelations != null && orderBuildingRelations.Count() > 0)
@@ -301,16 +312,17 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 reportInfo.OrderRentalEquipments = equipmentViews;
 
-                reportInfo.CommonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
+                reportInfo.CommonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
+
+                reportInfo.CurrencyName = reportInfo.OrderOverviews != null && reportInfo.OrderOverviews.Any() ? reportInfo.OrderOverviews.FirstOrDefault().CurrencyName : " ";
             }
             return reportInfo;
         }
-
         [HttpPost]
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
-           int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
-            [FromServices] IPdfMergerServices pdfMergerServices,
+        int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
+        [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
