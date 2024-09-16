@@ -1693,6 +1693,7 @@ namespace Avalia.Urdal.API.Services
             tripletexProduct.number = product.Number;
             tripletexProduct.priceExcludingVatCurrency = product.SalesPrice ?? 0;
             tripletexProduct.ean = product.Barcode;
+            tripletexProduct.isStockItem = product.StockItem ?? false;
             //tripletexProduct.isStockItem = product.StockItem ?? false;
             if (product.UnitId != null && product.UnitId != 0)
             {
@@ -2000,7 +2001,6 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(productObj.Name))
             {
                 //this must be a new product
-                productObj.StockItem = tripletexObj.isStockItem;
                 productObj.IsActive = true;
                 productObj.Number = tripletexObj.number;
                 productObj.Name = tripletexObj.name;
@@ -2020,6 +2020,9 @@ namespace Avalia.Urdal.API.Services
 
                 productObj.Number = tripletexObj.number;
                 productObj.Name = tripletexObj.name;
+
+                productObj.Barcode = tripletexObj.ean;
+                productObj.StockItem = tripletexObj.isStockItem;
 
                 productObj.CostPrice = tripletexObj.costExcludingVatCurrency;
                 //productObj.GrosMargin = tripletexObj.profitInPercent;
