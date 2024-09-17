@@ -10,6 +10,7 @@ using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -188,19 +189,32 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_checklists_ids_for_archive/{inspection_id}")]
-        public async Task<IEnumerable<DTO_InspectionChecklistSimplifiedModel>> GetChecklistsIdsForArchive(int inspection_id,
+        public async Task<IEnumerable<InspectionChecklistView>> GetChecklistsIdsForArchive(int inspection_id,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
         {
+            List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
+
             var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
             foreach (var checklist in inspectionChecklists)
             {
+                var checklistObj = JsonConvert.SerializeObject(checklist);
+
+                var checklistWrapper = JsonConvert.DeserializeObject<InspectionChecklistView>(checklistObj);
+
                 var checklistTemplate = await checklistTemplatesRepository.GetById(checklist.Checklist_Template_Id);
                 if (checklistTemplate != null)
                 {
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                    checklistWrapper.ChecklistHeader = checklistTemplate.ChecklistHeader;
+
+                    checklistWrapper.HeaderId = checklistTemplate.HeaderId;
+                    checklistWrapper.FooterId = checklistTemplate.FooterId;
+                    checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
                 }
+
+                inspectionChecklistViews.Add(checklistWrapper);
             }
-            return inspectionChecklists;
+            return inspectionChecklistViews;
         }
 
         [HttpPut("{id}")]
