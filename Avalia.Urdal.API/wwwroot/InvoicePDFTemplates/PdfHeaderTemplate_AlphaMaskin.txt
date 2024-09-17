@@ -45,7 +45,7 @@
     <body onload="setHeader()">
 		<div class="container-fluid" id="firstPage">
             <div class="col-xs-6">
-                <h4>{{invoiceTxt}} {{invoice_number}}</h4>
+                <h3>{{invoiceTxt}} {{invoice_number}}</h3>
 			</div>
 			<div class="col-xs-6 text-right">
 			    <img class="header_logo" src="{{Report_Logo}}">
