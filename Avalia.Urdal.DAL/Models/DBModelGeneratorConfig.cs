@@ -7860,34 +7860,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the Placeholder table.
-    /// </summary>
-    [Table("Placeholder", Schema = "dbo")]
-    public partial class Placeholder
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int Module { get; set; }
-        public virtual string PlaceholderName { get; set; }
-        public virtual string DataSource { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the RelatedEquipmentParts table.
-    /// </summary>
-    [Table("RelatedEquipmentParts", Schema = "dbo")]
-    public partial class RelatedEquipmentParts
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int EquipmentId { get; set; }
-        public virtual int RelatedEquipmentTypeId { get; set; }
-        public virtual string? ColumnValues { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the ChecklistHeaderAndFooter table.
     /// </summary>
     [Table("ChecklistHeaderAndFooter", Schema = "dbo")]
@@ -7944,21 +7916,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
 
-    }
-
-    /// A class which represents the ProductAdditionalPrice table.
-    /// </summary>
-    [Table("ProductAdditionalPrice", Schema = "dbo")]
-    public partial class ProductAdditionalPrice
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int ProductId { get; set; }
-        public virtual int CurrencyId { get; set; }
-        public virtual decimal SalePrice { get; set; }
-        public virtual DateTime UpdatedOn { get; set; }
-        public virtual int UpdatedBy { get; set; }
     }
 
     /// <summary>
