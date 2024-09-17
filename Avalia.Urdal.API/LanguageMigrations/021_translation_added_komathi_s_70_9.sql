@@ -591,16 +591,6 @@ END
  IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'refrigerantDetails')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'refrigerantDetails', N'Refrigerant Details', N'Kuldemedie',  N'Refrigerant Details', N'Refrigerant Details')
-END
-
- IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'productSaleAccount')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'productSaleAccount', N'Product saleaccount', N'Product saleaccount',  N'Product saleaccount', N'Product saleaccount')
-END 
-
- IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'hourSaleAccount')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'hourSaleAccount', N'Hour saleaccount', N'Hour saleaccount',  N'Hour saleaccount', N'Hour saleaccount')
 END 
 
  IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'relatedEquipmentType')

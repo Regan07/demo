@@ -102,5 +102,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool OrderHasIncompleteChecklists { get; set; }
         public virtual string StartAt { get; set; }
         public virtual string EndAt { get; set; }
+
     }
 }

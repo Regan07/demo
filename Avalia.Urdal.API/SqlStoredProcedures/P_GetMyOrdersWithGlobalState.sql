@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetMyOrdersWithGlobalState]
+CREATE OR ALTER   PROCEDURE [dbo].[P_GetMyOrdersWithGlobalState]
 	-- Add the parameters for the stored procedure here
 	@user_id int,
 	@search varchar(255),
@@ -64,18 +64,17 @@ BEGIN
 	Records.Type_Id,
 	Records.Responsible_Id,
 	Records.Description,
-	-- Records.Updated_On,
-	-- Records.Updated_By,
-	-- Records.SharePoint_Id,
-	-- Records.SharePoint_Link,
+	Records.Updated_On,
+	Records.Updated_By,
+	Records.SharePoint_Id,
+	Records.SharePoint_Link,
 	Records.Heading,
 	Records.Participant,
-	-- Records.Tasks_Performed,
+	Records.Tasks_Performed,
 	Records.ProjectLead_Id,
 	Records.CustomerName,
 	Records.Status_Name,
 	Records.Status_Color,
-	Records.Status_IsClosed,
 	Records.OrderHasIncompleteChecklists,
 	Records.StartAt,
 	Records.EndAt
@@ -83,7 +82,6 @@ BEGIN
 	Records
 	WHERE 
 	(Records.Status_IsClosed is null Or Records.Status_IsClosed = 0)
-	-- Records.Status != 3 AND Records.Status != 4 AND Records.Status != 5
 	AND (Records.Number LIKE '%'+@search+'%' OR Records.[Name] LIKE '%'+@search+'%')
 	order by Number ASC
 	OFFSET 0 ROWS

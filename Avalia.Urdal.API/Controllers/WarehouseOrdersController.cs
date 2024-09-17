@@ -43,7 +43,6 @@ namespace Avalia.Urdal.API.Controllers
 
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
-            IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
             IDBRepository<Currency> currenciesRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
@@ -696,10 +695,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (oldStatus != newStatus)
                 {
-                    await AddHistory(updateDataModel);
-
                     string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
                     await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null, newStatusTranslation);
+                    await AddHistory(updateDataModel);
                 }
                 return updateDataModel;
             }
