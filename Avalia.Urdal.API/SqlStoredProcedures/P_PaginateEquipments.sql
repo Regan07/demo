@@ -1,4 +1,4 @@
-﻿﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateEquipments]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateEquipments]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -311,7 +311,22 @@ BEGIN
 		WHERE 
 			epdt.EquipmentId = EquipmentResultRecords2.Id
 		FOR JSON PATH
-	) AS EquipmentDetail
+	) AS EquipmentDetail,
+    (
+		SELECT 
+			it.Id AS InspectionTypeId,
+			it.Name AS InspectionTypeName,
+			''Approved'' As [Status],
+			eit.CalculatedLastVisitDate,
+			eit.CalculatedNextVisitDate
+		FROM 
+			EquipmentInspectionType eit
+		JOIN 
+			InspectionType it ON eit.[ControlTypeId] = it.Id
+		WHERE 
+			eit.[EquipmentId] = EquipmentResultRecords2.Id
+		FOR JSON PATH
+	) AS InspectionTypes
 	 FROM 
      (
         SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
