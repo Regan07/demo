@@ -10,6 +10,7 @@ using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -188,34 +189,43 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_checklists_ids_for_archive/{inspection_id}")]
-        public async Task<IEnumerable<DTO_InspectionChecklistSimplifiedModel>> GetChecklistsIdsForArchive(int inspection_id,
+        public async Task<IEnumerable<InspectionChecklistView>> GetChecklistsIdsForArchive(int inspection_id,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
         {
+            List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
+
             var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
             foreach (var checklist in inspectionChecklists)
             {
+                var checklistObj = JsonConvert.SerializeObject(checklist);
+
+                var checklistWrapper = JsonConvert.DeserializeObject<InspectionChecklistView>(checklistObj);
+
                 var checklistTemplate = await checklistTemplatesRepository.GetById(checklist.Checklist_Template_Id);
                 if (checklistTemplate != null)
                 {
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                    checklistWrapper.ChecklistHeader = checklistTemplate.ChecklistHeader;
+
+                    checklistWrapper.HeaderId = checklistTemplate.HeaderId;
+                    checklistWrapper.FooterId = checklistTemplate.FooterId;
+                    checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
                 }
+
+                inspectionChecklistViews.Add(checklistWrapper);
             }
-            return inspectionChecklists;
+            return inspectionChecklistViews;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<InspectionChecklist>> Put(
             [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
-            [FromServices] IDBRepository<DrainFill> drainFillRepository,
             [FromServices] IDBRepository<User> userRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
-            [FromServices] IDBRepository<OrderHourPricing> orderHourPricingRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IChecklistApiServices checklistApiServices,
-            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IInspectionServices inspectionServices,
             int id, ChecklistSaveModel<InspectionChecklist> checklistSaveModel)
         {
             var obj = await _dBRepository.GetById(id);
@@ -248,30 +258,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     // add to orderoverview
-                    if (inspectionObj != null && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
-                    {
-                        var orderObj = await orderRepository.GetById(inspectionObj.OrderId ?? 0);
-                        if (orderObj != null)
-                        {
-                            var equipmentObj = await equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
-                            if (equipmentObj != null)
-                            {
-                                var drainFillObjs = await drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id);
-                                foreach (var drainFillObj in drainFillObjs)
-                                {
-                                    if (drainFillObj != null && orderObj.Id != 0)
-                                    {
-                                        // Drain and fill!
-                                        var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                        decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
-
-                                        var fixedSalePriceItems = await orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
-                                        await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    await inspectionServices.AddProductsToOverviewWhenChecklistCompleted(inspectionObj, newObj);
 
                     //upload to sharepoint
                     if (inspectionObj != null && !string.IsNullOrEmpty(checklistSaveModel.ReportFileName))

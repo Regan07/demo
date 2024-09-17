@@ -239,7 +239,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost("finalize_inspection/{id}")]
         public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id,
-            [FromServices] IDBProcedureRepository dBProcedureRepository)
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IInspectionServices inspectionServices)
         {
             var existingObj = await _dbRepository.GetById(id);
             if (existingObj != null)
@@ -255,7 +256,15 @@ namespace Avalia.Urdal.API.Controllers
                     var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.Status != 2).ToList(); // x.MachineServiceRadioStatus == "Ja" && 
                     Dictionary<string, object> updateProperty = new Dictionary<string, object>();
                     updateProperty.Add("status", 2);
-                    await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklistsToUpdateStatus, updateProperty);
+                    var updatedChecklists = await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklistsToUpdateStatus, updateProperty);
+
+                    if (updatedChecklists != null)
+                    {
+                        foreach (var inspectionChecklist in updatedChecklists)
+                        {
+                            await inspectionServices.AddProductsToOverviewWhenChecklistCompleted(existingObj, inspectionChecklist);
+                        }
+                    }
 
                     var userId = _authServices.GetUserId();
                     existingObj.isFinalized = true;
