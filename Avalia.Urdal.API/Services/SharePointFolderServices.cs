@@ -1443,7 +1443,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var moduleFolderId = await getEquipmentBaseFolder();
+                var moduleFolderId = await getFacilityAddressBaseFolder();
                 var spFolderObj = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (spFolderObj != null)
                 {
@@ -1470,7 +1470,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (folderNames.Count > 0)
                 {
-                    var moduleFolderId = await getEquipmentBaseFolder();
+                    var moduleFolderId = await getFacilityAddressBaseFolder();
                     await _sharePointGraphServices.FindOrCreateFolders(moduleFolderId, folderNames);
                 }
             }
