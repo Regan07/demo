@@ -25,6 +25,8 @@ namespace Avalia.Urdal.BLL.Models
         public User Our_Reference_User { get; set; }
         public Project Project { get; set; }
         public User ProjectLeader { get; set; }
+        public string CurrencyName { get; set; }
+        public string ProjectLeadName { get; set; }
     }
 
     public class OfferOpenApiModel

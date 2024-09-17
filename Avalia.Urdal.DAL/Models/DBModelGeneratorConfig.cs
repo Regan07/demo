@@ -879,6 +879,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNotDigitoolUser { get; set; }
         public virtual string ChangelogMD5 { get; set; }
         public virtual bool? ReceiveSystemNotification { get; set; }
+        public virtual bool? CanSetAsProjectLead { get; set; }
     }
 
     /// <summary>
@@ -2759,6 +2760,8 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Mininum_Hours_To_Break { get; set; }
         public virtual bool? AutoStartChecklist_WhenInspectionOpen { get; set; }
+        public virtual bool? UseOrderStartAndEndTime { get; set; }
+
 
     }
 
@@ -5868,6 +5871,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UserId { get; set; }
         public virtual string Action { get; set; }
         public virtual string Recepient { get; set; }
+
+        public virtual string ActionFor { get; set; }
+        public virtual string ToStatus { get; set; }
     }
 
     /// <summary>
@@ -7746,6 +7752,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
     }
+
+    /// A class which represents the ProductAdditionalPrice table.
+    /// </summary>
+    [Table("ProductAdditionalPrice", Schema = "dbo")]
+    public partial class ProductAdditionalPrice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int CurrencyId { get; set; }
+        public virtual decimal SalePrice { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
     
     /// A class which represents the Placeholder table.
     /// </summary>
@@ -7808,5 +7829,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual string? Content { get; set; }
         public virtual bool? IsHeader { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the WarehouseOrderHistory table.
+    /// </summary>
+    [Table("WarehouseOrderHistory", Schema = "dbo")]
+    public partial class WarehouseOrderHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual string Status { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+
     }
 }
