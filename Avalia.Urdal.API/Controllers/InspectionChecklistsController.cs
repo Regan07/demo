@@ -206,16 +206,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<InspectionChecklist>> Put(
             [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
-            [FromServices] IDBRepository<DrainFill> drainFillRepository,
             [FromServices] IDBRepository<User> userRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
-            [FromServices] IDBRepository<OrderHourPricing> orderHourPricingRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IChecklistApiServices checklistApiServices,
-            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IInspectionServices inspectionServices,
             int id, ChecklistSaveModel<InspectionChecklist> checklistSaveModel)
         {
             var obj = await _dBRepository.GetById(id);
@@ -248,30 +244,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     // add to orderoverview
-                    if (inspectionObj != null && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
-                    {
-                        var orderObj = await orderRepository.GetById(inspectionObj.OrderId ?? 0);
-                        if (orderObj != null)
-                        {
-                            var equipmentObj = await equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
-                            if (equipmentObj != null)
-                            {
-                                var drainFillObjs = await drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id);
-                                foreach (var drainFillObj in drainFillObjs)
-                                {
-                                    if (drainFillObj != null && orderObj.Id != 0)
-                                    {
-                                        // Drain and fill!
-                                        var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                        decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
-
-                                        var fixedSalePriceItems = await orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
-                                        await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    await inspectionServices.AddProductsToOverviewWhenChecklistCompleted(inspectionObj, newObj);
 
                     //upload to sharepoint
                     if (inspectionObj != null && !string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
