@@ -678,7 +678,22 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'controlType', N'Controll type', N'Kontrolltype',  N'Controll type', N'Controll type')
 END
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'controlType')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'expertControl')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'controlType', N'Controll type', N'Kontrolltype',  N'Controll type', N'Controll type')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'expertControl', N'expertControl', N'Expert control', N'Sakkyndig kontroll ',  N'Expert control', N'Expert control')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'periodicControl')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'periodicControl', N'periodicControl', N'Periodic control', N'Periodisk kontroll',  N'Periodic control', N'Periodic control')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'interval')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'interval', N'Intervall in month', N'Intervall (antall måneder) ', N'Intervall in month',  N'Intervall in month', N'Intervall in month')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'setDueDateToEndOfMonth')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'setDueDateToEndOfMonth', N'Intervall in month', N'Intervall (antall måneder) ', N'Intervall in month',  N'Intervall in month', N'Intervall in month')
 END
