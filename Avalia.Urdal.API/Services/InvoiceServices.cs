@@ -1603,7 +1603,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0 });
                 }
-                await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedProducts, true);
+                await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedProducts, true, true);
             }
 
             records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
