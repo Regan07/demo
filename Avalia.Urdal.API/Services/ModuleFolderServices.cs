@@ -1644,7 +1644,10 @@ namespace Avalia.Urdal.API.Services
 
                         if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
+                            var inspectionObj = recordObj.FirstOrDefault();
+                            inspectionObj.StatusText = getInspectionStatusTextById(inspectionObj.Status);
+
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(inspectionObj);
                         }
                     }
                     break;
@@ -1768,6 +1771,48 @@ namespace Avalia.Urdal.API.Services
                             statusText = translationObj.No_Value;
                         }
                     }
+                }
+            }
+            return statusText;
+        }
+
+        private string getInspectionStatusTextById(string status)
+        {
+            var statusText = "";
+            if (!string.IsNullOrEmpty(status))
+            {
+               switch (status)
+               {
+                    case "not_controlled":
+                        {
+                            statusText = "Ikke kontrollert";
+                            break;
+                        }
+                    case "not_approved":
+                        {
+                            statusText = "Ikke godkjent";
+                            break;
+                        }
+                    case "approved":
+                        {
+                            statusText = "Godkjent";
+                            break;
+                        }
+                    case "repaired_approved":
+                        {
+                            statusText = "Repaired approved";
+                            break;
+                        }
+                    case "repaired_approved_with_remarks":
+                        {
+                            statusText = "Godkjent med unntak";
+                            break;
+                        }
+                    case "overdue":
+                        {
+                            statusText = "Passert";
+                            break;
+                        }
                 }
             }
             return statusText;
