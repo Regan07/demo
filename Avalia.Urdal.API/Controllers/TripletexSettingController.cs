@@ -4,6 +4,7 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -47,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
                 existingObj.Consumer_Token = obj.Consumer_Token;
                 existingObj.Employee_Token = obj.Employee_Token;
                 existingObj.SyncApprovedHoursToTripletex = obj.SyncApprovedHoursToTripletex;
+                existingObj.Session_Token = null;
                 await _commonManipulations.Update(existingObj);
             }
             return existingObj;

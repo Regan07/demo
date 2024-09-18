@@ -23,6 +23,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<MailTemplate> _mailTemplateRepository;
         private readonly IDBRepository<SmsTemplate> _smsTemplateRepository;
         private readonly IConfiguration _configuration;
@@ -38,6 +40,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentModel> equipmentModel,
             IDBRepository<EquipmentType> equipmentType,
             IDBRepository<EquipmentFabricate> equipmentFabricate,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<MailTemplate> mailTemplateRepository,
             IDBRepository<SmsTemplate> smsTemplateRepository
             )
@@ -50,6 +54,8 @@ namespace Avalia.Urdal.API.Services
             _equipmentModelRepository = equipmentModel;
             _equipmentTypeRepository = equipmentType;
             _equipmentFabricateRepository = equipmentFabricate;
+            _orderRepository = orderRepository;
+            _orderTypeRepository = orderTypeRepository;
             _smsContentManipulations = defaultSmsContentManipulations;
             _mailContentManipulations = defaultMailContentManipulations;
             _moduleFolderServices = moduleFolderServices;
@@ -144,14 +150,15 @@ namespace Avalia.Urdal.API.Services
             int recordId = viewModel.RecordId;
             int customerBookingId = viewModel.CustomerBookingId;
             int customerId = viewModel.CustomerId;
-            int equipmentId = viewModel.EquipmentId;
+            int moduleId = viewModel.ModuleId;
+            int recordModuleId = viewModel.RecordModuleId;
 
             if (string.IsNullOrEmpty(body)) body = " ";
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             if (moduleFields != null && moduleFields.Any())
             {
                 Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();
-                Dictionary<string, string> additionalValues = await GetAdditionalCustomerFields(recordId, customerBookingId, customerId, equipmentId);
+                Dictionary<string, string> additionalValues = await GetAdditionalCustomerFields(recordId, customerBookingId, customerId, recordModuleId);
                 moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, additionalValues);
 
                 foreach (var moduleField in moduleFields)
@@ -170,7 +177,7 @@ namespace Avalia.Urdal.API.Services
             return body;
         }
 
-        public async Task<Dictionary<string, string>> GetAdditionalCustomerFields (int bookingId, int customerBookingId, int customerId, int equipmentId)
+        public async Task<Dictionary<string, string>> GetAdditionalCustomerFields (int bookingId, int customerBookingId, int customerId, int recordId)
         {
             Dictionary<string, string> additionalValues = new Dictionary<string, string>();
 
@@ -179,15 +186,48 @@ namespace Avalia.Urdal.API.Services
 
             if (booking != null && customerBooking != null)
             {
-                Equipment equipmentObj = await _equipmentRepository.GetById(equipmentId);
                 Customer customerObj = await _customerRepository.GetById(customerId);
 
                 string customerAddress = string.Empty;
                 string customerName = string.Empty;
+                string eqSerialNumber = string.Empty;
+                string eqFabricateName = string.Empty;
+                string eqModelName = string.Empty;
+                string eqTypeName = string.Empty;
+                string orderName = string.Empty;
+                string orderNumber = string.Empty;
+                string orderType = string.Empty;
 
-                EquipmentFabricate eqFabricateObj = equipmentObj.Fabricate_Id != null ? await _equipmentFabricateRepository.GetById((int)equipmentObj.Fabricate_Id) : null;
-                EquipmentModel eqModelObj = equipmentObj.Model_Id != null ? await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id) : null;
-                EquipmentType eqTypeObj = equipmentObj.Type_Id != null ? await _equipmentTypeRepository.GetById((int)equipmentObj.Type_Id) : null;
+                if (booking.ModuleId == (int) ModuleIdConstants.EQUIPMENT)
+                {
+                    Equipment equipmentObj = await _equipmentRepository.GetById(recordId);
+                    if (equipmentObj != null)
+                    {
+                        eqSerialNumber = equipmentObj.Serial_Number;
+
+                        EquipmentFabricate eqFabricateObj = equipmentObj.Fabricate_Id != null ? await _equipmentFabricateRepository.GetById((int)equipmentObj.Fabricate_Id) : null;
+                        eqFabricateName = eqFabricateObj != null ? eqFabricateObj.Name : string.Empty;
+
+                        EquipmentModel eqModelObj = equipmentObj.Model_Id != null ? await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id) : null;
+                        eqModelName = eqModelObj != null ? eqModelObj.Name : string.Empty;
+
+                        EquipmentType eqTypeObj = equipmentObj.Type_Id != null ? await _equipmentTypeRepository.GetById((int)equipmentObj.Type_Id) : null;
+                        eqTypeName = eqTypeObj != null ? eqTypeObj.Name : string.Empty;
+                    }
+                }
+
+                if (booking.ModuleId == (int) ModuleIdConstants.ORDER)
+                {
+                    Order orderObj = await _orderRepository.GetById(recordId);
+                    if (orderObj != null)
+                    {
+                        orderName = orderObj.Name;
+                        orderNumber = orderObj.Number.ToString();
+
+                        OrderType orderTypeObj = orderObj.Type_Id != null ? await _orderTypeRepository.GetById((int)orderObj.Type_Id) : null;
+                        orderType = orderTypeObj != null ? orderTypeObj.Name : string.Empty;
+                    }
+                }
 
                 if (customerObj != null)
                 {
@@ -203,9 +243,12 @@ namespace Avalia.Urdal.API.Services
                 additionalValues["Link"] = !string.IsNullOrEmpty(customerBooking.BookingLink) ? $"{webUrl}{customerBooking.BookingLink}" : string.Empty;
                 additionalValues["CustomerName"] = customerName;
                 additionalValues["CustomerAddress"] = customerAddress;
-                additionalValues["EquipmentModel"] = eqModelObj != null ? eqModelObj.Name : string.Empty;
-                additionalValues["EquipmentFabricate"] = eqFabricateObj != null ? eqFabricateObj.Name : string.Empty;
-                additionalValues["EquipmentSerialNumber"] = equipmentObj != null ? equipmentObj.Serial_Number : string.Empty;
+                additionalValues["EquipmentModel"] = eqModelName;
+                additionalValues["EquipmentFabricate"] = eqFabricateName;
+                additionalValues["EquipmentSerialNumber"] = eqSerialNumber;
+                additionalValues["OrderName"] = orderName;
+                additionalValues["OrderNumber"] = orderNumber;
+                additionalValues["OrderType"] = orderType;
                 additionalValues["CustomerAddress"] = customerAddress;
             }
 

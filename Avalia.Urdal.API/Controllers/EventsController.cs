@@ -561,7 +561,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null);
                         //log the mail sent history
-                        await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, obj.Id, _smtpConfiguration.From, to, null, null, subject, bodyContent, mailId, 0);
+                        await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EVENT, obj.Id, _smtpConfiguration.From, to, null, null, subject, bodyContent, mailId, 0);
                     }
                 }
             }

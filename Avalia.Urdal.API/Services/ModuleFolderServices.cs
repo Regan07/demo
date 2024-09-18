@@ -17,6 +17,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Reflection;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -505,15 +506,22 @@ namespace Avalia.Urdal.API.Services
 
                             // responsible
                             string responsibleName = string.Empty;
+                            string responsiblePhone = string.Empty;
                             if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
                             {
-                                var responsibleObj = allUsers.FirstOrDefault(x => x.Id == obj.Responsible_Id);
+                                var responsibleObj = await _usersRepo.GetById(obj.Responsible_Id ?? 0);
                                 if (responsibleObj != null)
                                 {
                                     responsibleName = responsibleObj.Name;
+                                    if (!string.IsNullOrEmpty(responsibleObj.Mobile))
+                                    {
+                                        if (string.IsNullOrEmpty(responsibleObj.Phone_Dialcode)) responsibleObj.Phone_Dialcode = Constants.DEFAULT_PHONE_DIAL_CODE;
+                                        responsiblePhone = $"{responsibleObj.Phone_Dialcode} {responsibleObj.Mobile}";
+                                    }
                                 }
                             }
                             moduleFieldValues["responsible"] = responsibleName;
+                            moduleFieldValues["responsible_phone"] = responsiblePhone;
 
                             // participants
                             var orderParticipants = new List<int>();

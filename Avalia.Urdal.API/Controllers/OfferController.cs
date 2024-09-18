@@ -187,6 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result.CustomerName = customerObj.Name;
                         result.CustomerEmail = customerObj.Email;
+                        result.Customer_Custom_number = customerObj.Custom_Number ?? 0;
                     }
                 }
 
@@ -720,6 +721,12 @@ namespace Avalia.Urdal.API.Controllers
             dynamicParameters.Add("@Offer_Id", id);
             viewModel.OfferOverviews = await _dBProcedureRepository.GetOfferOverviewView(dynamicParameters);
 
+            viewModel.CurrencyName = viewModel.OfferOverviews != null && viewModel.OfferOverviews.Any() ? viewModel.OfferOverviews.FirstOrDefault().CurrencyName : " ";
+            if (string.IsNullOrEmpty(viewModel.CurrencyName)) viewModel.CurrencyName = " ";
+
+            viewModel.ProjectLeadName = viewModel.OfferOverviews != null && viewModel.OfferOverviews.Any() ? viewModel.OfferOverviews.FirstOrDefault().ProjectLeadName : " ";
+            if (string.IsNullOrEmpty(viewModel.ProjectLeadName)) viewModel.ProjectLeadName = " ";
+
             if (offer.Customer_Id != null)
             {
                 viewModel.Customer = await customersRepository.GetById(offer.Customer_Id ?? 0);
@@ -770,6 +777,11 @@ namespace Avalia.Urdal.API.Controllers
             if (offer.Project_Id != null)
             {
                 viewModel.Project = await projectRepository.GetById(offer.Project_Id ?? 0);
+            }
+
+            if (offer.ProjectLead_Id != null)
+            {
+                viewModel.ProjectLeader = await _usersRepository.GetById(offer.ProjectLead_Id ?? 0);
             }
             viewModel.CommonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
@@ -1569,6 +1581,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offerTemplateHeaderFileName = "offerHeader_scanlift.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                offerTemplateHeaderFileName = "offerHeader_Andheim.txt";
+            }
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
@@ -1609,6 +1625,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offerTemplateFooterFileName = "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterForAndheim.txt";
+            }
             var footerTemplateFile = _hostingEnvironment.WebRootPath + offerTemplateFooterFileName;
             var footerText = string.Empty;
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
@@ -1629,6 +1649,17 @@ namespace Avalia.Urdal.API.Controllers
                 footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
                 footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
                 footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                // If Scanlift offer template then use this footer
+                var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+                if (generalSetting == null)
+                {
+                    generalSetting = new CommonSetting();
+                }
+                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+                footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
             }
 
             return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);

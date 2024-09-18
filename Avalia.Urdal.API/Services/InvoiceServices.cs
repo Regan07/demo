@@ -465,7 +465,8 @@ namespace Avalia.Urdal.API.Services
                                                     && (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0)
                                                     && (x.Parent_Row == null || x.Parent_Row == 0) // exclude the children!
-                                                    );
+                                                    );//any change here need to be done in orderservice.cs order report as well, where 'unInvoicedExcludingVat' is calcualted
+
             var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
 
             if (specificOrderLines != null && specificOrderLines.Count > 0)
@@ -2485,6 +2486,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DB";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2523,20 +2528,43 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     {
-                        var value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        decimal? value = null;
+                        if (item.Total_Sum != null)
+                        {
+                            value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                           worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex += 1;
+                    {
+                        decimal? value = null;
+                        if (item.DG_Percentage != null)
+                        {
+                            value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        if (value != 0)
+                        {
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
 
                     columnIndex += 1;
                     {
-                        var value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                        decimal? value = null;
+                        if (item.DG_Sum != null)
+                        {
+                            value = Math.Round(item.DG_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
@@ -2956,8 +2984,10 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
                         worksheet.Cells[$"J{row}"].Value = "DG%";
                         worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"K{row}"].Value = "Status";
+                        worksheet.Cells[$"K{row}"].Value = "DB";
                         worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"L{row}"].Value = "Status";
+                        worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
 
                         foreach (var invoice in invoices)
                         {
@@ -2975,11 +3005,16 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"E{row}"].Value = orderNumber;
                             worksheet.Cells[$"F{row}"].Value = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                             worksheet.Cells[$"G{row}"].Value = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+            
                             worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Total_Sum);
                             worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                            worksheet.Cells[$"I{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Grand_Total);
+                            worksheet.Cells[$"I{row}"].Value = invoice.Grand_Total == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Grand_Total);
                             worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             worksheet.Cells[$"J{row}"].Value = invoice.DG_Percentage == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Percentage);
+                            worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                            worksheet.Cells[$"K{row}"].Value = invoice.DG_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Sum);
+                            worksheet.Cells[$"K{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+
                             string completionType = string.Empty;
                             switch (invoice.Completion_Type)
                             {
@@ -2997,7 +3032,7 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
-                            worksheet.Cells[$"K{row}"].Value = completionType;
+                            worksheet.Cells[$"L{row}"].Value = completionType;
                         }
                         row++;
 
@@ -3010,7 +3045,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumWVat);
                         worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                        for (int i = 1; i <= 10; i++)
+                        for (int i = 1; i <= 11; i++)
                         {
                             worksheet.Column(i).Width = 20;
                         }

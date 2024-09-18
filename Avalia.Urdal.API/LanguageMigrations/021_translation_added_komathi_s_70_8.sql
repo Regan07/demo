@@ -727,3 +727,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'task'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'task', N'comments', N'Comments', N'Comments',  N'Comments', N'Comments')
 END
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'employee' AND [Key] = 'canSetAsProjectLead')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'employee', N'canSetAsProjectLead', N'Can be set as project leader', N'Kan velges som prosjektleder',  N'Can be set as project leader', N'Can be set as project leader')
+END

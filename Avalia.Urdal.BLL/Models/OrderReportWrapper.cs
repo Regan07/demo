@@ -28,6 +28,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<Equipment> Equipments { get; set; }
         public List<OrderOverviewViewModel> OrderOverviews { get; set; }
         public List<OrderRentalEquipmentView> OrderRentalEquipments { get; set; }
+        public CommonSetting CommonSetting { get; set; }
+        public string CurrencyName { get; set; }
     }
 
     public class OrderRentalEquipmentView : OrderRentalEquipment
@@ -39,5 +41,6 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string Category_Name { get; set; }
         public string Type_Name { get; set; }
+        public int? ParentOfferNumber { get; set; }
     }
 }

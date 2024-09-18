@@ -879,6 +879,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNotDigitoolUser { get; set; }
         public virtual string ChangelogMD5 { get; set; }
         public virtual bool? ReceiveSystemNotification { get; set; }
+        public virtual bool? CanSetAsProjectLead { get; set; }
     }
 
     /// <summary>
@@ -1621,6 +1622,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowProjectDefaultDashboard { get; set; }
         public virtual bool? SetOrderNrOnInvoiceReference { get; set; }
         public virtual bool? ShowEmployeeKickback { get; set; }
+        public virtual bool? EnableLoggedHours { get; set; }
     }
 
     /// <summary>
@@ -1972,6 +1974,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string States { get; set; }
         public virtual string BatchNumberFormat { get; set; }
         public virtual bool? Is_Generate_WIN { get; set; }
+        public virtual int? StartNumber { get; set; }
+        public virtual int? LastCount { get; set; }
     }
 
     /// <summary>
@@ -2756,6 +2760,8 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Mininum_Hours_To_Break { get; set; }
         public virtual bool? AutoStartChecklist_WhenInspectionOpen { get; set; }
+        public virtual bool? UseOrderStartAndEndTime { get; set; }
+
 
     }
 
@@ -4271,6 +4277,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Started_On { get; set; }
         public virtual string Description { get; set; }
         public virtual string ImportedBatchNumber { get; set; }
+        public virtual string WorkflowStates { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? Workflow_Id { get; set; }
     }
 
     /// <summary>
@@ -4622,6 +4631,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AirVolume_Deduction { get; set; }
         public virtual long? AirVolume_Supply { get; set; }
         public virtual long? PowerOffice_Dimension_Id { get; set; }
+        public virtual bool? HermeticallySealed { get; set; }
     }
 
     /// <summary>
@@ -5861,6 +5871,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UserId { get; set; }
         public virtual string Action { get; set; }
         public virtual string Recepient { get; set; }
+
+        public virtual string ActionFor { get; set; }
+        public virtual string ToStatus { get; set; }
     }
 
     /// <summary>
@@ -7620,7 +7633,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
         public virtual string UniqueId { get; set; }
+        public virtual int ModuleId { get; set; }
         public virtual int? HangfireJobId { get; set; }
+        public virtual string OrderTypeIds { get; set; }
         public virtual int? BookingStatus { get; set; }
         public virtual DateTime? ValidStartDate { get; set; }
         public virtual DateTime? ValidEndDate { get; set; }
@@ -7634,13 +7649,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? MinSlotLength { get; set; }
         public virtual int? MaximumOverlap { get; set; }
         public virtual bool? AutoCreateOrders { get; set; }
-        public virtual int? OrderType { get; set; }
+        public virtual int? GeneratedOrderType { get; set; }
         public virtual string ZipStart { get; set; }
         public virtual string ZipEnd { get; set; }
         public virtual string Streets { get; set; }
         public virtual string Assignees { get; set; }
         public virtual int? AssigneesQty { get; set; }
-        public virtual int? EquipmentQty { get; set; }
+        public virtual int? RecordQty { get; set; }
         public virtual bool? NotifyBySMS { get; set; }
         public virtual bool? NotifyByEmail { get; set; }
         public virtual int? NotificationTemplateSMSId { get; set; }
@@ -7662,9 +7677,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int MainBookingId { get; set; }
         public virtual int? CustomerId { get; set; }
-        public virtual int? EquipmentId { get; set; }
+        public virtual int? RecordId { get; set; }
         public virtual int? HangfireJobId { get; set; }
-        public virtual int? OrderId { get; set; }
         public virtual int? NotificationId { get; set; }
         public virtual string BookingLink { get; set; }
         public virtual DateTime? BookingLinkViewed { get; set; }
@@ -7672,6 +7686,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? AcceptedStartTime { get; set; }
         public virtual string CustomerComment { get; set; }
         public virtual DateTime? RespondedOn { get; set; }
+        public virtual int? GeneratedOrderId { get; set; }
     }
 
     /// <summary>
@@ -7737,6 +7752,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
     }
+
+    /// A class which represents the ProductAdditionalPrice table.
+    /// </summary>
+    [Table("ProductAdditionalPrice", Schema = "dbo")]
+    public partial class ProductAdditionalPrice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int CurrencyId { get; set; }
+        public virtual decimal SalePrice { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
     
     /// A class which represents the Placeholder table.
     /// </summary>
@@ -7775,10 +7805,12 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int ChecklistId { get; set; }
+        public virtual int? DrainFillId { get; set; }
+        public virtual int ModuleId { get; set; }
         public virtual string Data { get; set; }
         public virtual bool IsLeakage { get; set; }
         public virtual bool IsRepair { get; set; }
-        public virtual int ModuleId { get; set; }
+        public virtual bool? IsDisposal { get; set; }
         public virtual DateTime CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedOn { get; set; }
@@ -7798,4 +7830,5 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string? Content { get; set; }
         public virtual bool? IsHeader { get; set; }
     }
+
 }

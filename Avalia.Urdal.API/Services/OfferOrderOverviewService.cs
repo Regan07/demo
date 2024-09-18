@@ -172,7 +172,12 @@ namespace Avalia.Urdal.API.Services
                                     var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
                                     if (parentPackage != null)
                                     {
-                                        await _offerOrderOverviewRepository.Update(parentPackage);
+                                        var updateItem = await _offerOrderOverviewRepository.Update(parentPackage);
+                                        var index = orderOverviews.FindIndex(x => x.Id == updateItem.Id);
+                                        if (index != -1)
+                                        {
+                                            orderOverviews[index] = updateItem;
+                                        }
                                     }
                                 }
 
@@ -215,7 +220,12 @@ namespace Avalia.Urdal.API.Services
                                 var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
                                 if (parentPackage != null)
                                 {
-                                    await _offerOrderOverviewRepository.Update(parentPackage);
+                                    var updateItem = await _offerOrderOverviewRepository.Update(parentPackage);
+                                    var index = orderOverviews.FindIndex(x => x.Id == updateItem.Id);
+                                    if (index != -1)
+                                    {
+                                        orderOverviews[index] = updateItem;
+                                    }
                                 }
                             }
 
@@ -392,7 +402,7 @@ namespace Avalia.Urdal.API.Services
             if (offerObj.IsFixedPriceOffer != null && (bool)offerObj.IsFixedPriceOffer && orderOverview.AddToFixedPriceRow != null && (bool)orderOverview.AddToFixedPriceRow)
             {
                 var fixedPriceRow = await _offerOrderOverviewRepository.GetSingle(x => x.Offer_Id == offerObj.Id && x.IsFixedPriceRow != null && (bool)x.IsFixedPriceRow);
-                if (fixedPriceRow != null)
+                if (fixedPriceRow != null && orderOverview.PackageId == null)
                 {
                     orderOverview.PackageId = fixedPriceRow.Id;
                 }
@@ -930,12 +940,13 @@ namespace Avalia.Urdal.API.Services
         public decimal? GetCostMarginFromCostAndSalePrice(OfferOrderOverview orderOverview)
         {
             decimal costPrice = orderOverview.Net_Price ?? 0;
-            // if (orderOverview.CostEarning_Percentage == null || orderOverview.CostEarning_Percentage == 0)
-            // {
-            decimal grossmargin = (((orderOverview.Base_Price ?? 0) - costPrice) / (costPrice != 0 ? costPrice : 1)) * 100;
-            orderOverview.CostEarning_Percentage = Math.Round(grossmargin, 2, MidpointRounding.AwayFromZero);
-            // }
+            decimal grossMargin = 0;
+            if (costPrice != 0)
+            {
+                grossMargin = ((orderOverview.Base_Price ?? 0) - costPrice) / costPrice * 100;
+            }
 
+            orderOverview.CostEarning_Percentage = Math.Round(grossMargin, 2, MidpointRounding.AwayFromZero);
             return orderOverview.CostEarning_Percentage;
         }
 
