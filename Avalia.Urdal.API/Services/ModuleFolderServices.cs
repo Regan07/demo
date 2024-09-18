@@ -1627,7 +1627,7 @@ namespace Avalia.Urdal.API.Services
 	                                        InspectedBy.Name As InspectedByName,
 	                                        Equipment.Serial_Number As EquipmentSerialNumber,
 	                                        Equipment.Machine As EquipmentName,
-	                                        Equipment.Number As EquipmentNumberl,
+	                                        Equipment.Number As EquipmentNumber,
 	                                        EquipmentCustomer.Name As EquipmentCustomerName
 
                                         from  Inspection 
@@ -1636,7 +1636,7 @@ namespace Avalia.Urdal.API.Services
                                         LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
                                         LEFT JOIN Customer As EquipmentCustomer On EquipmentCustomer.Id = Equipment.Customer_Id
                                         LEFT JOIN [User] As InspectedBy On InspectedBy.Id = Inspection.InspectedBy
-                                        where [User].Id = @recordId";
+                                        where Inspection.Id = @recordId";
 
                         parameters.Add("@recordId", recordId);
 
