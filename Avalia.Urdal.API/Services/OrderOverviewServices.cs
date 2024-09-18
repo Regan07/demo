@@ -3778,7 +3778,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock)
+        public async Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock, bool fromCreditNote = false)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             var orderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
@@ -3844,7 +3844,10 @@ namespace Avalia.Urdal.API.Services
                         {
                             var productMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                            productMaterials = productMaterials.Where(x => x.Invoice_Id == null);
+                            if (!fromCreditNote)
+                            {
+                                productMaterials = productMaterials.Where(x => x.Invoice_Id == null);
+                            }
 
                             var productIds = productMaterials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
                             if (productIds == null) productIds = new List<int?>();
