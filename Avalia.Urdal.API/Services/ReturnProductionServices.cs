@@ -64,7 +64,7 @@ namespace Avalia.Urdal.API.Services
                 decimal qtyChange = 0;
                 decimal stockAfterQty = 0;
                 var productObj = allproducts.FirstOrDefault(x => x.Id == productionProduct.ProductId);
-                if (productObj != null)
+                if (productObj != null && productObj.StockItem == true)
                 {
 
                     //need to remove the stock according to FIFO
@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Services
                     // warehouse received order
 
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
-                    if (productObj != null)
+                    if (productObj != null && productObj.StockItem == true)
                     {
                         if (type == Constants.RETURN_PRODUCTION_SECTION_TAKE_ID)
                         {

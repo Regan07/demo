@@ -244,7 +244,13 @@ namespace Avalia.Urdal.API.Services
                 productLines.description = productLinesVoucherObj.Description.Trim();
             }
             productLines.amount = totalSumRoundedValue;
-            productLines.dueDate = duettVoucherItem.voucherDate;
+
+            DateTime? invoiceDueDate = invoice.Due_Date;
+            if(invoiceDueDate == null)
+            {
+                invoiceDueDate = invoice.Invoice_Date ?? DateTime.Now;
+            }
+            productLines.dueDate = invoiceDueDate.Value.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
 
             if (invoice.Number != null)
             {

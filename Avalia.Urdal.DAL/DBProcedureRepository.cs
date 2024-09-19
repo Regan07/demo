@@ -556,6 +556,15 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<UserActiveOrderPaginationModel>("P_GetMyOrdersWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+        
+        public async Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+               await _con.OpenAsync();
+                return await _con.QueryAsync<OrderPaginationModel>("P_GetMyProjectsWithGlobalState", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
         //public async Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters)
         //{
         //    using (var _con = new SqlConnection(_connString))

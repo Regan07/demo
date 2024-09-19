@@ -575,7 +575,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel)
         {
             var getRecords = await _stockManipulations.GetAll();
-            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice>(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice>(x => ((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0)); // Since we allow negative stock to be registered only on Digitool!
             var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             if (requestModel.WarehouseIds != null && requestModel.WarehouseIds.Count > 0)
             {
@@ -650,12 +650,9 @@ namespace Avalia.Urdal.API.Services
                         decimal receivedQties = currentReceivedItem.ReceivedQty;
                         decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                         var stock = receivedQties + adjustedQties;
-                        if (stock > 0)
-                        {
-                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                            costValue += stock * costPrice;
-                            productStock = productStock + stock;
-                        }
+                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0;
+                        costValue += stock * costPrice;
+                        productStock = productStock + stock;
                     }
                     // productStock = item.OnStock;
 
@@ -672,7 +669,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    if (productStock != 0)
+                    if (productStock > 0)
                     {
 
                         inventory.Available = productStock;
@@ -685,7 +682,6 @@ namespace Avalia.Urdal.API.Services
                         inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
                         inventoryRecords.Add(inventory);
                     }
-
                 }
             }
             inventoryRecord.InventoryRecords = new List<InventoryRecord>();
@@ -1642,23 +1638,29 @@ namespace Avalia.Urdal.API.Services
                         }
 
                     }
-                    if (totalReceivedCount > 0) orderStatus = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
+                    if (totalReceivedCount > 0) { 
+                        orderStatus = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
+                    } 
 
                     item.ReceivedQty = totalReceivedCount;
                 }
 
+                var oldOrder = CommonHelper.Clone(order);
                 if (allReceived)
                 {
                     order.Status = Constants.ORDER_STATE_RECEIVED;
-                    await _orderManipulations.Update(order, new Dictionary<string, object>());
+                    var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
+                    await updateOrderTrackStatus(oldOrder, updatedOrder);
 
                     result = await AddOrUpdateOrderItems(order, orderItems);
                 }
                 else
                 {
                     order.Status = orderStatus;
-                    await _orderManipulations.Update(order, new Dictionary<string, object>());
+                    var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
                     result = await AddOrUpdateOrderItems(order, orderItems);
+
+                    await updateOrderTrackStatus(oldOrder, updatedOrder);
                 }
             }
             else if (order.Status.Equals(Constants.ORDER_STATE_RECEIVED))
@@ -1791,6 +1793,18 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        private async Task updateOrderTrackStatus(WarehouseOrder obj, WarehouseOrder newObj)
+        {
+            var oldStatus = obj != null ? _warehouseServices.FindOrderStatusTextByValue(obj.Status) : string.Empty;
+            var newStatus = newObj != null ? _warehouseServices.FindOrderStatusTextByValue(newObj.Status) : string.Empty;
+            var newStatusTranslation = newObj != null ? _warehouseServices.FindOrderStatusTextByValue(newObj.Status) : string.Empty;
+
+            if (oldStatus != newStatus)
+            {
+                string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
+                await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, null, newStatusTranslation);
+            }
+        }
         private async void addSupplierCostHistory(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, int userId)
         {
             var allSupplierHistories = await _supplierOrderCostHistoryManipulations.GetMultiple(x => x.OrderId == order.Id);
@@ -2135,6 +2149,9 @@ namespace Avalia.Urdal.API.Services
 
                     await UpdateOnStock(order, item, allProducts.ToList());
                 }
+
+                var oldOrder = CommonHelper.Clone(order);
+
                 if (grandTotalCount == allReceived && !isFromPWA)
                 {
                     order.Status = Constants.ORDER_STATE_RECEIVED;
@@ -2144,7 +2161,11 @@ namespace Avalia.Urdal.API.Services
                     order.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
                 }
                 await _orderManipulations.Update(order, new Dictionary<string, object>());
+
+                var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
                 result = await AddOrUpdateOrderItems(order, orderItems);
+
+                await updateOrderTrackStatus(oldOrder, updatedOrder);
             }
             return result;
         }
@@ -2239,12 +2260,17 @@ namespace Avalia.Urdal.API.Services
             }
             else if (order.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS))
             {
+                var oldOrder = CommonHelper.Clone(order);
                 var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
                 var allWorkflows = await _productWorkFlowRepository.GetAll();
                 var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
 
                 order.Status = Constants.ORDER_STATE_RECEIVED;
+            
                 await _orderManipulations.Update(order, new Dictionary<string, object>());
+       
+                var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
+                await updateOrderTrackStatus(oldOrder, updatedOrder);
 
                 foreach (var item in orderItems)
                 {
@@ -2491,9 +2517,11 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                var oldOrder = CommonHelper.Clone(order);
                 if (grandTotalCount == allPicked)
                 {
                     order.Status = Constants.ORDER_STATE_PICKED;
+
                 }
                 else if (allPicked != 0 && grandTotalCount > allPicked)
                 {
@@ -2508,8 +2536,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
                 }
-                await _orderManipulations.Update(order, new Dictionary<string, object>());
+
+                var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
                 if (!isNewProduct) result = await AddOrUpdateOrderItems(order, orderItems);
+
+                await updateOrderTrackStatus(oldOrder, updatedOrder);
             }
             return result;
         }
