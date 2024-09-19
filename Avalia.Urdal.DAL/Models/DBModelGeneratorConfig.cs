@@ -7759,6 +7759,8 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int ProductId { get; set; }
+        public virtual int? WarehouseId { get; set; }
+        public virtual int? LocationId { get; set; }
         public virtual decimal Quantity { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual decimal QuantityValue { get; set; }
