@@ -7838,6 +7838,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string? ColumnValues { get; set; }
     }
 
+    /// <summary>
     /// A class which represents the ChecklistLeakageOrRepair table.
     /// </summary>
     [Table("ChecklistLeakageOrRepair", Schema = "dbo")]
