@@ -207,6 +207,43 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpPost]
+        [Route("check_can_inpsections_for_selecteds_equipments")]
+        public async Task<List<EquipmentDetailForCreateInspection>> CheckCanCreateInspectionForSelctedEquipments(
+            [FromServices] IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo,
+            [FromBody] List<int> equipment_ids, int controltype_id)
+        {
+            var results = new List<EquipmentDetailForCreateInspection>();
+            if (controltype_id == 0)
+            {
+                throw new Exception("control type id must be passed..");
+            }
+            if (equipment_ids != null && equipment_ids.Any())
+            {
+                var equipments = await _equipmentRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                if (equipments != null && equipments.Any())
+                {
+                    var equipmentInspectionDetails = await equipmentInspectionDetailRepo.GetMultiple(x => x.ControlTypeId == controltype_id && equipment_ids.Contains(x.EquipmentId));
+
+                    foreach ( var equipment in equipments)
+                    {
+                        var obj = new EquipmentDetailForCreateInspection()
+                        {
+                            Id = equipment.Id,
+                            Number = equipment.Number,
+                            Serial_Number = equipment.Serial_Number,
+                            Machine = equipment.Machine,
+                            ChecklistIdExists = equipment.Checklist_Id != null && equipment.Checklist_Id > 0,
+                            ControlTypeExists = equipmentInspectionDetails.Any(x => x.EquipmentId == equipment.Id)
+                        };
+                        results.Add(obj);
+                    }
+                }
+            }
+
+            return results;
+        }
+
 
         [HttpPost]
         [Route("create_inpsections_from_equipment")]

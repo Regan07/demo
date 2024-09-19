@@ -134,4 +134,15 @@ namespace Avalia.Urdal.BLL.Models
         public string value { get; set; }
         public string label { get; set; }
     }
+
+    public class EquipmentDetailForCreateInspection
+    {
+        public int Id { get; set; }
+        public string Number { get; set; }
+        public string Serial_Number { get; set; }
+        public string Machine { get; set; }
+        public int? Checklist_Id { get; set; }
+        public bool ChecklistIdExists { get; set; }
+        public bool ControlTypeExists { get; set; }
+    }
 }
