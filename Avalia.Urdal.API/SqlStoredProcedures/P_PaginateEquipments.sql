@@ -320,7 +320,7 @@ BEGIN
 			eit.CalculatedLastVisitDate,
 			eit.CalculatedNextVisitDate
 		FROM 
-			EquipmentInspectionType eit
+			EquipmentInspectionDetail eit
 		JOIN 
 			InspectionType it ON eit.[ControlTypeId] = it.Id
 		WHERE 

@@ -20,21 +20,21 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class EquipmentInspectionTypesController : ControllerBase
     {
-        private readonly IDBRepository<EquipmentInspectionType> _commonManipulations;
-        public EquipmentInspectionTypesController(IDBRepository<EquipmentInspectionType> commonManipulations)
+        private readonly IDBRepository<EquipmentInspectionDetail> _commonManipulations;
+        public EquipmentInspectionTypesController(IDBRepository<EquipmentInspectionDetail> commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
 
         [HttpGet]
-        public async Task<IEnumerable<EquipmentInspectionType>> Get()
+        public async Task<IEnumerable<EquipmentInspectionDetail>> Get()
         {
             var result = await _commonManipulations.GetAll();
             return result;
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<EquipmentInspectionType>> Get(int id)
+        public async Task<ActionResult<EquipmentInspectionDetail>> Get(int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -51,14 +51,14 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
-            [FromServices] IPDOData<EquipmentInspectionType> pDOData, PDOQuery query)//, Query query
+            [FromServices] IPDOData<EquipmentInspectionDetail> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
         [HttpPost]
-        public async Task<ActionResult<EquipmentInspectionType>> Post(EquipmentInspectionType obj)
+        public async Task<ActionResult<EquipmentInspectionDetail>> Post(EquipmentInspectionDetail obj)
         {
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_equipment/{equipment_id}")]
-        public async Task<IEnumerable<EquipmentInspectionType>> GetByEquipment(int equipment_id)
+        public async Task<IEnumerable<EquipmentInspectionDetail>> GetByEquipment(int equipment_id)
         {
             var obj = await _commonManipulations.GetMultiple(x => x.EquipmentId == equipment_id);
             return obj;
@@ -74,9 +74,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public async Task<ActionResult<List<EquipmentInspectionType>>> BulkUpdate(int id, [FromBody] List<EquipmentInspectionType> list)
+        public async Task<ActionResult<List<EquipmentInspectionDetail>>> BulkUpdate(int id, [FromBody] List<EquipmentInspectionDetail> list)
         {
-            var result = new List<EquipmentInspectionType>();
+            var result = new List<EquipmentInspectionDetail>();
             if (list != null)
             {
                 for (int i = 0; i < list.Count; i++)
@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (list[i].EquipmentId != 0)
                     {
                         list[i].EquipmentId = id;
-                        var obj = new EquipmentInspectionType();
+                        var obj = new EquipmentInspectionDetail();
                         if (list[i].Id != 0)
                         {
                             obj = await _commonManipulations.Update(list[i]);
@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<EquipmentInspectionType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<EquipmentInspectionDetail>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)

@@ -7826,10 +7826,10 @@ namespace Avalia.Urdal.DAL.Models
 
     }
     /// <summary>
-    /// A class which represents the EquipmentInspectionType table.
+    /// A class which represents the EquipmentInspectionDetail table.
     /// </summary>
-    [Table("EquipmentInspectionType", Schema = "dbo")]
-    public partial class EquipmentInspectionType
+    [Table("EquipmentInspectionDetail", Schema = "dbo")]
+    public partial class EquipmentInspectionDetail
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]

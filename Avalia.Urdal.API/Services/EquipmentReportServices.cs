@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<Refrigerant> _refrigerantRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
-        private readonly IDBRepository<EquipmentInspectionType> _equipmentInspectionTypesRepository;
+        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionTypesRepository;
         private readonly IDBRepository<InspectionType> _inspectionTypesRepository;
 
         public EquipmentReportServices(
@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentDetail> equipmentDetailRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
-            IDBRepository<EquipmentInspectionType> equipmentInspectionTypesRepository,
+            IDBRepository<EquipmentInspectionDetail> equipmentInspectionTypesRepository,
             IDBRepository<InspectionType> inspectionTypesRepository)
         {
             _authServices = authServices;
@@ -677,7 +677,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<List<EquipmentWithRefrigerentDetail>> ExtractDataFromXlsx(string filePath,
             IEnumerable<EquipmentDetail> allEquipmentDetails,
             IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
-            IEnumerable<EquipmentInspectionType> allEquipmentInspectionTypes,
+            IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
             IEnumerable<InspectionType> allInspectionTypes,
             bool equipmenntAsMachine, 
             bool hasFacilityAddress)
@@ -1029,7 +1029,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    model.InspectionTypes = new Dictionary<string, EquipmentInspectionType>();
+                    model.InspectionTypes = new Dictionary<string, EquipmentInspectionDetail>();
                     if (allInspectionTypes != null && allInspectionTypes.Any())
                     {
                         foreach (var inspectionType in allInspectionTypes)
@@ -1043,7 +1043,7 @@ namespace Avalia.Urdal.API.Services
                             
                             if (!model.DetailVales.ContainsKey(inspectionType.Name))
                             {
-                                model.InspectionTypes.Add(inspectionType.Name, new EquipmentInspectionType()
+                                model.InspectionTypes.Add(inspectionType.Name, new EquipmentInspectionDetail()
                                 {
                                     CalculatedLastVisitDate = CommonHelper.ParseStringToDate(lastVisit),
                                     CalculatedNextVisitDate = CommonHelper.ParseStringToDate(nextVisit)
@@ -1070,7 +1070,7 @@ namespace Avalia.Urdal.API.Services
         private async Task importEquipments(List<EquipmentWithRefrigerentDetail> equipments,
             IEnumerable<EquipmentDetail> allEquipmentDetails,
             IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
-            IEnumerable<EquipmentInspectionType> allEquipmentInspectionTypes,
+            IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
             IEnumerable<InspectionType> allInspectionTypes,
             bool equipmenntAsMachine, bool hasFacilityAddress)
         {
@@ -1110,7 +1110,7 @@ namespace Avalia.Urdal.API.Services
             bool equipmenntAsMachine,
             IEnumerable<EquipmentDetail> allEquipmentDetails,
             IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
-            IEnumerable<EquipmentInspectionType> allEquipmentInspectionTypes,
+            IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
             IEnumerable<InspectionType> allInspectionTypes)
         {
             var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
@@ -1258,7 +1258,7 @@ namespace Avalia.Urdal.API.Services
 
                         if (exisitngEquipmentInspectionType == null)
                         {
-                            exisitngEquipmentInspectionType = new EquipmentInspectionType()
+                            exisitngEquipmentInspectionType = new EquipmentInspectionDetail()
                             {
                                 ControlTypeId = inspectionType.Id,
                                 EquipmentId = existingObj.Id,

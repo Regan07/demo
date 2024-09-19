@@ -1,6 +1,6 @@
 ﻿-- Delete the existing types
 DELETE FROM InspectionType;
-DELETE FROM EquipmentInspectionType;
+DELETE FROM EquipmentInspectionDetail;
 
 -- Check if InspectionBy is 'default_inspection'
 IF EXISTS (SELECT 1 FROM SystemConfiguration WHERE InspectionBy = 'default_inspection')
@@ -37,8 +37,8 @@ BEGIN
 END
 
 
--- Insert new records into EquipmentInspectionType based on equipment data
-INSERT INTO [EquipmentInspectionType]
+-- Insert new records into EquipmentInspectionDetail based on equipment data
+INSERT INTO [EquipmentInspectionDetail]
     ([EquipmentId]
     ,[ControlTypeId]
     ,[ChecklistId]

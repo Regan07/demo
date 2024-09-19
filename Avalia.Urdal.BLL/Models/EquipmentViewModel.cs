@@ -32,7 +32,7 @@ namespace Avalia.Urdal.BLL.Models
         public virtual decimal? HLS { get; set; }
 
         public Dictionary<string, string> DetailVales { get; set; }
-        public Dictionary<string, EquipmentInspectionType> InspectionTypes { get; set; }
+        public Dictionary<string, EquipmentInspectionDetail> InspectionTypes { get; set; }
     }
 
 
