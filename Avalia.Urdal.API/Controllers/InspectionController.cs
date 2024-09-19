@@ -208,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("check_can_inpsections_for_selecteds_equipments")]
+        [Route("check_can_create_inpsections_for_selected_equipments")]
         public async Task<List<EquipmentDetailForCreateInspection>> CheckCanCreateInspectionForSelctedEquipments(
             [FromServices] IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo,
             [FromBody] List<int> equipment_ids, int controltype_id)
