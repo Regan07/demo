@@ -1,4 +1,4 @@
-﻿ALTER PROCEDURE [dbo].[P_PaginateWarehouseOrders]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateWarehouseOrders]
 	-- Add the parameters for the stored procedure here
 	@offset int,
 	@limit int,
