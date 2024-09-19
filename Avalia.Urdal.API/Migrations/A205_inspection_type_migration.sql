@@ -13,7 +13,7 @@ BEGIN
        ,[ControlType]
        ,[Interval]
        ,[SetDueDateToEndOfMonth]
-       ,[DefaultChoice])
+       ,[IsDefault])
     VALUES
        ('Sakkyndig kontroll', 'Expert', 12, 1, 1);
 
@@ -30,7 +30,7 @@ BEGIN
        ,[ControlType]
        ,[Interval]
        ,[SetDueDateToEndOfMonth]
-       ,[DefaultChoice])
+       ,[IsDefault])
     VALUES
        ('Periodisk', 'periodic', 12, 1, 1);
 
