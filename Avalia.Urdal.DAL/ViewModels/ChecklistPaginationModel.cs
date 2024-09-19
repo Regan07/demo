@@ -55,7 +55,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string DrainFill_FillProductNumber { get; set; }
 
         public bool? IncludeFillAndDrain { get; set; }
-        public bool? IncludeFgasFlexibility { get; set; }
         public string PdfTemplatePath { get; set; }
         public string TemplateOriginalName { get; set; }
         public bool? NameEdited { get; set; }
