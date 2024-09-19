@@ -2582,7 +2582,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AllowFlexibleHeaderAndFooter { get; set; }
         public virtual int? HeaderId { get; set; }
         public virtual int? FooterId { get; set; }
-        public virtual bool? IncludeFgasFlexibility { get; set; }
 
         public virtual bool? ShowCompleteActionOnInspection { get; set; }
     }
@@ -4849,7 +4848,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Offer_Id { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
         public virtual int? CircleCount { get; set; }
-        public virtual bool? IncludeFgasFlexibility { get; set; }
     }
 
     /// <summary>
@@ -7582,7 +7580,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DefectsApproved { get; set; }
         public virtual bool? Is_Approved { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
-        public virtual bool? IncludeFgasFlexibility { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionHistory table.

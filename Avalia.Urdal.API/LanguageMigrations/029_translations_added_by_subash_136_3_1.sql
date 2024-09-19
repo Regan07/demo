@@ -1833,13 +1833,3 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overv
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'recalculatePriceTip', N'Sales price of the fixed price row will be recalculated and the value will be overwritten.', N'Fastpris vil bli beregnet på nytt basert på innhold. Vil overskrive salgspris verdi for fastpris.', N'Sales price of the fixed price row will be recalculated and the value will be overwritten.', N'Sales price of the fixed price row will be recalculated and the value will be overwritten.')
 END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'fGasFlexible')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'fGasFlexible', N'Include f-gas flexibility', N'Include f-gas flexibility', N'Include f-gas flexibility', N'Include f-gas flexibility')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'fgas')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'fgas', N'F-gass', N'F-gass', N'F-gass', N'F-gass')
-END;
