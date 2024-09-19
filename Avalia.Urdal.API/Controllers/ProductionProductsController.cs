@@ -17,6 +17,8 @@ using OfficeOpenXml;
 using System.Linq;
 using Avalia.Urdal.DTO.Projections;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
+using Avalia.Urdal.DAL;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -28,12 +30,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<ProductionProduct> _commonManipulations;
         private readonly IDBRepository<Product> _productRepo;
+        private readonly IDBRepository<ProductWorkFlow> _workFlowRepo;
 
         public ProductionProductsController(IDBRepository<ProductionProduct> commonManipulations,
-                                            IDBRepository<Product> productRepo)
+                                            IDBRepository<Product> productRepo,
+                                            IDBRepository<ProductWorkFlow> workFlowRepo)
         {
             _commonManipulations = commonManipulations;
             _productRepo = productRepo;
+            _workFlowRepo = workFlowRepo;
         }
 
         [HttpGet]
@@ -82,10 +87,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ProductionProduct>> Post(ProductionProduct obj)
+        public async Task<ActionResult<ProductionProduct>> Post(
+            [FromServices] IDBRepository<Product> productReop,
+            [FromServices] IDBRepository<ProductWorkFlow> _workFlowRepo,
+            ProductionProduct obj)
         {
             if (obj.Id == 0)
             {
+                obj = await updateWorflowRefInProductionProduct(obj);
+
+                obj.CreatedOn = DateTime.Now;
+
                 var newObj = await _commonManipulations.Add(obj);
                 return newObj;
             }
@@ -103,6 +115,26 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        private async Task<ProductionProduct> updateWorflowRefInProductionProduct(ProductionProduct productionProduct)
+        {
+            string states = string.Empty;
+            var productObj = await _productRepo.GetSingle(x => x.Id == productionProduct.Product_Id);
+            if (productObj != null && productObj.Workflow_Id != null)
+            {
+                var wfObj = await _workFlowRepo.GetSingle(x => x.Id == productObj.Workflow_Id);
+                if (wfObj != null)
+                {
+                    productionProduct.Workflow_Id = wfObj.Id;
+                    if (!string.IsNullOrEmpty(wfObj.States))
+                    {
+                        productionProduct.WorkflowStates = wfObj.States;
+                    }
+                }
+            }
+
+            return productionProduct;
+        }
+
         [HttpPost]
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<List<ProductionProduct>>> BulkSaveAsync(int id, ProductionProductBulkSave objs)
@@ -114,8 +146,15 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (item.Id == 0)
                     {
-                        item.Order_Id = id;
-                        var newObj = await _commonManipulations.Add(item);
+                        var obj = CommonHelper.Clone(item);
+
+                        obj.Order_Id = id;
+
+                        obj = await updateWorflowRefInProductionProduct(item);
+
+                        obj.CreatedOn = DateTime.Now;
+
+                        var newObj = await _commonManipulations.Add(obj);
                         result.Add(newObj);
                     }
                     else
@@ -286,9 +325,10 @@ namespace Avalia.Urdal.API.Controllers
             var allProducts = await _productRepo.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             foreach (var item in importResults)
             {
-
                 try
                 {
+                    var obj = CommonHelper.Clone(item);
+
                     var productObj = allProducts.FirstOrDefault(x => !string.IsNullOrEmpty(x.Number) && x.Number.ToLower().Trim() == item.Product_Number.ToLower().Trim());
 
                     if (productObj != null)
@@ -297,16 +337,22 @@ namespace Avalia.Urdal.API.Controllers
 
                         // if (existingObj == null) 
                             
-                        var productionProduct = new ProductionProduct();
+                        var productionProduct = new ProductionProduct()
+                        {
+                            Product_Id = productObj.Id,
+                            Quantity = obj.Quantity,
+                            Description = obj.Description,
+                            Order_Id = order_id,
+                            ImportedBatchNumber = obj.ImportedBatchNumber
+                        };
 
-                        productionProduct.Product_Id = productObj.Id;
-                        productionProduct.Quantity = item.Quantity;
-                        productionProduct.Description = item.Description;
-                        productionProduct.Order_Id = order_id;
-                        productionProduct.ImportedBatchNumber = item.ImportedBatchNumber;
 
                         if (productionProduct.Id == 0)
                         {
+                            productionProduct = await updateWorflowRefInProductionProduct(productionProduct);
+
+                            productionProduct.CreatedOn = DateTime.Now;
+
                             productionProduct = await _commonManipulations.Add(productionProduct);
                         }
                         else

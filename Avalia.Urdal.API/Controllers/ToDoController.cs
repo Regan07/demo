@@ -18,6 +18,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -35,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         public ToDoController(
             IDBRepository<ToDo> toDoList,
@@ -45,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
             ISmtpMailboxServices smtpMailboxServices,
+            IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices)
         {
             _toDoList = toDoList;
@@ -55,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
             _smtpMailboxServices = smtpMailboxServices;
+            _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _defaultMailContentServices = defaultMailContentServices;
         }
         [HttpGet]
@@ -196,10 +201,13 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
             if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
 
-            // sync to sharepoint
-            obj = await _sharePointFolderServices.SyncTodoFolder(obj);
             var newObj = await _toDoList.Add(obj);
-            
+
+            // sync to sharepoint 
+            //13.09.2024 - this needs to be called only after .Add() since we need the Id for syncing
+            newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
+            newObj = await _toDoList.Update(newObj);
+
             //if(newObj.AssignedTo != null)
             //{
             //    //notify assigned to
@@ -357,7 +365,10 @@ namespace Avalia.Urdal.API.Controllers
                     var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
                     var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-                    MailSender.SendMailAsync(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+
+                    //log the mail sent history
+                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, obj.Id, from, new List<string>() { userObj.Email }, null, null, subject, body, mailId, 0);
                 }
             }
         }

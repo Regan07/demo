@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderChecklist> _orderChecklistsRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
         private readonly IDBRepository<Project> _projectsRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -69,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
+            IDBRepository<CommonSetting> commonSettingRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment)
@@ -89,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentChecklistsRepository = equipmentChecklistsRepository;
             _projectsRepository = projectsRepository;
             _orderRentalEquipmentsRepository = orderRentalEquipmentsRepository;
+            _commonSettingRepository = commonSettingRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
@@ -99,6 +102,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OrderConfirmationReportInfo>> GetConfirmationReportInfo(int order_id,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<Offer> _offerRepo,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -218,6 +223,13 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Order.Type_Name= typeObj.Name;
                 }
 
+                // parent offer
+                var offerParentObj = await _offerRepo.GetById(orderObj.ParentOfferId ?? 0);
+                if (offerParentObj != null)
+                {
+                    reportInfo.Order.ParentOfferNumber = offerParentObj.Number;
+                }
+
                 //order buildings
                 var orderBuildingRelations = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                 if (orderBuildingRelations != null && orderBuildingRelations.Count() > 0)
@@ -299,15 +311,18 @@ namespace Avalia.Urdal.API.Controllers
                     equipmentViews.Add(orderRental);
                 }
                 reportInfo.OrderRentalEquipments = equipmentViews;
+
+                reportInfo.CommonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
+
+                reportInfo.CurrencyName = reportInfo.OrderOverviews != null && reportInfo.OrderOverviews.Any() ? reportInfo.OrderOverviews.FirstOrDefault().CurrencyName : " ";
             }
             return reportInfo;
         }
-
         [HttpPost]
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
-           int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
-            [FromServices] IPdfMergerServices pdfMergerServices,
+        int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
+        [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -520,7 +535,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
             [FromServices] IDBRepository<Translation> translationRepository,
-            [FromServices] IAuthServices authServices)
+            [FromServices] IAuthServices authServices,
+            [FromServices] IMapper _mapper)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
@@ -538,11 +554,14 @@ namespace Avalia.Urdal.API.Controllers
             string htmlContent = CommonHelper.Base64Decode(model.Content);
             PdfConvert pdfConvert = new PdfConvert();
 
-            var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
-            if (generalSetting == null)
+            string locale = model.Locale ?? "No";
+            var commonSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+            if (commonSetting == null)
             {
-                generalSetting = new CommonSetting();
+                commonSetting = new CommonSetting();
             }
+            var commonSettingForInvoiceRendering = _mapper.Map<CommonSettingForInvoiceRendering>(commonSetting);
+            var commonSettingForInvoiceDetails = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(commonSetting, locale);
 
             /*Adding Terms content header part*/
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
@@ -551,7 +570,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 headerString = System.IO.File.ReadAllText(headerTemplatepath);
             }
-            string locale = model.Locale ?? "No";
             var orderObj = await _ordersRepository.GetById(id);
             if (!string.IsNullOrEmpty(headerString))
             {
@@ -574,7 +592,7 @@ namespace Avalia.Urdal.API.Controllers
                         locale = invoiceToCustomer.Language;
                     }
                 }
-                headerString = headerString.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
+                headerString = headerString.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
             }
             locale = firstCharToUpper(locale);
 
@@ -586,32 +604,29 @@ namespace Avalia.Urdal.API.Controllers
             {
                 footerText = sr.ReadToEnd();
             }
-            if (generalSetting == null)
-            {
-                generalSetting = new CommonSetting();
-            }
+
             var postAddress = string.Empty;
-            if (!string.IsNullOrEmpty(generalSetting.Post_Address))
+            if (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Post_Address))
             {
-                postAddress = Regex.Replace(generalSetting.Post_Address, @"\r\n?|\n", "<br />");
+                postAddress = Regex.Replace(commonSettingForInvoiceRendering.Post_Address, @"\r\n?|\n", "<br />");
             }
             // Get invoice total
-            footerText = footerText.Replace("{{standard_invoice_text}}", generalSetting.Standard_Invoice_Text);
-            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
-            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            footerText = footerText.Replace("{{standard_invoice_text}}", commonSettingForInvoiceRendering.Standard_Invoice_Text);
+            footerText = footerText.Replace("{{phone}}", commonSettingForInvoiceRendering.ContactTelephone);
+            footerText = footerText.Replace("{{company_information}}", commonSettingForInvoiceRendering.Company_Information);
             footerText = footerText.Replace("{{post_address}}", postAddress);
-            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
-            footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
-            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            footerText = footerText.Replace("{{email}}", commonSettingForInvoiceRendering.ContactEmail);
+            footerText = footerText.Replace("{{vat}}", commonSettingForInvoiceRendering.VAT);
+            footerText = footerText.Replace("{{account_number}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier);
+            footerText = footerText.Replace("{{organization_number}}", commonSettingForInvoiceRendering.OrganizationNumber);
             var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix);
+            if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", commonSettingForInvoiceRendering.OrganizationNumberPostFix);
             footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
-            footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
-            footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url ?? string.Empty);
-            footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International ?? string.Empty);
-            footerText = footerText.Replace("{{SWIFT}}", generalSetting.Swift ?? string.Empty);
-            footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(generalSetting.Standard_Invoice_Text) ? string.Empty : "bordertop");
+            footerText = footerText.Replace("{{company_name}}", commonSettingForInvoiceRendering.PartyName ?? string.Empty);
+            footerText = footerText.Replace("{{website}}", commonSettingForInvoiceRendering.WebSite_Url ?? string.Empty);
+            footerText = footerText.Replace("{{IBAN}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty);
+            footerText = footerText.Replace("{{SWIFT}}", commonSettingForInvoiceDetails.Swift ?? string.Empty);
+            footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(commonSettingForInvoiceRendering.Standard_Invoice_Text) ? string.Empty : "bordertop");
             
             // Replace Footer label with placeholders to set label from translation
             // Get translations 

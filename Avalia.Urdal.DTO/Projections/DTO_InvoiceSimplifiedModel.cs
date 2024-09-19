@@ -36,5 +36,7 @@ namespace Avalia.Urdal.DTO.Projections
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Grand_Total { get; set; }
         public virtual string Status { get; set; }
+
+        public virtual DateTime? CreatedOn { get; set; }
     }
 }

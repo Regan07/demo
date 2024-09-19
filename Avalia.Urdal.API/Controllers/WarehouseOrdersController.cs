@@ -33,16 +33,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<WarehouseOrder> _commonManipulations;
         private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
-        private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
         private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IWarehouseServices _warehouseServices;
+
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
-            IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
             IDBRepository<Currency> currenciesRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
@@ -53,7 +52,6 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _commonManipulations = commonManipulations;
             _orderItemsManipulations = orderItemsManipulations;
-            _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
             _currenciesRepository = currenciesRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
@@ -369,6 +367,13 @@ namespace Avalia.Urdal.API.Controllers
             obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
 
             var newObj = await _commonManipulations.Add(obj);
+            var oldStatus = string.Empty;
+            var newStatus = _warehouseServices.FindOrderStatusTextByValue(newObj.Status);
+            var newStatusTranslation = _warehouseServices.FindOrderStatusTranslationByValue(newObj.Status);
+            string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
+            string actionFor = "Created";
+            await _warehouseServices.AddWarehouseOrderTrackingActivity(newObj.Id, action, null, actionFor, newStatusTranslation);
+
             return newObj;
         }
 
@@ -671,7 +676,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                var oldStatus = findOrderStatusTextByValue(obj.Status);
+                var oldStatus = _warehouseServices.FindOrderStatusTextByValue(obj.Status);
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
                 var updateDataModel = CommonHelper.Clone(newObj);
@@ -680,11 +685,13 @@ namespace Avalia.Urdal.API.Controllers
 
                 updateDataModel = await _commonManipulations.Update(updateDataModel);
 
-                var newStatus = findOrderStatusTextByValue(updateDataModel.Status);
+                var newStatus = _warehouseServices.FindOrderStatusTextByValue(updateDataModel.Status);
+                var newStatusTranslation = _warehouseServices.FindOrderStatusTranslationByValue(updateDataModel.Status);
+
                 if (oldStatus != newStatus)
                 {
                     string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
-                    await addWarehouseOrderTrackingActivity(id, action, null);
+                    await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null, newStatusTranslation);
                 }
                 return updateDataModel;
             }
@@ -692,47 +699,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-
-        private string findOrderStatusTextByValue(string status)
-        {
-            if (!string.IsNullOrEmpty(status))
-            {
-                switch (status)
-                {
-                    case Constants.ORDER_STATE_DRAFT:
-                        status = "Draft";
-                        break;
-                    case Constants.ORDER_STATE_ORDERED:
-                        status = "Ordered";
-                        break;
-                    case Constants.ORDER_STATE_READY:
-                        status = "Ready";
-                        break;
-                    case Constants.ORDER_STATE_IN_PROGRESS:
-                        status = "In Progress";
-                        break;
-                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
-                        status = "Partially Received";
-                        break;
-                    case Constants.ORDER_STATE_PICKED:
-                        status = "Picked";
-                        break;
-                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
-                        status = "Partially Picked";
-                        break;
-                    case Constants.ORDER_STATE_REQUEST:
-                        status = "Request";
-                        break;
-                    case Constants.ORDER_STATE_RECEIVED:
-                        status = "Received";
-                        break;
-                    case Constants.ORDER_STATE_ARCHIVED:
-                        status = "Draft";
-                        break;
-                }
-            }
-            return status;
         }
 
         [HttpDelete("{id}")]
@@ -930,7 +896,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             MailSender.SendMailAsync(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
+            await _warehouseServices.AddWarehouseOrderTrackingActivity(order_id, "Sent", share.To, null, null);
 
             var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
 
@@ -1112,21 +1078,6 @@ namespace Avalia.Urdal.API.Controllers
                 Directory.CreateDirectory(storagePath);
             }
             return storagePath;
-        }
-
-        private async Task addWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients)
-        {
-            WarehouseOrderTracking warehouseOrderTracking = new WarehouseOrderTracking();
-            warehouseOrderTracking.Date_On = DateTime.Now;
-            warehouseOrderTracking.WarehouseOrder_Id = orderId;
-            warehouseOrderTracking.Action = action;
-            warehouseOrderTracking.UserId = _authServices.GetUserId();
-            if (recipients != null)
-            {
-                warehouseOrderTracking.Recepient = JsonConvert.SerializeObject(recipients);
-            }
-
-            await _warehouseOrderTrackingRepo.Add(warehouseOrderTracking);
         }
         private async Task<DynamicParameters> SetMyWarehousesInParameters(DynamicParameters parameters)
         {

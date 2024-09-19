@@ -21,6 +21,7 @@ using System.Net.Http;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -99,6 +100,7 @@ namespace Avalia.Urdal.API.Services
         private readonly INotificationHangfireServices _notificationHangfireServices;
         private readonly IInspectionServices _inspectionServices;
         private readonly ISmsServices _smsServices;
+        private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
 
 
         private readonly IMapper _mapper;
@@ -176,6 +178,7 @@ namespace Avalia.Urdal.API.Services
             IInspectionServices inspectionServices,
             INotificationHangfireServices notificationHangfireServices,
             ISmsServices smsServices,
+            IMailHistoryTrackingServices mailHistoryTrackingServices,
 
             IMapper mapper)
         {
@@ -251,6 +254,7 @@ namespace Avalia.Urdal.API.Services
             _notificationHangfireServices = notificationHangfireServices;
             _smsServices = smsServices;
             _inspectionServices = inspectionServices;
+            _mailHistoryTrackingServices = mailHistoryTrackingServices;
 
             _checklistApiServices = checklistApiServices;
 
@@ -442,6 +446,21 @@ namespace Avalia.Urdal.API.Services
                 {
                     getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On <= request.EndDate);
                 }
+
+                //if orderitem date filters are applied, apply the same filters on the orders as well, only then they wont be shown without any orderlines, refer comments#4 on #22910
+                if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
+                }
+                else if (request.OrderItemCreatedFrom != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom);
+                }
+                else if (request.OrderItemCreatedTo != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
+                }
+
                 if (request.Category_Id != null && request.Category_Id != 0)
                 {
                     getAllOrders = getAllOrders.Where(x => x.Category_Id != null && x.Category_Id == request.Category_Id);
@@ -616,15 +635,15 @@ namespace Avalia.Urdal.API.Services
             {
                 if (request.OrderItemInvoicedFrom != null && request.OrderItemInvoicedTo != null)
                 {
-                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.OrderItemInvoicedFrom && x.Invoice_Date <= request.OrderItemInvoicedTo);
+                    invoices = invoices.Where(x => x.CreatedOn != null && x.CreatedOn >= request.OrderItemInvoicedFrom && x.CreatedOn <= request.OrderItemInvoicedTo);
                 }
                 else if (request.OrderItemInvoicedFrom != null)
                 {
-                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.OrderItemInvoicedFrom);
+                    invoices = invoices.Where(x => x.CreatedOn != null && x.CreatedOn >= request.OrderItemInvoicedFrom);
                 }
                 else if (request.OrderItemInvoicedTo != null)
                 {
-                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.OrderItemInvoicedTo);
+                    invoices = invoices.Where(x => x.CreatedOn != null && x.CreatedOn <= request.OrderItemInvoicedTo);
                 }
 
                 var inovicedDateFilterRecordIds = invoices.Select(x => x.Id).ToList();
@@ -636,16 +655,35 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var orderProduct in getOrderOverviews)
                 {
-                    if (orderProduct.Parent_Row == null)
+                    if ((orderProduct.Parent_Row == null || orderProduct.Parent_Row == 0)
+                        && (orderProduct.IsPackage == null || orderProduct.IsPackage == false)
+                        && (orderProduct.Is_Parent_Row == null || orderProduct.Is_Parent_Row == false)
+                        && (orderProduct.IsFixedPriceRow == null || orderProduct.IsFixedPriceRow == false)
+                        )
                     {
                         materialCost = materialCost + (orderProduct.Cost ?? 0);
                     }
 
                     decimal uninvoicedCost = 0;
-                    if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
+                    if ((orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
+                        && (orderProduct.Parent_Row == null || orderProduct.Parent_Row == 0)
+                        && (orderProduct.IsPackage == null || orderProduct.IsPackage == false)
+                        && (orderProduct.Is_Parent_Row == null || orderProduct.Is_Parent_Row == false)
+                        && (orderProduct.IsFixedPriceRow == null || orderProduct.IsFixedPriceRow == false)
+                        )
                     {
                         uninvoicedCost = orderProduct.Cost ?? 0;
-                        unInvoicedExcludingVat = unInvoicedExcludingVat + orderProduct.Sum_Ex_Vat ?? 0;
+
+                        //do more condition for calculating invoice sum
+                        if((orderProduct.Invoice_Id == null || orderProduct.Invoice_Id == 0)
+                                                    && orderProduct.Is_Excluded != true
+                                                    && orderProduct.Is_Excluded_From_Invoice != true
+                                                    && (orderProduct.PackageId == null || orderProduct.PackageId == 0)
+                                                    && (orderProduct.MainPackageId == null || orderProduct.MainPackageId == 0)
+                                                    && (orderProduct.Parent_Row == null || orderProduct.Parent_Row == 0))
+                        {
+                            unInvoicedExcludingVat = unInvoicedExcludingVat + orderProduct.Sum_Ex_Vat ?? 0;
+                        }
                     }
                     reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
@@ -685,7 +723,16 @@ namespace Avalia.Urdal.API.Services
                     if (hour.Invoice_Id == null && hour.Invoice_Item_Id == null)
                     {
                         uninvoicedCost = hour.Cost ?? 0;
-                        unInvoicedExcludingVat = unInvoicedExcludingVat + hour.Sum_Ex_Vat ?? 0;
+
+                        if ((hour.Invoice_Id == null || hour.Invoice_Id == 0)
+                                                   && hour.Is_Excluded != true
+                                                   && hour.Is_Excluded_From_Invoice != true
+                                                   && (hour.PackageId == null || hour.PackageId == 0)
+                                                   && (hour.MainPackageId == null || hour.MainPackageId == 0)
+                                                   && (hour.Parent_Row == null || hour.Parent_Row == 0))
+                        {
+                            unInvoicedExcludingVat = unInvoicedExcludingVat + hour.Sum_Ex_Vat ?? 0;
+                        }
                     }
                     reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
@@ -2540,19 +2587,20 @@ namespace Avalia.Urdal.API.Services
                             if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
                             {
                                 var orderCustomer = await _customersRepository.GetById(order.CustomerId);
-                                if (string.IsNullOrEmpty(phone))
+                                if (orderCustomer != null)
                                 {
-                                    if (orderCustomer != null && !string.IsNullOrEmpty(orderCustomer.Phone))
+                                    if (string.IsNullOrEmpty(phone) && !string.IsNullOrEmpty(orderCustomer.Phone))
                                     {
                                         var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
                                         phone = $"{dialCode}{orderCustomer.Phone}";
                                     }
+
+                                    if (string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(orderCustomer.Email))
+                                    {
+                                        email = orderCustomer.Email;
+                                    }
                                 }
 
-                                if (string.IsNullOrEmpty(email))
-                                {
-                                    email = order.CustomerEmail;
-                                }
                             }
 
                             if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
@@ -2562,7 +2610,7 @@ namespace Avalia.Urdal.API.Services
                                 if (string.IsNullOrEmpty(body)) body = string.Empty;
                                 if (string.IsNullOrEmpty(subject)) subject = string.Empty;
 
-                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(1, order.Id, new Dictionary<string, string>());
+                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, order.Id, new Dictionary<string, string>());
                                 foreach (var item in moduleFieldValues)
                                 {
                                     body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
@@ -2570,6 +2618,8 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+
+                                
 
                                 if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
                                 {
@@ -2588,7 +2638,10 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+                                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+                                    
+                                    //log the mail sent history
+                                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, order.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
                                 }
                             }
                         }
@@ -3655,11 +3708,6 @@ namespace Avalia.Urdal.API.Services
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
 
-                    //add history
-                    await AddHistory(newObj, "Created from equipment");
-
-                    await SendOrderNotificationFromSmsSetting(newObj);
-
                     createdOrders.Add(newObj);
                     createdOrderIds.Add(newObj.Id);
 
@@ -3688,6 +3736,10 @@ namespace Avalia.Urdal.API.Services
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
+                    //add history
+                    await AddHistory(newObj, "Created from equipment");
+
+                    await SendOrderNotificationFromSmsSetting(newObj);
                 }
             }
            

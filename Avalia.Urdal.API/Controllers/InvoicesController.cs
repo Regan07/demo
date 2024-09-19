@@ -539,7 +539,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 obj.Reminder_Invoice_Date = invoice.Reminder_Invoice_Date;
-                obj.Reminder_Due_Date= invoice.Reminder_Due_Date;
+                obj.Reminder_Due_Date = invoice.Reminder_Due_Date;
                 obj.Reminder_Payment_Term = invoice.Reminder_Payment_Term;
                 await _dBRepository.Update(obj);
             }
@@ -717,7 +717,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (paymentmodel.PaidOn != null)
                     {
                         invoiceObj.IsPaid = true;
-                    } else
+                    }
+                    else
                     {
                         invoiceObj.IsPaid = false;
                     }
@@ -734,7 +735,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> ExportForUni(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
-            {                     
+            {
                 return System.IO.Path.GetFileName(await _invoiceServices.ExportToUni(ids.ids));
             }
             return NotFound();
@@ -860,24 +861,68 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_invoice_sender_email")]
+        public async Task<ActionResult<string>> GetInvoiceSenderEmail([FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareAttachment share, int invoice_id)
+        {
+            var invoiceObj = await _dBRepository.GetById(invoice_id);
+            if (invoiceObj == null)
+            {
+                return NotFound();
+            }
+            if (!string.IsNullOrEmpty(invoiceObj.CustomerData))
+            {
+                var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
+                if (customerData != null)
+                {
+                    share.Locale = customerData.Language;
+                }
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            string fromAddress = await _invoiceServices.GetInvoiceSenderEmail(share.Locale, _smtpConfiguration);
+            return fromAddress;
+        }
+
+        [HttpPost]
         [Route("share/{invoice_id}")]
         public async Task<ActionResult<InvoiceCompleteActionResult>> Share(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettings,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
             ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
+
             try
             {
+                string fromAddress = share.FromMailAddress;
+                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                {
+                    throw new Exception("Sender email must be provided!");
+                }
+
+                var isValidMailAddress = CommonHelper.IsValidEmail(fromAddress);
+                if (!isValidMailAddress)
+                {
+                    throw new Exception("Invalid 'From' email address");
+                }
+
                 actionResult.InvoiceId = invoice_id;
                 /* Generate invoice pdf and get filename */
                 var invoiceObj = await _dBRepository.GetById(invoice_id);
                 if (invoiceObj == null)
                 {
                     return NotFound();
+                }
+                if(!string.IsNullOrEmpty(invoiceObj.CustomerData))
+                {
+                    var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
+                    if(customerData != null)
+                    {
+                        share.Locale = customerData.Language;
+                    }
                 }
                 string attachmentFileName = await GeneratePdfAndReturnFileName(invoiceObj, share.Locale, is_reminder);
                 string tempDir = CommonHelper.GetTempFolderPath();
@@ -905,20 +950,11 @@ namespace Avalia.Urdal.API.Controllers
                     body = share.Body;
                     getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
                 }
-                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-                string fromAddress = _smtpConfiguration.From;
-                var settingObj = await invoiceSettingRepository.GetSingle(x => x.Id != 0);
-                if (settingObj != null && !string.IsNullOrEmpty(settingObj.From_Email))
+                if (string.IsNullOrEmpty(share.Locale))
                 {
-                    if (!string.IsNullOrEmpty(settingObj.Sender_Name))
-                    {
-                        fromAddress = $"{settingObj.Sender_Name} <{settingObj.From_Email}>";
-                    }
-                    else
-                    {
-                        fromAddress = settingObj.From_Email;
-                    }
+                    share.Locale = "No";
                 }
+
                 // var invoiceObj = await _dBRepository.GetById(invoice_id);
                 // Get cc contacts from customer contacts who have GetInvoiceCopy flag enabled 
                 var ccContacts = await contactsRepository.GetMultiple(x => x.Customer_Id == invoiceObj.Customer_Id && (x.GetInvoiceCopy ?? false) && !string.IsNullOrEmpty(x.Email));
@@ -953,7 +989,8 @@ namespace Avalia.Urdal.API.Controllers
                     var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OpenInvoiceLinkMailTemplate.txt");
                     var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
 
-                    var newInvoiceLinkObj = new OpenInvoiceLink() { 
+                    var newInvoiceLinkObj = new OpenInvoiceLink()
+                    {
                         Domain = _authServices.GetDomain(),
                         InvoiceId = invoiceObj.Id,
                         ShortenUrl = Guid.NewGuid().ToString()
@@ -985,7 +1022,7 @@ namespace Avalia.Urdal.API.Controllers
                 else
                 {
                     var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
-                
+
                     await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
                     ////schedule the job to poll the mail status
@@ -1126,7 +1163,7 @@ namespace Avalia.Urdal.API.Controllers
             if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
 
             var domain = authServices.GetDomain();
-            var invoidePdfpreviewFilePath =  $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
+            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
 
             // Delete 2 days before created files
             CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
@@ -1428,6 +1465,18 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
         {
+            if (!string.IsNullOrEmpty(invoiceObj.CustomerData))
+            {
+                var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
+                if (customerData != null)
+                {
+                    locale = customerData.Language;
+                }
+            }
+            if (string.IsNullOrEmpty(locale) || string.IsNullOrWhiteSpace(locale))
+            {
+                locale = "no";
+            }
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
 

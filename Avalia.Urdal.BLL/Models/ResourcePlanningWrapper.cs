@@ -27,6 +27,8 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<ResourcePlanningViewModel> OrdersView { get; set; }
         public List<AppointmentView> AppointmentsView { get; set; }
+        public List<HourView> HoursView { get; set; }
+
     }
 
     public class OccuranceView
@@ -144,5 +146,16 @@ namespace Avalia.Urdal.BLL.Models
     {
         public IEnumerable<OrderWithRentalEquipments> RentalOrders { get; set; }
         public IEnumerable<EquipmentViewForRental> Equipments { get; set; }
+    }
+
+    public class HourView : Hour
+    {
+        public int OrderNumber { get; set; }
+        public string OrderName { get; set; }
+        public string EmployeeColor { get; set; }
+        public int EmployeeId { get; set; }
+        public string RRule { get; set; }
+        public List<string> Exdate { get; set; }
+        public string Duration { get; set; }
     }
 }

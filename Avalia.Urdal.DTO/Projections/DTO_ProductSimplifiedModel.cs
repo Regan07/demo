@@ -158,6 +158,7 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_ProductSimplifiedModelWithUnit : DTO_ProductSimplifiedModelWithName
     {
         public virtual int? UnitId { get; set; }
+        public virtual bool? StockItem { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithUnitAndTripletex : DTO_ProductSimplifiedModelWithUnit
@@ -175,6 +176,7 @@ namespace Avalia.Urdal.DTO.Projections
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Weight { get; set; }
+        public virtual bool? StockItem { get; set; }
     }
 
     public class DTO_ProductSimplifiedFikenId : DTO_ProductSimplifiedModel

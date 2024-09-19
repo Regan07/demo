@@ -1,6 +1,7 @@
 ﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetFGasReport]
 @customerIds varchar(max),
-@buildingIds varchar(max)
+@buildingIds varchar(max),
+@equipmentIds varchar(max)
 
 AS
 BEGIN
@@ -31,6 +32,7 @@ BEGIN
 					CONCAT(Building.Short_Name, ' ', Building.Zip)
 			END AS BuildingFullAddress,
 
+			Equipment.Machine AS Equipment_Machine,
 			Equipment.Info AS Equipment_Info,
 			Equipment.Serial_Number AS Equipment_Serial_Number
 			from EquipmentRefrigerantDetail
@@ -43,6 +45,8 @@ BEGIN
 			(@customerIds = '' OR (Results.Customer_Id IN (SELECT value FROM OPENJSON(@customerIds)))) -- customer filter
 			And
 			(@buildingIds = '' OR (Results.Building_Id IN (SELECT value FROM OPENJSON(@buildingIds)))) -- building filter
+			And
+			(@equipmentIds = '' OR (Results.Equipment_Id IN (SELECT value FROM OPENJSON(@equipmentIds)))) -- building filter
 			Order by Equipment_Id
 
 
