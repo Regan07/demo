@@ -7810,10 +7810,10 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the InspectionType table.
+    /// A class which represents the InspectionControlType table.
     /// </summary>
-    [Table("InspectionType", Schema = "dbo")]
-    public partial class InspectionType
+    [Table("InspectionControlType", Schema = "dbo")]
+    public partial class InspectionControlType
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -7822,7 +7822,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ControlType { get; set; }
         public virtual int? Interval { get; set; }
         public virtual bool? SetDueDateToEndOfMonth { get; set; }
-        public virtual bool? DefaultChoice { get; set; }
+        public virtual bool? IsDefault { get; set; }
 
     }
     /// <summary>

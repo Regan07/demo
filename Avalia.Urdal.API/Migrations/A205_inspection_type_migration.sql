@@ -1,5 +1,5 @@
 ﻿-- Delete the existing types
-DELETE FROM InspectionType;
+DELETE FROM InspectionControlType;
 DELETE FROM EquipmentInspectionDetail;
 
 -- Check if InspectionBy is 'default_inspection'
@@ -8,7 +8,7 @@ BEGIN
     
 
     -- Insert the default inspection type
-    INSERT INTO InspectionType (
+    INSERT INTO InspectionControlType (
         [Name]
        ,[ControlType]
        ,[Interval]
@@ -19,13 +19,13 @@ BEGIN
 
     -- Update all inspections with the new TypeId
     UPDATE Inspection 
-    SET [TypeId] = (SELECT TOP (1) Id FROM InspectionType);
+    SET [TypeId] = (SELECT TOP (1) Id FROM InspectionControlType);
 
 END
 ELSE
 BEGIN
 
-	INSERT INTO InspectionType (
+	INSERT INTO InspectionControlType (
         [Name]
        ,[ControlType]
        ,[Interval]
@@ -47,7 +47,7 @@ INSERT INTO [EquipmentInspectionDetail]
     ,[CalculatedNextVisitDate])
 SELECT 
     Equipment.Id, 
-    (SELECT TOP (1) Id FROM InspectionType), 
+    (SELECT TOP (1) Id FROM InspectionControlType), 
     Equipment.Checklist_Id,
     Equipment.ServiceInterval,
     Equipment.CalculatedLastVisitDate, 

@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Refrigerant> _refrigerantRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionTypesRepository;
-        private readonly IDBRepository<InspectionType> _inspectionTypesRepository;
+        private readonly IDBRepository<InspectionControlType> _inspectionTypesRepository;
 
         public EquipmentReportServices(
             IConfiguration configuration,
@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Translation> translationRepository,
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionTypesRepository,
-            IDBRepository<InspectionType> inspectionTypesRepository)
+            IDBRepository<InspectionControlType> inspectionTypesRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -678,7 +678,7 @@ namespace Avalia.Urdal.API.Services
             IEnumerable<EquipmentDetail> allEquipmentDetails,
             IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
             IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
-            IEnumerable<InspectionType> allInspectionTypes,
+            IEnumerable<InspectionControlType> allInspectionTypes,
             bool equipmenntAsMachine, 
             bool hasFacilityAddress)
         {
@@ -1071,7 +1071,7 @@ namespace Avalia.Urdal.API.Services
             IEnumerable<EquipmentDetail> allEquipmentDetails,
             IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
             IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
-            IEnumerable<InspectionType> allInspectionTypes,
+            IEnumerable<InspectionControlType> allInspectionTypes,
             bool equipmenntAsMachine, bool hasFacilityAddress)
         {
             var existingObjs = await _equipmentRepository.GetAll();
@@ -1111,7 +1111,7 @@ namespace Avalia.Urdal.API.Services
             IEnumerable<EquipmentDetail> allEquipmentDetails,
             IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
             IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
-            IEnumerable<InspectionType> allInspectionTypes)
+            IEnumerable<InspectionControlType> allInspectionTypes)
         {
             var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
 

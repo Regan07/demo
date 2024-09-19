@@ -59,7 +59,7 @@ BEGIN
 		LEFT JOIN [Order] ON [Order].Id = Inspection.OrderId
 		LEFT JOIN [Department] ON [Department].Id = [Order].[DepartmentId]
 		LEFT JOIN [Customer] ON Customer.Id = Inspection.CustomerId
-		LEFT JOIN [InspectionType] ON InspectionType.Id = Inspection.TypeId
+		LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
 
 		WHERE 
 		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))

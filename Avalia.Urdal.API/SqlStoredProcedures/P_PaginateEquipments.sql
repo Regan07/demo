@@ -322,7 +322,7 @@ BEGIN
 		FROM 
 			EquipmentInspectionDetail eit
 		JOIN 
-			InspectionType it ON eit.[ControlTypeId] = it.Id
+			InspectionControlType it ON eit.[ControlTypeId] = it.Id
 		WHERE 
 			eit.[EquipmentId] = EquipmentResultRecords2.Id
 		FOR JSON PATH

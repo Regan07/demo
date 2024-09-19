@@ -20,21 +20,21 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class InspectionTypesController : ControllerBase
     {
-        private readonly IDBRepository<InspectionType> _commonManipulations;
-        public InspectionTypesController(IDBRepository<InspectionType> commonManipulations)
+        private readonly IDBRepository<InspectionControlType> _commonManipulations;
+        public InspectionTypesController(IDBRepository<InspectionControlType> commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
 
         [HttpGet]
-        public async Task<IEnumerable<InspectionType>> Get()
+        public async Task<IEnumerable<InspectionControlType>> Get()
         {
             var result = await _commonManipulations.GetAll();
             return result.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<InspectionType>> Get(int id)
+        public async Task<ActionResult<InspectionControlType>> Get(int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -51,21 +51,21 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
-            [FromServices] IPDOData<InspectionType> pDOData, PDOQuery query)//, Query query
+            [FromServices] IPDOData<InspectionControlType> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
         }
 
         [HttpPost]
-        public async Task<ActionResult<InspectionType>> Post(InspectionType obj)
+        public async Task<ActionResult<InspectionControlType>> Post(InspectionControlType obj)
         {
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<InspectionType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<InspectionControlType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
