@@ -158,12 +158,26 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<InspectionChecklist>> Post(
             [FromServices] IAuthServices authServices,
+            [FromServices] IDBRepository<Inspection> inspectionRepo,
+            [FromServices] IDBRepository<CheckList> checklistRepo,
             InspectionChecklist obj)
         {
             obj.Created_On = DateTime.Now;
             obj.Created_By = authServices.GetUserId();
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = authServices.GetUserId();
+
+            var inspectionObj = await inspectionRepo.GetById(obj.Inspection_Id);
+            if (inspectionObj != null)
+            {
+                var checklistObj = await checklistRepo.GetById(obj.Checklist_Template_Id);
+                if (checklistObj != null)
+                {
+                    obj.NameEdited = true;
+                    obj.Name = $"{inspectionObj.ControlNumber}_{checklistObj.Name}";
+                }
+            }
+
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
