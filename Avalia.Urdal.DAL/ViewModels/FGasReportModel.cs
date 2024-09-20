@@ -12,6 +12,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int Customer_Id { get; set; }
         public string CustomerName { get; set; }
         public string CustomerFullAddress { get; set; }
+        public int? BuildingMainCustomerId { get; set; }
+        public string BuildingMainCustomerName { get; set; }
+        public string BuildingMainCustomerFullAddress { get; set; }
         public int Building_Id { get; set; }
         public string BuildingFullAddress { get; set; }
         public string EquipmentFullAddress { get; set; }
