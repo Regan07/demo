@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IWarehouseServices _warehouseServices;
-        private readonly IDBRepository<WarehouseOrderHistory> _orderHistoriesRepository;
+        //private readonly IDBRepository<WarehouseOrderHistory> _orderHistoriesRepository;
 
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
@@ -48,8 +48,7 @@ namespace Avalia.Urdal.API.Controllers
             IConfiguration configuration, 
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
-            IWarehouseServices warehouseServices,
-            IDBRepository<WarehouseOrderHistory> orderHistoriesRepository)
+            IWarehouseServices warehouseServices)
         {
             _authServices = authServices;
             _commonManipulations = commonManipulations;
@@ -59,7 +58,6 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _warehouseServices = warehouseServices;
             _documentManagementServices = documentManagementServices;
-            _orderHistoriesRepository = orderHistoriesRepository;
         }
 
         [HttpGet]
@@ -1097,21 +1095,21 @@ namespace Avalia.Urdal.API.Controllers
             return parameters;
         }
 
-        public async Task AddHistory(WarehouseOrder obj, string comments = null, string recipients = null, string mailId = null)
-        {
-            if (string.IsNullOrEmpty(comments))
-            {
-                comments = "Updated";
-            }
-            WarehouseOrderHistory orderHistory = new WarehouseOrderHistory
-            {
-                OrderId = obj.Id,
-                Status = obj.Status,
-                UpdatedOn = DateTime.Now,
-                Comments = comments,
-                UpdatedBy = _authServices.GetUserId()
-            };
-            await _orderHistoriesRepository.Add(orderHistory);
-        }
+        //public async Task AddHistory(WarehouseOrder obj, string comments = null, string recipients = null, string mailId = null)
+        //{
+        //    if (string.IsNullOrEmpty(comments))
+        //    {
+        //        comments = "Updated";
+        //    }
+        //    WarehouseOrderHistory orderHistory = new WarehouseOrderHistory
+        //    {
+        //        OrderId = obj.Id,
+        //        Status = obj.Status,
+        //        UpdatedOn = DateTime.Now,
+        //        Comments = comments,
+        //        UpdatedBy = _authServices.GetUserId()
+        //    };
+        //    await _orderHistoriesRepository.Add(orderHistory);
+        //}
     }
 }

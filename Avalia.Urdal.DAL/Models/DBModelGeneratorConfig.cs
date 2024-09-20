@@ -7905,22 +7905,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal QuantityValue { get; set; }
     }
 
-    /// <summary>
-    /// A class which represents the WarehouseOrderHistory table.
-    /// </summary>
-    [Table("WarehouseOrderHistory", Schema = "dbo")]
-    public partial class WarehouseOrderHistory
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int OrderId { get; set; }
-        public virtual string Status { get; set; }
-        public virtual string Comments { get; set; }
-        public virtual int? UpdatedBy { get; set; }
-        public virtual DateTime? UpdatedOn { get; set; }
+    ///// <summary>
+    ///// A class which represents the WarehouseOrderHistory table.
+    ///// </summary>
+    //[Table("WarehouseOrderHistory", Schema = "dbo")]
+    //public partial class WarehouseOrderHistory
+    //{
+    //    [Key]
+    //    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    //    public virtual int Id { get; set; }
+    //    public virtual int OrderId { get; set; }
+    //    public virtual string Status { get; set; }
+    //    public virtual string Comments { get; set; }
+    //    public virtual int? UpdatedBy { get; set; }
+    //    public virtual DateTime? UpdatedOn { get; set; }
 
-    }
+    //}
 
     /// <summary>
     /// A class which represents the TaskAssignee table.
