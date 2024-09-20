@@ -91,20 +91,8 @@ namespace Avalia.Urdal.API.Services
                     string respectiveinspectionPath = await _documentManagementServices.FindOrCreateFolder(inspection.SharePoint_Id, inspection.AzureSharePath, Constants.INSPECTION_HISTORY);
                     if (!string.IsNullOrEmpty(respectiveinspectionPath))
                     {
-                        string newPdfPath = Path.Combine(tempDir, $"{Path.GetFileNameWithoutExtension(pdfPath)}-{DateTime.Now.ToString("dd.MM.yyyy HH.mm.ss")}.pdf");
-
-                        if (File.Exists(newPdfPath))
-                        {
-                            File.Delete(newPdfPath);
-                        }
-
-                        File.Copy(pdfPath, newPdfPath, true);
-
-                        if (File.Exists(newPdfPath))
-                        {
-                            var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, newPdfPath, null);
-                            return result;
-                        }
+                        var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, pdfPath, null);
+                        return result;
                     }
                 }
             }
