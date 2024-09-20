@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IChecklistApiServices _checklistApiServices;
-        private readonly IInspectionServices _inpspectionServices;
+        private readonly IInspectionServices _inspectionServices;
         IDBRepository<Equipment> _equipmentRepository;
         public InspectionController(
             IDBRepository<Inspection> dbRepository,
@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<Equipment> equipmentRepository,
             IChecklistApiServices checklistApiServices,
-            IInspectionServices inpspectionServices)
+            IInspectionServices inspectionServices)
         {
             _dbRepository = dbRepository;
             _authServices = authServices;
@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _equipmentRepository = equipmentRepository;
             _checklistApiServices = checklistApiServices;
-            _inpspectionServices = inpspectionServices;
+            _inspectionServices = inspectionServices;
         }
         [HttpGet]
         public async Task<IEnumerable<Inspection>> Get()
@@ -185,12 +185,9 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _dbRepository.Add(obj);
 
             // create checklist if selected
-            if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
-            {
-                await _inpspectionServices.CreateDefaultChecklists(newObj);
-            }
+            await _inspectionServices.CreateDefaultChecklists(newObj);
 
-            await updateOrderEquipmentRelation(newObj);
+            await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
 
             return newObj;
         }
@@ -221,54 +218,13 @@ namespace Avalia.Urdal.API.Controllers
 
                 newObj = await _dbRepository.Update(newObj);
 
-                await updateOrderEquipmentRelation(newObj);
+                await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
 
                 return newObj;
             }
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task updateOrderEquipmentRelation(Inspection newObj, bool isDelete = false)
-        {
-            // #23456:
-            var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Inspection_Id == newObj.Id);
-            if (orderEquipment != null)
-            {
-                if (isDelete)
-                {
-                    await _orderEquipmentRepository.Delete(orderEquipment);
-                }
-                else
-                {
-                    if (newObj.OrderId != null && newObj.OrderId > 0)
-                    {
-                        orderEquipment.Order_Id = newObj.OrderId ?? 0;
-                        orderEquipment = await _orderEquipmentRepository.Update(orderEquipment);
-                    }
-                    else
-                    {
-                        await _orderEquipmentRepository.Delete(orderEquipment);
-                    }
-                }
-            }
-            else
-            {
-                if (newObj.EquipmentId != null && newObj.EquipmentId > 0 && newObj.OrderId != null && newObj.OrderId > 0)
-                {
-                    if (orderEquipment == null)
-                    {
-                        orderEquipment = new OrderEquipment()
-                        {
-                            Order_Id = newObj.OrderId ?? 0,
-                            Equipment_Id = newObj.EquipmentId ?? 0,
-                            Inspection_Id = newObj.Id
-                        };
-                        await _orderEquipmentRepository.Add(orderEquipment);
-                    }
-                }
             }
         }
 
@@ -369,7 +325,7 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _dbRepository.Update(existingObj, parameters);
 
                 // #23456:
-                await updateOrderEquipmentRelation(newObj);
+                await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
 
                 return newObj;
             }
@@ -387,7 +343,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _dbRepository.Delete(obj);
 
-                await updateOrderEquipmentRelation(obj, true);
+                await _inspectionServices.UpdateOrderEquipmentRelation(obj, true);
 
                 return true;
             }
@@ -414,7 +370,7 @@ namespace Avalia.Urdal.API.Controllers
                             inspection.OrderId = order_id;
                             var newObj = await _dbRepository.Update(inspection);
 
-                            await updateOrderEquipmentRelation(newObj);
+                            await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
                         }
                     }
                 }
@@ -441,7 +397,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         await _dbRepository.Delete(inspection);
 
-                        await updateOrderEquipmentRelation(inspection, true);
+                        await _inspectionServices.UpdateOrderEquipmentRelation(inspection, true);
                     }
                 }
 
