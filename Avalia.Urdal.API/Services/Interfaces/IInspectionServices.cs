@@ -16,5 +16,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders);
         Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist);
+
+        Task UpdateOrderEquipmentRelation(Inspection newObj, bool isDelete = false);
     }
 }
