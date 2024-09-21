@@ -32,6 +32,11 @@ namespace Avalia.Urdal.API.Helpers
                 numStarts = 10001;
             }
 
+            if(tenantDomain == "rsservice_no")
+            {
+                numStarts = 9999;
+            }
+
             int maxNumber = 0;
             if (allRecords != null && allRecords.Any())
             {
