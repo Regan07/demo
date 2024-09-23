@@ -172,9 +172,11 @@ BEGIN
 			Order By [Inspection].[Date] ASC
 	)
     LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
-        SELECT TOP 1 Id
+        SELECT TOP 1 Inspection.Id
         FROM Inspection
+		LEFT JOIN InspectionControlType ON Inspection.TypeId = InspectionControlType.Id
         Where EquipmentId = Equipment.Id
+		AND InspectionControlType.IsDefault = 1
         ORDER BY
             CASE 
                 WHEN Inspection.Status = ''not_approved'' THEN 1
@@ -317,6 +319,7 @@ BEGIN
 			it.Id AS InspectionTypeId,
 			it.Name AS InspectionTypeName,
 			IIF(eit.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), ''overdue'', InspectionForStatus.Status) AS Status,
+			-- InspectionForStatus.Status As Status,
 			-- ''Approved'' As [Status],
 			eit.CalculatedLastVisitDate,
 			eit.CalculatedNextVisitDate
