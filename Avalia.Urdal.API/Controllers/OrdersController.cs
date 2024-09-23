@@ -644,9 +644,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<int>> CreateOrders(
             [FromBody] List<int> equipment_ids,
             bool include_equipment_products, 
-            int orderType, bool createInspection)
+            int orderType, bool createInspection, int controltype_id)
         {
-            var createdOrderIds = await _orderServices.CreateOrderFromEquipments(equipment_ids, include_equipment_products, orderType, createInspection);
+            var createdOrderIds = await _orderServices.CreateOrderFromEquipments(equipment_ids, include_equipment_products, orderType, createInspection, controltype_id);
 
             return createdOrderIds;
         }

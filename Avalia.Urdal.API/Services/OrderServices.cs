@@ -3469,11 +3469,11 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<int>> CreateOrderFromEquipments(List<int> equipment_ids, bool include_equipment_products, int orderType, bool createInspection)
+        public async Task<List<int>> CreateOrderFromEquipments(List<int> equipment_ids, bool include_equipment_products, int orderType, bool createInspection, int controltype_id)
         {
             List<int> createdOrderIds = new List<int>();
             var createdOrders = new List<Order>();
-            if (equipment_ids != null && equipment_ids.Count > 0)
+            if (equipment_ids != null && equipment_ids.Any())
             {
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
@@ -3744,10 +3744,10 @@ namespace Avalia.Urdal.API.Services
             }
            
 
-            if (createdOrders != null && createdOrders.Count > 0)
+            if (createdOrders != null && createdOrders.Any() && createInspection == true)
             {
                 // create default checklists
-                await Task.Run(() => _inspectionServices.CreateInspectionsFromOrder(createdOrders));
+                await Task.Run(() => _inspectionServices.CreateInspectionsFromOrder(createdOrders, controltype_id));
             }
 
             return createdOrderIds;
