@@ -368,7 +368,6 @@ namespace Avalia.Urdal.API.Controllers
             obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
 
             var newObj = await _commonManipulations.Add(obj);
-            await AddHistory(newObj, "Created");
 
             var oldStatus = string.Empty;
             var newStatus = _warehouseServices.FindOrderStatusTextByValue(newObj.Status);
@@ -695,7 +694,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
                     await _warehouseServices.AddWarehouseOrderTrackingActivity(id, action, null, null, newStatusTranslation);
-                    await AddHistory(updateDataModel);
                 }
                 return updateDataModel;
             }
