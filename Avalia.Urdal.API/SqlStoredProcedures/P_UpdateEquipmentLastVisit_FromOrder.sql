@@ -14,7 +14,10 @@ BEGIN
 	-- Insert statements for trigger here
 	IF EXISTS (Select * From SystemConfiguration where SystemConfiguration.Id != 0 AND SystemConfiguration.InspectionBy = 'inspection_by_order')
 	BEGIN
-		SET @orderTypeId = (Select Top (1) Type_Id From [Order] Where Id = @OrderId AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1);
+		SET @orderTypeId = (Select Top (1) Type_Id From [Order] 
+							LEFT JOIN OrderType ON OrderType.Id = Type_Id
+							Where [Order].Id = @OrderId 
+							AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1);
 
 		SET @controlTypeId = (Select TOP(1) InspectionControlTypeId From OrderType Where Id = @orderTypeId);
 
