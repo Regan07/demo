@@ -1627,6 +1627,37 @@ namespace Avalia.Urdal.API.Services
                         var obj = await _inspectionRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
+                    {
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+	                                        Inspection.*,
+	                                        Customer.Name As CustomerName,
+	                                        InspectedBy.Name As InspectedByName,
+	                                        Equipment.Serial_Number As EquipmentSerialNumber,
+	                                        Equipment.Machine As EquipmentName,
+	                                        Equipment.Number As EquipmentNumber,
+	                                        EquipmentCustomer.Name As EquipmentCustomerName
+
+                                        from  Inspection 
+
+                                        LEFT JOIN Equipment On Equipment.Id = Inspection.EquipmentId
+                                        LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
+                                        LEFT JOIN Customer As EquipmentCustomer On EquipmentCustomer.Id = Equipment.Customer_Id
+                                        LEFT JOIN [User] As InspectedBy On InspectedBy.Id = Inspection.InspectedBy
+                                        where Inspection.Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<CustomQuery_InspectionWithPlacholders>(query, parameters);
+
+                        if (recordObj != null && recordObj.Any())
+                        {
+                            var inspectionObj = recordObj.FirstOrDefault();
+                            inspectionObj.StatusText = getInspectionStatusTextById(inspectionObj.Status);
+
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(inspectionObj);
+                        }
+                    }
                     break;
                 case (int)ModuleIdConstants.PRODUCTION_ORDER_ITEM:
                     {
@@ -1748,6 +1779,48 @@ namespace Avalia.Urdal.API.Services
                             statusText = translationObj.No_Value;
                         }
                     }
+                }
+            }
+            return statusText;
+        }
+
+        private string getInspectionStatusTextById(string status)
+        {
+            var statusText = "";
+            if (!string.IsNullOrEmpty(status))
+            {
+               switch (status)
+               {
+                    case "not_controlled":
+                        {
+                            statusText = "Ikke kontrollert";
+                            break;
+                        }
+                    case "not_approved":
+                        {
+                            statusText = "Ikke godkjent";
+                            break;
+                        }
+                    case "approved":
+                        {
+                            statusText = "Godkjent";
+                            break;
+                        }
+                    case "repaired_approved":
+                        {
+                            statusText = "Repaired approved";
+                            break;
+                        }
+                    case "repaired_approved_with_remarks":
+                        {
+                            statusText = "Godkjent med unntak";
+                            break;
+                        }
+                    case "overdue":
+                        {
+                            statusText = "Passert";
+                            break;
+                        }
                 }
             }
             return statusText;
