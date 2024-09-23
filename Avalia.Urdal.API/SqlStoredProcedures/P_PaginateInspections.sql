@@ -50,7 +50,7 @@ BEGIN
 			[Department].Name as Order_DepartmentName,
 			[Order].Number as OrderNumber,
 			Customer.Name as Customer_Name,
-			[InspectionType].Name as TypeName
+			[InspectionControlType].Name as TypeName
 			FROM [Inspection]
 		LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
 		LEFT JOIN EquipmentFabricate ON EquipmentFabricate.Id = Equipment.Fabricate_Id

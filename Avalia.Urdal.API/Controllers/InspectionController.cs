@@ -225,16 +225,18 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var equipmentInspectionDetails = await equipmentInspectionDetailRepo.GetMultiple(x => x.ControlTypeId == controltype_id && equipment_ids.Contains(x.EquipmentId));
 
-                    foreach ( var equipment in equipments)
+                    foreach (var equipment in equipments)
                     {
+                        var equipmentInspectionInfo = equipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
+
                         var obj = new EquipmentDetailForCreateInspection()
                         {
                             Id = equipment.Id,
                             Number = equipment.Number,
                             Serial_Number = equipment.Serial_Number,
                             Machine = equipment.Machine,
-                            ChecklistIdExists = equipment.Checklist_Id != null && equipment.Checklist_Id > 0,
-                            ControlTypeExists = equipmentInspectionDetails.Any(x => x.EquipmentId == equipment.Id)
+                            ChecklistIdExists = equipmentInspectionInfo != null && equipmentInspectionInfo.ChecklistId != null && equipmentInspectionInfo.ChecklistId > 0,
+                            ControlTypeExists = equipmentInspectionInfo != null
                         };
                         results.Add(obj);
                     }
