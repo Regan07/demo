@@ -316,13 +316,31 @@ BEGIN
 		SELECT 
 			it.Id AS InspectionTypeId,
 			it.Name AS InspectionTypeName,
-			''Approved'' As [Status],
+			IIF(eit.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), ''overdue'', InspectionForStatus.Status) AS Status,
+			-- ''Approved'' As [Status],
 			eit.CalculatedLastVisitDate,
 			eit.CalculatedNextVisitDate
 		FROM 
 			EquipmentInspectionDetail eit
 		JOIN 
 			InspectionControlType it ON eit.[ControlTypeId] = it.Id
+        LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
+			SELECT TOP 1 Id
+			FROM Inspection
+			Where EquipmentId = eit.EquipmentId
+			AND eit.ControlTypeId = Inspection.TypeId
+			ORDER BY
+				CASE 
+					WHEN Inspection.Status = ''not_approved'' THEN 1
+					WHEN Inspection.Status = ''not_controlled'' THEN 2
+					ELSE 3
+				END,
+				CASE 
+					WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
+					ELSE 1
+				END,
+				Inspection.Date DESC
+			)
 		WHERE 
 			eit.[EquipmentId] = EquipmentResultRecords2.Id
 		FOR JSON PATH
