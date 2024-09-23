@@ -6549,6 +6549,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? DefaultHours { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
+        public virtual int? InspectionControlTypeId { get; set; }
 
     }
 

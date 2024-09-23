@@ -322,28 +322,36 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     model.EquipmentInspectionStatus = inspectionForStatus.Status;
                                     model.EquipmentInspectionId = inspectionForStatus.Id;
+                                    
                                 }
+                            }
+
+                            if (equipmentInspectionDetail.CalculatedNextVisitDate == null && equipmentInspectionDetail.CalculatedLastVisitDate != null)
+                            {
+                                equipmentInspectionDetail.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate.Value.AddMonths(equipmentInspectionDetail.ServiceInterval ?? 0);
+                            }
+
+                            model.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
+                            model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
+
+                            // Check if Equipment next inspection date is in past days, then set status to overdue
+                            if (equipmentInspectionDetail.CalculatedNextVisitDate != null && equipmentInspectionDetail.CalculatedNextVisitDate < DateTime.Today)
+                            {
+                                model.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
+                                model.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
                             }
                         }
                     }
                 }
                 else // If Inspection by order
                 {
-
+                    model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
+                    if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
+                    {
+                        model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
+                    }
                 }
 
-                model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
-                if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
-                {
-                    model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
-                }
-
-                // Check if Equipment next inspection date is in past days, then set status to overdue
-                if (model.CalculatedNextVisitDate != null && model.CalculatedNextVisitDate < DateTime.Today)
-                {
-                    model.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
-                    model.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
-                }
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
@@ -352,6 +360,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
                 }
+
                 // IsDailyChecklistCreated
                 if (model != null && model.Daily_Checklist_Id != null && model.Daily_Checklist_Id != 0)
                 {
