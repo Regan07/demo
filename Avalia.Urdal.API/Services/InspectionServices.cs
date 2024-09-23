@@ -164,7 +164,7 @@ namespace Avalia.Urdal.API.Services
 
             inspection.EquipmentId = equipment.Id;
             inspection.Date = DateTime.Now;
-            inspection.ChecklistTemplateId = equipment.Checklist_Id;
+            inspection.ChecklistTemplateId = inspectionDetail != null ? inspectionDetail.ChecklistId : 0;
             inspection.CustomerId = equipment.Customer_Id;
             inspection.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
             inspection.TypeId = inspectionDetail != null ? inspectionDetail.ControlTypeId : 0;
