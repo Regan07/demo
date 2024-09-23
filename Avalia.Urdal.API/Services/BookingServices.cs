@@ -297,7 +297,7 @@ namespace Avalia.Urdal.API.Services
             {
                 TimeSpan startTime = TimeSpan.Parse(booking.WorkHoursStart);
                 TimeSpan endTime = TimeSpan.Parse(booking.WorkHoursEnd);
-                for (TimeSpan time = startTime; time < endTime; time = time.Add(TimeSpan.FromHours((double)booking.MinSlotLength))) {
+                for (TimeSpan time = startTime; time <= endTime; time = time.Add(TimeSpan.FromHours((double)booking.MinSlotLength))) {
                     for (int slot = 1; slot <= booking.AssigneesQty; slot++) {
                         DateTime dateTime = date.Date + time;
                         allSlots.Add(dateTime);
