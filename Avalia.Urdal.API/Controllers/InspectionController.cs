@@ -161,6 +161,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Inspection>> Post(
+            [FromServices] IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -184,9 +185,16 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _dbRepository.Add(obj);
 
             // create checklist if selected
-            if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
+            if (newObj != null 
+                    && newObj.TypeId != null && newObj.TypeId > 0 
+                    && newObj.EquipmentId != null && newObj.EquipmentId > 0)
             {
-                await _inpspectionServices.CreateDefaultChecklists(newObj);
+                var equipmentInspectionDetail = await equipmentInspectionDetailRepo.GetSingle(x => x.EquipmentId == newObj.EquipmentId && x.ControlTypeId == newObj.TypeId);
+
+                if (equipmentInspectionDetail != null && equipmentInspectionDetail.ChecklistId != null && equipmentInspectionDetail.ChecklistId > 0)
+                {
+                    await _inpspectionServices.CreateDefaultChecklists(newObj, equipmentInspectionDetail.ChecklistId ?? 0);
+                }
             }
 
             if (newObj.EquipmentId != null && newObj.EquipmentId > 0 && newObj.OrderId != null && newObj.OrderId > 0)

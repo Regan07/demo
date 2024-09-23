@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Services
                     var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                     if (equipmentInspectionDetail != null)
                     {
-                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail.ControlTypeId, 0);
+                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, 0);
                         createdInspections.Add(inspection);
                     }
                 }
@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Services
                             var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                             if (equipmentInspectionDetail != null)
                             {
-                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail.ControlTypeId, order.Id);
+                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id);
                                 createdInspections.Add(inspection);
                             }
                         }
@@ -158,7 +158,7 @@ namespace Avalia.Urdal.API.Services
             return createdInspections;
         }
 
-        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, int controltype_id, int orderId)
+        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId)
         {
             var inspection = new Inspection();
 
@@ -167,7 +167,7 @@ namespace Avalia.Urdal.API.Services
             inspection.ChecklistTemplateId = equipment.Checklist_Id;
             inspection.CustomerId = equipment.Customer_Id;
             inspection.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
-            inspection.TypeId = controltype_id;
+            inspection.TypeId = inspectionDetail != null ? inspectionDetail.ControlTypeId : 0;
 
             var serviceInternval = equipment.ServiceInterval ?? 0;
 
@@ -202,19 +202,19 @@ namespace Avalia.Urdal.API.Services
             inspection = await _inspectionRepository.Add(inspection);
 
             // create checklist if selected
-            if (inspection != null && inspection.ChecklistTemplateId != null && inspection.ChecklistTemplateId > 0)
+            if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
             {
-                await CreateDefaultChecklists(inspection);
+                await CreateDefaultChecklists(inspection, inspectionDetail.ChecklistId ?? 0);
             }
 
             return inspection;
         }
 
-        public async Task CreateDefaultChecklists(Inspection inspection)
+        public async Task CreateDefaultChecklists(Inspection inspection, int checklistTemplateId)
         {
-            if (inspection != null && inspection.ChecklistTemplateId != null && inspection.ChecklistTemplateId > 0)
+            if (inspection != null && checklistTemplateId > 0)
             {
-                var inspectionChecklistForm = await _checklistRepository.GetById(inspection.ChecklistTemplateId ?? 0);
+                var inspectionChecklistForm = await _checklistRepository.GetById(checklistTemplateId);
                 if (inspectionChecklistForm != null)
                 {
                     var userId = _authServices.GetUserId();
