@@ -34,6 +34,11 @@ BEGIN
     VALUES
        ('Periodisk', 'periodic', 12, 1, 1);
 
+       -- Update all inspections with the new TypeId
+    UPDATE OrderType 
+    SET [InspectionControlTypeId] = (SELECT TOP (1) Id FROM InspectionControlType)
+    Where IsServiceType = 1 AND HasNextServiceCalculation = 1;
+
 END
 
 
