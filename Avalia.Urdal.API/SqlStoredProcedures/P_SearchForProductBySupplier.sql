@@ -75,6 +75,7 @@ BEGIN
 		LEFT JOIN [ProductAdditionalPrice] AS PAP ON (ORD.Id IS NOT NULL OR OFR.Id IS NOT NULL) AND PAP.ProductId = Product.Id AND PAP.CurrencyId = IIF(@InvoiceCurrencyId > 0, @InvoiceCurrencyId, 0)
 		WHERE Product.Id IN (Select ProductSupplier.ProductId FROm ProductSupplier WHERE ProductSupplier.SupplierId = @supplierId) 
 		AND Product.IsActive = 1 AND Product.Is_Rate = 0
+		AND (Product.NotASaleProduct is null OR Product.NotASaleProduct = 0)
 		AND (@productId = 0 OR @productId = Product.Id)
 	)
 
