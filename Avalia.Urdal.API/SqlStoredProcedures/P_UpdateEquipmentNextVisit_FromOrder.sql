@@ -10,6 +10,7 @@ BEGIN
 	DECLARE @controlTypeId int = 0;
 	DECLARE @orderTypeId int = 0;
 	DECLARE @equipmentInspectionDetailId int = 0;
+	DECLARE @setMonthEndAsNextVisit int = 0;
 
     -- Insert statements for trigger here
 	IF EXISTS (Select * From SystemConfiguration where SystemConfiguration.Id != 0 AND SystemConfiguration.InspectionBy = 'inspection_by_order')
@@ -21,6 +22,8 @@ BEGIN
 							AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1);
 
 		SET @controlTypeId = (Select TOP(1) InspectionControlTypeId From OrderType Where Id = @orderTypeId);
+		
+		SET @setMonthEndAsNextVisit = IIF((Select TOP(1) SetDueDateToEndOfMonth  From InspectionControlType Where Id = @controlTypeId) = true, 1, 0);
 
 		SET @nextVisitDate = (SELECT TOP(1) [Order].StartDate FROM [Order] 
 						WHERE
@@ -29,6 +32,14 @@ BEGIN
 						AND [Order].Id IN (SELECT OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = @equipmentId)
 						AND [Order].Type_Id = @orderTypeId
 								Order By [Order].StartDate ASC);
+
+
+		-- Check if the month end should be used, and if so, set the next visit date to the last day of the month
+		IF @setMonthEndAsNextVisit = 1 AND @nextVisitDate IS NOT NULL
+		BEGIN
+			-- Calculate the end of the month based on the nextVisitDate
+			SET @nextVisitDate = EOMONTH(@nextVisitDate);
+		END
 
 
 		Update EquipmentInspectionDetail SET CalculatedNextVisitDate = @nextVisitDate 
