@@ -286,15 +286,14 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                // If Inspection By Order
-                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
+                var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                if (defaultInspectionType != null)
                 {
-                    var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
-                    if (defaultInspectionType != null)
+                    var equipmentInspectionDetail = await equipmentInspectionDetailRepository.GetSingle(x => x.ControlTypeId == defaultInspectionType.Id && x.EquipmentId == obj.Id);
+                    if (equipmentInspectionDetail != null)
                     {
-                        var equipmentInspectionDetail = await equipmentInspectionDetailRepository.GetSingle(x => x.ControlTypeId == defaultInspectionType.Id && x.EquipmentId == obj.Id);
-                        if (equipmentInspectionDetail != null)
+                        var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                        if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
                         {
                             // Get Equipment inspection status
                             var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == id && x.Date != null && x.TypeId == equipmentInspectionDetail.ControlTypeId);
@@ -318,7 +317,7 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     model.EquipmentInspectionStatus = inspectionForStatus.Status;
                                     model.EquipmentInspectionId = inspectionForStatus.Id;
-                                    
+
                                 }
                             }
 
@@ -336,18 +335,14 @@ namespace Avalia.Urdal.API.Controllers
                                 model.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
                                 model.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
                             }
+                        } else
+                        {
+                            model.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
+                            model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
                         }
+                        
                     }
                 }
-                else // If Inspection by order
-                {
-                    model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
-                    if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
-                    {
-                        model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
-                    }
-                }
-
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;

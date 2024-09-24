@@ -833,7 +833,7 @@ namespace Avalia.Urdal.API.Services
 
 
                             moduleFieldValues["Next_Visit"] = obj.CalculatedNextVisitDate;
-                            moduleFieldValues["last_Visit"] = obj.CalculatedLastVisitDate;
+                            moduleFieldValues["last_Visit"] = obj.CalculatedLastVisitDate;  
 
                             // responsible
                             string responsibleName = string.Empty;
