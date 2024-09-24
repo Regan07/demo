@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailRepository;
+        private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<UserSignature> _userSignatureRepo;
 
         private readonly IAuthServices _authServices;
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository,
+            IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<UserSignature> userSignatureRepo,
 
@@ -54,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentRepository = equipmentRepository;
             _checklistRepository = checklistRepository;
             _userSignatureRepo = userSignatureRepo;
+            _inspectionControlTypeRepository = inspectionControlTypeRepository;
             _equipmentInspectionDetailRepository = equipmentInspectionDetailRepository;
 
             _sharePointFolderServices = sharePointFolderServices;
@@ -169,14 +172,21 @@ namespace Avalia.Urdal.API.Services
             inspection.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
             inspection.TypeId = inspectionDetail != null ? inspectionDetail.ControlTypeId : 0;
 
-            var serviceInternval = equipment.ServiceInterval ?? 0;
+            var serviceInternval = inspectionDetail.ServiceInterval ?? 0;
 
             inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
 
             var nextInspectionYear = inspection.NextInspection.Value.Year;
             var nextInspectionMonth = inspection.NextInspection.Value.Month;
 
-            inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
+            var inspectionTypeObj = await _inspectionControlTypeRepository.GetById(inspection.TypeId ?? 0);
+
+            bool setEndDateAsMonthEnd = inspectionTypeObj != null ? inspectionTypeObj.SetDueDateToEndOfMonth == true : true;
+
+            if (setEndDateAsMonthEnd)
+            {
+                inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
+            }
 
             var userId = _authServices.GetUserId();
 

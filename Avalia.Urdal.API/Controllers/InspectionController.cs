@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetialRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IInspectionServices _inpspectionServices;
@@ -39,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<CheckList> checklistRepository,
+            IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetialRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<Equipment> equipmentRepository,
             IChecklistApiServices checklistApiServices,
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _sharePointFolderServices = sharePointFolderServices;
             _checklistRepository = checklistRepository;
+            _equipmentInspectionDetialRepository = equipmentInspectionDetialRepository;
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _equipmentRepository = equipmentRepository;
             _checklistApiServices = checklistApiServices;
@@ -350,7 +353,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     existingObj.ModifiedBy = userId;
                     existingObj.ModifiedAt = DateTime.Now;
-                    if (existingObj.NextInspection != null && existingObj.EquipmentId > 0) UpdateEquipmentNextInspectionDate((DateTime)existingObj.NextInspection, (int)existingObj.EquipmentId);
+                    UpdateEquipmentNextInspectionDate(existingObj, existingObj.EquipmentId ?? 0);
                     var newObj = await _dbRepository.Update(existingObj);
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", newObj.Id);
@@ -461,14 +464,19 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
         
-        private async void UpdateEquipmentNextInspectionDate(DateTime NextInspection, int EquipmentId)
+        private async void UpdateEquipmentNextInspectionDate(Inspection inspectionObj, int EquipmentId)
         {
-            var equipmentObj = await _equipmentRepository.GetSingle(x => x.Id == EquipmentId);
-            if (equipmentObj != null)
+            if (inspectionObj != null && inspectionObj.NextInspection != null
+                && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0 
+                && inspectionObj.TypeId != null && inspectionObj.TypeId > 0)
             {
-                equipmentObj.CalculatedNextVisitDate = NextInspection;
-                await _equipmentRepository.Update(equipmentObj);
-            }
+                var equipmentInspectionDetail = await _equipmentInspectionDetialRepository.GetSingle(x => x.ControlTypeId == inspectionObj.TypeId && x.EquipmentId == EquipmentId);
+                if (equipmentInspectionDetail != null)
+                {
+                    equipmentInspectionDetail.CalculatedNextVisitDate = inspectionObj.NextInspection;
+                    await _equipmentInspectionDetialRepository.Update(equipmentInspectionDetail);
+                }
+            } 
         }
     }
 }
