@@ -89,6 +89,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (equipment != null)
                 {
                     IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBRepository<InspectionControlType> inspectionControlTypeRepository = new DBRepository<InspectionControlType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository = new DBRepository<EquipmentInspectionDetail>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, _connectionStringProvider, tenant);
                     
                     DynamicParameters parameters = new DynamicParameters();
@@ -100,14 +102,26 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
 
-                        result.CalculatedLastVisitDate = result.CalculatedLastVisitDate == null ? result.LastService : result.CalculatedLastVisitDate;
-                        if (result.CalculatedNextVisitDate == null && result.CalculatedLastVisitDate != null)
+                        var defaultControlType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                        if (defaultControlType != null)
                         {
-                            result.CalculatedNextVisitDate = result.CalculatedLastVisitDate.Value.AddMonths(result.ServiceInterval ?? 0);
-                        }
+                            var equipmentInspectionDetail = await equipmentInspectionDetailRepository.GetSingle(x => x.ControlTypeId == defaultControlType.Id);
+                            if (equipmentInspectionDetail != null)
+                            {
 
-                        result.Next_Visit = result.CalculatedNextVisitDate;
-                        result.Last_Visit = result.CalculatedLastVisitDate;
+                                // equipmentInspectionDetail.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
+                                if (equipmentInspectionDetail.CalculatedNextVisitDate == null && equipmentInspectionDetail.CalculatedLastVisitDate != null)
+                                {
+                                    equipmentInspectionDetail.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate.Value.AddMonths(equipmentInspectionDetail.ServiceInterval ?? 0);
+                                }
+
+                                result.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
+                                result.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
+
+                                result.Next_Visit = equipmentInspectionDetail.CalculatedNextVisitDate;
+                                result.Last_Visit = equipmentInspectionDetail.CalculatedLastVisitDate;
+                            }
+                        }
 
                         // COMMNENTED THIS SINCE IT IS ASKED TO REMOVE HERE: #23100
                         // checklist is approved flag logics
