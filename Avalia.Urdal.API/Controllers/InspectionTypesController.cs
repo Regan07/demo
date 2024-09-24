@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -87,6 +88,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                var totalTypes = await _commonManipulations.GetTotalCount();
+                if (totalTypes == 1)
+                {
+                    throw new Exception("Can't delete the default inspection type");
+                }
                 return await _commonManipulations.Delete(obj);
             }
             else
@@ -101,6 +107,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
+                var totalTypes = await _commonManipulations.GetTotalCount();
+                if (totalTypes == 1)
+                {
+                    throw new Exception("Can't delete the default inspection type");
+                }
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
