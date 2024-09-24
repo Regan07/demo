@@ -210,9 +210,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_inpsections_from_equipment")]
         public async Task<IEnumerable<Inspection>> CreateOrders(
             [FromServices] IInspectionServices inspectionServices,
-            [FromBody] List<int> equipment_ids)
+            [FromBody] List<int> equipment_ids, int order_id)
         {
-            var createdOrderIds = await inspectionServices.CreateInspectionsFromEquipment(equipment_ids);
+            var createdOrderIds = await inspectionServices.CreateInspectionsFromEquipment(equipment_ids, order_id);
 
             return createdOrderIds;
         }
