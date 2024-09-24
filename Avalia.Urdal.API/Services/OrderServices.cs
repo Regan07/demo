@@ -3472,25 +3472,25 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<int>> CreateOrderFromEquipments(List<int> equipment_ids, bool include_equipment_products, int orderType, bool createInspection, int controltype_id)
+        public async Task<List<int>> CreateOrderFromEquipments(CreateOrderFromEquipmentsModel model)
         {
             List<int> createdOrderIds = new List<int>();
             var createdOrders = new List<Order>();
-            if (equipment_ids != null && equipment_ids.Any())
+            if (model != null && model.EquipmentIds.Any())
             {
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
 
-                var allEquipments = await _equipmentRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                var allEquipments = await _equipmentRepository.GetMultiple(x => model.EquipmentIds.Contains(x.Id));
                 var equipmentCustomerIds = allEquipments.Where(x => x.Customer_Id != null && x.Customer_Id > 0).Select(x => x.Customer_Id ?? 0);
 
 
                 OrderType defaultType = null;
 
-                if (orderType > 0)
+                if (model.OrderTypeId != null && model.OrderTypeId > 0)
                 {
-                    defaultType = await _orderTypesRepository.GetById(orderType);
+                    defaultType = await _orderTypesRepository.GetById(model.OrderTypeId ?? 0);
                 }
 
                 if (defaultType == null)
@@ -3498,8 +3498,8 @@ namespace Avalia.Urdal.API.Services
                     defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault == true);
                 }
 
-                var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault == true);
+                var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault == true);
                 var allCustomers = await _customersRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
 
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
@@ -3622,7 +3622,7 @@ namespace Avalia.Urdal.API.Services
                         await _orderBuildingsRepository.Add(building);
                     }
 
-                    if (include_equipment_products && !equipment.AvailableForRental)//add this if only it is not available for rental
+                    if (model.IncludeProducts == true && !equipment.AvailableForRental)//add this if only it is not available for rental
                     {
                         var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                         //include the equipment products to orderoverview
@@ -3636,15 +3636,17 @@ namespace Avalia.Urdal.API.Services
                     await AddHistory(newObj, "Created from equipment");
 
                     await SendOrderNotificationFromSmsSetting(newObj);
+
+                    if (model.CreateInspection == true)
+                    {
+                        // create default checklists
+                        await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0);
+                    }
                 }
             }
            
 
-            if (createdOrders != null && createdOrders.Any() && createInspection == true)
-            {
-                // create default checklists
-                await Task.Run(() => _inspectionServices.CreateInspectionsFromOrder(createdOrders, controltype_id));
-            }
+            
 
             return createdOrderIds;
         }
@@ -3768,175 +3770,184 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<Order> CreateSingleOrderFromEquipments(List<int> equipment_ids, bool include_equipment_products, int orderType, bool createInspection, int controltype_id)
+        public async Task<Order> CreateSingleOrderFromEquipments(CreateOrderFromEquipmentsModel model)
         {
             Order createdOrder = null;
-            if (equipment_ids != null && equipment_ids.Count > 0)
+            if (model != null && model.EquipmentIds != null && model.EquipmentIds.Any())
             {
-                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
-                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
-                if (nokCurrency == null) nokCurrency = new CurrencyList();
+                var allEquipments = await _equipmentRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id > 0 && model.EquipmentIds.Contains(x.Id));
 
-                var allEquipments = await _equipmentRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
-                var equipmentCustomerIds = allEquipments.Where(x => x.Customer_Id != null && x.Customer_Id > 0).Select(x => x.Customer_Id ?? 0);
-
-
-                OrderType defaultType = null;
-
-                if (orderType > 0)
+                if (allEquipments != null && allEquipments.Any())
                 {
-                    defaultType = await _orderTypesRepository.GetById(orderType);
-                }
 
-                if (defaultType == null)
-                {
-                    defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault == true);
-                }
+                    var equipmentCustomerIds = allEquipments.Where(x => x.Customer_Id != null && x.Customer_Id > 0).Select(x => x.Customer_Id ?? 0);
 
-                var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var allCustomers = await _customersRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
+                    var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                    var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                    if (nokCurrency == null) nokCurrency = new CurrencyList();
 
-                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
-                var equipmentAsMachineEnabled = false;
-                if (systemConfig != null)
-                {
-                    equipmentAsMachineEnabled = systemConfig.Equipment_As_Machine ?? false;
-                }
-                var allFabricates = new List<EquipmentFabricate>().AsEnumerable();
-                var allModels = new List<EquipmentModel>().AsEnumerable();
-                var transltionObjsForDescription = new List<Translation>().AsEnumerable();
+                    OrderType defaultType = null;
 
-                if (equipmentAsMachineEnabled)
-                {
-                    allFabricates = await _equipmentFabricateRepository.GetAll();
-                    allModels = await _equipmentModelRepository.GetAll();
-                    transltionObjsForDescription = await _translationRepo.GetMultiple(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
-                                                                                                            || (x.SectionKey == "equipment" && x.Key == "hourmeter")
-                                                                                                            || (x.SectionKey == "equipment" && x.Key == "producer")
-                                                                                                            || (x.SectionKey == "products" && x.Key == "model")
-                                                                                                            || (x.SectionKey == "equipment" && x.Key == "pnr"));
-                }
-
-                Order obj = new Order();
-
-                var customerId = 0;
-                Customer customerObj = null;
-
-                obj = await mapOrderDefautltFields(customerId, obj, allCustomers, nokCurrency, defaultCategory, defaultOrderStandard, defaultType);
-
-                obj.Name = String.Empty;
-                
-                obj = validateOrderParticipantAndResponsible(obj);
-
-                //sync to sharepoint
-                obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
-
-                //var userObj = _usersRepository.GetById(userId);
-                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
-                {
-                    if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                    if (model.OrderTypeId != null && model.OrderTypeId > 0)
                     {
-                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        defaultType = await _orderTypesRepository.GetById(model.OrderTypeId ?? 0);
                     }
-                }
 
-                if (obj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
-                {
-                    if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
+                    if (defaultType == null)
                     {
-                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                        defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault == true);
                     }
-                }
 
+                    var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault == true);
+                    var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault == true);
+                    var allCustomers = await _customersRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
 
-                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
-                {
-                    obj.UserWhoChangedToControlled = userId;
-                }
-
-                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                {
-                    obj.CompletedBy = userId;
-                    obj.CompletedOn = DateTime.Now;
-                }
-
-                obj = await _syncForIntegrations.On_OrderCreate(obj);
-
-                var newObj = await _ordersRepository.Add(obj);
-
-                createdOrder = newObj;
-
-                if (newObj.Project_Id > 0)
-                {
-                    var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
-                    if (projectObj != null)
+                    var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                    var equipmentAsMachineEnabled = false;
+                    if (systemConfig != null)
                     {
-                        newObj.HasFixedPrice = projectObj.HasFixedPrice;
-                        newObj.IsHourlyBased = projectObj.IsHourlyBased;
-                        newObj = await _ordersRepository.Update(newObj);
+                        equipmentAsMachineEnabled = systemConfig.Equipment_As_Machine ?? false;
                     }
-                    // clone the earnings and discounts from project
-                    await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
-                    await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
-                }
-                else if (newObj.CustomerId > 0)
-                {
-                    if (customerObj != null)
-                    {
-                        newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                        newObj.IsHourlyBased = customerObj.IsHourlyBased;
-                        newObj = await _ordersRepository.Update(newObj);
-                    }
-                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
-                }
+                    var allFabricates = new List<EquipmentFabricate>().AsEnumerable();
+                    var allModels = new List<EquipmentModel>().AsEnumerable();
+                    var transltionObjsForDescription = new List<Translation>().AsEnumerable();
 
-                //do auto add products
-                await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
-
-                foreach (var equipment in allEquipments)
-                {
                     if (equipmentAsMachineEnabled)
                     {
-                        obj.Description = await GetOrderEquipmentDescriptionContent(0, equipment.Id);
+                        allFabricates = await _equipmentFabricateRepository.GetAll();
+                        allModels = await _equipmentModelRepository.GetAll();
+                        transltionObjsForDescription = await _translationRepo.GetMultiple(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
+                                                                                                                || (x.SectionKey == "equipment" && x.Key == "hourmeter")
+                                                                                                                || (x.SectionKey == "equipment" && x.Key == "producer")
+                                                                                                                || (x.SectionKey == "products" && x.Key == "model")
+                                                                                                                || (x.SectionKey == "equipment" && x.Key == "pnr"));
                     }
 
-                    //add orderequipment relation
-                    OrderEquipment orderEquipment = new OrderEquipment();
-                    orderEquipment.Order_Id = newObj.Id;
-                    orderEquipment.Equipment_Id = equipment.Id;
-                    await _orderEquipmentsRepository.Add(orderEquipment);
+                    var equipmentsFroupedByCustomer = allEquipments.GroupBy(x => x.Customer_Id);
 
-                    //add orderfacilityaddress relation
-                    if (equipment.Building_Id != null && equipment.Building_Id != 0)
+                    foreach (var groupedEquipment  in equipmentsFroupedByCustomer)
                     {
-                        OrderBuilding building = new OrderBuilding();
-                        building.Order_Id = newObj.Id;
-                        building.Building_Id = (int)equipment.Building_Id;
-                        await _orderBuildingsRepository.Add(building);
-                    }
+                        var customerEquipments = groupedEquipment.ToList();
 
-                    if (include_equipment_products && !equipment.AvailableForRental)//add this if only it is not available for rental
-                    {
-                        var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                        //include the equipment products to orderoverview
-                        await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
-                    }
+                        Order obj = new Order();
 
-                    // create default checklists
-                    await _inspectionServices.CreateInspectionsFromEquipment(new List<int> { equipment.Id }, controltype_id, newObj.Id);
+                        var customerId = groupedEquipment.Key ?? 0;
+                        Customer customerObj = await _customersRepository.GetById(customerId);
+
+                        obj = await mapOrderDefautltFields(customerId, obj, allCustomers, nokCurrency, defaultCategory, defaultOrderStandard, defaultType);
+
+                        obj.Name = String.Empty;
+
+                        obj = validateOrderParticipantAndResponsible(obj);
+
+                        //sync to sharepoint
+                        obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
+
+                        //var userObj = _usersRepository.GetById(userId);
+                        if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
+                        {
+                            if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                            {
+                                obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                            }
+                        }
+
+                        if (obj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
+                        {
+                            if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
+                            {
+                                obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                            }
+                        }
+
+
+                        if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
+                        {
+                            obj.UserWhoChangedToControlled = userId;
+                        }
+
+                        if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                        {
+                            obj.CompletedBy = userId;
+                            obj.CompletedOn = DateTime.Now;
+                        }
+
+                        obj = await _syncForIntegrations.On_OrderCreate(obj);
+
+                        var newObj = await _ordersRepository.Add(obj);
+
+                        createdOrder = newObj;
+
+                        if (newObj.Project_Id > 0)
+                        {
+                            var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                            if (projectObj != null)
+                            {
+                                newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                                newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                newObj = await _ordersRepository.Update(newObj);
+                            }
+                            // clone the earnings and discounts from project
+                            await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                            await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
+                        }
+                        else if (newObj.CustomerId > 0)
+                        {
+                            if (customerObj != null)
+                            {
+                                newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                                newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                                newObj = await _ordersRepository.Update(newObj);
+                            }
+                            await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                            await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
+                        }
+
+                        //do auto add products
+                        await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
+
+                        foreach (var equipment in customerEquipments)
+                        {
+                            if (equipmentAsMachineEnabled)
+                            {
+                                obj.Description = await GetOrderEquipmentDescriptionContent(0, equipment.Id);
+                            }
+
+                            //add orderequipment relation
+                            OrderEquipment orderEquipment = new OrderEquipment();
+                            orderEquipment.Order_Id = newObj.Id;
+                            orderEquipment.Equipment_Id = equipment.Id;
+                            await _orderEquipmentsRepository.Add(orderEquipment);
+
+                            //add orderfacilityaddress relation
+                            if (equipment.Building_Id != null && equipment.Building_Id != 0)
+                            {
+                                OrderBuilding building = new OrderBuilding();
+                                building.Order_Id = newObj.Id;
+                                building.Building_Id = (int)equipment.Building_Id;
+                                await _orderBuildingsRepository.Add(building);
+                            }
+
+                            if (model.IncludeProducts == true && !equipment.AvailableForRental)//add this if only it is not available for rental
+                            {
+                                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                                //include the equipment products to orderoverview
+                                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
+                            }
+
+                            // create default checklists
+                            await _inspectionServices.CreateInspectionsFromEquipment(new List<int> { equipment.Id }, model.ControlTypeId ?? 0, newObj.Id);
+                        }
+
+                        var dbName = _authServices.GetDbName();
+                        await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+
+                        //add history
+                        await AddHistory(newObj, "Created from equipment");
+
+                        await SendOrderNotificationFromSmsSetting(newObj);
+                    }
                 }
-                
-                var dbName = _authServices.GetDbName();
-                await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
-
-                //add history
-                await AddHistory(newObj, "Created from equipment");
-
-                await SendOrderNotificationFromSmsSetting(newObj);
-
-                
             }
 
             return createdOrder;

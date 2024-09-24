@@ -15,6 +15,20 @@ namespace Avalia.Urdal.BLL.Models
         public string Fabricate_Name { get; set; }
     }
 
+    public class CreateOrderFromEquipmentsModel
+    {
+        public List<int> EquipmentIds { get; set; }
+        public bool? IncludeProducts { get; set; }
+        public int? OrderTypeId { get; set; }
+        public bool? CreateInspection { get; set; }
+        public bool? CreateOneOrderPerCustomer { get; set; }
+        public DateTime? OrderDate { get; set; }
+
+        // inspection
+        public int? ControlTypeId { get; set; }
+        public DateTime? InspectionDate { get; set; }
+    }
+
     public class EquipmentInspectionDetailPaginationViewModel
     {
         public int? InspectionTypeId { get; set; }
