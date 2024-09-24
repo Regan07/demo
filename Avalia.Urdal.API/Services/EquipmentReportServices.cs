@@ -1693,14 +1693,14 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.FollowUp != null ? item.FollowUp.Value.ToString("dd.MM.yyyy") : String.Empty;
                             columnIndex++;
                             //
-                            item.CalculatedNextVisitDate = item.Next_Visit;
-                            item.CalculatedLastVisitDate = item.Last_Visit;
+                            //item.CalculatedNextVisitDate = item.Next_Visit;
+                            //item.CalculatedLastVisitDate = item.Last_Visit;
 
-                            item.CalculatedLastVisitDate = item.CalculatedLastVisitDate == null ? item.LastService : item.CalculatedLastVisitDate;
-                            if (item.CalculatedNextVisitDate == null && item.CalculatedLastVisitDate != null)
-                            {
-                                item.CalculatedNextVisitDate = item.CalculatedLastVisitDate.Value.AddMonths(item.ServiceInterval ?? 0);
-                            }
+                            //item.CalculatedLastVisitDate = item.CalculatedLastVisitDate == null ? item.LastService : item.CalculatedLastVisitDate;
+                            //if (item.CalculatedNextVisitDate == null && item.CalculatedLastVisitDate != null)
+                            //{
+                            //    item.CalculatedNextVisitDate = item.CalculatedLastVisitDate.Value.AddMonths(item.ServiceInterval ?? 0);
+                            //}
 
                             //// T
                             //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedLastVisitDate != null ? item.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
@@ -1826,20 +1826,33 @@ namespace Avalia.Urdal.API.Services
 
                             if (inspectionTypes != null && inspectionTypes.Any())
                             {
-                                var currentEquipmentInspectionTypes = equipmentInspectionTypes.Where(x => x.EquipmentId == equipmentObj.Id);
-                                if (currentEquipmentInspectionTypes != null && currentEquipmentInspectionTypes.Any())
+                                var inspectionDetailsFromPagintion = new List<EquipmentInspectionDetailPaginationViewModel>();
+                                try
                                 {
+                                    inspectionDetailsFromPagintion = JsonConvert.DeserializeObject<List<EquipmentInspectionDetailPaginationViewModel>>(item.InspectionTypes);
+                                } catch
+                                {
+                                    inspectionDetailsFromPagintion = new List<EquipmentInspectionDetailPaginationViewModel>();
+                                }
 
-                                    foreach (var currentEquipmentInspectionType in currentEquipmentInspectionTypes)
+                                if (inspectionDetailsFromPagintion != null && inspectionDetailsFromPagintion.Any())
+                                {
+                                    foreach (var inspectionType in inspectionTypes)
                                     {
-                                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentInspectionType.CalculatedLastVisitDate != null ? currentEquipmentInspectionType.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
-                                        columnIndex++;
+                                        var currentEquipmentInspectionType = inspectionDetailsFromPagintion.FirstOrDefault(x => x.InspectionTypeId == inspectionType.Id);
+                                        if (currentEquipmentInspectionType != null)
+                                        {
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentInspectionType.CalculatedLastVisitDate != null ? currentEquipmentInspectionType.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                                            columnIndex++;
 
-                                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentInspectionType.CalculatedNextVisitDate != null ? currentEquipmentInspectionType.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
-                                        columnIndex++;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentInspectionType.CalculatedNextVisitDate != null ? currentEquipmentInspectionType.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                                            columnIndex++;
 
-                                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "";
-                                        columnIndex++;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentInspectionType.Status;
+                                            columnIndex++;
+
+                                        }
+
                                     }
                                 }
                             }

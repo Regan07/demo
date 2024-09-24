@@ -15,6 +15,15 @@ namespace Avalia.Urdal.BLL.Models
         public string Fabricate_Name { get; set; }
     }
 
+    public class EquipmentInspectionDetailPaginationViewModel
+    {
+        public int? InspectionTypeId { get; set; }
+        public string InspectionTypeName { get; set; }
+        public string Status { get; set; }
+        public DateTime? CalculatedLastVisitDate { get; set; }
+        public DateTime? CalculatedNextVisitDate { get; set; }
+    }
+
     public class EquipmentSearchByBarCodeModel
     {
         public string Term { get; set; }
