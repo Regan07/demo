@@ -3532,6 +3532,11 @@ namespace Avalia.Urdal.API.Services
 
                     obj = await mapOrderDefautltFields(equipment.Customer_Id ?? 0, obj, allCustomers, nokCurrency, defaultCategory, defaultOrderStandard, defaultType);
 
+                    if (model.OrderStartDate != null)
+                    {
+                        obj.StartDate = model.OrderStartDate;
+                    }
+
                     obj = validateOrderParticipantAndResponsible(obj);
 
                     //sync to sharepoint
@@ -3835,6 +3840,11 @@ namespace Avalia.Urdal.API.Services
                         Customer customerObj = await _customersRepository.GetById(customerId);
 
                         obj = await mapOrderDefautltFields(customerId, obj, allCustomers, nokCurrency, defaultCategory, defaultOrderStandard, defaultType);
+
+                        if (model.OrderStartDate != null)
+                        {
+                            obj.StartDate = model.OrderStartDate;
+                        }
 
                         obj.Name = String.Empty;
 

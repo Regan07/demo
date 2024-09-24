@@ -22,11 +22,12 @@ namespace Avalia.Urdal.BLL.Models
         public int? OrderTypeId { get; set; }
         public bool? CreateInspection { get; set; }
         public bool? CreateOneOrderPerCustomer { get; set; }
-        public DateTime? OrderDate { get; set; }
+        public DateTime? OrderStartDate { get; set; }
 
         // inspection
         public int? ControlTypeId { get; set; }
         public DateTime? InspectionDate { get; set; }
+        public string Description { get; set; }
     }
 
     public class EquipmentInspectionDetailPaginationViewModel
