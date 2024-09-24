@@ -317,7 +317,6 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     model.EquipmentInspectionStatus = inspectionForStatus.Status;
                                     model.EquipmentInspectionId = inspectionForStatus.Id;
-
                                 }
                             }
 
@@ -335,12 +334,12 @@ namespace Avalia.Urdal.API.Controllers
                                 model.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
                                 model.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
                             }
-                        } else
+                        }
+                        else
                         {
                             model.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
                             model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
                         }
-                        
                     }
                 }
 

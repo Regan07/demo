@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Services
                     if (equipmentInspectionDetail != null)
                     {
                         var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, 0);
-                        createdInspections.Add(inspection);
+                        if (inspection != null) createdInspections.Add(inspection);
                     }
                 }
             }
@@ -151,7 +151,7 @@ namespace Avalia.Urdal.API.Services
                             if (equipmentInspectionDetail != null)
                             {
                                 var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id);
-                                createdInspections.Add(inspection);
+                                if (inspection != null) createdInspections.Add(inspection);
                             }
                         }
                     }
@@ -163,61 +163,68 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId)
         {
-            var inspection = new Inspection();
-
-            inspection.EquipmentId = equipment.Id;
-            inspection.Date = DateTime.Now;
-            inspection.ChecklistTemplateId = inspectionDetail != null ? inspectionDetail.ChecklistId : 0;
-            inspection.CustomerId = equipment.Customer_Id;
-            inspection.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
-            inspection.TypeId = inspectionDetail != null ? inspectionDetail.ControlTypeId : 0;
-
-            var serviceInternval = inspectionDetail.ServiceInterval ?? 0;
-
-            inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
-
-            var nextInspectionYear = inspection.NextInspection.Value.Year;
-            var nextInspectionMonth = inspection.NextInspection.Value.Month;
-
-            var inspectionTypeObj = await _inspectionControlTypeRepository.GetById(inspection.TypeId ?? 0);
-
-            bool setEndDateAsMonthEnd = inspectionTypeObj != null ? inspectionTypeObj.SetDueDateToEndOfMonth == true : true;
-
-            if (setEndDateAsMonthEnd)
-            {
-                inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
-            }
-
-            var userId = _authServices.GetUserId();
-
-            inspection.CreatedBy = userId;
-            inspection.CreatedAt = DateTime.Now;
-            inspection.ModifiedBy = inspection.CreatedBy;
-            inspection.ModifiedAt = DateTime.Now;
-            inspection.InspectedBy = userId;
-
-            inspection.OrderId = orderId;
-
-            var userSignatureObj = await _userSignatureRepo.GetSingle(x => x.UserId == inspection.InspectedBy);
-            if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
-            {
-                inspection.InspectorSignature = userSignatureObj.Signature;
-            }
-
-            if (string.IsNullOrEmpty(inspection.ControlNumber)) inspection.ControlNumber = await _dBProcedureRepository.GetNextInspectionNumber();
-
-            // sync to sharepoint
-            inspection = await _sharePointFolderServices.SyncInspectionFolder(inspection);
-
-            inspection = await _inspectionRepository.Add(inspection);
-
-            // create checklist if selected
             if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
             {
-                await CreateDefaultChecklists(inspection, inspectionDetail.ChecklistId ?? 0);
+                var inspection = new Inspection
+                {
+                    EquipmentId = equipment.Id,
+                    Date = DateTime.Now,
+                    ChecklistTemplateId = inspectionDetail != null ? inspectionDetail.ChecklistId : 0,
+                    CustomerId = equipment.Customer_Id,
+                    Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED,
+                    TypeId = inspectionDetail != null ? inspectionDetail.ControlTypeId : 0
+                };
+
+                var serviceInternval = inspectionDetail.ServiceInterval ?? 0;
+
+                inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
+
+                var nextInspectionYear = inspection.NextInspection.Value.Year;
+                var nextInspectionMonth = inspection.NextInspection.Value.Month;
+
+                var inspectionTypeObj = await _inspectionControlTypeRepository.GetById(inspection.TypeId ?? 0);
+
+                bool setEndDateAsMonthEnd = inspectionTypeObj != null ? inspectionTypeObj.SetDueDateToEndOfMonth == true : true;
+
+                if (setEndDateAsMonthEnd)
+                {
+                    inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
+                }
+
+                var userId = _authServices.GetUserId();
+
+                inspection.CreatedBy = userId;
+                inspection.CreatedAt = DateTime.Now;
+                inspection.ModifiedBy = inspection.CreatedBy;
+                inspection.ModifiedAt = DateTime.Now;
+                inspection.InspectedBy = userId;
+
+                inspection.OrderId = orderId;
+
+                var userSignatureObj = await _userSignatureRepo.GetSingle(x => x.UserId == inspection.InspectedBy);
+                if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+                {
+                    inspection.InspectorSignature = userSignatureObj.Signature;
+                }
+
+                if (string.IsNullOrEmpty(inspection.ControlNumber)) inspection.ControlNumber = await _dBProcedureRepository.GetNextInspectionNumber();
+
+                // sync to sharepoint
+                inspection = await _sharePointFolderServices.SyncInspectionFolder(inspection);
+
+                inspection = await _inspectionRepository.Add(inspection);
+
+                // create checklist if selected
+                if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
+                {
+                    await CreateDefaultChecklists(inspection, inspectionDetail.ChecklistId ?? 0);
+                }
+
+                return inspection;
             }
 
-            return inspection;
+            return null;
+            
         }
 
         public async Task CreateDefaultChecklists(Inspection inspection, int checklistTemplateId)
