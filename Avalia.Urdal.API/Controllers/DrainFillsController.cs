@@ -292,6 +292,10 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
+                    if (result.DrainFills != null)
+                    {
+                        result.DrainFills = result.DrainFills.OrderByDescending(x => x.DateOn).ToList();
+                    }
                     drainFillReportResults.Add(result);
                 }
                 return drainFillReportResults;
