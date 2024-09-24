@@ -102,7 +102,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<List<Inspection>> CreateInspectionsFromEquipment(List<int> equipment_ids, int controltype_id)
+        public async Task<List<Inspection>> CreateInspectionsFromEquipment(List<int> equipment_ids, int controltype_id, int orderId = 0)
         {
             var createdInspections = new List<Inspection>();
             if (equipment_ids != null && equipment_ids.Any())
@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Services
                     var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                     if (equipmentInspectionDetail != null)
                     {
-                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, 0);
+                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, orderId);
                         if (inspection != null) createdInspections.Add(inspection);
                     }
                 }

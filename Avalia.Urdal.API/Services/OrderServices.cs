@@ -86,6 +86,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
+        private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IChecklistApiServices _checklistApiServices;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -166,6 +167,7 @@ namespace Avalia.Urdal.API.Services
             IChecklistApiServices checklistApiServices,
             IDBRepository<SmsSetting> smsSettingRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
+            IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -241,6 +243,7 @@ namespace Avalia.Urdal.API.Services
 
             _hourCostMatrixRepository = hourCostMatrixRepository;
             _textTemplateRepository = textTemplateRepository;
+            _inspectionControlTypeRepository = inspectionControlTypeRepository;
 
             _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
@@ -3765,7 +3768,7 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<Order> CreateSingleOrderFromEquipments(List<int> equipment_ids, bool include_equipment_products, int orderType, bool createInspection)
+        public async Task<Order> CreateSingleOrderFromEquipments(List<int> equipment_ids, bool include_equipment_products, int orderType, bool createInspection, int controltype_id)
         {
             Order createdOrder = null;
             if (equipment_ids != null && equipment_ids.Count > 0)
@@ -3894,7 +3897,6 @@ namespace Avalia.Urdal.API.Services
 
                 foreach (var equipment in allEquipments)
                 {
-
                     if (equipmentAsMachineEnabled)
                     {
                         obj.Description = await GetOrderEquipmentDescriptionContent(0, equipment.Id);
@@ -3921,6 +3923,9 @@ namespace Avalia.Urdal.API.Services
                         //include the equipment products to orderoverview
                         await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                     }
+
+                    // create default checklists
+                    await _inspectionServices.CreateInspectionsFromEquipment(new List<int> { equipment.Id }, controltype_id, newObj.Id);
                 }
                 
                 var dbName = _authServices.GetDbName();
@@ -3931,8 +3936,7 @@ namespace Avalia.Urdal.API.Services
 
                 await SendOrderNotificationFromSmsSetting(newObj);
 
-                // create default checklists
-                await Task.Run(() => _inspectionServices.CreateInspectionsFromOrder(new List<Order> { newObj }));
+                
             }
 
             return createdOrder;
