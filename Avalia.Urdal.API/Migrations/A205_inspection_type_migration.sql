@@ -13,7 +13,7 @@ BEGIN
        ,[SetDueDateToEndOfMonth]
        ,[IsDefault])
     VALUES
-       ('Sakkyndig kontroll', 'Expert', 12, 1, 1);
+       ('Sakkyndig kontroll', 'yearly', 12, 1, 1);
 
 END
 ELSE
@@ -26,7 +26,7 @@ BEGIN
        ,[SetDueDateToEndOfMonth]
        ,[IsDefault])
     VALUES
-       ('Periodisk', 'periodic', 12, 1, 1);
+       ('Periodisk', 'periodic', 12, 0, 1);
 
 END
 
