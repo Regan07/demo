@@ -1,47 +1,52 @@
-﻿CREATE OR ALTER  PROCEDURE [dbo].[P_UpdateEquipmentNextVisit_FromOrderEquipment]
-  @EquipmentId INT
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_UpdateEquipmentNextVisit_FromOrder]
+  @OrderId INT
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
 	-- interfering with SELECT statements.
 	SET NOCOUNT ON;
 	DECLARE @nextVisitDate datetime = null;
-	DECLARE @sql NVARCHAR(MAX);
-    
-	-- Insert statements for trigger here
+	DECLARE @equipmentId int = 0;
+	DECLARE @controlTypeId int = 0;
+	DECLARE @orderTypeId int = 0;
+	DECLARE @equipmentInspectionDetailId int = 0;
+	DECLARE @setMonthEndAsNextVisit int = 0;
+
+    -- Insert statements for trigger here
 	IF EXISTS (Select * From SystemConfiguration where SystemConfiguration.Id != 0 AND SystemConfiguration.InspectionBy = 'inspection_by_order')
 	BEGIN
-		--SET @nextVisitDate = (SELECT TOP(1) [Order].StartDate FROM [Order] 
-		--			WHERE
-		--					[Order].StartDate IS NOT NULL AND [Order].Status != 3 AND [Order].Status != 4 AND [Order].Status != 5
-		--					AND [Order].Id IN (SELECT OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = @EquipmentId)
-		--					AND [Order].Type_Id IN (SELECT OrderType.Id FROM OrderType WHERE OrderType.Id = [Order].Type_Id AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1)
-		--							Order By [Order].StartDate ASC);
 
-		Update EquipmentInspectionDetail 
-						SET CalculatedNextVisitDate = COALESCE((Select 
-																	TOP(1) IIF([Order].StartDate is not null And InspectionControlType.SetDueDateToEndOfMonth = 1, EOMONTH([Order].StartDate), [Order].StartDate) 
-																FROM [Order] 
-																	LEFT JOIN OrderType ON OrderType.Id = [Order].Type_Id
-																	LEFT JOIN InspectionControlType ON InspectionControlType.Id = OrderType.InspectionControlTypeId
-																WHERE
-																		OrderType.InspectionControlTypeId = EquipmentInspectionDetail.ControlTypeId
-																		AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1
-																		AND ([Order].StartDate IS NOT NULL AND [Order].Status != 3 AND [Order].Status != 4 AND [Order].Status != 5)
-																		AND [Order].Id IN (SELECT OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = @EquipmentId)
-																		-- AND [Order].Type_Id IN (SELECT OrderType.Id FROM OrderType WHERE OrderType.Id = [Order].Type_Id AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1)
-																		Order By [Order].StartDate DESC), 
-																		CalculatedNextVisitDate)
-						WHERE 
-							EquipmentId = @EquipmentId;
+		SET @orderTypeId = (Select Top (1) Type_Id From [Order] 
+							LEFT JOIN OrderType ON OrderType.Id = Type_Id
+							Where [Order].Id = @OrderId 
+							AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1);
 
-			--Update dbo.[Equipment] 
-			--	SET
-			--		CalculatedNextVisitDate = (IIF(@nextVisitDate is not null, @nextVisitDate, [Equipment].CalculatedNextVisitDate))
-			--	WHERE 
-			--		[Equipment].Id = @EquipmentId;
+		SET @controlTypeId = (Select TOP(1) InspectionControlTypeId From OrderType Where Id = @orderTypeId);
+		
+		SET @setMonthEndAsNextVisit = IIF((Select TOP(1) SetDueDateToEndOfMonth  From InspectionControlType Where Id = @controlTypeId) = 1, 1, 0);
+
+		SET @nextVisitDate = (SELECT TOP(1) [Order].StartDate FROM [Order] 
+						WHERE
+						[Order].StartDate IS NOT NULL 
+						AND [Order].Status != 3 AND [Order].Status != 4 AND [Order].Status != 5
+						AND [Order].Id IN (SELECT OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = @equipmentId)
+						AND [Order].Type_Id = @orderTypeId
+								Order By [Order].StartDate ASC);
+
+
+		-- Check if the month end should be used, and if so, set the next visit date to the last day of the month
+		IF @setMonthEndAsNextVisit = 1 AND @nextVisitDate IS NOT NULL
+		BEGIN
+			-- Calculate the end of the month based on the nextVisitDate
+			SET @nextVisitDate = EOMONTH(@nextVisitDate);
+		END
+
+
+		Update EquipmentInspectionDetail SET CalculatedNextVisitDate = @nextVisitDate 
+									WHERE EquipmentId In (Select OrderEquipment.Equipment_Id FROm OrderEquipment WHERE OrderEquipment.Order_Id = @OrderId)
+											And ControlTypeId = @controlTypeId;
 	END
 
-	EXEC sp_recompile P_UpdateEquipmentNextVisit_FromOrderEquipment
+	EXEC sp_recompile P_UpdateEquipmentNextVisit_FromOrder
 
 END
