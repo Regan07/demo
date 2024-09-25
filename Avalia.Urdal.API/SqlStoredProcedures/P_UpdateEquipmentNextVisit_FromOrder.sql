@@ -23,7 +23,7 @@ BEGIN
 
 		SET @controlTypeId = (Select TOP(1) InspectionControlTypeId From OrderType Where Id = @orderTypeId);
 		
-		SET @setMonthEndAsNextVisit = IIF((Select TOP(1) SetDueDateToEndOfMonth  From InspectionControlType Where Id = @controlTypeId) = true, 1, 0);
+		SET @setMonthEndAsNextVisit = IIF((Select TOP(1) SetDueDateToEndOfMonth  From InspectionControlType Where Id = @controlTypeId) = 1, 1, 0);
 
 		SET @nextVisitDate = (SELECT TOP(1) [Order].StartDate FROM [Order] 
 						WHERE
