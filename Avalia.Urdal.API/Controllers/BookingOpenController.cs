@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IConfiguration configuration,
             BookingBookAppointmentModel model)
         {
-            var openbookinglink = await adminDBBookingLinkRepository.GetSingle(x => x.ShortenUrl == model.UUID);
+            var openbookinglink = await adminDBBookingLinkRepository.GetSingle(x => x.ShortenUrl == model.LinkUUID);
             if (openbookinglink != null)
             {
                 var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openbookinglink.Domain.ToLower());
