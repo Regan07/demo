@@ -516,12 +516,15 @@ namespace Avalia.Urdal.API.Services
         private void allChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords)
         {
             var directChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id));
-            foreach (var child in directChildren)
+            if (directChildren != null && directChildren.Any())
             {
-                childRecords.Add(child);
-                if (child.MainPackageId != null)
+                foreach (var child in directChildren)
                 {
-                    allChildrenForParent(orderOverviews, child, childRecords);
+                    childRecords.Add(child);
+                    if (child.MainPackageId != null)
+                    {
+                        allChildrenForParent(orderOverviews, child, childRecords);
+                    }
                 }
             }
             if (!childRecords.Exists(x => x.Id == parentRow.Id))
