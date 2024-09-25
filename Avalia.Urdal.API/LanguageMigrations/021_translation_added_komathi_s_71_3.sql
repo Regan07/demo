@@ -677,3 +677,57 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'task'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'task', N'addToCalendar', N'Add to calendar', N'Add to calendar',  N'Add to calendar', N'Add to calendar')
 END
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'controllType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'controllType', N'Controll type', N'Kontrolltype',  N'Controll type', N'Controll type')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'intervalInMonth')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'intervalInMonth', N' Intervall in month', N'Intervall in month',  N'Intervall in month', N'Intervall in month')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'setDueDateToEndOfMonth')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'setDueDateToEndOfMonth', N'Set due date to end of month', N'Set frist til slutten av måned.', N'Set due date to end of month',  N'Set due date to end of month')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'periodicControl')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'periodicControl', N'Periodic control', N'Periodisk kontroll',  N'Periodic control', N'Periodic control')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'yearlyControl')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'yearlyControl', N'Yearly control', N'Sakkyndig kontroll',  N'Yearly control', N'Yearly control')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'inspectionType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'inspectionType', N'Inpsection control type', N'Inpsection control type',  N'Inpsection control type', N'Inpsection control type')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'inspectionSettings')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'inspectionSettings', N'Inspection settings', N'Inspection settings',  N'Inspection settings', N'Inspection settings')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'inspectionTypeInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'inspectionTypeInfo', N'IIf "Sakkyndig kontroll" is selected next inspection date will be set to the end of the month and logic other logic for due date calculation will be applied.', N'Ved valg av Sakkyndig kontroll vil frist for neste kontroll vill bli satt til slutten av måneden og ellers følge andre krav for beregning av frist for neste kontroll som er definert for Sakkyndig kontroll',  N'If "Sakkyndig kontroll" is selected next inspection date will be set to the end of the month and logic other logic for due date calculation will be applied.', N'If "Sakkyndig kontroll" is selected next inspection date will be set to the end of the month and logic other logic for due date calculation will be applied.')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'controlTypeNotExists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'controlTypeNotExists', N'Not all equipment has selected control type. Inspections will not be created for that equipment', N'Noen av valgte maskiner/anlegg ikke har valgt kontrolltype. Inspeksjon vill ikke bli opprettet for disse.',  N'Not all equipment has selected control type. Inspections will not be created for that equipment', N'Not all equipment has selected control type. Inspections will not be created for that equipment')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'haschecklist')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'haschecklist', N'Has checklist', N'Has checklist',  N'Has checklist', N'Has checklist')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'hasControlType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'hasControlType', N'Has control type', N'Has control type',  N'Has control type', N'Has control type')
+END

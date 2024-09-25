@@ -76,6 +76,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferOrderOverview> _offerOrderOverviewRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<CommonSetting> _commonSettinRepository;
+        private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
+        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailRepository;
 
         private readonly IDBProcedureRepository _dbProcedureRepository;
         private readonly IConfiguration _configuration;
@@ -126,6 +128,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferOrderOverview> offerOrderOverviewRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<CommonSetting> commonSettinRepository,
+            IDBRepository<InspectionControlType> inspectionControlTypeRepository,
+            IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository,
             IDBProcedureRepository dbProcedureRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment
@@ -175,6 +179,8 @@ namespace Avalia.Urdal.API.Services
             _offerOrderOverviewRepository = offerOrderOverviewRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _commonSettinRepository = commonSettinRepository;
+            _inspectionControlTypeRepository = inspectionControlTypeRepository;
+            _equipmentInspectionDetailRepository = equipmentInspectionDetailRepository;
 
             _dbProcedureRepository = dbProcedureRepository;
             _hostingEnvironment = hostingEnvironment;
@@ -810,14 +816,24 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
 
-                            obj.CalculatedLastVisitDate = obj.CalculatedLastVisitDate == null ? obj.LastService : obj.CalculatedLastVisitDate;
-                            if (obj.CalculatedNextVisitDate == null && obj.CalculatedLastVisitDate != null)
+                            obj.CalculatedLastVisitDate = null;
+                            obj.CalculatedNextVisitDate = null;
+
+                            var defaultInspecctionTypeObj = await _inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                            if (defaultInspecctionTypeObj != null)
                             {
-                                obj.CalculatedNextVisitDate = obj.CalculatedLastVisitDate.Value.AddMonths(obj.ServiceInterval ?? 0);
+
+                                var inspectionDetail = await _equipmentInspectionDetailRepository.GetSingle(x => x.EquipmentId == obj.Id && x.ControlTypeId == defaultInspecctionTypeObj.Id);
+                                if (inspectionDetail != null)
+                                {
+                                    obj.CalculatedLastVisitDate = inspectionDetail.CalculatedLastVisitDate;
+                                    obj.CalculatedNextVisitDate = inspectionDetail.CalculatedNextVisitDate;
+                                }
                             }
 
+
                             moduleFieldValues["Next_Visit"] = obj.CalculatedNextVisitDate;
-                            moduleFieldValues["last_Visit"] = obj.CalculatedLastVisitDate;
+                            moduleFieldValues["last_Visit"] = obj.CalculatedLastVisitDate;  
 
                             // responsible
                             string responsibleName = string.Empty;

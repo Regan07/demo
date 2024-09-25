@@ -3027,3 +3027,16 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'duedate', N'Due date', N'Due date', N'Due date', N'Due date')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'createOneOrderPerCustomer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'createOneOrderPerCustomer', N'Create one order per customer', N'Opprett 1 ordre per kunde', N'Create one order per customer', N'Create one order per customer')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'createOneOrderPerCustomerInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'createOneOrderPerCustomerInfo', N'If checked, then multiple equipment will be related to one order for each customer. If unchecked then system will create one order for each equipment', N'Kryss av for å opprette en ordre per kunde og relatere flere utstyr til samme ordre. Fjern avkrysning for å oprette en ordre per utstyr.', N'If checked, then multiple equipment will be related to one order for each customer. If unchecked then system will create one order for each equipment', N'If checked, then multiple equipment will be related to one order for each customer. If unchecked then system will create one order for each equipment')
+END;
+

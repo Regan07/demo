@@ -722,7 +722,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsHourlyBased { get; set; }
         public virtual bool? HasFixedPrice { get; set; }
         public virtual bool? GlobalSettingForMarginAndDiscount { get; set; }
-        public virtual string? CustomerType { get; set; }
+        public virtual string CustomerType { get; set; }
         public virtual int? CustomFieldId { get; set; }
 
     }
@@ -4648,8 +4648,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Description { get; set; }
         public virtual int? RentalPercentage { get; set; }
         public virtual int? Daily_Checklist_Id { get; set; }
-        public virtual string? ProfileImageUrl { get; set; }
-        public virtual string? AnsweredMessage { get; set; }
+        public virtual string ProfileImageUrl { get; set; }
+        public virtual string AnsweredMessage { get; set; }
         public virtual long? AirVolume_Deduction { get; set; }
         public virtual long? AirVolume_Supply { get; set; }
         public virtual long? PowerOffice_Dimension_Id { get; set; }
@@ -5179,7 +5179,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
-        public virtual string? Columns { get; set; }
+        public virtual string Columns { get; set; }
     }
 
     /// <summary>
@@ -6573,6 +6573,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? DefaultHours { get; set; }
         public virtual int? ChecklistDefaultId { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
+        public virtual int? InspectionControlTypeId { get; set; }
 
     }
 
@@ -7544,6 +7545,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ApprovedAt { get; set; }
         public virtual string InspectorSignature { get; set; }
         public virtual string ResponsibleSignature { get; set; }
+        public virtual int? TypeId { get; set; }
 
     }
     /// <summary>
@@ -7836,7 +7838,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int EquipmentId { get; set; }
         public virtual int RelatedEquipmentTypeId { get; set; }
-        public virtual string? ColumnValues { get; set; }
+        public virtual string ColumnValues { get; set; }
     }
 
     /// <summary>
@@ -7871,7 +7873,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Title { get; set; }
-        public virtual string? Content { get; set; }
+        public virtual string Content { get; set; }
         public virtual bool? IsHeader { get; set; }
     }
 
@@ -7886,8 +7888,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual int ProductId { get; set; }
+        public virtual int ReceivedId { get; set; }
+        public virtual bool IsSnapshotUpdated { get; set; }
     }
-
     /// <summary>
     /// A class which represents the StockSnapshot table.
     /// </summary>
@@ -7903,6 +7906,38 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal Quantity { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual decimal QuantityValue { get; set; }
+    }
+
+    /// A class which represents the InspectionControlType table.
+    /// </summary>
+    [Table("InspectionControlType", Schema = "dbo")]
+    public partial class InspectionControlType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+         public virtual string Name { get; set; }
+        public virtual string ControlType { get; set; }
+        public virtual int? Interval { get; set; }
+        public virtual bool? SetDueDateToEndOfMonth { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentInspectionDetail table.
+    /// </summary>
+    [Table("EquipmentInspectionDetail", Schema = "dbo")]
+    public partial class EquipmentInspectionDetail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int ControlTypeId { get; set; }
+        public virtual int? ChecklistId { get; set; }
+        public virtual int? ServiceInterval { get; set; }
+        public virtual DateTime? CalculatedLastVisitDate { get; set; }
+        public virtual DateTime? CalculatedNextVisitDate { get; set; }
     }
 
     ///// <summary>

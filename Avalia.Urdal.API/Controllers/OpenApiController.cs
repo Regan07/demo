@@ -89,6 +89,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (equipment != null)
                 {
                     IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    
                     IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, _connectionStringProvider, tenant);
                     
                     DynamicParameters parameters = new DynamicParameters();
@@ -100,14 +101,29 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
 
-                        result.CalculatedLastVisitDate = result.CalculatedLastVisitDate == null ? result.LastService : result.CalculatedLastVisitDate;
-                        if (result.CalculatedNextVisitDate == null && result.CalculatedLastVisitDate != null)
-                        {
-                            result.CalculatedNextVisitDate = result.CalculatedLastVisitDate.Value.AddMonths(result.ServiceInterval ?? 0);
-                        }
+                        IDBRepository<InspectionControlType> inspectionControlTypeRepository = new DBRepository<InspectionControlType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository = new DBRepository<EquipmentInspectionDetail>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                        result.Next_Visit = result.CalculatedNextVisitDate;
-                        result.Last_Visit = result.CalculatedLastVisitDate;
+                        var defaultControlType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                        if (defaultControlType != null)
+                        {
+                            var equipmentInspectionDetail = await equipmentInspectionDetailRepository.GetSingle(x => x.ControlTypeId == defaultControlType.Id);
+                            if (equipmentInspectionDetail != null)
+                            {
+
+                                // equipmentInspectionDetail.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
+                                if (equipmentInspectionDetail.CalculatedNextVisitDate == null && equipmentInspectionDetail.CalculatedLastVisitDate != null)
+                                {
+                                    equipmentInspectionDetail.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate.Value.AddMonths(equipmentInspectionDetail.ServiceInterval ?? 0);
+                                }
+
+                                result.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
+                                result.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
+
+                                result.Next_Visit = equipmentInspectionDetail.CalculatedNextVisitDate;
+                                result.Last_Visit = equipmentInspectionDetail.CalculatedLastVisitDate;
+                            }
+                        }
 
                         // COMMNENTED THIS SINCE IT IS ASKED TO REMOVE HERE: #23100
                         // checklist is approved flag logics
@@ -143,23 +159,27 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (result.Last_Visit != null)
                             {
-                                var allInspections = await inspectionRepository.GetMultiple(x =>
-                                    x.EquipmentId == equipmentObj.Id
-                                    && x.Status == Constants.INSPECTION_STATUS_APPROVED
-                                    && x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED
-                                    && x.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED);
-
-                                if (allInspections != null && allInspections.Any())
+                                if (defaultControlType != null)
                                 {
-                                    var lastInspectedBy = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                    if (lastInspectedBy != null && lastInspectedBy.InspectedBy != null)
+                                    var allInspections = await inspectionRepository.GetMultiple(x =>
+                                        x.EquipmentId == equipmentObj.Id
+                                        && x.TypeId == defaultControlType.Id
+                                        && (x.Status == Constants.INSPECTION_STATUS_APPROVED
+                                        || x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED
+                                        || x.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED));
+
+                                    if (allInspections != null && allInspections.Any())
                                     {
-                                        result.Last_Visit_By = lastInspectedBy.InspectedBy;
-                                        IDBRepository<User> usersRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                        var inspectedUser = await usersRepository.GetSingle(x => x.Id == lastInspectedBy.InspectedBy);
-                                        if (inspectedUser != null)
+                                        var lastInspectedBy = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                                        if (lastInspectedBy != null && lastInspectedBy.InspectedBy != null)
                                         {
-                                            result.Last_Visit_By_Name = inspectedUser.Name;
+                                            result.Last_Visit_By = lastInspectedBy.InspectedBy;
+                                            IDBRepository<User> usersRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                            var inspectedUser = await usersRepository.GetSingle(x => x.Id == lastInspectedBy.InspectedBy);
+                                            if (inspectedUser != null)
+                                            {
+                                                result.Last_Visit_By_Name = inspectedUser.Name;
+                                            }
                                         }
                                     }
                                 }

@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetialRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IInspectionServices _inspectionServices;
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetialRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<Equipment> equipmentRepository,
             IChecklistApiServices checklistApiServices,
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _checklistRepository = checklistRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
+            _equipmentInspectionDetialRepository = equipmentInspectionDetialRepository;
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _equipmentRepository = equipmentRepository;
             _checklistApiServices = checklistApiServices;
@@ -140,6 +143,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
             parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+
 
             var orderDepartmentIds = string.Empty;
             if (paginationRequest.OrderDepartmentIds != null && paginationRequest.OrderDepartmentIds.Any())
@@ -162,6 +167,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Inspection>> Post(
+            [FromServices] IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -185,11 +191,53 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _dbRepository.Add(obj);
 
             // create checklist if selected
-            await _inspectionServices.CreateDefaultChecklists(newObj);
+            if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
+            {
+                await _inpspectionServices.CreateDefaultChecklists(newObj, newObj.ChecklistTemplateId ?? 0);
+            }
 
             await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
 
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("check_can_create_inpsections_for_selected_equipments")]
+        public async Task<List<EquipmentDetailForCreateInspection>> CheckCanCreateInspectionForSelctedEquipments(
+            [FromServices] IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo,
+            [FromBody] List<int> equipment_ids, int controltype_id)
+        {
+            var results = new List<EquipmentDetailForCreateInspection>();
+            if (controltype_id == 0)
+            {
+                throw new Exception("control type id must be passed..");
+            }
+            if (equipment_ids != null && equipment_ids.Any())
+            {
+                var equipments = await _equipmentRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                if (equipments != null && equipments.Any())
+                {
+                    var equipmentInspectionDetails = await equipmentInspectionDetailRepo.GetMultiple(x => x.ControlTypeId == controltype_id && equipment_ids.Contains(x.EquipmentId));
+
+                    foreach (var equipment in equipments)
+                    {
+                        var equipmentInspectionInfo = equipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
+
+                        var obj = new EquipmentDetailForCreateInspection()
+                        {
+                            Id = equipment.Id,
+                            Number = equipment.Number,
+                            Serial_Number = equipment.Serial_Number,
+                            Machine = equipment.Machine,
+                            ChecklistIdExists = equipmentInspectionInfo != null && equipmentInspectionInfo.ChecklistId != null && equipmentInspectionInfo.ChecklistId > 0,
+                            ControlTypeExists = equipmentInspectionInfo != null
+                        };
+                        results.Add(obj);
+                    }
+                }
+            }
+
+            return results;
         }
 
 
@@ -197,9 +245,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_inpsections_from_equipment")]
         public async Task<IEnumerable<Inspection>> CreateOrders(
             [FromServices] IInspectionServices inspectionServices,
-            [FromBody] List<int> equipment_ids, int order_id)
+            [FromBody] CreateOrderFromEquipmentsModel model)
         {
-            var createdOrderIds = await inspectionServices.CreateInspectionsFromEquipment(equipment_ids, order_id);
+            var createdOrderIds = await inspectionServices.CreateInspectionsFromEquipment(model);
 
             return createdOrderIds;
         }
@@ -308,7 +356,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     existingObj.ModifiedBy = userId;
                     existingObj.ModifiedAt = DateTime.Now;
-                    if (existingObj.NextInspection != null && existingObj.EquipmentId > 0) UpdateEquipmentNextInspectionDate((DateTime)existingObj.NextInspection, (int)existingObj.EquipmentId);
+                    UpdateEquipmentNextInspectionDate(existingObj, existingObj.EquipmentId ?? 0);
                     var newObj = await _dbRepository.Update(existingObj);
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", newObj.Id);
@@ -442,14 +490,19 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
         
-        private async void UpdateEquipmentNextInspectionDate(DateTime NextInspection, int EquipmentId)
+        private async void UpdateEquipmentNextInspectionDate(Inspection inspectionObj, int EquipmentId)
         {
-            var equipmentObj = await _equipmentRepository.GetSingle(x => x.Id == EquipmentId);
-            if (equipmentObj != null)
+            if (inspectionObj != null && inspectionObj.NextInspection != null
+                && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0 
+                && inspectionObj.TypeId != null && inspectionObj.TypeId > 0)
             {
-                equipmentObj.CalculatedNextVisitDate = NextInspection;
-                await _equipmentRepository.Update(equipmentObj);
-            }
+                var equipmentInspectionDetail = await _equipmentInspectionDetialRepository.GetSingle(x => x.ControlTypeId == inspectionObj.TypeId && x.EquipmentId == EquipmentId);
+                if (equipmentInspectionDetail != null)
+                {
+                    equipmentInspectionDetail.CalculatedNextVisitDate = inspectionObj.NextInspection;
+                    await _equipmentInspectionDetialRepository.Update(equipmentInspectionDetail);
+                }
+            } 
         }
     }
 }

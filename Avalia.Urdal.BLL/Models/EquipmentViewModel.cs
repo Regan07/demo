@@ -15,6 +15,31 @@ namespace Avalia.Urdal.BLL.Models
         public string Fabricate_Name { get; set; }
     }
 
+    public class CreateOrderFromEquipmentsModel
+    {
+        public List<int> EquipmentIds { get; set; }
+        public bool? IncludeProducts { get; set; }
+        public int? OrderTypeId { get; set; }
+        public bool? CreateInspection { get; set; }
+        public bool? CreateOneOrderPerCustomer { get; set; }
+        public DateTime? OrderStartDate { get; set; }
+
+        // inspection
+        public int? ControlTypeId { get; set; }
+        public int? OrderId { get; set; }
+        public DateTime? InspectionDate { get; set; }
+        public string Description { get; set; }
+    }
+
+    public class EquipmentInspectionDetailPaginationViewModel
+    {
+        public int? InspectionTypeId { get; set; }
+        public string InspectionTypeName { get; set; }
+        public string Status { get; set; }
+        public DateTime? CalculatedLastVisitDate { get; set; }
+        public DateTime? CalculatedNextVisitDate { get; set; }
+    }
+
     public class EquipmentSearchByBarCodeModel
     {
         public string Term { get; set; }
@@ -32,6 +57,7 @@ namespace Avalia.Urdal.BLL.Models
         public virtual decimal? HLS { get; set; }
 
         public Dictionary<string, string> DetailVales { get; set; }
+        public Dictionary<string, EquipmentInspectionDetail> InspectionTypes { get; set; }
     }
 
 
@@ -132,5 +158,16 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string value { get; set; }
         public string label { get; set; }
+    }
+
+    public class EquipmentDetailForCreateInspection
+    {
+        public int Id { get; set; }
+        public string Number { get; set; }
+        public string Serial_Number { get; set; }
+        public string Machine { get; set; }
+        public int? Checklist_Id { get; set; }
+        public bool ChecklistIdExists { get; set; }
+        public bool ControlTypeExists { get; set; }
     }
 }
