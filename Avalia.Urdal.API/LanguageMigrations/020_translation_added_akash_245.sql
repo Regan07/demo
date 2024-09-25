@@ -2961,3 +2961,12 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'duedate', N'Due date', N'Due date', N'Due date', N'Due date')
 END;
+
+--
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'dateAccepted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'dateAccepted', N'Date accepted', N'Dato akseptert', N'Date accepted', N'Date accepted')
+END;
+
+--- 
