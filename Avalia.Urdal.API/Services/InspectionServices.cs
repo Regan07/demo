@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Services
                     var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                     if (equipmentInspectionDetail != null)
                     {
-                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0);
+                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate);
                         if (inspection != null) createdInspections.Add(inspection);
                     }
                 }
@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Services
             return createdInspections;
         }
 
-        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId)
+        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId, DateTime? inspectionDate)
         {
             if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
             {
@@ -174,6 +174,11 @@ namespace Avalia.Urdal.API.Services
                     Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED,
                     TypeId = inspectionDetail != null ? inspectionDetail.ControlTypeId : 0
                 };
+
+                if (inspectionDate != null)
+                {
+                    inspection.Date = inspectionDate;
+                }
 
                 var serviceInternval = inspectionDetail.ServiceInterval ?? 0;
 
