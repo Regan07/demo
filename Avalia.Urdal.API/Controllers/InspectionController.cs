@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.Controllers
             // create checklist if selected
             if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
             {
-                await _inpspectionServices.CreateDefaultChecklists(newObj, newObj.ChecklistTemplateId ?? 0);
+                await _inspectionServices.CreateDefaultChecklists(newObj, newObj.ChecklistTemplateId ?? 0);
             }
 
             await _inspectionServices.UpdateOrderEquipmentRelation(newObj);

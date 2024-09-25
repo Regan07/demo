@@ -195,7 +195,7 @@ namespace Avalia.Urdal.API.Services
                             var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                             if (equipmentInspectionDetail != null)
                             {
-                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id);
+                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, null);
                                 if (inspection != null) createdInspections.Add(inspection);
                             }
                         }
