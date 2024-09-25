@@ -3945,8 +3945,15 @@ namespace Avalia.Urdal.API.Services
                                 await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                             }
 
+                            CreateOrderFromEquipmentsModel payload = new CreateOrderFromEquipmentsModel()
+                            {
+                                EquipmentIds = new List<int>() { equipment.Id },
+                                ControlTypeId = model.ControlTypeId ?? 0,
+                                OrderId = newObj.Id
+                            };
+
                             // create default checklists
-                            await _inspectionServices.CreateInspectionsFromEquipment(new List<int> { equipment.Id }, model.ControlTypeId ?? 0, newObj.Id);
+                            await _inspectionServices.CreateInspectionsFromEquipment(payload);
                         }
 
                         var dbName = _authServices.GetDbName();
