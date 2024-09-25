@@ -3022,6 +3022,10 @@ END;
 
 --
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'newInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newInspection', N'New inspection', N'Ny inspeksjon', N'New inspection', N'New inspection')
+END;
 -----------
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'duedate')
 BEGIN
@@ -3040,3 +3044,11 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'createOneOrderPerCustomerInfo', N'If checked, then multiple equipment will be related to one order for each customer. If unchecked then system will create one order for each equipment', N'Kryss av for å opprette en ordre per kunde og relatere flere utstyr til samme ordre. Fjern avkrysning for å oprette en ordre per utstyr.', N'If checked, then multiple equipment will be related to one order for each customer. If unchecked then system will create one order for each equipment', N'If checked, then multiple equipment will be related to one order for each customer. If unchecked then system will create one order for each equipment')
 END;
 
+--
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'dateAccepted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'dateAccepted', N'Date accepted', N'Dato akseptert', N'Date accepted', N'Date accepted')
+END;
+
+--- 

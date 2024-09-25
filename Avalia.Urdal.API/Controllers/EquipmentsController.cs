@@ -1592,7 +1592,10 @@ namespace Avalia.Urdal.API.Controllers
                                                             [FromServices] IEquipmentReportServices equipmentReportServices,
                                                             EquipmentPaginationRequest paginationRequest)
         {
-            paginationRequest.rowsPerPage = 0; // to get all the records
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
+            //
             var parameters = getpaginateParameters(paginationRequest);
             var list = await _dBProcedureRepository.PaginateEquipments(parameters);
 
