@@ -4533,7 +4533,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Type_Id { get; set; }
         public virtual int? Status_Id { get; set; }
         public virtual string Serial_Number { get; set; }
-        // public virtual int? Checklist_Id { get; set; }
+        public virtual int? Checklist_Id { get; set; }
         public virtual int? Refrigerant_Id { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
