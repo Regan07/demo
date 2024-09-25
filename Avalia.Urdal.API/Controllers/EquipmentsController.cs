@@ -453,25 +453,31 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_open_inspection/{equipment_id}")] // 
         public async Task<Inspection> GetOpenInspection(
+            [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
             int equipment_id)
         {
             Inspection openInspection = new Inspection();
-            if (equipment_id > 0) {
-                // Get Equipment inspection status
-                var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipment_id && x.Date != null);
-                if (allInspections != null && allInspections.Count() > 0)
+            if (equipment_id > 0) 
+            {
+                var defaultType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                if (defaultType != null)
                 {
-                    var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
-                    if (notApprovedInspection != null) openInspection = notApprovedInspection;
-                    else
+                    // Get Equipment inspection status
+                    var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipment_id && x.Date != null && x.TypeId == defaultType.Id);
+                    if (allInspections != null && allInspections.Any())
                     {
-                        var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
-                        if (notControlledInspection != null) openInspection = notControlledInspection;
-                        else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                        var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
+                        if (notApprovedInspection != null) openInspection = notApprovedInspection;
+                        else
                         {
-                            var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                            if (lastCompletedInspection != null) openInspection = lastCompletedInspection;
+                            var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
+                            if (notControlledInspection != null) openInspection = notControlledInspection;
+                            else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                            {
+                                var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                                if (lastCompletedInspection != null) openInspection = lastCompletedInspection;
+                            }
                         }
                     }
                 }
