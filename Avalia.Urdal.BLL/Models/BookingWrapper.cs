@@ -89,6 +89,7 @@ namespace Avalia.Urdal.BLL.Models
     public class BookingBookAppointmentModel
     {
         public string UUID { get; set; }
+        public string LinkUUID { get; set; }
         public int CustomerBookingId { get; set; }
         public bool Accepted { get; set; }
         public DateTime? DateTime { get; set; }
