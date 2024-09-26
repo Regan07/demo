@@ -7,10 +7,10 @@ namespace Avalia.Urdal.API.Services
 {
     public interface ICustomerService
     {
-        Task<Customer> CreateAsync(Customer obj);
+        Task<Customer> CreateAsync(Customer obj, bool createBuiliding = false);
         Task<string> ExportCustomers(List<int> customerIds);
         Task ImportCustomers(string filePath, bool importOnlyNew);
-        Task CreateMainAddressAndFacilityAddress(Customer customer);
+        Task CreateMainAddressAndFacilityAddress(Customer customer, bool createBuiliding = false);
         Task<int> GetNextCustomerNumber();
         void UpdateDiscountAndEarning(string moduleType);
         Task ClearCustomerEarningAndMarginAndCopyFromGlobal(Customer customer);

@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Services
             _customerHangfireServices = customerHangfireServices;
         }
 
-        public async Task<Customer> CreateAsync(Customer obj)
+        public async Task<Customer> CreateAsync(Customer obj, bool createBuiliding = false)
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Services
 
             newObj = await _customerRepository.Update(newObj);
 
-            await CreateMainAddressAndFacilityAddress(newObj);
+            await CreateMainAddressAndFacilityAddress(newObj, createBuiliding);
 
             //if the customer is a private customer, create a contact for the customer with same name as mentioned in the task #19528
             if (newObj.IsPrivateCustomer != null && (bool)newObj.IsPrivateCustomer)
@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Services
             return await _customerRepository.GetById(newObj.Id);
         }
 
-        public async Task CreateMainAddressAndFacilityAddress(Customer customer)
+        public async Task CreateMainAddressAndFacilityAddress(Customer customer, bool createBuiliding = false)
         {
             if (!string.IsNullOrEmpty(customer.Address))
             {
@@ -137,17 +137,21 @@ namespace Avalia.Urdal.API.Services
                 //sync to po
                 await _syncForIntegrations.On_CustomerAddressUpdate(customer, customerAddress);
 
-                //need to add main address as facility address   // this is not needed anymore
-                //Building building = new Building();
-                //building.Address = customer.Address;
-                //building.City = customer.City;
-                //building.Zip = customer.PostCode;
-                //building = _buildingsRepository.Add(building);
+                if (createBuiliding)
+                {
+                    //need to add main address as facility address   // this is not needed anymore
+                    Building building = new Building();
+                    building.Address = customer.Address;
+                    building.City = customer.City;
+                    building.Zip = customer.PostCode;
+                    building.CustomerAddressId = customerAddress.Id;
+                    building = await _buildingsRepository.Add(building);
 
-                //CustomerBuilding customerBuilding = new CustomerBuilding();
-                //customerBuilding.Customer_Id = customer.Id;
-                //customerBuilding.Building_Id = building.Id;
-                //_customerBuildingsRepository.Add(customerBuilding);
+                    CustomerBuilding customerBuilding = new CustomerBuilding();
+                    customerBuilding.Customer_Id = customer.Id;
+                    customerBuilding.Building_Id = building.Id;
+                    await _customerBuildingsRepository.Add(customerBuilding);
+                }
             }
         }
 
