@@ -98,7 +98,8 @@ BEGIN
     LEFT JOIN [ProductAdditionalPrice] AS PAP ON (ORD.Id IS NOT NULL OR OFR.Id IS NOT NULL) AND PAP.ProductId = Product.Id
         AND PAP.CurrencyId = IIF(@InvoiceCurrencyId > 0, @InvoiceCurrencyId, 0)
     LEFT JOIN RankedSuppliers RS ON Product.Id = RS.ProductId AND RS.Rank = 1
-    WHERE Product.IsActive = 1 AND Product.Is_Rate = 0 AND (Product.NotASaleProduct is NULL OR Product.NotASaleProduct = 0)
+    WHERE Product.IsActive = 1 
+        AND Product.Is_Rate = 0 
         AND (@id = 0 OR Product.Id = @id)
         AND (@excludeProductId = 0 OR Product.Id != @excludeProductId)
         AND (Product.Number LIKE '%' + @term + '%'
