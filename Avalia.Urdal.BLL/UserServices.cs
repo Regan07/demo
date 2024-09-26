@@ -68,6 +68,7 @@ namespace Avalia.Urdal.BLL
             _dBRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _systemUsersRepository = new AdminDBRepository<SystemUser>(configuration);
             _tenantRepository = new AdminDBRepository<Tenant>(configuration);
+            _monthLockRepository = new DBRepository<MonthLock>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _cacheServices = new CacheServices<User>(tenant.Domain, configuration, redisConnectionManager);
             _cacheServicesForActiveUserModel = new CacheServices<ActiveUserModel>(tenant.Domain, configuration, redisConnectionManager);
         }

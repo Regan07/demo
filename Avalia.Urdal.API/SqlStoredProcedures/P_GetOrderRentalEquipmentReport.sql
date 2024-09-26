@@ -41,7 +41,7 @@ BEGIN
 
 			LEFT JOIN (
 				Select  RentalId, SUM(PriceExVat) AS PricePerRental from OrderRentalEquipmentProduct  OREP
-				WHERE OREP.IsRecurring = 1 AND OREP.FromDate <= @rentTill AND (OREP.UntilDate IS NULL OR OREP.UntilDate >= @rentFrom)
+				WHERE OREP.IsRecurring = 1 AND (OREP.FromDate IS NULL OR OREP.FromDate <= @rentTill) AND (OREP.UntilDate IS NULL OR OREP.UntilDate >= @rentFrom)
 				group by RentalId
 			) RentalProduct ON RentalProduct.RentalId = OrderRentalEquipment.Id
 
