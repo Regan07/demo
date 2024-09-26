@@ -2435,6 +2435,10 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual bool? IsFixedPriceRow { get; set; }
         public virtual bool? AddToFixedPriceRow { get; set; }
+        public virtual string ZoneValue { get; set; }
+        public virtual int? Unit_Id { get; set; }
+        public virtual int? SaleAccountId { get; set; }
+        public virtual int? CostAccountId { get; set; }
     }
 
     /// <summary>
@@ -3377,6 +3381,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int OrderId { get; set; }
         public virtual int? ProductId { get; set; }
+        public virtual string Number { get; set; }
         public virtual string Product_Text { get; set; }
         public virtual int UserId { get; set; }
 
@@ -3416,6 +3421,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual bool? IsFixedPriceRow { get; set; }
         public virtual bool? AddToFixedPriceRow { get; set; }
+        public virtual string ZoneValue { get; set; }
+        public virtual int? Unit_Id { get; set; }
     }
 
     /// <summary>

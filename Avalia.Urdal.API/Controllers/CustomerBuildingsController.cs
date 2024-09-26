@@ -63,32 +63,38 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<CustomerBuildingViewModel> result = new List<CustomerBuildingViewModel>();
             var objs = await _dBRepository.GetMultiple(x => x.Building_Id == id);
-            var customers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-            var contacts = await contactRepo.GetAll();
-            foreach (var obj in objs)
+            if (objs != null && objs.Any())
             {
-                CustomerBuildingViewModel model = new CustomerBuildingViewModel();
-                model.Id = obj.Id;
-                model.Building_Id = obj.Building_Id;
-                model.IsMainContact = obj.IsMainContact;
-                model.Customer_Id = obj.Customer_Id;
-                model.Contacts = obj.Contacts;
-                model.Contacts_List = new List<Contact>();
-                var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
-                if (customerObj != null)
+                var customerIds = objs.Select(x => x.Customer_Id).ToList();
+                var customers = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithNameAndCustomNumber>(x => customerIds.Contains(x.Id));
+                
+                var contacts = await contactRepo.GetAll();
+                foreach (var obj in objs)
                 {
-                    model.Customer_Name = customerObj.Name;
-                }
-                if (!string.IsNullOrEmpty(model.Contacts))
-                {
-                    var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
-                    if (ids != null && ids.Count > 0)
+                    CustomerBuildingViewModel model = new CustomerBuildingViewModel();
+                    model.Id = obj.Id;
+                    model.Building_Id = obj.Building_Id;
+                    model.IsMainContact = obj.IsMainContact;
+                    model.Customer_Id = obj.Customer_Id;
+                    model.Contacts = obj.Contacts;
+                    model.Contacts_List = new List<Contact>();
+                    var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                    if (customerObj != null)
                     {
-                        var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x => x.FirstName).ToList();
-                        model.Contacts_List = contactsList;
+                        model.Customer_Name = customerObj.Name;
+                        model.Customer_CustomNumber = customerObj.Custom_Number;
                     }
+                    if (!string.IsNullOrEmpty(model.Contacts))
+                    {
+                        var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
+                        if (ids != null && ids.Count > 0)
+                        {
+                            var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x => x.FirstName).ToList();
+                            model.Contacts_List = contactsList;
+                        }
+                    }
+                    result.Add(model);
                 }
-                result.Add(model);
             }
             return result;
         }
@@ -114,6 +120,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (customerObj != null)
                     {
                         model.Customer_Name = customerObj.Name;
+                        model.Customer_CustomNumber = customerObj.Custom_Number;
                     }
                     result.Add(model);
                 }

@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<List<Inspection>> CreateInspectionsFromEquipment(List<int> equipment_ids)
+        public async Task<List<Inspection>> CreateInspectionsFromEquipment(List<int> equipment_ids, int order_id)
         {
             var createdInspections = new List<Inspection>();
             if (equipment_ids != null && equipment_ids.Any())
@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Services
                 var allEquipments = await _equipmentRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
                 foreach (var equipment in allEquipments )
                 {
-                    var inspection = await createInspectionUsingEquipment(equipment, 0);
+                    var inspection = await createInspectionUsingEquipment(equipment, order_id);
                     createdInspections.Add(inspection);
                 }
             }
