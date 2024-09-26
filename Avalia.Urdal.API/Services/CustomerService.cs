@@ -140,16 +140,21 @@ namespace Avalia.Urdal.API.Services
                 if (createBuiliding)
                 {
                     //need to add main address as facility address   // this is not needed anymore
-                    Building building = new Building();
-                    building.Address = customer.Address;
-                    building.City = customer.City;
-                    building.Zip = customer.PostCode;
-                    building.CustomerAddressId = customerAddress.Id;
+                    Building building = new Building
+                    {
+                        Address = customerAddress.Address1,
+                        City = customerAddress.City,
+                        Zip = customerAddress.PostCode,
+                        CustomerAddressId = customerAddress.Id
+                    };
                     building = await _buildingsRepository.Add(building);
 
-                    CustomerBuilding customerBuilding = new CustomerBuilding();
-                    customerBuilding.Customer_Id = customer.Id;
-                    customerBuilding.Building_Id = building.Id;
+                    CustomerBuilding customerBuilding = new CustomerBuilding
+                    {
+                        Customer_Id = customer.Id,
+                        Building_Id = building.Id,
+                        IsMainBuilding = true
+                    };
                     await _customerBuildingsRepository.Add(customerBuilding);
                 }
             }
