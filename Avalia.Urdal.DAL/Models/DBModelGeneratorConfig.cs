@@ -4790,6 +4790,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AmountOutstanding { get; set; }
 
         public virtual string ErrorMessage { get; set; }
+        public virtual bool? IsPartialCredit { get; set; }
     }
 
     /// <summary>

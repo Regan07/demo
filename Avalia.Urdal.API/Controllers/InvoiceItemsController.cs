@@ -184,7 +184,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var isPartialCreditNote = invoiceObj.Invoice_Ref == null || invoiceObj.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
+                    var isPartialCreditNote = invoiceObj.IsPartialCredit ?? false;
                     var invoiceId = isPartialCreditNote ? invoiceObj.Id : invoiceObj.Invoice_Ref;
 
                     var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
@@ -205,10 +205,19 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //if it is credit note, then release invoiceitems of its respective invoice
-                if (invoiceObj.Invoice_Ref != null)
+                if(invoiceObj.IsPartialCredit != null || invoiceObj.IsPartialCredit == true)
                 {
-                    var relatedInvoiceObj = await _invoiceRepository.GetById((int)invoiceObj.Invoice_Ref);
-                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj, creditedInvoiceItems);
+                    //if it is a partial credit, then create new orderlines
+                    
+                }
+                else
+                {
+                    //according to #23069 if only the creditenote is a full credit, we will do release the orderlines 
+                    if (invoiceObj.Invoice_Ref != null)
+                    {
+                        var relatedInvoiceObj = await _invoiceRepository.GetById((int)invoiceObj.Invoice_Ref);
+                        await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj, creditedInvoiceItems);
+                    }
                 }
 
                 //sync to tripletex
