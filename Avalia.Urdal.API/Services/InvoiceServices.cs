@@ -1584,7 +1584,7 @@ namespace Avalia.Urdal.API.Services
         // PACKING PROCESS method: ReversePackingList in OrderOverviewSerives.cs
         public async Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds)
         {
-            var isPartialCreditNote = invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
+            var isPartialCreditNote = invoice.IsPartialCredit ?? false;
             var invoiceId = isPartialCreditNote ? invoice.Id : invoice.Invoice_Ref;
 
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
@@ -1594,16 +1594,19 @@ namespace Avalia.Urdal.API.Services
                 records = records.Where(x => x.Invoice_Item_Id != null && invoiceItemsIds.Contains(x.Invoice_Item_Id ?? 0)).ToList();
             }
 
-            var packedRows = records.Where(x => x.IsPackedAndStockAdjusted == true);
-            if (packedRows != null && packedRows.Any())
+            if (!isPartialCreditNote)
             {
-                // call reverse packinglist to put back the stock!
-                List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
-                foreach (var item in packedRows)
+                var packedRows = records.Where(x => x.IsPackedAndStockAdjusted == true);
+                if (packedRows != null && packedRows.Any())
                 {
-                    packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0 });
+                    // call reverse packinglist to put back the stock!
+                    List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
+                    foreach (var item in packedRows)
+                    {
+                        packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0 });
+                    }
+                    await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedProducts, true, true);
                 }
-                await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedProducts, true, true);
             }
 
             records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
@@ -1619,7 +1622,7 @@ namespace Avalia.Urdal.API.Services
                 records = records.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
             }
 
-            if (isPartialCreditNote)
+            if (invoice.IsPartialCredit == true)
             {
                 foreach (var record in records)
                 {
@@ -1635,16 +1638,19 @@ namespace Avalia.Urdal.API.Services
             var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
             var materials = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
 
-            var packedGasRows = materials.Where(x => x.IsPackedAndStockAdjusted == true);
-            if (packedGasRows != null && packedGasRows.Any())
+            if (!isPartialCreditNote)
             {
-                // call reverse packinglist to put back the stock!
-                List<PackingListSaveModel> packedGasProducts = new List<PackingListSaveModel>();
-                foreach (var item in packedGasRows)
+                var packedGasRows = materials.Where(x => x.IsPackedAndStockAdjusted == true);
+                if (packedGasRows != null && packedGasRows.Any())
                 {
-                    packedGasProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0 });
+                    // call reverse packinglist to put back the stock!
+                    List<PackingListSaveModel> packedGasProducts = new List<PackingListSaveModel>();
+                    foreach (var item in packedGasRows)
+                    {
+                        packedGasProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0 });
+                    }
+                    await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedGasProducts, true);
                 }
-                await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedGasProducts, true);
             }
 
             orderOverviewsTypeDrainAndFill = materials.Where(x => x.IsPackedAndStockAdjusted != true).ToList(); // If it is packed then stock would have been reduced!
@@ -1658,7 +1664,7 @@ namespace Avalia.Urdal.API.Services
                 if (drainFillObj != null)
                 {
                     decimal qty = overviewDrainAndFill.Qty ?? 0;
-                    if (isPartialCreditNote)
+                    if (invoice.IsPartialCredit == true)
                     {
                         qty = qty * -1;
                     }

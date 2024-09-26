@@ -28,12 +28,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IInvoiceServices _invoiceServices;
+        private readonly IOrderOverviewServices _overviewServices;
+        private readonly IOrderProductServices _orderProductServices;
         public InvoiceItemsController(IDBRepository<InvoiceItem> dBRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<Invoice> invoiceRepository,
             IDBRepository<OrderProduct> orderProductRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
-            IInvoiceServices invoiceServices)
+            IInvoiceServices invoiceServices,
+            IOrderOverviewServices overviewServices,
+            IOrderProductServices orderProductServices)
         {
             _dBRepository = dBRepository;
             _hoursRepository = hoursRepository;
@@ -41,6 +45,8 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewRepository = orderOverviewRepository;
             _invoiceServices = invoiceServices;
             _invoiceRepository = invoiceRepository;
+            _overviewServices = overviewServices;
+            _orderProductServices = orderProductServices;
         }
 
         [HttpGet]
@@ -100,6 +106,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_save_for_creditnote/{id}")]
         public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSaveForCredit(
             [FromServices] IDBRepository<Invoice> invoicesRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] ISyncForIntegrations syncForIntegrations,
             int id, InvoiceItemBulkSave items)
         {
@@ -118,6 +125,8 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("The source invoice reference is missing");
                 }
 
+                var orderObj = await orderRepository.GetById(invoiceObj.Order_Id);
+
                 var parentInvoiceItems = await _dBRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Invoice_Ref);
                 if (parentInvoiceItems == null)
                 {
@@ -125,36 +134,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var allInvoiceItems = items.Items;
-
-                //var parentRecords = allInvoiceItems.Where(x => x.Is_Parent_Row != null && (bool)x.Is_Parent_Row).ToList();
-                //foreach (var item in parentRecords)
-                //{
-                //    int itemId = item.Id;
-                //    var newInvoiceItem = item;
-                //    newInvoiceItem.Invoice_Id = id;
-                //    newInvoiceItem.Id = 0;
-                //    newInvoiceItem = await _dBRepository.Add(newInvoiceItem);
-                //    result.Add(newInvoiceItem);
-
-                //    if (newInvoiceItem != null)
-                //    {
-                //        var childRecords = allInvoiceItems.Where(x => x.Parent_Row != null && x.Parent_Row == itemId);
-                //        if (childRecords != null)
-                //        {
-                //            foreach (var childRecord in childRecords)
-                //            {
-                //                var newChildInvoiceItem = childRecord;
-                //                newChildInvoiceItem.Invoice_Id = id;
-                //                newChildInvoiceItem.Id = 0;
-                //                newChildInvoiceItem.Parent_Row = newInvoiceItem.Id;
-                //                newChildInvoiceItem = await _dBRepository.Add(newChildInvoiceItem);
-                //                result.Add(newChildInvoiceItem);
-                //            }
-                //        }
-                //    }
-                //}
-                //var otherRecords = allInvoiceItems.Where(x => (x.Is_Parent_Row == null || !(bool)x.Is_Parent_Row)
-                //                                && (x.Parent_Row == null || x.Parent_Row == 0));
 
                 List<int> creditedInvoiceItems = new List<int>();
                 if (allInvoiceItems != null)
@@ -178,13 +157,29 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                //if it is credit note, then release invoiceitems of its respective invoice
+                bool isPartialCredit = invoiceObj.IsPartialCredit == true;
+                if (isPartialCredit)
+                {
+                    creditedInvoiceItems = result.Select(x => x.Id).ToList(); // reset if it is partial credit!
+                    if (orderObj != null)
+                    {
+                        //if it is a partial credit, then create new orderlines
+                        var orderProducts = _overviewServices.AddPartialInvoiceItemsToOverview(orderObj, result);
+                        if (orderProducts != null && orderProducts.Count > 0)
+                        {
+                            await _orderProductServices.BulkAddProductsToOrderOverview(orderObj.Id, orderProducts, false, false);
+                        }
+                    }
+                }
+
                 if (items.DoStockReverse)
                 {
                     await _invoiceServices.PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(invoiceObj, creditedInvoiceItems);
                 }
                 else
                 {
-                    var isPartialCreditNote = invoiceObj.IsPartialCredit ?? false;
+                    var isPartialCreditNote = invoiceObj.Invoice_Ref == null || invoiceObj.Invoice_Ref == 0; //if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
                     var invoiceId = isPartialCreditNote ? invoiceObj.Id : invoiceObj.Invoice_Ref;
 
                     var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
@@ -204,13 +199,8 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                //if it is credit note, then release invoiceitems of its respective invoice
-                if(invoiceObj.IsPartialCredit != null || invoiceObj.IsPartialCredit == true)
-                {
-                    //if it is a partial credit, then create new orderlines
-                    
-                }
-                else
+
+                if (invoiceObj.IsPartialCredit != true)
                 {
                     //according to #23069 if only the creditenote is a full credit, we will do release the orderlines 
                     if (invoiceObj.Invoice_Ref != null)
@@ -374,7 +364,5 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
-
     }
 }

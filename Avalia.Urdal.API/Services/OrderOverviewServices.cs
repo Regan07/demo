@@ -211,6 +211,10 @@ namespace Avalia.Urdal.API.Services
             _orderHourPricingRepository = new DBRepository<OrderHourPricing>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productPackagesRepository = new DBRepository<ProductPackage>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            _hourCostMatrixRepository = new DBRepository<HourCostMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _drainFillRepository = new DBRepository<DrainFill>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _warehouseOrderItemRepository = new DBRepository<WarehouseOrderItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -848,6 +852,11 @@ namespace Avalia.Urdal.API.Services
 
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
+            if (orderOverview.Invoice_Id == null && orderProduct.Invoice_Id != null && orderProduct.Invoice_Id > 0)
+            {
+                orderOverview.Invoice_Id = orderProduct.Invoice_Id;
+                orderOverview.Invoice_Item_Id = orderProduct.Invoice_Item_Id;
+            }
 
             orderOverview.ZoneValue = orderProduct.ZoneValue;
 
@@ -3067,6 +3076,34 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+        }
+
+        public List<OrderProduct> AddPartialInvoiceItemsToOverview(Order order, List<InvoiceItem> invoiceItems)
+        {
+            List<OrderProduct> orderProducts = new List<OrderProduct>();
+            foreach (var item in invoiceItems)
+            {
+                OrderProduct orderProduct = new OrderProduct();
+                orderProduct.OrderId = order.Id;
+                orderProduct.ProductId = item.Product_Id;
+                orderProduct.Qty = item.Qty ?? 0;
+                orderProduct.ProductNumber = item.Number;
+                orderProduct.Product_Text = item.Description;
+                orderProduct.Cost = item.Net_Price;
+                orderProduct.Price = item.Base_Price;
+                orderProduct.Discount = item.Discount;
+                orderProduct.Invoice_Id = item.Invoice_Id;
+                orderProduct.Invoice_Item_Id = item.Id;
+                orderProduct.AddToFixedPriceRow = false;
+                orderProduct.HasOnlyContent = false;
+                orderProduct.IsPackage = false;
+                orderProduct.Unit_Id = item.Unit_Id;
+                orderProduct.Vat = item.Vat;
+                orderProduct.VatCode = item.VatCode;
+                orderProduct.Comments = item.Comments;
+                orderProducts.Add(orderProduct);
+            }
+            return orderProducts;
         }
 
         private async Task<Customer> getInvoiceCustomer(int order_id)
