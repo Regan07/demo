@@ -2144,17 +2144,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Products_Earning_Percentage { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? Products_Earning_Percentage { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Hours_Earning_Percentage { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? Hours_Earning_Percentage { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Hours_Discount { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? Hours_Discount { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Products_Discount { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? Products_Discount { get; set; }
         public virtual bool IsHourlyBased { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -2166,6 +2166,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual string ProductGroupIds { get; set; }
         public virtual bool? HasFixedPrice { get; set; }
+        public virtual int? CustomerAddressId { get; set; }
     }
 
     /// <summary>
