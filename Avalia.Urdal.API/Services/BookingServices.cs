@@ -512,6 +512,7 @@ namespace Avalia.Urdal.API.Services
             orderObj.Updated_On = DateTime.Now;
             orderObj.Created_By = null;
             orderObj.Created_On = DateTime.Now;
+            orderObj.Description = customerBooking.CustomerComment;
 
             var assigneeId = await GetGeneratedOrderAssignee(booking, customerBooking, customerBookingRepository, orderRepository);
             if (assigneeId > 0)
