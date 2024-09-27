@@ -33,6 +33,7 @@ namespace Avalia.Urdal.BLL.Models
         public string? CustomerComment { get; set; }
         public int? GeneratedOrderId { get; set; }
         public string? GeneratedOrderName { get; set; }
+        public string? GeneratedOrderAssigneeName{ get; set; }
         public int? GeneratedOrderNumber { get; set; }
         public string EquipmentName { get; set; }
         public string EquipmentModel { get; set; }
