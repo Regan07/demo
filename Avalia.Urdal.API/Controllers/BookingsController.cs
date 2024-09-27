@@ -24,6 +24,7 @@ using Dapper;
 using Avalia.Urdal.DTO.Project;
 using System.Linq;
 using Avalia.Urdal.DAL.ViewModels;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IBookingServices _bookingServices;
         private readonly IBookingHangfireServices _bookingHangfireService;
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
+            IDBRepository<User> userRepository,
             IDBProcedureRepository dBProcedureRepository,
             IBookingServices bookingServices,
             IBookingHangfireServices bookingHangfireService,
@@ -89,6 +92,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _orderHistoriesRepository = orderHistoriesRepository;
+            _userRepository = userRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _bookingHangfireService = bookingHangfireService;
             _bookingServices = bookingServices;
@@ -249,6 +253,16 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             model.GeneratedOrderName = order.Name;
                             model.GeneratedOrderNumber = order.Number;
+
+                            var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
+                            if (orderState.userid != 0)
+                            {
+                                var user = await _userRepository.GetById(orderState.userid);
+                                if (user != null)
+                                {
+                                    model.GeneratedOrderAssigneeName = user.Name;
+                                }
+                            }
                         }
                     }
 
