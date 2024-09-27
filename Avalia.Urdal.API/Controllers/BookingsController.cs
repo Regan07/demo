@@ -254,13 +254,16 @@ namespace Avalia.Urdal.API.Controllers
                             model.GeneratedOrderName = order.Name;
                             model.GeneratedOrderNumber = order.Number;
 
-                            var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
-                            if (orderState.userid != 0)
+                            if (!string.IsNullOrEmpty(order.Responsible_Status))
                             {
-                                var user = await _userRepository.GetById(orderState.userid);
-                                if (user != null)
+                                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
+                                if (orderState.userid != 0)
                                 {
-                                    model.GeneratedOrderAssigneeName = user.Name;
+                                    var user = await _userRepository.GetById(orderState.userid);
+                                    if (user != null)
+                                    {
+                                        model.GeneratedOrderAssigneeName = user.Name;
+                                    }
                                 }
                             }
                         }
