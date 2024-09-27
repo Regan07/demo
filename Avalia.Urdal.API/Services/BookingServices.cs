@@ -12,9 +12,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
+using PdfSharp.Pdf.Content.Objects;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -113,7 +115,8 @@ namespace Avalia.Urdal.API.Services
                     records.Add(new BookingRecordModel()
                     {
                         Id = equipment.Id,
-                        CustomerId = (int) equipment.Customer_Id
+                        CustomerId = (int) equipment.Customer_Id,
+                        AddressName = equipment.AddressName
                     });
                 }
             }
@@ -126,8 +129,24 @@ namespace Avalia.Urdal.API.Services
                     records.Add(new BookingRecordModel()
                     {
                         Id = order.Id,
-                        CustomerId = (int) order.CustomerId
+                        CustomerId = (int) order.CustomerId,
+                        AddressName = order.AddressName
                     });
+                }
+            }
+
+            // Filter records based on the selected streets
+            var streets = JsonConvert.DeserializeObject<List<BookingStreets>>(booking.Streets);
+            if (streets.Count > 0)
+            {
+                for (int i = records.Count - 1; i >= 0; i--)
+                {
+                    string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
+                    string addresskey = address.ToLower().Replace(" ", "").Trim();
+                    if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                    {
+                        records.RemoveAt(i);
+                    }
                 }
             }
 
@@ -605,6 +624,21 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            // Filter records based on the selected streets
+            var streets = JsonConvert.DeserializeObject<List<BookingStreets>>(obj.Streets);
+            if (!obj.ResetStreets && streets.Count > 0)
+            {
+                for (int i = records.Count - 1; i >= 0; i--)
+                {
+                    string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
+                    string addresskey = address.ToLower().Replace(" ", "").Trim();
+                    if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                    {
+                        records.RemoveAt(i);
+                    }
+                }
+            }
+
             foreach (var record in records)
             {
                 if (record.CustomerId > 0)
@@ -612,12 +646,13 @@ namespace Avalia.Urdal.API.Services
                     string streetKey = string.Empty;
                     if (!string.IsNullOrEmpty(record.AddressName))
                     {
-                        streetKey = record.AddressName.ToLower().Replace(" ", "").Trim();
+                        string address = Regex.Replace(record.AddressName, @"[\d\s]+$", string.Empty);
+                        streetKey = address.ToLower().Replace(" ", "").Trim();
                         if (bookingStreets.Find(i => i.Key == streetKey) == null)
                         {
                             BookingStreets bookingStreet = new BookingStreets();
                             bookingStreet.Key = streetKey;
-                            bookingStreet.Name = record.AddressName.Trim();
+                            bookingStreet.Name = address.Trim();
                             bookingStreet.Count = 0;
                             bookingStreets.Add(bookingStreet);
                         }
@@ -652,7 +687,7 @@ namespace Avalia.Urdal.API.Services
             return OrderHelper.GetNextOrderNumber(allRecords);
         }
 
-        private async Task<List<BookingEquipmentModel>> GetEquipmentsByCustomerAddress(string zipStart, string zipEnd)
+        private async Task<List<BookingEquipmentModel>> GetEquipmentsByCustomerAddress(string zipStart, string zipEnd, List<int> excludeEquipmentIds = null)
         {
             DynamicParameters parameters = new DynamicParameters();
             var query = @"Select 
@@ -663,6 +698,12 @@ namespace Avalia.Urdal.API.Services
                             where (@from IS NOT NULL and @from != '' and Try_Cast([Customer].PostCode As int) >= @from)
                             and (@to IS NOT NULL and @to != '' and Try_Cast([Customer].PostCode As int) <= @to)"
             ;
+
+            if (excludeEquipmentIds != null && excludeEquipmentIds.Count > 0)
+            {
+                query += $" and [Equipment].Id NOT IN ({String.Join(",", excludeEquipmentIds)}) ";
+            }
+
             parameters.Add("@from", zipStart);
             parameters.Add("@to", zipEnd);
 
@@ -670,7 +711,7 @@ namespace Avalia.Urdal.API.Services
             return equipments;
         }
 
-        private async Task<List<BookingEquipmentModel>> GetEquipmentsByBuildingAddress(string zipStart, string zipEnd)
+        private async Task<List<BookingEquipmentModel>> GetEquipmentsByBuildingAddress(string zipStart, string zipEnd, List<int> excludeEquipmentIds = null)
         {
             DynamicParameters parameters = new DynamicParameters();
             var query = @"Select 
@@ -682,6 +723,12 @@ namespace Avalia.Urdal.API.Services
                             where (@from IS NOT NULL and @from != '' and Try_Cast([Building].Zip As int) >= @from)
                             and (@to IS NOT NULL and @to != '' and Try_Cast([Building].Zip As int) <= @to)"
             ;
+
+            if (excludeEquipmentIds != null && excludeEquipmentIds.Count > 0)
+            {
+                query += $" and [Equipment].Id NOT IN ({String.Join(",", excludeEquipmentIds)}) ";
+            }
+
             parameters.Add("@from", zipStart);
             parameters.Add("@to", zipEnd);
 
@@ -693,8 +740,8 @@ namespace Avalia.Urdal.API.Services
         {
             // Get equipment ids from Customers
             // Get equipment ids from Equipment facilities
-            List<BookingEquipmentModel> equipmentsByCustomer = await GetEquipmentsByCustomerAddress(zipStart, zipEnd);
             List<BookingEquipmentModel> equipmentsByBuilding = await GetEquipmentsByBuildingAddress(zipStart, zipEnd);
+            List<BookingEquipmentModel> equipmentsByCustomer = await GetEquipmentsByCustomerAddress(zipStart, zipEnd, equipmentsByBuilding.Select(x => x.Id).ToList<int>());
 
             List<BookingEquipmentModel> equipments = equipmentsByCustomer.Concat(equipmentsByBuilding).ToList();
 
