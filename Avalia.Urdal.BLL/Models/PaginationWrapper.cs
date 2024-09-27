@@ -305,6 +305,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? TypeId { get; set; }
         public DateTime? ExpiresFrom { get; set; }
         public DateTime? ExpiresTo { get; set; }
+        public int? ProgressId { get; set; }
     }
 
     public class ChemicalListPaginationRequest : PaginationRequest
