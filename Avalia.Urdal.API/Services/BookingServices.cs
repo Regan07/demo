@@ -526,7 +526,6 @@ namespace Avalia.Urdal.API.Services
             orderObj.StartAt = customerBooking.AcceptedStartTime.Value.ToString("HH:mm");
             orderObj.EndDate = endDateTime;
             orderObj.EndAt = endDateTime.ToString("HH:mm");
-            orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
             orderObj.Updated_By = null;
             orderObj.Updated_On = DateTime.Now;
             orderObj.Created_By = null;
@@ -542,6 +541,11 @@ namespace Avalia.Urdal.API.Services
 
                 orderObj.Responsible_Id = assigneeId;
                 orderObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+
+                orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+            } else
+            {
+                orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
             }
 
             var newOrderObj = await orderRepository.Add(orderObj);
