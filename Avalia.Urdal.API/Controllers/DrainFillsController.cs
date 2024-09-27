@@ -572,6 +572,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     fGasReport.Customer_Id = grouping.Key.Customer_Id;
                     fGasReport.Customer_Name = grouping.Key.CustomerName;
+                    fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.ContactFirstName, firstRecord.ContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
                 }
                 else
                 {
@@ -581,6 +582,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         fGasReport.Customer_Name = firstRecord.BuildingMainCustomerName;
                         fGasReport.Customer_Id = firstRecord.BuildingMainCustomerId ?? 0;
+                        fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.BuildingMainContactFirstName, firstRecord.BuildingMainContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
                     }
                 }
                 fGasReport.Results = new List<FGasReportModel>();

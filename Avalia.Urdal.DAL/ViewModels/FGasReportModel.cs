@@ -11,9 +11,15 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public int Customer_Id { get; set; }
         public string CustomerName { get; set; }
+        public int? ContactId { get; set; }
+        public string ContactFirstName { get; set; }
+        public string ContactLastName { get; set; }
         public string CustomerFullAddress { get; set; }
         public int? BuildingMainCustomerId { get; set; }
         public string BuildingMainCustomerName { get; set; }
+        public int? BuildingMainContactId { get; set; }
+        public string BuildingMainContactFirstName { get; set; }
+        public string BuildingMainContactLastName { get; set; }
         public string BuildingMainCustomerFullAddress { get; set; }
         public int Building_Id { get; set; }
         public string BuildingFullAddress { get; set; }
@@ -28,6 +34,8 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public int Customer_Id { get; set; }
         public string Customer_Name { get; set; }
+        public string ContactName { get; set; }
+        public int? ContactId { get; set; }
         public int Building_Id { get; set; }
         public string BuildingFullAddress { get; set; }
         public List<FGasReportModel> Results { get; set; }
