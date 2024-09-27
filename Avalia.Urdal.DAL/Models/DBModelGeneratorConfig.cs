@@ -3737,6 +3737,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? FGassCertified { get; set; }
         public virtual string NotifyTo { get; set; }
         public virtual string ExpertiseExpiredReminderJobId { get; set; }
+        public virtual int? ProgressId { get; set; }
     }
 
     /// <summary>
@@ -4891,6 +4892,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool? IsDefaultInProtocol { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ExpertiseProgress table.
+    /// </summary>
+    [Table("ExpertiseProgress", Schema = "dbo")]
+    public partial class ExpertiseProgress
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>

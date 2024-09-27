@@ -8,7 +8,8 @@
 	@expiresTo varchar(50),
 	@expiresFrom varchar(50),
 	@userId int,
-	@typeId int
+	@typeId int,
+	@progressId int
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -18,42 +19,22 @@ BEGIN
     -- Insert statements for procedure here
 	WITH Records AS(
 	SELECT 
-	Expertise.Id,
-	Expertise.Title,
-	Expertise.SharePoint_Id,
-	Expertise.SharePoint_Link,
-	Expertise.AzureSharePath,
-	Expertise.Description,
-	Expertise.Achieved,
-	Expertise.Expires,
-	Expertise.Notification,
-	Expertise.HourNr,
-	Expertise.UserId,
-	Expertise.ExpertiseType,
+	Expertise.*,
 	[USER].Name As User_Name,
-	ET.Name As Type_Name
+	ET.Name As Type_Name,
+	EP.Name As Progress_Name
 	From Expertise
 	LEFT JOIN [USER] ON [USER].Id = Expertise.UserId
 	LEFT JOIN ExpertiseType AS ET ON ET.Id = Expertise.ExpertiseType
+	LEFT JOIN ExpertiseProgress AS EP ON EP.Id = Expertise.ProgressId
 	WHERE (@userId = 0 OR @userId = Expertise.UserId) -- user filter
 	AND (@typeId = 0 OR @typeId = Expertise.ExpertiseType) -- type filter
+	AND (@progressId = 0 OR @progressId = Expertise.ProgressId) -- progress filter
 	AND ((@expiresFrom = '1950-01-01 00:00:00' AND  @expiresTo = '9999-01-01 00:00:00') OR 
 		(Expires >= CONVERT(DATETIME, @expiresFrom, 102) AND Expires <= CONVERT(DATETIME, @expiresTo, 102)))
 	)
 	Select
-	Id,
-	Title,
-	SharePoint_Id,
-	SharePoint_Link,
-	AzureSharePath,
-	Description,
-	Achieved,
-	Expires,
-	Notification,
-	HourNr,
-	User_Name,
-	Type_Name,
-	UserId,
+	*,
 	count(Id) over() as Total
 	FROM Records
 	WHERE
@@ -78,6 +59,8 @@ BEGIN
     CASE WHEN @sortcolumn = 'hournr' AND @order = 1 THEN HourNr END DESC,
     CASE WHEN @sortcolumn = 'type_name' AND @order = 0 THEN Type_Name END ASC,
     CASE WHEN @sortcolumn = 'type_name' AND @order = 1 THEN Type_Name END DESC,
+	CASE WHEN @sortcolumn = 'progress_name' AND @order = 0 THEN Progress_Name END ASC,
+    CASE WHEN @sortcolumn = 'progress_name' AND @order = 1 THEN Progress_Name END DESC,
 	CASE WHEN @sortcolumn = 'user_name' AND @order = 0 THEN User_Name END ASC,
     CASE WHEN @sortcolumn = 'user_name' AND @order = 1 THEN User_Name END DESC
     offset @offset rows
