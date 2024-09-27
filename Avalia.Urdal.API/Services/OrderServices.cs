@@ -4010,7 +4010,10 @@ namespace Avalia.Urdal.API.Services
 
                         //do auto add products
                         await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
-
+                        
+                        //add orderfacilityaddress relation
+                        var newlyRelatedBuildingIds = new List<int>();
+                        
                         foreach (var equipment in customerEquipments)
                         {
                             if (equipmentAsMachineEnabled)
@@ -4024,13 +4027,20 @@ namespace Avalia.Urdal.API.Services
                             orderEquipment.Equipment_Id = equipment.Id;
                             await _orderEquipmentsRepository.Add(orderEquipment);
 
-                            //add orderfacilityaddress relation
                             if (equipment.Building_Id != null && equipment.Building_Id != 0)
                             {
-                                OrderBuilding building = new OrderBuilding();
-                                building.Order_Id = newObj.Id;
-                                building.Building_Id = (int)equipment.Building_Id;
-                                await _orderBuildingsRepository.Add(building);
+                                // #23666 avoid duplicate relations
+                                if (!newlyRelatedBuildingIds.Contains(equipment.Building_Id ?? 0))
+                                {
+                                    var orderBuilding = new OrderBuilding
+                                    {
+                                        Order_Id = newObj.Id,
+                                        Building_Id = equipment.Building_Id ?? 0
+                                    };
+                                    orderBuilding = await _orderBuildingsRepository.Add(orderBuilding);
+
+                                    newlyRelatedBuildingIds.Add(orderBuilding.Building_Id);
+                                }
                             }
 
                             if (model.IncludeProducts == true && !equipment.AvailableForRental)//add this if only it is not available for rental
