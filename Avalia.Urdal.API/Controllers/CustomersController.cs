@@ -24,6 +24,9 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
+using Avalia.Urdal.DAL.AdminModels;
+using Azure.Core;
+using System.Net.Http;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -476,6 +479,37 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("check_organization_exists")]
+        public async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
+        {
+            var httpClient = new HttpClient();
+            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
+
+            var response = await httpClient.GetAsync(requestUri);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(result))
+                {
+                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    {
+                        var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+                            x.participantID.value.Contains(':') &&
+                            x.participantID.value.Split(':').Length == 2 &&
+                            x.participantID.value.Split(':')[1] == orgNumber);
+                        
+                        return match;
+                    }
+                }
+            }
+
+            return null;
+
         }
 
         [HttpPost]
