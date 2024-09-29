@@ -991,7 +991,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.Vat != null && orderProduct.Vat != 0)
                 {
                     orderOverview.Vat = orderProduct.Vat;
-                    orderOverview.VatCode = (int?)orderProduct.Vat;
+                    orderOverview.VatCode = (int?)orderProduct.VatCode;
                 }
 
                 if ((orderOverview.Vat == null || orderOverview.Vat == 0) &&  defaultVat != null)
