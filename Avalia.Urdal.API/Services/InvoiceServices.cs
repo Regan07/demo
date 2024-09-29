@@ -60,6 +60,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<PackingListItem> _packingListItemsRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -100,6 +101,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<PackingListItem> packingListItemsRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -146,6 +148,7 @@ namespace Avalia.Urdal.API.Services
             _currencyRepository = currencyRepository;
             _productInvoiceAttachmentsRepository = productInvoiceAttachmentsRepository;
             _invoiceAttachmentsRepository = invoiceAttachmentsRepository;
+            _packingListItemsRepository = packingListItemsRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, DateTime? invoiceDate = null)
@@ -384,15 +387,13 @@ namespace Avalia.Urdal.API.Services
                         await _orderOverviewRepository.Update(item);
 
                         //update content rows if current row is a package
-                        var packageContents = allOrderOverviews.Where(x => x.PackageId == item.Id || x.MainPackageId == item.Id).ToList();
-                        if (packageContents != null && packageContents.Count > 0)
+                        List<OrderOverview> getChildRecords = new List<OrderOverview>();
+                        _orderOverviewServices.AllChildrenForParent(allOrderOverviews.ToList(), item, getChildRecords);
+                        foreach (var packageContent in getChildRecords)
                         {
-                            foreach (var packageContent in packageContents)
-                            {
-                                packageContent.Invoice_Id = invoice.Id;
-                                //packageContent.Invoice_Item_Id = invoiceItem.Id;
-                                await _orderOverviewRepository.Update(packageContent);
-                            }
+                            packageContent.Invoice_Id = invoice.Id;
+                            // packageContent.Invoice_Item_Id = invoiceItem.Id;
+                            await _orderOverviewRepository.Update(packageContent);
                         }
 
                         //update content rows if current row is a package under fixedprice
@@ -1587,16 +1588,43 @@ namespace Avalia.Urdal.API.Services
             var isPartialCreditNote = invoice.IsPartialCredit ?? false;
             var invoiceId = isPartialCreditNote ? invoice.Id : invoice.Invoice_Ref;
 
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var allRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == invoice.Order_Id && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var invoicedRecords = allRecords.Where(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var records = invoicedRecords.ToList();
 
             if (invoiceItemsIds != null && invoiceItemsIds.Count > 0)
             {
                 records = records.Where(x => x.Invoice_Item_Id != null && invoiceItemsIds.Contains(x.Invoice_Item_Id ?? 0)).ToList();
+                // check if it has any package and include it's contents!
+                if (records != null && records.Any())
+                {
+                    //update content rows if current row is a package
+                    foreach (var material in records)
+                    {
+                        if (material.IsPackage == true)
+                        {
+                            List<OrderOverview> getChildRecords = new List<OrderOverview>();
+                            _orderOverviewServices.AllChildrenForParent(allRecords.ToList(), material, getChildRecords);
+
+                            records.AddRange(getChildRecords);
+                        }
+                        else if (material.Is_Parent_Row == true)
+                        {
+                            var fixedPackageContents = allRecords.Where(x => x.Parent_Row == material.Id).ToList();
+                            if (fixedPackageContents != null && fixedPackageContents.Count > 0)
+                            {
+                                records.AddRange(fixedPackageContents);
+                            }
+                        }
+                    }
+                }
             }
 
+
+            var packedRows = records.Where(x => x.IsPackedAndStockAdjusted == true);
             if (!isPartialCreditNote)
             {
-                var packedRows = records.Where(x => x.IsPackedAndStockAdjusted == true);
+                // Do it if only full credit!
                 if (packedRows != null && packedRows.Any())
                 {
                     // call reverse packinglist to put back the stock!
@@ -1608,8 +1636,38 @@ namespace Avalia.Urdal.API.Services
                     await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedProducts, true, true);
                 }
             }
+            else
+            {
+                var packedOverviewIds = packedRows.Select(x => x.Id).ToList();
+                if (packedOverviewIds == null) packedOverviewIds = new List<int>();
 
-            records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
+                var packingListItems = await _packingListItemsRepository.GetMultiple(x => packedOverviewIds.Contains(x.OrderOverviewId));
+                if (packingListItems != null)
+                {
+                    // Modifiy the PackadQty!
+                    foreach (var item in packedRows)
+                    {
+                        if (item.IsPackage == true)
+                        {
+                            //
+                        }
+                        else
+                        {
+                            var packedItem = packingListItems.FirstOrDefault(x => x.OrderOverviewId ==  item.RelatedInvoice_OrderOverviewId);
+                            if (packedItem != null)
+                            {
+                                decimal partialQty = (item.Qty ?? 0) * -1;
+                                decimal actualPacked = (packedItem.PackedQty ?? 0) - partialQty;
+                                packedItem.PackedQty = actualPacked;
+                                packedItem.RestQty = packedItem.Qty - packedItem.PackedQty;
+                                await _packingListItemsRepository.Update(packedItem);
+                            }
+                        }
+                    }
+                }
+            }
+
+            records = records.Where(x => x.IsPackedAndStockAdjusted != true).ToList(); // If it is packed then stock would have been reduced!
 
             // Allow only STOCKITEM products for Stock reduction!
             var productIds = records.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
@@ -1619,7 +1677,7 @@ namespace Avalia.Urdal.API.Services
             var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
             if (stockProductIds != null)
             {
-                records = records.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
+                records = records.Where(x => stockProductIds.Contains(x.Product_Id ?? 0)).ToList();
             }
 
             if (invoice.IsPartialCredit == true)
@@ -1699,7 +1757,8 @@ namespace Avalia.Urdal.API.Services
 
         private async Task releaseOverviewRecords(Invoice invoiceObj, List<int> invoiceItemsIds)
         {
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
+            var allRecords = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceObj.Id);
+            var records = allRecords.ToList();
             if (invoiceItemsIds != null && invoiceItemsIds.Count > 0)
             {
                 records = records.Where(x => x.Invoice_Item_Id != null && invoiceItemsIds.Contains(x.Invoice_Item_Id ?? 0)).ToList();
@@ -1709,6 +1768,36 @@ namespace Avalia.Urdal.API.Services
                 item.Invoice_Id = null;
                 item.Invoice_Item_Id = null;
                 await _orderOverviewRepository.Update(item);
+
+                //update content rows if current row is a package
+                if (item.IsPackage == true)
+                {
+                    List<OrderOverview> getChildRecords = new List<OrderOverview>();
+                    _orderOverviewServices.AllChildrenForParent(allRecords.ToList(), item, getChildRecords);
+                    if (getChildRecords != null && getChildRecords.Any())
+                    {
+                        foreach (var child in getChildRecords)
+                        {
+                            child.Invoice_Id = null;
+                            child.Invoice_Item_Id = null;
+                            await _orderOverviewRepository.Update(child);
+                        }
+                    }
+
+                }
+                else if (item.Is_Parent_Row == true)
+                {
+                    var fixedPackageContents = allRecords.Where(x => x.Parent_Row == item.Id).ToList();
+                    if (fixedPackageContents != null && fixedPackageContents.Count > 0)
+                    {
+                        foreach (var child in fixedPackageContents)
+                        {
+                            child.Invoice_Id = null;
+                            child.Invoice_Item_Id = null;
+                            await _orderOverviewRepository.Update(child);
+                        }
+                    }
+                }
             }
         }
 

@@ -144,16 +144,21 @@ namespace Avalia.Urdal.API.Controllers
                         item.Invoice_Id = id;
                         item.Id = 0;
                         var newInvoiceItemObj = await _dBRepository.Add(item);
-                        result.Add(newInvoiceItemObj);
 
                         //set the matching invoice item to iscredited true
+                        var parentOverview = new OrderOverview();
                         if (parentInvoiceItemObj != null)
                         {
+                            parentOverview = await _orderOverviewRepository.GetSingle(x => x.Invoice_Item_Id != null && x.Invoice_Item_Id == parentInvoiceItemObj.Id);
+
                             parentInvoiceItemObj.IsCredited = true;
                             await _dBRepository.Update(parentInvoiceItemObj);
 
                             creditedInvoiceItems.Add(parentInvoiceItemObj.Id);
                         }
+
+                        newInvoiceItemObj.OrderOverviewId = parentOverview.Id; // Just using it for temporary to store this value!
+                        result.Add(newInvoiceItemObj);
                     }
                 }
 
@@ -179,8 +184,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var isPartialCreditNote = invoiceObj.Invoice_Ref == null || invoiceObj.Invoice_Ref == 0; //if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
-                    var invoiceId = isPartialCreditNote ? invoiceObj.Id : invoiceObj.Invoice_Ref;
+                    var invoiceId = isPartialCredit ? invoiceObj.Id : invoiceObj.Invoice_Ref;
 
                     var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 

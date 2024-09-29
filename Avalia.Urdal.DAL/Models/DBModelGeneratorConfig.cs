@@ -2439,6 +2439,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Unit_Id { get; set; }
         public virtual int? SaleAccountId { get; set; }
         public virtual int? CostAccountId { get; set; }
+        public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
     }
 
     /// <summary>
