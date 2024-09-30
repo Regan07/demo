@@ -92,6 +92,7 @@ BEGIN
 		ProjectLead.Name AS ProjectLead_Name,
 		[Order].DepartmentId AS Order_Department_Id,
 		[Department].Name As Order_Department_Name,
+		[Order].Responsible_Id AS Order_Responsible_Id,
 		--ProjectLead.DepartmentIds AS ProjectLead_DepartmentIds,
 		CurrentInvoiceActivity.MailId As MailId
 		FROM Invoice
