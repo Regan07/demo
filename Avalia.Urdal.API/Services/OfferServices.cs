@@ -760,6 +760,7 @@ namespace Avalia.Urdal.API.Services
             offer.Number = nextOrderNumber;
             offer.Name = orderObj.Name ?? string.Empty;
             offer.Status = Constants.OFFER_STATE_DRAFT;
+            offer.StatusUpdatedOn = DateTime.Now;
             if (orderObj.CustomerId != 0)
             {
                 offer.Customer_Id = orderObj.CustomerId;
