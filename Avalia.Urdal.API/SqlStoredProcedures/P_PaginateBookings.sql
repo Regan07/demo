@@ -15,7 +15,7 @@ BEGIN
         select [Booking].*
             , [Records].CustomersCount
             , [Records].CustomersAcceptedCount
-            , CAST(CAST([Records].CustomersAcceptedCount AS decimal(18, 2)) / CAST([Records].CustomersCount AS decimal(18, 2)) * 100.00 AS decimal(18, 2)) AS 'CustomersAcceptedPercentage'
+            , IIF([Records].CustomersCount > 0, CAST(CAST([Records].CustomersAcceptedCount AS float) / CAST([Records].CustomersCount AS float) * 100.00 AS float), null) AS 'CustomersAcceptedPercentage'
         from (
             select [Booking].Id
 	            , COUNT([CustomerBooking].Id) AS 'CustomersCount'

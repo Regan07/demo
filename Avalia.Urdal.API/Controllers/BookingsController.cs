@@ -159,7 +159,7 @@ namespace Avalia.Urdal.API.Controllers
                 var query = @"select [Booking].*
 	                , [Records].CustomersCount
 	                , [Records].CustomersAcceptedCount
-	                , CAST(CAST([Records].CustomersAcceptedCount AS float) / CAST([Records].CustomersCount AS float) * 100.00 AS float) AS 'CustomersAcceptedPercentage'
+	                , IIF([Records].CustomersCount > 0, CAST(CAST([Records].CustomersAcceptedCount AS float) / CAST([Records].CustomersCount AS float) * 100.00 AS float), null) AS 'CustomersAcceptedPercentage'
                 from (
 	                select [Booking].Id
 		                , COUNT([CustomerBooking].Id) AS 'CustomersCount'
