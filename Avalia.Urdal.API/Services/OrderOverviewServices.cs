@@ -849,6 +849,8 @@ namespace Avalia.Urdal.API.Services
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
 
+            orderOverview.ZoneValue = orderProduct.ZoneValue;
+
             if (orderOverview.KickBack == null)
             {
                 orderOverview.KickBack = 0;
@@ -857,8 +859,30 @@ namespace Avalia.Urdal.API.Services
             if (productObj != null)
             {
                 orderOverview.Product_Id = productObj.Id;
-                orderOverview.SaleAccountId = productObj.SalesAccountId;
-                orderOverview.CostAccountId = productObj.CostAccountId;
+
+                // if it set from Import!
+                if (orderProduct.SaleAccountId != null && orderProduct.SaleAccountId != 0)
+                {
+                    orderOverview.SaleAccountId = orderProduct.SaleAccountId;
+                }
+
+                if (orderOverview.SaleAccountId == null || orderOverview.SaleAccountId == 0)
+                {
+                    orderOverview.SaleAccountId = productObj.SalesAccountId;
+                }
+
+                // if it set from Import!
+                if (orderProduct.CostAccountId != null && orderProduct.CostAccountId != 0)
+                {
+                    orderOverview.CostAccountId = orderProduct.CostAccountId;
+                }
+
+                if (orderOverview.CostAccountId == null || orderOverview.CostAccountId == 0)
+                {
+                    orderOverview.CostAccountId = productObj.CostAccountId;
+                }
+
+
                 orderOverview.Is_Rate = productObj.Is_Rate;
                 if (string.IsNullOrEmpty(orderProduct.ProductNumber))
                 {
@@ -879,14 +903,31 @@ namespace Avalia.Urdal.API.Services
 
                 additionalRateTaxProductId = productObj.AdditionalTaxRateProductId ?? 0;
 
-                var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
-                if (unitObj != null)
+                if (orderProduct.Unit_Id != null && orderProduct.Unit_Id != 0)
                 {
-                    orderOverview.Unit_Id = unitObj.Id;
+                    orderOverview.Unit_Id = orderProduct.Unit_Id;
                 }
 
-                orderOverview.Vat = productObj.VATId;
-                orderOverview.VatCode = productObj.VatCode;
+                if (orderOverview.Unit_Id == null || orderOverview.Unit_Id == 0)
+                {
+                    var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
+                    if (unitObj != null)
+                    {
+                        orderOverview.Unit_Id = unitObj.Id;
+                    }
+                }
+
+                if (orderProduct.Vat != null && orderProduct.Vat != 0)
+                {
+                    orderOverview.Vat = orderProduct.Vat;
+                    orderOverview.VatCode = (int?)orderProduct.VatCode;
+                }
+                else
+                {
+                    orderOverview.Vat = productObj.VATId;
+                    orderOverview.VatCode = productObj.VatCode;
+                }
+
 
                 if (orderOverview.Vat == null)
                 {
@@ -916,21 +957,44 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Description = orderProduct.Product_Text;
                 orderOverview.Number = orderProduct.ProductNumber;
 
-                if (defaultUnit != null)
+                if (orderProduct.Unit_Id != null && orderProduct.Unit_Id != 0)
+                {
+                    orderOverview.Unit_Id = orderProduct.Unit_Id;
+                }
+                if ((orderOverview.Unit_Id == null || orderOverview.Unit_Id == 0) && defaultUnit != null)
                 {
                     orderOverview.Unit_Id = defaultUnit.Id;
                 }
 
-                if (defaultSaleAccount != null)
+                // if it set from Import!
+                if (orderProduct.SaleAccountId != null && orderProduct.SaleAccountId != 0)
+                {
+                    orderOverview.SaleAccountId = orderProduct.SaleAccountId;
+                }
+
+                if ((orderOverview.SaleAccountId == null || orderOverview.SaleAccountId == 0) && defaultSaleAccount != null)
                 {
                     orderOverview.SaleAccountId = defaultSaleAccount.Id;
                 }
-                if (defaultCostAccount != null)
+
+                // if it set from Import!
+                if (orderProduct.CostAccountId != null && orderProduct.CostAccountId != 0)
+                {
+                    orderOverview.CostAccountId = orderProduct.CostAccountId;
+                }
+
+                if ((orderOverview.CostAccountId == null || orderOverview.CostAccountId == 0) && defaultCostAccount != null)
                 {
                     orderOverview.CostAccountId = defaultCostAccount.Id;
                 }
 
-                if (defaultVat != null)
+                if (orderProduct.Vat != null && orderProduct.Vat != 0)
+                {
+                    orderOverview.Vat = orderProduct.Vat;
+                    orderOverview.VatCode = (int?)orderProduct.VatCode;
+                }
+
+                if ((orderOverview.Vat == null || orderOverview.Vat == 0) &&  defaultVat != null)
                 {
                     orderOverview.Vat = defaultVat.Percentage;
                     orderOverview.VatCode = defaultVat.VatCode;

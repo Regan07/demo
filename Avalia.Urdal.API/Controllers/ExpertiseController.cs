@@ -133,7 +133,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
 
             expertisePaginationResult.items = await _dBProcedureRepository.PaginateExpertise(parameters);
-            expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Count() > 0 ? (int)expertisePaginationResult.items.FirstOrDefault().Total : 0;
+            expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Any() ? (expertisePaginationResult.items.FirstOrDefault().Total ?? 0) : 0;
 
             return expertisePaginationResult;
         }
