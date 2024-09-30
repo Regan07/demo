@@ -314,19 +314,23 @@ namespace Avalia.Urdal.API.Controllers
                     foreach(var invoiceRow in invoiceRows)
                     {
                         var resultPerRow = new InvoiceReportModelPerInvoiceRow();
-                        resultPerRow = _mapper.Map<InvoiceReportModelPerInvoiceRow>(invoiceRow);
-                        resultPerRow.Product_Name = invoiceRow.Description;
-                        resultPerRow.Product_Number = invoiceRow.Number;
-                        resultPerRow.Product_Qty = invoiceRow.Qty;
-                        resultPerRow.Product_Sum_Ex_Vat = invoiceRow.Sum_Ex_Vat;
-                        resultPerRow.Product_Sum_Inc_Vat = invoiceRow.Price;
-
-                        var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == invoiceRow.SaleAccountId);
-                        if(saleAccountObj != null)
+                        var invoiceObj = invoices.FirstOrDefault(x => x.Id == invoiceRow.Invoice_Id);
+                        if(invoiceObj != null)
                         {
-                            resultPerRow.Product_Sales_Account = saleAccountObj.AccountNumber;
+                            resultPerRow = _mapper.Map<InvoiceReportModelPerInvoiceRow>(invoiceObj);
+                            resultPerRow.Product_Name = invoiceRow.Description;
+                            resultPerRow.Product_Number = invoiceRow.Number;
+                            resultPerRow.Product_Qty = invoiceRow.Qty;
+                            resultPerRow.Product_Sum_Ex_Vat = invoiceRow.Sum_Ex_Vat;
+                            resultPerRow.Product_Sum_Inc_Vat = invoiceRow.Price;
+
+                            var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == invoiceRow.SaleAccountId);
+                            if (saleAccountObj != null)
+                            {
+                                resultPerRow.Product_Sales_Account = saleAccountObj.AccountNumber;
+                            }
+                            resultSet.Add(resultPerRow);
                         }
-                        resultSet.Add(resultPerRow);
                     }
                 }
             }
