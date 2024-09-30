@@ -12,6 +12,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Order_Name { get; set; }
         public int? Order_Project_Id { get; set; }
         public int? Order_Department_Id { get; set; }
+        public int? Order_Responsible_Id { get; set; }
         public string ProjectLead_Name { get; set; }
         //public string ProjectLead_DepartmentIds { get; set; }
         public string MailId { get; set; }
