@@ -5,7 +5,9 @@ namespace Avalia.Urdal.BLL.Models
 {
     public class BookingWithCustomer : Booking
     {
+        public int? CustomersCount { get; set; }
         public int? CustomersAcceptedCount { get; set; }
+        public int? CustomersAcceptedPercentage { get; set; }
     }
 
     public class BookingForm : Booking

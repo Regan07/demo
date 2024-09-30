@@ -918,7 +918,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.Vat != null && orderProduct.Vat != 0)
                 {
                     orderOverview.Vat = orderProduct.Vat;
-                    orderOverview.VatCode = (int?)orderProduct.Vat;
+                    orderOverview.VatCode = (int?)orderProduct.VatCode;
                 }
                 else
                 {
@@ -930,7 +930,6 @@ namespace Avalia.Urdal.API.Services
                 if (orderOverview.Vat == null)
                 {
                     orderOverview.Vat = 25;
-                    orderOverview.VatCode = 25;
                 }
 
                 if (orderOverview.ProductGroupId == null || orderOverview.ProductGroupId == 0)
@@ -990,7 +989,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.Vat != null && orderProduct.Vat != 0)
                 {
                     orderOverview.Vat = orderProduct.Vat;
-                    orderOverview.VatCode = (int?)orderProduct.Vat;
+                    orderOverview.VatCode = (int?)orderProduct.VatCode;
                 }
 
                 if ((orderOverview.Vat == null || orderOverview.Vat == 0) &&  defaultVat != null)
