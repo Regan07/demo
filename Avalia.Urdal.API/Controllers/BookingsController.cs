@@ -103,23 +103,6 @@ namespace Avalia.Urdal.API.Controllers
             _moduleFolderServices = moduleFolderServices;
         }
 
-        [HttpGet]
-        public async Task<IEnumerable<BookingWithCustomer>> Get()
-        {
-            var query = @"select [Booking].*, [AcceptedCustomerBooking].CustomersAcceptedCount
-                            from [Booking]
-                            left join (
-	                            select [CustomerBooking].MainBookingId, count([CustomerBooking].Id) as CustomersAcceptedCount
-	                            from [CustomerBooking]
-                                where [CustomerBooking].Accepted = 1
-	                            group by [CustomerBooking].MainBookingId
-                            ) as [AcceptedCustomerBooking] on [AcceptedCustomerBooking].MainBookingId = [Booking].Id";
-
-            DynamicParameters parameters = new DynamicParameters();
-            List<BookingWithCustomer> bookings = (List<BookingWithCustomer>)await _dBProcedureRepository.ExecuteCustomScript<BookingWithCustomer>(query, parameters);
-            return bookings;
-        }
-
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<BookingPaginationModel>>> PaginateAndFilter([FromServices] IDBProcedureRepository dBProcedureRepository,
@@ -168,12 +151,35 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Booking>> Get(int id)
+        public async Task<ActionResult<BookingWithCustomer>> Get(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return obj;
+                var query = @"select [Booking].*
+	                , [Records].CustomersCount
+	                , [Records].CustomersAcceptedCount
+	                , CAST(CAST([Records].CustomersAcceptedCount AS float) / CAST([Records].CustomersCount AS float) * 100.00 AS float) AS 'CustomersAcceptedPercentage'
+                from (
+	                select [Booking].Id
+		                , COUNT([CustomerBooking].Id) AS 'CustomersCount'
+		                , SUM(CASE WHEN [CustomerBooking].Accepted = 1 THEN 1 ELSE 0 END) AS 'CustomersAcceptedCount'
+	                from [Booking]
+	                left join [CustomerBooking] ON [CustomerBooking].MainBookingId = [Booking].Id
+	                group by [Booking].Id
+                ) AS [Records]
+                inner join [Booking] ON [Booking].Id = [Records].Id
+                where [Booking].Id = " + id;
+
+                DynamicParameters parameters = new DynamicParameters();
+                List<BookingWithCustomer> bookings = (List<BookingWithCustomer>)await _dBProcedureRepository.ExecuteCustomScript<BookingWithCustomer>(query, parameters);
+
+                if (bookings.Count == 1)
+                {
+                    return bookings.First();
+                }
+
+                return NotFound();
             }
             else
             {
