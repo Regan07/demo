@@ -780,7 +780,7 @@ namespace Avalia.Urdal.API.Services
                 List<BookingEquipmentModel> equipmentsByBuilding = await GetEquipmentsByBuildingAddress(zipStart, zipEnd);
                 List<BookingEquipmentModel> equipmentsByCustomer = await GetEquipmentsByCustomerAddress(zipStart, zipEnd, equipmentsByBuilding.Select(x => x.Id).ToList<int>());
 
-                List<BookingEquipmentModel> equipments = equipmentsByCustomer.Concat(equipmentsByBuilding).ToList();
+                equipments = equipmentsByCustomer.Concat(equipmentsByBuilding).ToList();
             }
 
             foreach (var model in equipments)
