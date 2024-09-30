@@ -583,7 +583,8 @@ namespace Avalia.Urdal.API.Services
 
             if (requestModel.ReportDate != null)
             {
-                var getRecords = await _stockSnapshotManipulations.GetMultiple(x => x.Date.Date == requestModel.ReportDate.Value.Date);
+                DateTime reportDate = requestModel.ReportDate.Value.Date;
+                var getRecords = await _stockSnapshotManipulations.GetMultiple(x => x.Date.Date <= reportDate);
 
                 var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
                 var getCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
@@ -610,48 +611,78 @@ namespace Avalia.Urdal.API.Services
 
                 if (getRecords != null && getRecords.Any())
                 {
-                    foreach (var item in getRecords)
+                    var groupByRecords = getRecords.GroupBy(x => new { x.ProductId, x.WarehouseId, x.LocationId });
+                    var productIds = groupByRecords.Select(x => x.Key.ProductId).Distinct().ToList();
+                    if (productIds != null)
                     {
-                        if (item.Quantity > 0)
+                        foreach (var productId in productIds)
                         {
-                            InventoryRecord inventory = new InventoryRecord();
-                            var getProduct = getProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                            var getProduct = getProducts.FirstOrDefault(x => x.Id == productId);
                             if (getProduct != null)
                             {
-                                inventory.ProductNumber = getProduct.Number;
-                                inventory.ProductDescription = getProduct.Name;
-
-                                var getGroup = getGroups.FirstOrDefault(x => x.Id == getProduct.Group_Id);
-                                inventory.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
-
-                                var getSupplierRecord = getProductSupplier.FirstOrDefault(x => x.ProductId == getProduct.Id && x.IsMain);
-                                if (getSupplierRecord != null)
+                                InventoryRecord inventory = new InventoryRecord();
+                                var productsList = groupByRecords.Where(x => x.Key.ProductId == productId);
+                                if (productsList != null)
                                 {
-                                    var getSupplierObj = getCustomers.FirstOrDefault(x => x.Id == getSupplierRecord.SupplierId);
-                                    if (getSupplierObj != null)
+                                    foreach (var item in productsList)
                                     {
-                                        inventory.MainSupplierName = getSupplierObj.Name;
+                                        decimal costValue = 0;
+                                        decimal productStock = 0;
+                                        var existsForThisDay = item.FirstOrDefault(x => x.Date.Date == reportDate && x.WarehouseId == item.Key.WarehouseId && x.LocationId == item.Key.LocationId);
+                                        if (existsForThisDay != null)
+                                        {
+                                            costValue = existsForThisDay.QuantityValue;
+                                            productStock = existsForThisDay.Quantity;
+                                        }
+                                        else
+                                        {
+                                            var existInPast = item.LastOrDefault(x => x.Date.Date < reportDate && x.WarehouseId == item.Key.WarehouseId && x.LocationId == item.Key.LocationId);
+                                            if (existInPast != null)
+                                            {
+                                                costValue = existInPast.QuantityValue;
+                                                productStock = existInPast.Quantity;
+                                            }
+                                        }
+
+                                        if (productStock > 0)
+                                        {
+                                            inventory.ProductNumber = getProduct.Number;
+                                            inventory.ProductDescription = getProduct.Name;
+
+                                            var getGroup = getGroups.FirstOrDefault(x => x.Id == getProduct.Group_Id);
+                                            inventory.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
+
+                                            var getSupplierRecord = getProductSupplier.FirstOrDefault(x => x.ProductId == getProduct.Id && x.IsMain);
+                                            if (getSupplierRecord != null)
+                                            {
+                                                var getSupplierObj = getCustomers.FirstOrDefault(x => x.Id == getSupplierRecord.SupplierId);
+                                                if (getSupplierObj != null)
+                                                {
+                                                    inventory.MainSupplierName = getSupplierObj.Name;
+                                                }
+                                            }
+                                            inventory.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
+
+                                            var getWarhouseObj = getWarehouse.FirstOrDefault(x => x.Id == item.Key.WarehouseId);
+                                            if (getWarhouseObj != null)
+                                            {
+                                                inventory.Warehouse = getWarhouseObj.Name;
+                                            }
+                                            var getLocationObj = getLocations.FirstOrDefault(x => x.Id == item.Key.LocationId);
+                                            if (getLocationObj != null)
+                                            {
+                                                inventory.Location = getLocationObj.Name;
+                                            }
+
+                                            inventory.Available = productStock;
+                                            inventory.TotalInventory = productStock * costValue;
+
+                                            inventory.CostPrice = costValue;
+
+                                            inventoryRecords.Add(inventory);
+                                        }
                                     }
                                 }
-                                inventory.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
-
-                                var getWarhouseObj = getWarehouse.FirstOrDefault(x => x.Id == item.WarehouseId);
-                                if (getWarhouseObj != null)
-                                {
-                                    inventory.Warehouse = getWarhouseObj.Name;
-                                }
-                                var getLocationObj = getLocations.FirstOrDefault(x => x.Id == item.LocationId);
-                                if (getLocationObj != null)
-                                {
-                                    inventory.Location = getLocationObj.Name;
-                                }
-
-                                inventory.Available = item.Quantity;
-                                inventory.TotalInventory = item.Quantity * item.QuantityValue;
-
-                                inventory.CostPrice = item.QuantityValue;
-
-                                inventoryRecords.Add(inventory);
                             }
                         }
                     }
