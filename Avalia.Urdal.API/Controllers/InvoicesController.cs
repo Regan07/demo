@@ -350,12 +350,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_excel_report")]
-        public async Task<ActionResult<string>> GenerateXlsxReport(InvoicePaginationRequest paginationRequest)
+        public async Task<ActionResult<string>> GenerateXlsxReport(
+            [FromServices] IUserServices userServices,
+            InvoicePaginationRequest paginationRequest)
         {
             var parameters = await constructPaginationParams(paginationRequest);
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-
-            return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results));
+            var allUsers = await userServices.GetAll();
+            return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results, allUsers));
         }
 
         [HttpPost]
@@ -373,8 +375,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share_report")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IUserServices userServices,
             InvoiceReportShareModel shareReportModel)
         {
+            var allUsers = await userServices.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
             string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
@@ -392,7 +396,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var parameters = await constructPaginationParams(shareReportModel);
                 var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                string xlsxFile = await _invoiceServices.GenerateExcelReport(results, allUsers);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -407,7 +411,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment);
                 var parameters = await constructPaginationParams(shareReportModel);
                 var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                string xlsxFile = await _invoiceServices.GenerateExcelReport(results, allUsers);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -425,8 +429,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share_report_per_invoicerow")]
         public async Task<ActionResult<bool>> ShareReportPerInvoiceRow(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IUserServices userServices,
             InvoiceReportShareModel shareReportModel)
         {
+            var allUsers = await userServices.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
             string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
@@ -442,9 +448,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                var parameters = await constructPaginationParams(shareReportModel);
-                var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                var results = await getReportPerInvoiceRow(shareReportModel);
+                string xlsxFile = await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -457,9 +462,8 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                var parameters = await constructPaginationParams(shareReportModel);
-                var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                var results = await getReportPerInvoiceRow(shareReportModel);
+                string xlsxFile = await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
