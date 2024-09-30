@@ -358,7 +358,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.UniqueId = uniqueId;
 
             var newObj = await _dBRepository.Add(obj);
-            newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked);
+            newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked, obj.QueryFrom, obj.QueryIds);
 
             return newObj;
         }
@@ -429,7 +429,7 @@ namespace Avalia.Urdal.API.Controllers
             return response;
         }
 
-        private async Task<Booking> AddBookingHangfireJob(Booking newObj, bool includeAlreadyBooked)
+        private async Task<Booking> AddBookingHangfireJob(Booking newObj, bool includeAlreadyBooked, string queryFrom, List<string> queryIds = null)
         {
             var domain = _authServices.GetDomain();
 
@@ -440,8 +440,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (tenantObj != null)
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                    IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
-                    var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, includeAlreadyBooked);
+                    IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _connectionStringProvider, _smtpConfiguration, _loggerManager);
+                    var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, includeAlreadyBooked, queryFrom, queryIds);
                     foreach (var noticationView in noticationViews)
                     {
                         if (noticationView != null)
@@ -479,8 +479,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (tenantObj != null)
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
-                        var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, false);
+                        IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _backgroundActionsManager, _connectionStringProvider, _smtpConfiguration, _loggerManager);
+                        var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, false, null, null); // Need to fix this when we enable editing of booking
                         foreach (var noticationView in noticationViews)
                         {
                             if (noticationView != null)

@@ -13,6 +13,8 @@ namespace Avalia.Urdal.BLL.Models
     public class BookingForm : Booking
     {
         public bool IncludeAlreadyBooked { get; set; }
+        public string QueryFrom { get; set; }
+        public List<string> QueryIds { get; set; }
     }
 
     public class BookingCustomerAndModuleModel
@@ -140,6 +142,8 @@ namespace Avalia.Urdal.BLL.Models
         public bool NotifyBySMS { get; set; }
         public bool NotifyByEmail { get; set; }
         public bool IncludeAlreadyBooked { get; set; }
+        public string QueryFrom { get; set; }
+        public List<string> QueryIds { get; set; }
     }
 
     public class BookingTotalComputationResponse

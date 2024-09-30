@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking booking, bool includeAlreadyBooked)
+        public async Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking booking, bool includeAlreadyBooked, string queryFrom, List<string> queryIds)
         {
             int notificationEmailCount = 0;
             int notificationSMSCount = 0;
@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Services
 
             if (booking.ModuleId == (int) ModuleIdConstants.EQUIPMENT)
             {
-                List<BookingEquipmentModel> equipments = await GetEquipments(booking.ZipStart, booking.ZipEnd, booking.ValidStartDate, booking.ValidEndDate);
+                List<BookingEquipmentModel> equipments = await GetEquipments(queryFrom, booking.ZipStart, booking.ZipEnd, booking.ValidStartDate, booking.ValidEndDate, queryIds);
                 foreach (var equipment in equipments) {
                     records.Add(new BookingRecordModel()
                     {
@@ -123,7 +123,7 @@ namespace Avalia.Urdal.API.Services
 
             if (booking.ModuleId == (int)ModuleIdConstants.ORDER)
             {
-                List<BookingOrderModel> orders = await GetOrders(booking.ZipStart, booking.ZipEnd, booking.ValidStartDate, booking.ValidEndDate, booking.OrderTypeIds);
+                List<BookingOrderModel> orders = await GetOrders(queryFrom, booking.ZipStart, booking.ZipEnd, booking.ValidStartDate, booking.ValidEndDate, booking.OrderTypeIds, queryIds);
                 foreach (var order in orders)
                 {
                     records.Add(new BookingRecordModel()
@@ -603,7 +603,16 @@ namespace Avalia.Urdal.API.Services
 
             if (obj.ModuleId == (int)ModuleIdConstants.EQUIPMENT)
             {
-                List<BookingEquipmentModel> equipments = await GetEquipments(obj.ZipStart, obj.ZipEnd, obj.ValidStartDate, obj.ValidEndDate);
+                List<BookingEquipmentModel> equipments = null;
+
+                if (obj.QueryFrom != null && obj.QueryIds != null && obj.QueryIds.Count > 0)
+                {
+                    equipments = await GetEquipments(obj.QueryFrom, null, null, null, null, obj.QueryIds);
+                } else
+                {
+                    equipments = await GetEquipments(obj.QueryFrom, obj.ZipStart, obj.ZipEnd, obj.ValidStartDate, obj.ValidEndDate, null);
+                }
+
                 foreach (var equipment in equipments)
                 {
                     records.Add(new BookingRecordModel()
@@ -617,7 +626,7 @@ namespace Avalia.Urdal.API.Services
 
             if (obj.ModuleId == (int)ModuleIdConstants.ORDER)
             {
-                List<BookingOrderModel> orders = await GetOrders(obj.ZipStart, obj.ZipEnd, obj.ValidStartDate, obj.ValidEndDate, obj.OrderTypeIds);
+                List<BookingOrderModel> orders = await GetOrders(obj.QueryFrom, obj.ZipStart, obj.ZipEnd, obj.ValidStartDate, obj.ValidEndDate, obj.OrderTypeIds, obj.QueryIds);
                 foreach (var order in orders)
                 {
                     records.Add(new BookingRecordModel()
@@ -741,14 +750,38 @@ namespace Avalia.Urdal.API.Services
             return equipments;
         }
 
-        private async Task<List<BookingEquipmentModel>> GetEquipments (string zipStart, string zipEnd, DateTime? validStartDate, DateTime? validEndDate)
+        private async Task<List<BookingEquipmentModel>> GetEquipmentsByIds(List<string> ids)
         {
-            // Get equipment ids from Customers
-            // Get equipment ids from Equipment facilities
-            List<BookingEquipmentModel> equipmentsByBuilding = await GetEquipmentsByBuildingAddress(zipStart, zipEnd);
-            List<BookingEquipmentModel> equipmentsByCustomer = await GetEquipmentsByCustomerAddress(zipStart, zipEnd, equipmentsByBuilding.Select(x => x.Id).ToList<int>());
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [Equipment].*,
+                            CASE WHEN [Building].Address <> '' THEN [Building].Address ELSE [Customer].Address END AS AddressName
+                            from [Equipment]
+                            JOIN [Customer] ON [Customer].Id = [Equipment].Customer_Id
+                            LEFT JOIN [Building] ON [Building].Id = [Equipment].Building_Id
+                            where [Equipment].Id IN (SELECT value FROM OPENJSON(@ids))"
+            ;
+            var stringIds = JsonConvert.SerializeObject(ids);
+            parameters.Add("@ids", stringIds);
 
-            List<BookingEquipmentModel> equipments = equipmentsByCustomer.Concat(equipmentsByBuilding).ToList();
+            List<BookingEquipmentModel> equipments = (List<BookingEquipmentModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingEquipmentModel>(query, parameters);
+            return equipments;
+        }
+
+        private async Task<List<BookingEquipmentModel>> GetEquipments (string queryFrom, string zipStart, string zipEnd, DateTime? validStartDate, DateTime? validEndDate, List<string> ids)
+        {
+            List<BookingEquipmentModel> equipments = null;
+
+            if (!string.IsNullOrEmpty(queryFrom) && ids != null && ids.Count > 0)
+            {
+                equipments = await GetEquipmentsByIds(ids);
+            } else
+            {
+                List<BookingEquipmentModel> equipmentsByBuilding = await GetEquipmentsByBuildingAddress(zipStart, zipEnd);
+                List<BookingEquipmentModel> equipmentsByCustomer = await GetEquipmentsByCustomerAddress(zipStart, zipEnd, equipmentsByBuilding.Select(x => x.Id).ToList<int>());
+
+                List<BookingEquipmentModel> equipments = equipmentsByCustomer.Concat(equipmentsByBuilding).ToList();
+            }
 
             foreach (var model in equipments)
             {
@@ -789,13 +822,39 @@ namespace Avalia.Urdal.API.Services
             return orders;
         }
 
-        private async Task<List<BookingOrderModel>> GetOrders(string zipStart, string zipEnd, DateTime? validStartDate, DateTime? validEndDate, string orderTypeIds)
+        private async Task<List<BookingOrderModel>> GetOrdersByIds(List<string> ids)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [Order].*,
+                            [Customer].Address AS AddressName
+                            from [Order]
+                            JOIN [Customer] ON [Customer].Id = [Order].CustomerId
+                            where [Order].Id IN (SELECT value FROM OPENJSON(@ids))"
+            ;
+            var stringIds = JsonConvert.SerializeObject(ids);
+            parameters.Add("@ids", stringIds);
+
+            List<BookingOrderModel> orders = (List<BookingOrderModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingOrderModel>(query, parameters);
+            return orders;
+        }
+
+        private async Task<List<BookingOrderModel>> GetOrders(string queryFrom, string zipStart, string zipEnd, DateTime? validStartDate, DateTime? validEndDate, string orderTypeIds, List<string> ids)
         {
             // Get order ids from Customers
-            List<BookingOrderModel> orders = await GetOrdersByCustomerAddress(zipStart, zipEnd);
+            List<BookingOrderModel> orders = null;
+
+            if (!string.IsNullOrEmpty(queryFrom) && ids != null && ids.Count > 0)
+            {
+                orders = await GetOrdersByIds(ids);
+            }
+            else
+            {
+                orders = await GetOrdersByCustomerAddress(zipStart, zipEnd);
+            }
+
             List<int> orderTypeIdsObj = new List<int>();
             
-
             if (validStartDate != null)
             {
                 orders = orders.Where(i => i.StartDate != null && i.StartDate >= validStartDate).ToList();
