@@ -301,22 +301,27 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_report_per_invoice_row")]
         public async Task<IEnumerable<InvoiceReportModelPerInvoiceRow>> GetReportPerInvoiceRow(InvoicePaginationRequest paginationRequest)
         {
+            return await getReportPerInvoiceRow(paginationRequest);
+        }
+
+        private async Task<IEnumerable<InvoiceReportModelPerInvoiceRow>> getReportPerInvoiceRow(InvoicePaginationRequest paginationRequest)
+        {
             List<InvoiceReportModelPerInvoiceRow> resultSet = new List<InvoiceReportModelPerInvoiceRow>();
             var parameters = await constructPaginationParams(paginationRequest);
             var invoices = await _dBProcedureRepository.PaginateInvoices(parameters);
 
-            if(invoices != null && invoices.Any())
+            if (invoices != null && invoices.Any())
             {
                 var allSaleAccounts = await _salesAccountRepository.GetAll();
-                var invoiceIds = invoices.Select(x =>x.Id).ToList();
-                if(invoiceIds.Any())
+                var invoiceIds = invoices.Select(x => x.Id).ToList();
+                if (invoiceIds.Any())
                 {
                     var invoiceRows = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
-                    foreach(var invoiceRow in invoiceRows)
+                    foreach (var invoiceRow in invoiceRows)
                     {
                         var resultPerRow = new InvoiceReportModelPerInvoiceRow();
                         var invoiceObj = invoices.FirstOrDefault(x => x.Id == invoiceRow.Invoice_Id);
-                        if(invoiceObj != null)
+                        if (invoiceObj != null)
                         {
                             resultPerRow = _mapper.Map<InvoiceReportModelPerInvoiceRow>(invoiceObj);
                             resultPerRow.Product_Name = invoiceRow.Description;
@@ -324,6 +329,10 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerRow.Product_Qty = invoiceRow.Qty;
                             resultPerRow.Product_Sum_Ex_Vat = invoiceRow.Sum_Ex_Vat;
                             resultPerRow.Product_Sum_Inc_Vat = invoiceRow.Price;
+
+                            resultPerRow.DG_Percentage = invoiceRow.DG;
+                            resultPerRow.DG_Sum = invoiceRow.DB;
+                            resultPerRow.Id = invoiceRow.Id;
 
                             var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == invoiceRow.SaleAccountId);
                             if (saleAccountObj != null)
@@ -360,6 +369,15 @@ namespace Avalia.Urdal.API.Controllers
             var results = await getReportPerInvoiceRow(paginationRequest);
             var allUsers = await userServices.GetAll();
             return Path.GetFileName(await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers));
+        }
+
+        [HttpPost]
+        [Route("generate_excel_report_per_invoicerow")]
+        public async Task<ActionResult<string>> GenerateXlsxReportPerInvoiceRow(InvoicePaginationRequest paginationRequest)
+        {
+            var results = await getReportPerInvoiceRow(paginationRequest);
+
+            return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results));
         }
 
         [HttpPost]
