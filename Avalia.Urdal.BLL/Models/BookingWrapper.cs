@@ -133,6 +133,8 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderTypeIds { get; set; }
         public string ZipStart { get; set; }
         public string ZipEnd { get; set; }
+        public bool ResetStreets { get; set; }
+        public string Streets { get; set; }
         public bool NotifyBySMS { get; set; }
         public bool NotifyByEmail { get; set; }
         public bool IncludeAlreadyBooked { get; set; }
