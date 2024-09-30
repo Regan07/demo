@@ -33,6 +33,7 @@ namespace Avalia.Urdal.BLL.Models
         public string? CustomerComment { get; set; }
         public int? GeneratedOrderId { get; set; }
         public string? GeneratedOrderName { get; set; }
+        public string? GeneratedOrderAssigneeName{ get; set; }
         public int? GeneratedOrderNumber { get; set; }
         public string EquipmentName { get; set; }
         public string EquipmentModel { get; set; }
@@ -132,6 +133,8 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderTypeIds { get; set; }
         public string ZipStart { get; set; }
         public string ZipEnd { get; set; }
+        public bool ResetStreets { get; set; }
+        public string Streets { get; set; }
         public bool NotifyBySMS { get; set; }
         public bool NotifyByEmail { get; set; }
         public bool IncludeAlreadyBooked { get; set; }
