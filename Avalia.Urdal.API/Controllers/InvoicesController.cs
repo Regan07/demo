@@ -31,6 +31,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Interfaces;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
@@ -60,6 +62,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly ILoggerManager _logger;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IMapper _mapper;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -73,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
+            IDBRepository<SalesAccount> salesAccountRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -80,7 +84,8 @@ namespace Avalia.Urdal.API.Controllers
             IInvoicePdfServices invoicePdfServices,
             IOrderOverviewServices orderOverviewServices,
             IDBProcedureRepository dBProcedureRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IMapper mapper)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -91,6 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _salesAccountRepository = salesAccountRepository;
             _configuration = configuration;
             _authServices = authServices;
             _hostingEnvironment = hostingEnvironment;
@@ -102,6 +108,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
+            _mapper = mapper;
         }
 
         [HttpGet]
@@ -287,6 +294,44 @@ namespace Avalia.Urdal.API.Controllers
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
 
             return results;
+        }
+
+        [HttpPost]
+        [Route("generate_report_per_invoice_row")]
+        public async Task<IEnumerable<InvoiceReportModelPerInvoiceRow>> GetReportPerInvoiceRow(InvoicePaginationRequest paginationRequest)
+        {
+            List<InvoiceReportModelPerInvoiceRow> resultSet = new List<InvoiceReportModelPerInvoiceRow>();
+            var parameters = await constructPaginationParams(paginationRequest);
+            var invoices = await _dBProcedureRepository.PaginateInvoices(parameters);
+
+            if(invoices != null && invoices.Any())
+            {
+                var allSaleAccounts = await _salesAccountRepository.GetAll();
+                var invoiceIds = invoices.Select(x =>x.Id).ToList();
+                if(invoiceIds.Any())
+                {
+                    var invoiceRows = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
+                    foreach(var invoiceRow in invoiceRows)
+                    {
+                        var resultPerRow = new InvoiceReportModelPerInvoiceRow();
+                        resultPerRow = _mapper.Map<InvoiceReportModelPerInvoiceRow>(invoiceRow);
+                        resultPerRow.Product_Name = invoiceRow.Description;
+                        resultPerRow.Product_Number = invoiceRow.Number;
+                        resultPerRow.Product_Qty = invoiceRow.Qty;
+                        resultPerRow.Product_Sum_Ex_Vat = invoiceRow.Sum_Ex_Vat;
+                        resultPerRow.Product_Sum_Inc_Vat = invoiceRow.Price;
+
+                        var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == invoiceRow.SaleAccountId);
+                        if(saleAccountObj != null)
+                        {
+                            resultPerRow.Product_Sales_Account = saleAccountObj.AccountNumber;
+                        }
+                        resultSet.Add(resultPerRow);
+                    }
+                }
+            }
+
+            return resultSet;
         }
 
         [HttpPost]
