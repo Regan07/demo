@@ -32,6 +32,7 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Interfaces;
 using AutoMapper;
+using Avalia.Urdal.BLL.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -359,16 +360,70 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_excel_report_per_invoicerow")]
-        public async Task<ActionResult<string>> GenerateXlsxReportPerInvoiceRow(InvoicePaginationRequest paginationRequest)
+        public async Task<ActionResult<string>> GenerateXlsxReportPerInvoiceRow(
+            [FromServices] IUserServices userServices,
+            InvoicePaginationRequest paginationRequest)
         {
             var results = await getReportPerInvoiceRow(paginationRequest);
-
-            return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results));
+            var allUsers = await userServices.GetAll();
+            return Path.GetFileName(await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers));
         }
 
         [HttpPost]
         [Route("share_report")]
         public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            InvoiceReportShareModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+            string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            string pdfTitle = $"{_configuration["SystemName"]} Faktura rapport";
+
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var parameters = await constructPaginationParams(shareReportModel);
+                var results = await _dBProcedureRepository.PaginateInvoices(parameters);
+                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var parameters = await constructPaginationParams(shareReportModel);
+                var results = await _dBProcedureRepository.PaginateInvoices(parameters);
+                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Faktura rapport";
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+
+        [HttpPost]
+        [Route("share_report_per_invoicerow")]
+        public async Task<ActionResult<bool>> ShareReportPerInvoiceRow(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             InvoiceReportShareModel shareReportModel)
         {
