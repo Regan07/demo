@@ -12,7 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IBookingServices
     {
         Task<bool> DeleteBooking(Booking obj);
-        Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking obj, bool includeAlreadyBooked);
+        Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking obj, bool includeAlreadyBooked, string queryFrom, List<string> queryIds);
         Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action);
         Task<BookingNotificationView> SmsForBooking(Booking obj, CustomerBooking customerBooking, Customer customer, string action);
         Task CancelBookingHangfireJob(int id);
