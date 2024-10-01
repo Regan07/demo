@@ -68,7 +68,6 @@ BEGIN
 		EquipmentPaginationView.SharePoint_Id,
 		EquipmentPaginationView.CategoryId,
 		
-        -- EquipmentPaginationView.SharePoint_Link,
 		EquipmentPaginationView.Checklist_Id,
 		EquipmentPaginationView.NextService,
 		EquipmentPaginationView.LastService,
@@ -91,7 +90,7 @@ BEGIN
 		EquipmentPaginationView.RentalPercentage,
 	    EquipmentPaginationView.AnsweredMessage,
 
-        EquipmentPaginationView.CalculatedNextVisitDate, -- Equipment.CalculatedNextVisitDate AS Next_Visit,
+        EquipmentPaginationView.CalculatedNextVisitDate AS Next_Visit, -- Equipment.CalculatedNextVisitDate AS Next_Visit,
         EquipmentPaginationView.Responsible_Id, -- Equipment.Responsible_Id,
 
 		EquipmentPaginationView.Customer_Id,
@@ -139,54 +138,49 @@ BEGIN
 		
         (SELECT TOP(1) [CustomerAddress].Address1 From [CustomerAddress] 
 			WHERE 
-			Equipment.Customer_Id = [CustomerAddress].Customer_Id AND [CustomerAddress].Type = 4
+			EquipmentPaginationView.Customer_Id = [CustomerAddress].Customer_Id AND [CustomerAddress].Type = 4
 			 --AND
 			--(@districtSearchTerm = ''''  OR [CustomerAddress].Address1 LIKE ''%''+@districtSearchTerm+''%'')
 			) As Customer_District_Address,
 		-- Last Visit
-		Case 
-			When sysConfig.InspectionBy = ''inspection_by_order''
-				Then 
-					Equipment.CalculatedLastVisitDate /* last visit (last completed visit) - will get updated from Trigger */
-			When sysConfig.InspectionBy = ''default_inspection''
-			Then IIF(LastInspection.[Date] is not null, LastInspection.[Date], Equipment.CalculatedLastVisitDate)  /* implement trigger as we did for order */
-			Else (Null)
-		END AS Last_Visit,
+		--Case 
+		--	When sysConfig.InspectionBy = ''inspection_by_order''
+		--		Then 
+		--			EquipmentId.CalculatedLastVisitDate /* last visit (last completed visit) - will get updated from Trigger */
+		--	When sysConfig.InspectionBy = ''default_inspection''
+		--	Then IIF(LastInspection.[Date] is not null, LastInspection.[Date], EquipmentId.CalculatedLastVisitDate)  /* implement trigger as we did for order */
+		--	Else (Null)
+		--END AS Last_Visit,
+		null as Last_Visit,
 		-- Next Visit
 
 		InspectionForStatus.Status As EquipmentInspectionStatus,
 		NextInspection.[Date] As ScheduledDate
 
-    FROM Equipment
-    LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Equipment.Id) END)
-    LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
-    LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
-    LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
-    LEFT JOIN [User] as Responsible ON Responsible.Id = Equipment.Responsible_Id
-    LEFT JOIN Building ON Equipment.Building_Id = Building.Id
-    LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
+    FROM EquipmentPaginationView
+    
+	LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = EquipmentPaginationView.EquipmentId) END)
     LEFT JOIN Refrigerant ON Refrigerant.Id = (
 		Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
-			EquipmentRefrigerantDetail.EquipmentId = Equipment.Id)
-    LEFT JOIN EquipmentType ON Equipment.Type_Id = EquipmentType.Id
-    LEFT JOIN EquipmentOwnStatusList ON EquipmentOwnStatusList.Id = Equipment.Status_Id
+			EquipmentRefrigerantDetail.EquipmentId = EquipmentPaginationView.EquipmentId)
+    
     LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
     LEFT JOIN Inspection as LastInspection ON LastInspection.Id = (
 		Select TOP(1) [Inspection].Id FROM [Inspection] WHERE
 			([Inspection].Status = ''approved'' OR [Inspection].[Status] = ''not_approved'' OR [Inspection].Status = ''repaired_approved'')
-			AND [Inspection].EquipmentId = Equipment.Id
+			AND [Inspection].EquipmentId = EquipmentPaginationView.EquipmentId
 			Order By [Inspection].[Date] DESC
 	)
 	LEFT JOIN Inspection as NextInspection ON NextInspection.Id = (
 		Select TOP(1) [Inspection].Id FROM [Inspection] WHERE ([Inspection].Status = ''not_controlled'')
-			AND [Inspection].EquipmentId = Equipment.Id
+			AND [Inspection].EquipmentId = EquipmentPaginationView.EquipmentId
 			Order By [Inspection].[Date] ASC
 	)
     LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
         SELECT TOP 1 Inspection.Id
         FROM Inspection
 		LEFT JOIN InspectionControlType ON Inspection.TypeId = InspectionControlType.Id
-        Where EquipmentId = Equipment.Id
+        Where EquipmentId = EquipmentPaginationView.EquipmentId
 		AND InspectionControlType.IsDefault = 1
         ORDER BY
             CASE 
@@ -200,31 +194,31 @@ BEGIN
             END,
             Inspection.Date DESC
         )
-	LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = Equipment.Id AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
+	LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = EquipmentPaginationView.EquipmentId AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
 	LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
 	LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
-	LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON Equipment.Id = EC.Equipment_Id
-	LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON Equipment.Id = EquipmentLastNote.EquipmentId
+	LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON EquipmentPaginationView.EquipmentId = EC.Equipment_Id
+	LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON EquipmentPaginationView.EquipmentId = EquipmentLastNote.EquipmentId
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
-		AND (@customer_id = 0 OR @customer_id = Equipment.Customer_Id) -- customer filter
+		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
 		AND (@customer_customfieldid = 0 OR @customer_customfieldid = Customer.CustomFieldId) -- customer custom field filter
-        AND (@responsibleIds = '''' OR (Equipment.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
-        AND (@customer_ids_for_cp = '''' OR (Equipment.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
-		AND (@status = -1 OR (@status = 1 AND Equipment.IsActive = 1) OR (@status = 0 AND (Equipment.IsActive = 0 OR Equipment.IsActive IS NULL)))
-		AND (@typeId = 0 OR @typeId = Equipment.Type_Id) -- type filter
-        AND (@typeIds = '''' OR (Equipment.Type_Id in (SELECT value FROM OPENJSON(@typeIds))))  -- type filter (multiple)
-		AND (@availableForRental = 0 OR Equipment.AvailableForRental = @availableForRental) -- AvailableForRental
-		AND (@fabricateId = 0 OR @fabricateId = Equipment.Fabricate_Id) -- fabricate filter
-        AND (@fabricateIds = '''' OR (Equipment.Fabricate_Id in (SELECT value FROM OPENJSON(@fabricateIds))))  -- fabricate filter (multiple)
-		AND (@modelId = 0 OR @modelId = Equipment.Model_Id) -- model filter
-        AND (@modelIds = '''' OR (Equipment.Model_Id in (SELECT value FROM OPENJSON(@modelIds))))  -- model filter (multiple)
-		AND (@buildingid = 0 OR @buildingid = Equipment.Building_Id) -- building filter
-		AND (@categoryId = 0 OR @categoryId = Equipment.CategoryId) -- category filter
-		AND (@ids = '''' OR (Equipment.Id in (SELECT value FROM OPENJSON(@ids))))
-		AND (@ownStatusIds = '''' OR (Equipment.Status_Id in (SELECT value FROM OPENJSON(@ownStatusIds)))) -- ownstatus filter
-		AND (@order_id = 0 OR Equipment.Id in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
-		AND (@offer_id = 0 OR Equipment.Id in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
+        AND (@responsibleIds = '''' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
+        AND (@customer_ids_for_cp = '''' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
+		AND (@status = -1 OR (@status = 1 AND EquipmentPaginationView.IsActive = 1) OR (@status = 0 AND (EquipmentPaginationView.IsActive = 0 OR EquipmentPaginationView.IsActive IS NULL)))
+		AND (@typeId = 0 OR @typeId = EquipmentPaginationView.Type_Id) -- type filter
+        AND (@typeIds = '''' OR (EquipmentPaginationView.Type_Id in (SELECT value FROM OPENJSON(@typeIds))))  -- type filter (multiple)
+		AND (@availableForRental = 0 OR EquipmentPaginationView.AvailableForRental = @availableForRental) -- AvailableForRental
+		AND (@fabricateId = 0 OR @fabricateId = EquipmentPaginationView.Fabricate_Id) -- fabricate filter
+        AND (@fabricateIds = '''' OR (EquipmentPaginationView.Fabricate_Id in (SELECT value FROM OPENJSON(@fabricateIds))))  -- fabricate filter (multiple)
+		AND (@modelId = 0 OR @modelId = EquipmentPaginationView.Model_Id) -- model filter
+        AND (@modelIds = '''' OR (EquipmentPaginationView.Model_Id in (SELECT value FROM OPENJSON(@modelIds))))  -- model filter (multiple)
+		AND (@buildingid = 0 OR @buildingid = EquipmentPaginationView.Building_Id) -- building filter
+		AND (@categoryId = 0 OR @categoryId = EquipmentPaginationView.CategoryId) -- category filter
+		AND (@ids = '''' OR (EquipmentPaginationView.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
+		AND (@ownStatusIds = '''' OR (EquipmentPaginationView.Status_Id in (SELECT value FROM OPENJSON(@ownStatusIds)))) -- ownstatus filter
+		AND (@order_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
+		AND (@offer_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
     ),
     Records AS (
         Select
@@ -247,7 +241,6 @@ BEGIN
         Fabricate_Name,
         Model_Name,
         SharePoint_Id,
-        SharePoint_Link,
         Checklist_Id,
         Machine,
         Comment,
@@ -375,7 +368,6 @@ BEGIN
                 Fabricate_Name,
                 Model_Name,
                 SharePoint_Id,
-                SharePoint_Link,
                 Checklist_Id,
                 Category_Name,
                 EquipmentStatusId,
