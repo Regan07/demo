@@ -48,6 +48,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
         public string Responsible_Name { get; set; }
+        public int? BookingId { get; set; }
+        public int? CustomerBookingId { get; set; }
+        public int? LatestBookingStatus { get; set; }
+
         //
         // public int Total { get; set; }
     }
