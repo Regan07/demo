@@ -2649,8 +2649,8 @@ namespace Avalia.Urdal.API.Services
                 sumCell.Style.Font.Bold = true;
 
 
-                worksheet.Cells[$"I{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
-                worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"K{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
+                worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
@@ -2940,8 +2940,11 @@ namespace Avalia.Urdal.API.Services
                 sumCell.Style.Font.Bold = true;
 
 
-                worksheet.Cells[$"I{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
-                worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"N{row}"].Value = records.Sum(x => x.Product_Sum_Ex_Vat ?? 0);
+                worksheet.Cells[$"N{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"O{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat ?? 0);
+                worksheet.Cells[$"O{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
