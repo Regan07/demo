@@ -40,16 +40,7 @@
 	@detailFilterApplied int
 AS
 BEGIN
-    -- SET NOCOUNT ON added to prevent extra result sets from
-    -- interfering with SELECT statements.
-
-    --IF @sortOrder NOT IN ('ASC', 'DESC')
-    --BEGIN
-    --    -- Set a default value for @sortOrder if it contains an invalid value
-    --    SET @sortOrder = 'ASC';
-    --END
-
-     -- Construct the dynamic SQL query
+    
     DECLARE @SqlQuery NVARCHAR(MAX)
     DECLARE @CommonSearchQuery_1 NVARCHAR(MAX)
     DECLARE @CommonSearchQuery_2 NVARCHAR(MAX)
@@ -61,36 +52,73 @@ BEGIN
     SET @SqlQuery = N'WITH EquipmentRecords AS
     (
     SELECT
-		Equipment.Id,
-		Equipment.Number,
-		Equipment.Agreement_Number,
-		Equipment.Barcode,
-		Equipment.Serial_Number,
-		Equipment.Refrigerant_Volume,
-		Equipment.AvailableForRental,
-		Equipment.Install_Date,
-		Equipment.Warrenty_Due,
-		Equipment.Hours_Per_Visit,
-		Equipment.SharePoint_Id,
-		Equipment.CategoryId,
-		Equipment.SharePoint_Link,
-		Equipment.Checklist_Id,
-		Equipment.NextService,
-		Equipment.LastService,
-		Equipment.Machine,
-		Equipment.Comment,
-		Equipment.Type_Id,
-		Equipment.Location,
-		Equipment.Info,
-		Equipment.IsActive,
-		Equipment.IsServiceAgreement,
-		Equipment.AirVolume_Supply,
-		Equipment.AirVolume_Deduction,
+		EquipmentPaginationView.EquipmentId As Id,
+		EquipmentPaginationView.EquipmentId As EquipmentId,
+		
+        EquipmentPaginationView.Number,
+		EquipmentPaginationView.Agreement_Number,
+		EquipmentPaginationView.Barcode,
+		EquipmentPaginationView.Serial_Number,
+		EquipmentPaginationView.Refrigerant_Volume,
+		EquipmentPaginationView.AvailableForRental,
+
+		EquipmentPaginationView.Install_Date,
+		EquipmentPaginationView.Warrenty_Due,
+		EquipmentPaginationView.Hours_Per_Visit,
+		EquipmentPaginationView.SharePoint_Id,
+		EquipmentPaginationView.CategoryId,
+		
+        -- EquipmentPaginationView.SharePoint_Link,
+		EquipmentPaginationView.Checklist_Id,
+		EquipmentPaginationView.NextService,
+		EquipmentPaginationView.LastService,
+		EquipmentPaginationView.Machine,
+		EquipmentPaginationView.Comment,
+
+		EquipmentPaginationView.Type_Id,
+		EquipmentPaginationView.Location,
+		EquipmentPaginationView.Info,
+		EquipmentPaginationView.IsActive,
+
+		EquipmentPaginationView.IsServiceAgreement,
+		EquipmentPaginationView.AirVolume_Supply,
+		EquipmentPaginationView.AirVolume_Deduction,
+
+        EquipmentPaginationView.ServiceInterval,
+		EquipmentPaginationView.FollowUp,
+		EquipmentPaginationView.Year,
+		EquipmentPaginationView.Pnr,
+		EquipmentPaginationView.RentalPercentage,
+	    EquipmentPaginationView.AnsweredMessage,
+
+        EquipmentPaginationView.CalculatedNextVisitDate, -- Equipment.CalculatedNextVisitDate AS Next_Visit,
+        EquipmentPaginationView.Responsible_Id, -- Equipment.Responsible_Id,
+
+		EquipmentPaginationView.Customer_Id,
+		EquipmentPaginationView.Building_Id,
+		
+        EquipmentPaginationView.Customer_Name, -- Customer.Name AS Customer_Name,
+		EquipmentPaginationView.Customer_Custom_Number, -- Customer.Custom_Number AS Customer_Custom_Number,
+		EquipmentPaginationView.Customer_Phone, -- Customer.Phone As Customer_Phone,
+		EquipmentPaginationView.Customer_Email, -- Customer.Email As Customer_Email,
+		EquipmentPaginationView.Customer_Zip, -- Customer.PostCode As Customer_Zip,
+
+        EquipmentPaginationView.Fabricate_Name, -- EquipmentFabricate.Name As Fabricate_Name,
+		EquipmentPaginationView.Model_Name, -- EquipmentModel.Name AS Model_Name,
+		EquipmentPaginationView.Category_Name, -- EquipmentCategory.Name AS Category_Name,
+		EquipmentPaginationView.Type_Name, -- EquipmentType.Name AS Type_Name,
+		EquipmentPaginationView.Status_Name, -- EquipmentOwnStatusList.Name AS Status_Name,
+
+        EquipmentPaginationView.Building_Name, -- IIF(Building.Short_Name is not null AND Building.Short_Name != '''', CONCAT(Building.Short_Name, '', '', Building.Address), Building.Address) AS Building_Name,
+		EquipmentPaginationView.Building_Zip, -- Building.Zip As Building_Zip,
+		EquipmentPaginationView.Building_City, -- Building.City As Building_City,
+        
+		EquipmentPaginationView.Responsible_Name, -- Responsible.Name As Responsible_Name,
+
 		Refrigerant.Name as Refrigerant_Name,
-		Equipment.Customer_Id,
-		Equipment.Building_Id,
 		IIF(OrderRentalEquipment.OrderId is null, 0, 1) as RentedOut,
-		[Order].Id as RentedOrderId,
+		
+        [Order].Id as RentedOrderId,
 		[Order].Number as RentedOrderNumber,
 		[Order].Name as RentedOrderName,
 		[Order].Your_Reference as RentedOrderYourReference,
@@ -99,32 +127,17 @@ BEGIN
 		[Order].Participant as RentedOrderParticipant,
 		[Order].ProjectLead_Id as RentedOrderProjectLead,
 		[Order].Status as RentedOrderStatus,
-		OrderCustomer.Name as RentedOrderCustomerName,
+		
+        OrderCustomer.Name as RentedOrderCustomerName,
 		OrderCustomer.Id as RentedOrderCustomerId,
+
 		EquipmentStatusList.Id AS EquipmentStatusId,
 		EquipmentStatusList.Name AS EquipmentStatus,
-		Building.Zip As Building_Zip,
-		Building.City As Building_City,
 		IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
-		IIF(Building.Short_Name is not null AND Building.Short_Name != '''', CONCAT(Building.Short_Name, '', '', Building.Address), Building.Address) AS Building_Name,
-		Customer.Name AS Customer_Name,
-		Customer.Custom_Number AS Customer_Custom_Number,
-		Customer.Phone As Customer_Phone,
-		Customer.Email As Customer_Email,
-		Customer.PostCode As Customer_Zip,
-		EquipmentFabricate.Name As Fabricate_Name,
-		EquipmentModel.Name AS Model_Name,
-		EquipmentCategory.Name AS Category_Name,
-		EquipmentType.Name AS Type_Name,
-		EquipmentOwnStatusList.Name AS Status_Name,
-		Equipment.ServiceInterval,
-		Equipment.FollowUp,
-		Equipment.Year,
-		Equipment.Pnr,
-		Equipment.RentalPercentage,
-	    Equipment.AnsweredMessage,
+		
 		EquipmentLastNote.CreatedOn As LastNoteAddedAt,
-		(SELECT TOP(1) [CustomerAddress].Address1 From [CustomerAddress] 
+		
+        (SELECT TOP(1) [CustomerAddress].Address1 From [CustomerAddress] 
 			WHERE 
 			Equipment.Customer_Id = [CustomerAddress].Customer_Id AND [CustomerAddress].Type = 4
 			 --AND
@@ -140,9 +153,7 @@ BEGIN
 			Else (Null)
 		END AS Last_Visit,
 		-- Next Visit
-		Equipment.CalculatedNextVisitDate AS Next_Visit,
-        Equipment.Responsible_Id,
-		Responsible.Name As Responsible_Name,
+
 		InspectionForStatus.Status As EquipmentInspectionStatus,
 		NextInspection.[Date] As ScheduledDate
 
