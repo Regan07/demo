@@ -143,11 +143,14 @@ namespace Avalia.Urdal.API.Services
                 {
                     for (int i = records.Count - 1; i >= 0; i--)
                     {
-                        string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
-                        string addresskey = address.ToLower().Replace(" ", "").Trim();
-                        if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                        if (!string.IsNullOrEmpty(records[i].AddressName))
                         {
-                            records.RemoveAt(i);
+                            string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
+                            string addresskey = address.ToLower().Replace(" ", "").Trim();
+                            if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                            {
+                                records.RemoveAt(i);
+                            }
                         }
                     }
                 }
@@ -636,11 +639,14 @@ namespace Avalia.Urdal.API.Services
                 {
                     for (int i = records.Count - 1; i >= 0; i--)
                     {
-                        string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
-                        string addresskey = address.ToLower().Replace(" ", "").Trim();
-                        if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                        if (!string.IsNullOrEmpty(records[i].AddressName))
                         {
-                            records.RemoveAt(i);
+                            string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
+                            string addresskey = address.ToLower().Replace(" ", "").Trim();
+                            if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                            {
+                                records.RemoveAt(i);
+                            }
                         }
                     }
                 }
