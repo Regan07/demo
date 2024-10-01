@@ -334,6 +334,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ExpertiseType>, DBRepository<ExpertiseType>>();
             services.AddScoped<IPDOData<ExpertiseType>, PDOData<ExpertiseType>>();
 
+            services.AddScoped<IDBRepository<ExpertiseProgress>, DBRepository<ExpertiseProgress>>();
+            services.AddScoped<IPDOData<ExpertiseProgress>, PDOData<ExpertiseProgress>>();
+
             services.AddScoped<IDBRepository<Module>, DBRepository<Module>>();
             services.AddScoped<IPDOData<Module>, PDOData<Module>>();
 
@@ -965,6 +968,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SupplierInvoiceAndOrder>, DBRepository<SupplierInvoiceAndOrder>>();
             services.AddScoped<IPDOData<SupplierInvoiceAndOrder>, PDOData<SupplierInvoiceAndOrder>>();
 
+            services.AddScoped<IDBRepository<OfferMailStatusTemplate>, DBRepository<OfferMailStatusTemplate>>();
+            services.AddScoped<IPDOData<OfferMailStatusTemplate>, PDOData<OfferMailStatusTemplate>>();
+
             services.AddScoped<IDBRepository<Placeholder>, DBRepository<Placeholder>>();
             services.AddScoped<IPDOData<Placeholder>, PDOData<Placeholder>>();
           
@@ -985,14 +991,23 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ChecklistLeakageOrRepair>, DBRepository<ChecklistLeakageOrRepair>>();
             services.AddScoped<IPDOData<ChecklistLeakageOrRepair>, PDOData<ChecklistLeakageOrRepair>>();
 
-            services.AddScoped<IDBRepository<WarehouseOrderHistory>, DBRepository<WarehouseOrderHistory>>();
-            services.AddScoped<IPDOData<WarehouseOrderHistory>, PDOData<WarehouseOrderHistory>>();
+            services.AddScoped<IDBRepository<InspectionControlType>, DBRepository<InspectionControlType>>();
+            services.AddScoped<IPDOData<InspectionControlType>, PDOData<InspectionControlType>>();
+
+            services.AddScoped<IDBRepository<EquipmentInspectionDetail>, DBRepository<EquipmentInspectionDetail>>();
+            services.AddScoped<IPDOData<EquipmentInspectionDetail>, PDOData<EquipmentInspectionDetail>>();
        
             services.AddScoped<IDBRepository<ProductAdditionalPrice>, DBRepository<ProductAdditionalPrice>>();
             services.AddScoped<IPDOData<ProductAdditionalPrice>, PDOData<ProductAdditionalPrice>>();
 
             services.AddScoped<IDBRepository<TaskAssignee>, DBRepository<TaskAssignee>>();
             services.AddScoped<IPDOData<TaskAssignee>, PDOData<TaskAssignee>>();
+       
+            services.AddScoped<IDBRepository<StockTransaction>, DBRepository<StockTransaction>>();
+            services.AddScoped<IPDOData<StockTransaction>, PDOData<StockTransaction>>();
+
+            services.AddScoped<IDBRepository<StockSnapshot>, DBRepository<StockSnapshot>>();
+            services.AddScoped<IPDOData<StockSnapshot>, PDOData<StockSnapshot>>();
         }
     }
 }

@@ -1,5 +1,4 @@
-﻿
-CREATE OR ALTER PROCEDURE [dbo].[GetPaginatedCustomers]
+﻿CREATE OR ALTER PROCEDURE [dbo].[GetPaginatedCustomers]
   @PageNumber INT,
   @PageSize INT,
   @VisibleColumns NVARCHAR(MAX),

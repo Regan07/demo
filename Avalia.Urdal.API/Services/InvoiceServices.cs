@@ -1597,6 +1597,18 @@ namespace Avalia.Urdal.API.Services
                 records = records.Where(x => x.Invoice_Item_Id != null && invoiceItemsIds.Contains(x.Invoice_Item_Id ?? 0)).ToList();
             }
 
+            var packedRows = records.Where(x => x.IsPackedAndStockAdjusted == true);
+            if (packedRows != null && packedRows.Any())
+            {
+                // call reverse packinglist to put back the stock!
+                List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
+                foreach (var item in packedRows)
+                {
+                    packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0 });
+                }
+                await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedProducts, true, true);
+            }
+
             records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
 
             // Allow only STOCKITEM products for Stock reduction!
@@ -1625,6 +1637,18 @@ namespace Avalia.Urdal.API.Services
             // Just check if the material rows are created by Partial credit!
             var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
             var materials = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+
+            var packedGasRows = materials.Where(x => x.IsPackedAndStockAdjusted == true);
+            if (packedGasRows != null && packedGasRows.Any())
+            {
+                // call reverse packinglist to put back the stock!
+                List<PackingListSaveModel> packedGasProducts = new List<PackingListSaveModel>();
+                foreach (var item in packedGasRows)
+                {
+                    packedGasProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0 });
+                }
+                await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedGasProducts, true);
+            }
 
             orderOverviewsTypeDrainAndFill = materials.Where(x => x.IsPackedAndStockAdjusted != true).ToList(); // If it is packed then stock would have been reduced!
 
@@ -1655,7 +1679,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> CanStockBePutBackWhenCreationOfCreditNote(int invoiceId)
         {
-            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false));
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
 
             var productIds = orderOverviews.Select(x => x.Product_Id).ToList();
 

@@ -12,16 +12,19 @@ BEGIN
     SET NOCOUNT ON;  
     WITH Records AS  
     (  
-      SELECT  
-       [Booking].*
-	   , [AcceptedCustomerBooking].CustomersAcceptedCount
-	FROM [Booking]  
-	LEFT JOIN (
-		SELECT [CustomerBooking].MainBookingId, COUNT([CustomerBooking].Id) AS CustomersAcceptedCount
-		FROM [CustomerBooking]
-		WHERE [CustomerBooking].Accepted = 1
-		GROUP BY [CustomerBooking].MainBookingId
-	) AS [AcceptedCustomerBooking] ON [AcceptedCustomerBooking].MainBookingId = [Booking].Id
+        select [Booking].*
+            , [Records].CustomersCount
+            , [Records].CustomersAcceptedCount
+            , IIF([Records].CustomersCount > 0, CAST(CAST([Records].CustomersAcceptedCount AS float) / CAST([Records].CustomersCount AS float) * 100.00 AS float), null) AS 'CustomersAcceptedPercentage'
+        from (
+            select [Booking].Id
+	            , COUNT([CustomerBooking].Id) AS 'CustomersCount'
+	            , SUM(CASE WHEN [CustomerBooking].Accepted = 1 THEN 1 ELSE 0 END) AS 'CustomersAcceptedCount'
+            from [Booking]
+            left join [CustomerBooking] ON [CustomerBooking].MainBookingId = [Booking].Id
+            group by [Booking].Id
+        ) AS [Records]
+        inner join [Booking] ON [Booking].Id = [Records].Id
     )  
     SELECT 
 		*,
@@ -41,18 +44,22 @@ BEGIN
     CASE WHEN @sortcolumn = 'bookingend' AND @order = 1 THEN BookingEnd END DESC,  
     CASE WHEN @sortcolumn = 'allowbookinguntil' AND @order = 0 THEN AllowBookingUntil END ASC,  
     CASE WHEN @sortcolumn = 'allowbookinguntil' AND @order = 1 THEN AllowBookingUntil END DESC,  
-    CASE WHEN @sortcolumn = 'ordertype' AND @order = 0 THEN OrderType END ASC,  
-    CASE WHEN @sortcolumn = 'ordertype' AND @order = 1 THEN OrderType END DESC,  
+    CASE WHEN @sortcolumn = 'generatedordertype' AND @order = 0 THEN GeneratedOrderType END ASC,  
+    CASE WHEN @sortcolumn = 'generatedordertype' AND @order = 1 THEN GeneratedOrderType END DESC,  
 	CASE WHEN @sortcolumn = 'zipstart' AND @order = 0 THEN ZipStart END ASC,  
     CASE WHEN @sortcolumn = 'zipstart' AND @order = 1 THEN ZipStart END DESC,  
 	CASE WHEN @sortcolumn = 'zipend' AND @order = 0 THEN ZipEnd END ASC,  
     CASE WHEN @sortcolumn = 'zipend' AND @order = 1 THEN ZipEnd END DESC,  
 	CASE WHEN @sortcolumn = 'assigneesqty' AND @order = 0 THEN AssigneesQty END ASC,  
     CASE WHEN @sortcolumn = 'assigneesqty' AND @order = 1 THEN AssigneesQty END DESC,
-	CASE WHEN @sortcolumn = 'equipmentqty' AND @order = 0 THEN EquipmentQty END ASC,  
-    CASE WHEN @sortcolumn = 'equipmentqty' AND @order = 1 THEN EquipmentQty END DESC,
+	CASE WHEN @sortcolumn = 'recordqty' AND @order = 0 THEN RecordQty END ASC,  
+    CASE WHEN @sortcolumn = 'recordqty' AND @order = 1 THEN RecordQty END DESC,
 	CASE WHEN @sortcolumn = 'notificationtime' AND @order = 0 THEN NotificationTime END ASC,  
-    CASE WHEN @sortcolumn = 'notificationtime' AND @order = 1 THEN NotificationTime END DESC
+    CASE WHEN @sortcolumn = 'notificationtime' AND @order = 1 THEN NotificationTime END DESC,
+    CASE WHEN @sortcolumn = 'customersacceptedcount' AND @order = 0 THEN CustomersAcceptedCount END ASC,  
+    CASE WHEN @sortcolumn = 'customersacceptedcount' AND @order = 1 THEN CustomersAcceptedCount END DESC,
+    CASE WHEN @sortcolumn = 'customersacceptedpercentage' AND @order = 0 THEN CustomersAcceptedPercentage END ASC,  
+    CASE WHEN @sortcolumn = 'customersacceptedpercentage' AND @order = 1 THEN CustomersAcceptedPercentage END DESC
     offset @offset rows  
     FETCH NEXT @limit rows only  
 

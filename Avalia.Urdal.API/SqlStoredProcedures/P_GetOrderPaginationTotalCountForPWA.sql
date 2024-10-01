@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
+CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,

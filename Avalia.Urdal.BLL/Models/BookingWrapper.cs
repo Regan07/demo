@@ -5,12 +5,16 @@ namespace Avalia.Urdal.BLL.Models
 {
     public class BookingWithCustomer : Booking
     {
+        public int? CustomersCount { get; set; }
         public int? CustomersAcceptedCount { get; set; }
+        public int? CustomersAcceptedPercentage { get; set; }
     }
 
     public class BookingForm : Booking
     {
         public bool IncludeAlreadyBooked { get; set; }
+        public string QueryFrom { get; set; }
+        public List<string> QueryIds { get; set; }
     }
 
     public class BookingCustomerAndModuleModel
@@ -33,6 +37,7 @@ namespace Avalia.Urdal.BLL.Models
         public string? CustomerComment { get; set; }
         public int? GeneratedOrderId { get; set; }
         public string? GeneratedOrderName { get; set; }
+        public string? GeneratedOrderAssigneeName{ get; set; }
         public int? GeneratedOrderNumber { get; set; }
         public string EquipmentName { get; set; }
         public string EquipmentModel { get; set; }
@@ -89,6 +94,7 @@ namespace Avalia.Urdal.BLL.Models
     public class BookingBookAppointmentModel
     {
         public string UUID { get; set; }
+        public string LinkUUID { get; set; }
         public int CustomerBookingId { get; set; }
         public bool Accepted { get; set; }
         public DateTime? DateTime { get; set; }
@@ -131,9 +137,13 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderTypeIds { get; set; }
         public string ZipStart { get; set; }
         public string ZipEnd { get; set; }
+        public bool ResetStreets { get; set; }
+        public string Streets { get; set; }
         public bool NotifyBySMS { get; set; }
         public bool NotifyByEmail { get; set; }
         public bool IncludeAlreadyBooked { get; set; }
+        public string QueryFrom { get; set; }
+        public List<string> QueryIds { get; set; }
     }
 
     public class BookingTotalComputationResponse

@@ -258,10 +258,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
-            //[FromServices] IDBRepository<Order> orderRepository,
-            //[FromServices] IDBRepository<OrderType> orderTypeRepository,
-            //[FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
+            [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepository,
+            [FromServices] IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository,
             [FromServices] IDBRepository<User> userRepository,
             int id)
         {
@@ -270,10 +269,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
-                //var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-                //var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-                //DateTime? Last_Visit = null;
-                //DateTime? Next_Visit = null;
 
                 if (model.Model_Id != 0 && model.Model_Id != null)
                 {
@@ -301,61 +296,71 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                // If Inspection By Order
-                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
+                var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                if (defaultInspectionType != null)
                 {
-
-                    // Get Equipment inspection status
-                    var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == id && x.Date != null);
-                    if (allInspections != null && allInspections.Count() > 0)
+                    var equipmentInspectionDetail = await equipmentInspectionDetailRepository.GetSingle(x => x.ControlTypeId == defaultInspectionType.Id && x.EquipmentId == obj.Id);
+                    if (equipmentInspectionDetail != null)
                     {
-                        var inspectionForStatus = new Inspection();
-
-                        var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
-                        if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
-                        else
+                        var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                        if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
                         {
-                            var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
-                            if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
-                            else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                            // Get Equipment inspection status
+                            var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == id && x.Date != null && x.TypeId == equipmentInspectionDetail.ControlTypeId);
+                            if (allInspections != null && allInspections.Any())
                             {
-                                var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
+                                var inspectionForStatus = new Inspection();
+
+                                var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
+                                if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
+                                else
+                                {
+                                    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED);
+                                    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
+                                    else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                                    {
+                                        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                                        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
+                                    }
+                                }
+                                if (inspectionForStatus != null)
+                                {
+                                    model.EquipmentInspectionStatus = inspectionForStatus.Status;
+                                    model.EquipmentInspectionId = inspectionForStatus.Id;
+                                }
+                            }
+
+                            if (equipmentInspectionDetail.CalculatedNextVisitDate == null && equipmentInspectionDetail.CalculatedLastVisitDate != null)
+                            {
+                                equipmentInspectionDetail.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate.Value.AddMonths(equipmentInspectionDetail.ServiceInterval ?? 0);
+                            }
+
+                            model.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
+                            model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
+
+                            // Check if Equipment next inspection date is in past days, then set status to overdue
+                            if (equipmentInspectionDetail.CalculatedNextVisitDate != null && equipmentInspectionDetail.CalculatedNextVisitDate < DateTime.Today)
+                            {
+                                model.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
+                                model.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
                             }
                         }
-                        if (inspectionForStatus != null)
+                        else
                         {
-                            model.EquipmentInspectionStatus = inspectionForStatus.Status;
-                            model.EquipmentInspectionId = inspectionForStatus.Id;
+                            model.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
+                            model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
                         }
                     }
-                }
-                else // If Inspection by order
-                {
-
                 }
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
 
-                model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
-                if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
-                {
-                    model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
-                }
-
-                // Check if Equipment next inspection date is in past days, then set status to overdue
-                if (model.CalculatedNextVisitDate != null && model.CalculatedNextVisitDate < DateTime.Today)
-                {
-                    model.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
-                    model.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
-                }
-
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
                     model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
                 }
+
                 // IsDailyChecklistCreated
                 if (model != null && model.Daily_Checklist_Id != null && model.Daily_Checklist_Id != 0)
                 {
@@ -458,25 +463,31 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_open_inspection/{equipment_id}")] // 
         public async Task<Inspection> GetOpenInspection(
+            [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
             int equipment_id)
         {
             Inspection openInspection = new Inspection();
-            if (equipment_id > 0) {
-                // Get Equipment inspection status
-                var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipment_id && x.Date != null);
-                if (allInspections != null && allInspections.Count() > 0)
+            if (equipment_id > 0) 
+            {
+                var defaultType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                if (defaultType != null)
                 {
-                    var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
-                    if (notApprovedInspection != null) openInspection = notApprovedInspection;
-                    else
+                    // Get Equipment inspection status
+                    var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipment_id && x.Date != null && x.TypeId == defaultType.Id);
+                    if (allInspections != null && allInspections.Any())
                     {
-                        var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
-                        if (notControlledInspection != null) openInspection = notControlledInspection;
-                        else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                        var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
+                        if (notApprovedInspection != null) openInspection = notApprovedInspection;
+                        else
                         {
-                            var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                            if (lastCompletedInspection != null) openInspection = lastCompletedInspection;
+                            var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED);
+                            if (notControlledInspection != null) openInspection = notControlledInspection;
+                            else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                            {
+                                var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                                if (lastCompletedInspection != null) openInspection = lastCompletedInspection;
+                            }
                         }
                     }
                 }
@@ -1581,7 +1592,10 @@ namespace Avalia.Urdal.API.Controllers
                                                             [FromServices] IEquipmentReportServices equipmentReportServices,
                                                             EquipmentPaginationRequest paginationRequest)
         {
-            paginationRequest.rowsPerPage = 0; // to get all the records
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
+            //
             var parameters = getpaginateParameters(paginationRequest);
             var list = await _dBProcedureRepository.PaginateEquipments(parameters);
 

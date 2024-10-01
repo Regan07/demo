@@ -148,14 +148,6 @@ namespace Avalia.Urdal.API.Controllers
             /* var productTypes = await productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
             var typeIds = productTypes.Select(x => x.Id).ToList(); */
             var products = await _dBRepository.GetMultiple(x => x.Type == Constants.PRODUCT_TYPE_GAS);
-            if (products == null)
-            {
-                products = new List<ProductWithDefaultWarehouseAndLocationId>();
-            }
-            else
-            {
-                products = products.Where(x => x.NotASaleProduct != true).ToList();
-            }
             var productsList = mapper.Map<List<ProductWithDefaultWarehouseAndLocationId>>(products);
             foreach (var product in productsList)
             {

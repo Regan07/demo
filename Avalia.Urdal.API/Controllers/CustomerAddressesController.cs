@@ -141,7 +141,6 @@ namespace Avalia.Urdal.API.Controllers
                 building.Address = newObj.Address1;
                 building.City = newObj.City;
                 building.Zip = newObj.PostCode;
-
                 building = await buildingRepo.Add(building);
 
                 CustomerBuilding customerBuilding = new CustomerBuilding();
@@ -160,7 +159,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [PublicEndpoint]
         [HttpPut("{id}")]
-        public async Task<ActionResult<CustomerAddress>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<CustomerAddress>> Put(int id,
+            [FromServices] IDBRepository<Building> buildingRepo,
+            [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -168,7 +169,7 @@ namespace Avalia.Urdal.API.Controllers
                 bool? isDefaultOnExist = obj.IsDefault;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
-                if (isDefaultOnExist != true && newObj.IsDefault == true)
+                if (newObj.IsDefault == true)
                 {
                     var customerObj = await _customersRepository.GetById(newObj.Customer_Id);
 
@@ -179,6 +180,19 @@ namespace Avalia.Urdal.API.Controllers
                         customerObj.City = newObj.City;
 
                         await _customersRepository.Update(customerObj);
+                    }
+                }
+
+                var buildingsCreatedFromCustomerAddress = await buildingRepo.GetMultiple(x => x.CustomerAddressId == newObj.Id);
+                if (buildingsCreatedFromCustomerAddress != null && buildingsCreatedFromCustomerAddress.Any())
+                {
+                    foreach (var  building in buildingsCreatedFromCustomerAddress)
+                    {
+                        building.Address = newObj.Address1;
+                        building.Zip = newObj.PostCode;
+                        building.City = newObj.City;
+
+                        await buildingRepo.Update(building);
                     }
                 }
 

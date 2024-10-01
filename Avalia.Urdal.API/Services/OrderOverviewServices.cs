@@ -518,12 +518,15 @@ namespace Avalia.Urdal.API.Services
         private void allChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords)
         {
             var directChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id));
-            foreach (var child in directChildren)
+            if (directChildren != null && directChildren.Any())
             {
-                childRecords.Add(child);
-                if (child.MainPackageId != null)
+                foreach (var child in directChildren)
                 {
-                    allChildrenForParent(orderOverviews, child, childRecords);
+                    childRecords.Add(child);
+                    if (child.MainPackageId != null)
+                    {
+                        allChildrenForParent(orderOverviews, child, childRecords);
+                    }
                 }
             }
             if (!childRecords.Exists(x => x.Id == parentRow.Id))
@@ -915,7 +918,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.Vat != null && orderProduct.Vat != 0)
                 {
                     orderOverview.Vat = orderProduct.Vat;
-                    orderOverview.VatCode = (int?)orderProduct.Vat;
+                    orderOverview.VatCode = (int?)orderProduct.VatCode;
                 }
                 else
                 {
@@ -927,7 +930,6 @@ namespace Avalia.Urdal.API.Services
                 if (orderOverview.Vat == null)
                 {
                     orderOverview.Vat = 25;
-                    orderOverview.VatCode = 25;
                 }
 
                 if (orderOverview.ProductGroupId == null || orderOverview.ProductGroupId == 0)
@@ -987,7 +989,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.Vat != null && orderProduct.Vat != 0)
                 {
                     orderOverview.Vat = orderProduct.Vat;
-                    orderOverview.VatCode = (int?)orderProduct.Vat;
+                    orderOverview.VatCode = (int?)orderProduct.VatCode;
                 }
 
                 if ((orderOverview.Vat == null || orderOverview.Vat == 0) &&  defaultVat != null)
@@ -3778,7 +3780,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock)
+        public async Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock, bool fromCreditNote = false)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             var orderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
@@ -3844,7 +3846,10 @@ namespace Avalia.Urdal.API.Services
                         {
                             var productMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                            productMaterials = productMaterials.Where(x => x.Invoice_Id == null);
+                            if (!fromCreditNote)
+                            {
+                                productMaterials = productMaterials.Where(x => x.Invoice_Id == null);
+                            }
 
                             var productIds = productMaterials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
                             if (productIds == null) productIds = new List<int?>();

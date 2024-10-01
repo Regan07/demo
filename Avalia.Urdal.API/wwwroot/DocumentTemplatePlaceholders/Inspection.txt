@@ -1,3 +1,12 @@
 ﻿[
-{"title":"Navn","name":"Name"}
+{"title":"Kontrollnummer","name":"ControlNumber"},
+{"title":"Kontrolldato","name":"Date"},
+{"title":"Kontrollfrist","name":"NextInspection"},
+{"title":"Status","name":"StatusText"},
+{"title":"Kontrollert av","name":"InspectedbyName"},
+{"title":"Kunde navn","name":"CustomerName"},
+{"title":"Anlegg nummer","name":"EquipmentNumber"},
+{"title":"Anlegg serienummer","name":"EquipmentSerialNumber"},
+{"title":"Anlegg navn","name":"EquipmentName"},
+{"title":"Anlegg's Kunde navn","name":"EquipmentCustomerName"}
 ]

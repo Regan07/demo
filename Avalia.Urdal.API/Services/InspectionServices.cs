@@ -23,11 +23,18 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
+        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailRepository;
+        private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<UserSignature> _userSignatureRepo;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
+        private readonly IDBRepository<User> _usersRepository;
 
         private readonly IAuthServices _authServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IChecklistApiServices _checklistApiServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
@@ -36,14 +43,21 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<CheckList> checklistRepository,
+            IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository,
+            IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<UserSignature> userSignatureRepo,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<DrainFill> drainFillRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
+            IDBRepository<User> usersRepository,
 
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
             IModuleFolderServices sharePointFolderServices,
             IDocumentManagementServices documentManagementServices,
-            IDBProcedureRepository dBProcedureRepository
+            IDBProcedureRepository dBProcedureRepository,
+            IOrderOverviewServices orderOverviewServices
             )
         {
             _authServices = authServices;
@@ -52,12 +66,20 @@ namespace Avalia.Urdal.API.Services
             _equipmentRepository = equipmentRepository;
             _checklistRepository = checklistRepository;
             _userSignatureRepo = userSignatureRepo;
+            _orderRepository = orderRepository;
+            _drainFillRepository = drainFillRepository;
+            _orderHourPricingRepository = orderHourPricingRepository;
+            _usersRepository = usersRepository;
+            _inspectionControlTypeRepository = inspectionControlTypeRepository;
+            _equipmentInspectionDetailRepository = equipmentInspectionDetailRepository;
 
             _sharePointFolderServices = sharePointFolderServices;
             _inspectionRepository = inspectionRepository;
             _checklistApiServices = checklistApiServices;
             _documentManagementServices = documentManagementServices;
             _dBProcedureRepository = dBProcedureRepository;
+
+            _orderOverviewServices = orderOverviewServices;
         }
         public async Task<SharePointIdAndAzurePath> UploadInspectionHistoryPdfToDMS(Inspection inspection, string fileName)
         {
@@ -75,20 +97,8 @@ namespace Avalia.Urdal.API.Services
                     string respectiveinspectionPath = await _documentManagementServices.FindOrCreateFolder(inspection.SharePoint_Id, inspection.AzureSharePath, Constants.INSPECTION_HISTORY);
                     if (!string.IsNullOrEmpty(respectiveinspectionPath))
                     {
-                        string newPdfPath = Path.Combine(tempDir, $"{Path.GetFileNameWithoutExtension(pdfPath)}-{DateTime.Now.ToString("dd.MM.yyyy HH.mm.ss")}.pdf");
-
-                        if (File.Exists(newPdfPath))
-                        {
-                            File.Delete(newPdfPath);
-                        }
-
-                        File.Copy(pdfPath, newPdfPath, true);
-
-                        if (File.Exists(newPdfPath))
-                        {
-                            var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, newPdfPath, null);
-                            return result;
-                        }
+                        var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, pdfPath, null);
+                        return result;
                     }
                 }
             }
@@ -96,23 +106,70 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<List<Inspection>> CreateInspectionsFromEquipment(List<int> equipment_ids)
+        public async Task<List<Inspection>> CreateInspectionsFromEquipment(CreateOrderFromEquipmentsModel model)
         {
             var createdInspections = new List<Inspection>();
-            if (equipment_ids != null && equipment_ids.Any())
+            if (model != null && model.EquipmentIds != null && model.EquipmentIds.Any())
             {
-                var allEquipments = await _equipmentRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
-                foreach (var equipment in allEquipments )
+                var allEquipments = await _equipmentRepository.GetMultiple(x => model.EquipmentIds.Contains(x.Id));
+                var allEquipmentInspectionDetails = await _equipmentInspectionDetailRepository.GetMultiple(x => model.EquipmentIds.Contains(x.EquipmentId) && x.ControlTypeId == model.ControlTypeId);
+
+                foreach (var equipment in allEquipments)
                 {
-                    var inspection = await createInspectionUsingEquipment(equipment, 0);
-                    createdInspections.Add(inspection);
+                    var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
+                    if (equipmentInspectionDetail != null)
+                    {
+                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate);
+                        if (inspection != null) createdInspections.Add(inspection);
+                    }
                 }
             }
 
             return createdInspections;
         }
 
-        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders)
+        public async Task UpdateOrderEquipmentRelation(Inspection newObj, bool isDelete = false)
+        {
+            // #23456:
+            var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Inspection_Id == newObj.Id);
+            if (orderEquipment != null)
+            {
+                if (isDelete)
+                {
+                    await _orderEquipmentRepository.Delete(orderEquipment);
+                }
+                else
+                {
+                    if (newObj.OrderId != null && newObj.OrderId > 0)
+                    {
+                        orderEquipment.Order_Id = newObj.OrderId ?? 0;
+                        orderEquipment = await _orderEquipmentRepository.Update(orderEquipment);
+                    }
+                    else
+                    {
+                        await _orderEquipmentRepository.Delete(orderEquipment);
+                    }
+                }
+            }
+            else
+            {
+                if (newObj.EquipmentId != null && newObj.EquipmentId > 0 && newObj.OrderId != null && newObj.OrderId > 0)
+                {
+                    if (orderEquipment == null)
+                    {
+                        orderEquipment = new OrderEquipment()
+                        {
+                            Order_Id = newObj.OrderId ?? 0,
+                            Equipment_Id = newObj.EquipmentId ?? 0,
+                            Inspection_Id = newObj.Id
+                        };
+                        await _orderEquipmentRepository.Add(orderEquipment);
+                    }
+                }
+            }
+        }
+
+        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id)
         {
             var createdInspections = new List<Inspection>();
             if (orders != null && orders.Any())
@@ -124,6 +181,7 @@ namespace Avalia.Urdal.API.Services
                 var equipmentIds = orderEquipments.Select(x => x.Equipment_Id);
 
                 var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+                var allEquipmentInspectionDetails = await _equipmentInspectionDetailRepository.GetMultiple(x => equipmentIds.Contains(x.EquipmentId) && x.ControlTypeId == controltype_id);
 
                 foreach (var order in orders)
                 {
@@ -132,11 +190,14 @@ namespace Avalia.Urdal.API.Services
                     if (orderEquipment != null)
                     {
                         var equipment = equipments.FirstOrDefault(x => x.Id == orderEquipment.Equipment_Id);
-
                         if (equipment != null)
                         {
-                            var inspection = await createInspectionUsingEquipment(equipment, order.Id);
-                            createdInspections.Add(inspection);
+                            var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
+                            if (equipmentInspectionDetail != null)
+                            {
+                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, null);
+                                if (inspection != null) createdInspections.Add(inspection);
+                            }
                         }
                     }
                 }
@@ -145,62 +206,82 @@ namespace Avalia.Urdal.API.Services
             return createdInspections;
         }
 
-        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, int orderId)
+        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId, DateTime? inspectionDate)
         {
-            var inspection = new Inspection();
-
-            inspection.EquipmentId = equipment.Id;
-            inspection.Date = DateTime.Now;
-            inspection.ChecklistTemplateId = equipment.Checklist_Id;
-            inspection.CustomerId = equipment.Customer_Id;
-            inspection.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
-
-            var serviceInternval = equipment.ServiceInterval ?? 0;
-
-            inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
-
-            var nextInspectionYear = inspection.NextInspection.Value.Year;
-            var nextInspectionMonth = inspection.NextInspection.Value.Month;
-
-            inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
-
-            var userId = _authServices.GetUserId();
-
-            inspection.CreatedBy = userId;
-            inspection.CreatedAt = DateTime.Now;
-            inspection.ModifiedBy = inspection.CreatedBy;
-            inspection.ModifiedAt = DateTime.Now;
-            inspection.InspectedBy = userId;
-
-            inspection.OrderId = orderId;
-
-            var userSignatureObj = await _userSignatureRepo.GetSingle(x => x.UserId == inspection.InspectedBy);
-            if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+            if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
             {
-                inspection.InspectorSignature = userSignatureObj.Signature;
+                var inspection = new Inspection
+                {
+                    EquipmentId = equipment.Id,
+                    Date = DateTime.Now,
+                    ChecklistTemplateId = inspectionDetail != null ? inspectionDetail.ChecklistId : 0,
+                    CustomerId = equipment.Customer_Id,
+                    Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED,
+                    TypeId = inspectionDetail != null ? inspectionDetail.ControlTypeId : 0
+                };
+
+                if (inspectionDate != null)
+                {
+                    inspection.Date = inspectionDate;
+                }
+
+                var serviceInternval = inspectionDetail.ServiceInterval ?? 0;
+
+                inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
+
+                var nextInspectionYear = inspection.NextInspection.Value.Year;
+                var nextInspectionMonth = inspection.NextInspection.Value.Month;
+
+                var inspectionTypeObj = await _inspectionControlTypeRepository.GetById(inspection.TypeId ?? 0);
+
+                bool setEndDateAsMonthEnd = inspectionTypeObj != null ? inspectionTypeObj.SetDueDateToEndOfMonth == true : true;
+
+                if (setEndDateAsMonthEnd)
+                {
+                    inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
+                }
+
+                var userId = _authServices.GetUserId();
+
+                inspection.CreatedBy = userId;
+                inspection.CreatedAt = DateTime.Now;
+                inspection.ModifiedBy = inspection.CreatedBy;
+                inspection.ModifiedAt = DateTime.Now;
+                inspection.InspectedBy = userId;
+
+                inspection.OrderId = orderId;
+
+                var userSignatureObj = await _userSignatureRepo.GetSingle(x => x.UserId == inspection.InspectedBy);
+                if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+                {
+                    inspection.InspectorSignature = userSignatureObj.Signature;
+                }
+
+                if (string.IsNullOrEmpty(inspection.ControlNumber)) inspection.ControlNumber = await _dBProcedureRepository.GetNextInspectionNumber();
+
+                // sync to sharepoint
+                inspection = await _sharePointFolderServices.SyncInspectionFolder(inspection);
+
+                inspection = await _inspectionRepository.Add(inspection);
+
+                // create checklist if selected
+                if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
+                {
+                    await CreateDefaultChecklists(inspection, inspectionDetail.ChecklistId ?? 0);
+                }
+
+                return inspection;
             }
 
-            if (string.IsNullOrEmpty(inspection.ControlNumber)) inspection.ControlNumber = await _dBProcedureRepository.GetNextInspectionNumber();
-
-            // sync to sharepoint
-            inspection = await _sharePointFolderServices.SyncInspectionFolder(inspection);
-
-            inspection = await _inspectionRepository.Add(inspection);
-
-            // create checklist if selected
-            if (inspection != null && inspection.ChecklistTemplateId != null && inspection.ChecklistTemplateId > 0)
-            {
-                await CreateDefaultChecklists(inspection);
-            }
-
-            return inspection;
+            return null;
+            
         }
 
-        public async Task CreateDefaultChecklists(Inspection inspection)
+        public async Task CreateDefaultChecklists(Inspection inspection, int checklistTemplateId)
         {
-            if (inspection != null && inspection.ChecklistTemplateId != null && inspection.ChecklistTemplateId > 0)
+            if (inspection != null && checklistTemplateId > 0)
             {
-                var inspectionChecklistForm = await _checklistRepository.GetById(inspection.ChecklistTemplateId ?? 0);
+                var inspectionChecklistForm = await _checklistRepository.GetById(checklistTemplateId);
                 if (inspectionChecklistForm != null)
                 {
                     var userId = _authServices.GetUserId();
@@ -236,6 +317,43 @@ namespace Avalia.Urdal.API.Services
                     catch (Exception ex)
                     {
                         var exception = ex.ToString();
+                    }
+                }
+            }
+        }
+
+        public async Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist)
+        {
+            if (inspectionObj != null && inspectionChecklist != null && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
+            {
+                var userObj = await _usersRepository.GetById(inspectionChecklist.Updated_By);
+                if (userObj == null)
+                {
+                    userObj = new User();
+                }
+
+                var orderObj = await _orderRepository.GetById(inspectionObj.OrderId ?? 0);
+                if (orderObj != null)
+                {
+                    var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
+                    if (equipmentObj != null)
+                    {
+                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == inspectionChecklist.Id);
+                        if (drainFillObjs != null && drainFillObjs.Any())
+                        {
+                            foreach (var drainFillObj in drainFillObjs)
+                            {
+                                if (drainFillObj != null && orderObj.Id != 0)
+                                {
+                                    // Drain and fill!
+                                    var drainFillObjForQty = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                    decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+
+                                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
+                                    await _orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                }
+                            }
+                        }
                     }
                 }
             }

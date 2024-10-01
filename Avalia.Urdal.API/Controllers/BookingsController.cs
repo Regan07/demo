@@ -24,6 +24,7 @@ using Dapper;
 using Avalia.Urdal.DTO.Project;
 using System.Linq;
 using Avalia.Urdal.DAL.ViewModels;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IBookingServices _bookingServices;
         private readonly IBookingHangfireServices _bookingHangfireService;
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<OrderHistory> orderHistoriesRepository,
+            IDBRepository<User> userRepository,
             IDBProcedureRepository dBProcedureRepository,
             IBookingServices bookingServices,
             IBookingHangfireServices bookingHangfireService,
@@ -89,6 +92,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _orderHistoriesRepository = orderHistoriesRepository;
+            _userRepository = userRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _bookingHangfireService = bookingHangfireService;
             _bookingServices = bookingServices;
@@ -101,23 +105,6 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _loggerManager = loggerManager;
             _moduleFolderServices = moduleFolderServices;
-        }
-
-        [HttpGet]
-        public async Task<IEnumerable<BookingWithCustomer>> Get()
-        {
-            var query = @"select [Booking].*, [AcceptedCustomerBooking].CustomersAcceptedCount
-                            from [Booking]
-                            left join (
-	                            select [CustomerBooking].MainBookingId, count([CustomerBooking].Id) as CustomersAcceptedCount
-	                            from [CustomerBooking]
-                                where [CustomerBooking].Accepted = 1
-	                            group by [CustomerBooking].MainBookingId
-                            ) as [AcceptedCustomerBooking] on [AcceptedCustomerBooking].MainBookingId = [Booking].Id";
-
-            DynamicParameters parameters = new DynamicParameters();
-            List<BookingWithCustomer> bookings = (List<BookingWithCustomer>)await _dBProcedureRepository.ExecuteCustomScript<BookingWithCustomer>(query, parameters);
-            return bookings;
         }
 
         [HttpPost]
@@ -168,12 +155,35 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Booking>> Get(int id)
+        public async Task<ActionResult<BookingWithCustomer>> Get(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return obj;
+                var query = @"select [Booking].*
+	                , [Records].CustomersCount
+	                , [Records].CustomersAcceptedCount
+	                , IIF([Records].CustomersCount > 0, CAST(CAST([Records].CustomersAcceptedCount AS float) / CAST([Records].CustomersCount AS float) * 100.00 AS float), null) AS 'CustomersAcceptedPercentage'
+                from (
+	                select [Booking].Id
+		                , COUNT([CustomerBooking].Id) AS 'CustomersCount'
+		                , SUM(CASE WHEN [CustomerBooking].Accepted = 1 THEN 1 ELSE 0 END) AS 'CustomersAcceptedCount'
+	                from [Booking]
+	                left join [CustomerBooking] ON [CustomerBooking].MainBookingId = [Booking].Id
+	                group by [Booking].Id
+                ) AS [Records]
+                inner join [Booking] ON [Booking].Id = [Records].Id
+                where [Booking].Id = " + id;
+
+                DynamicParameters parameters = new DynamicParameters();
+                List<BookingWithCustomer> bookings = (List<BookingWithCustomer>)await _dBProcedureRepository.ExecuteCustomScript<BookingWithCustomer>(query, parameters);
+
+                if (bookings.Count == 1)
+                {
+                    return bookings.First();
+                }
+
+                return NotFound();
             }
             else
             {
@@ -249,6 +259,19 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             model.GeneratedOrderName = order.Name;
                             model.GeneratedOrderNumber = order.Number;
+
+                            if (!string.IsNullOrEmpty(order.Responsible_Status))
+                            {
+                                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
+                                if (orderState.userid != 0)
+                                {
+                                    var user = await _userRepository.GetById(orderState.userid);
+                                    if (user != null)
+                                    {
+                                        model.GeneratedOrderAssigneeName = user.Name;
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -335,7 +358,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.UniqueId = uniqueId;
 
             var newObj = await _dBRepository.Add(obj);
-            newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked);
+            newObj = await AddBookingHangfireJob(newObj, obj.IncludeAlreadyBooked, obj.QueryFrom, obj.QueryIds);
 
             return newObj;
         }
@@ -406,7 +429,7 @@ namespace Avalia.Urdal.API.Controllers
             return response;
         }
 
-        private async Task<Booking> AddBookingHangfireJob(Booking newObj, bool includeAlreadyBooked)
+        private async Task<Booking> AddBookingHangfireJob(Booking newObj, bool includeAlreadyBooked, string queryFrom, List<string> queryIds = null)
         {
             var domain = _authServices.GetDomain();
 
@@ -418,7 +441,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                     IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
-                    var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, includeAlreadyBooked);
+                    var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, includeAlreadyBooked, queryFrom, queryIds);
                     foreach (var noticationView in noticationViews)
                     {
                         if (noticationView != null)
@@ -457,7 +480,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                         IBookingHangfireServices bookingBackgroundServices = new BookingHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _smtpConfiguration, _loggerManager);
-                        var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, false);
+                        var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, false, null, null); // Need to fix this when we enable editing of booking
                         foreach (var noticationView in noticationViews)
                         {
                             if (noticationView != null)

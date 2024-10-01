@@ -57,6 +57,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationsManipulations;
         private readonly IDBRepository<SupplierOrderCostHistory> _supplierOrderCostHistoryManipulations;
+        private readonly IDBRepository<StockSnapshot> _stockSnapshotManipulations;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
@@ -97,6 +98,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             IDBRepository<SupplierOrderCostHistory> supplierOrderCostHistoryManipulations,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<StockSnapshot> stockSnapshotManipulations,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
             ILoggerManager logger,
@@ -138,6 +140,7 @@ namespace Avalia.Urdal.API.Services
             _productWarehouseLocationsManipulations = productWarehouseLocationsManipulations;
             _supplierOrderCostHistoryManipulations = supplierOrderCostHistoryManipulations;
             _currencyListRepository = currencyListRepository;
+            _stockSnapshotManipulations = stockSnapshotManipulations;
 
             _dBProcedureRepository = dBProcedureRepository;
             _productWorkFlowRepository = productWorkFlowRepository;
@@ -579,149 +582,121 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel)
         {
-            var getRecords = await _stockManipulations.GetAll();
-            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice>(x => ((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0)); // Since we allow negative stock to be registered only on Digitool!
-            var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
-            if (requestModel.WarehouseIds != null && requestModel.WarehouseIds.Count > 0)
-            {
-                getRecords = getRecords.Where(x => requestModel.WarehouseIds.Contains(x.WarehouseId)).ToList();
-            }
-
-            if (requestModel.ProductGroupIds != null && requestModel.ProductGroupIds.Count > 0)
-            {
-                var getFilteredProductsAsync = getProducts.Where(x => requestModel.ProductGroupIds.Contains(x.Group_Id ?? 0));// await _productManipulations.GetMultiple(x => requestModel.ProductGroupIds.Contains(x.Group_Id ?? 0));
-                var getFilteredProducts = getFilteredProductsAsync.Select(x => x.Id).ToList();
-                if (getFilteredProducts == null)
-                {
-                    getFilteredProducts = new List<int>();
-                }
-                getRecords = getRecords.Where(x => getFilteredProducts.Contains(x.ProductId)).ToList();
-            }
-
-            var getCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-            var getWarehouse = await _warehouseManipulations.GetAll();
-            var getLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
-            var getGroups = await _productGroupManipulations.GetAll();
-            var getProductSupplier = await _productSupplierManipulations.GetAll();
-            var allProductStockHistories = await _productStockHistoryRepository.GetAll();
-
-            List<InventoryResponseModel> records = new List<InventoryResponseModel>();
             InventoryResponseModel inventoryRecord = new InventoryResponseModel();
             List<InventoryRecord> inventoryRecords = new List<InventoryRecord>();
-            foreach (var item in getRecords)
-            {
-                InventoryRecord inventory = new InventoryRecord();
-                var getProduct = getProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                if (getProduct != null)
-                {
-                    inventory.ProductNumber = getProduct.Number;
-                    inventory.ProductDescription = getProduct.Name;
-
-                    var getGroup = getGroups.FirstOrDefault(x => x.Id == getProduct.Group_Id);
-                    inventory.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
-
-                    var getSupplierRecord = getProductSupplier.FirstOrDefault(x => x.ProductId == getProduct.Id && x.IsMain);
-                    if (getSupplierRecord != null)
-                    {
-                        var getSupplierObj = getCustomers.FirstOrDefault(x => x.Id == getSupplierRecord.SupplierId);
-                        if (getSupplierObj != null)
-                        {
-                            inventory.MainSupplierName = getSupplierObj.Name;
-                        }
-                    }
-                    // inventory.CostPrice = getProduct.CostPrice ?? 0;
-                    inventory.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
-
-                    var getWarhouseObj = getWarehouse.FirstOrDefault(x => x.Id == item.WarehouseId);
-                    if (getWarhouseObj != null)
-                    {
-                        inventory.Warehouse = getWarhouseObj.Name;
-                    }
-                    var getLocationObj = getLocations.FirstOrDefault(x => x.Id == item.LocationId);
-                    if (getLocationObj != null)
-                    {
-                        inventory.Location = getLocationObj.Name;
-                    }
-                    var currentReceivedItems = allReceivedOrderItems.Where(x => x.ProductId == item.ProductId && x.WarehouseId == item.WarehouseId
-                                                                            && x.LocationId == item.LocationId).ToList();
-                    if (currentReceivedItems == null)
-                    {
-                        currentReceivedItems = new List<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice> { };
-                    }
-                    decimal costValue = 0;
-                    decimal productStock = 0;
-                    foreach (var currentReceivedItem in currentReceivedItems)
-                    {
-                        decimal receivedQties = currentReceivedItem.ReceivedQty;
-                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
-                        var stock = receivedQties + adjustedQties;
-                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0;
-                        costValue += stock * costPrice;
-                        productStock = productStock + stock;
-                    }
-                    // productStock = item.OnStock;
-
-                    if (requestModel.ReportDate != null)
-                    {
-                        var productStockHistories = allProductStockHistories.Where(x => x.ProductId == getProduct.Id && item.WarehouseId == x.WarehouseId && x.LocationId == item.LocationId);
-
-                        var productStockHistoriesAfterReportDate = productStockHistories.Where(x => x.Date.Date > requestModel.ReportDate);
-                        if (productStockHistoriesAfterReportDate != null && productStockHistoriesAfterReportDate.Any())
-                        {
-                            var sumOfStockNeedToAdjust = productStockHistoriesAfterReportDate.Sum(x => x.Qty);
-
-                            productStock = productStock - sumOfStockNeedToAdjust;
-                        }
-                    }
-
-                    if (productStock > 0)
-                    {
-
-                        inventory.Available = productStock;
-                        inventory.TotalInventory = costValue;
-
-                        inventory.CostPrice = Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
-
-                        //inventory.TotalInventory = inventory.Available * inventory.CostPrice;
-                        // Find difference
-                        inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
-                        inventoryRecords.Add(inventory);
-                    }
-                }
-            }
             inventoryRecord.InventoryRecords = new List<InventoryRecord>();
-            if (requestModel.GroupByProductGroup != null && (bool)requestModel.GroupByProductGroup)
-            {
-                var groupList = inventoryRecords.GroupBy(x => x.ProductGroupName);
-                var groupedByInventoryRecords = new List<InventoryRecord>();
-                foreach (var item in groupList)
-                {
-                    InventoryRecord inventory = new InventoryRecord();
-                    inventory.ProductGroupName = item.Key;
-                    inventory.TotalInventory = item.Sum(x => x.TotalInventory);
-                    inventory.CostPrice = item.Sum(x => x.CostPrice);
-                    inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
-                    if (string.IsNullOrEmpty(item.Key) && (inventory.CostPrice <= 0 && inventory.TotalInventory <= 0))
-                    {
 
-                    }
-                    else groupedByInventoryRecords.Add(inventory);
-                }
-                inventoryRecord.InventoryRecords = groupedByInventoryRecords;
-                inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
-                inventoryRecord.TotalWarehouses = inventoryRecords.GroupBy(x => x.Warehouse).Count();
-                inventoryRecord.TotalLocations = inventoryRecords.GroupBy(x => x.Location).Count();
-            }
-            else
+            if (requestModel.ReportDate != null)
             {
-                inventoryRecord.InventoryRecords = inventoryRecords;
-                inventoryRecord.InventoryRecords = inventoryRecord.InventoryRecords.OrderBy(x => x.ProductNumber)
-                        .ThenBy(x => x.Warehouse)
-                        .ThenBy(x => x.Location).ToList();
-                inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
-                inventoryRecord.TotalWarehouses = inventoryRecord.InventoryRecords.GroupBy(x => x.Warehouse).Count();
-                inventoryRecord.TotalLocations = inventoryRecord.InventoryRecords.GroupBy(x => x.Location).Count();
+                var getRecords = await _stockSnapshotManipulations.GetMultiple(x => x.Date.Date == requestModel.ReportDate.Value.Date);
+
+                var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
+                var getCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var getWarehouse = await _warehouseManipulations.GetAll();
+                var getLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
+                var getGroups = await _productGroupManipulations.GetAll();
+                var getProductSupplier = await _productSupplierManipulations.GetAll();
+
+                if (requestModel.WarehouseIds != null && requestModel.WarehouseIds.Count > 0)
+                {
+                    getRecords = getRecords.Where(x => requestModel.WarehouseIds.Contains(x.WarehouseId ?? 0)).ToList();
+                }
+
+                if (requestModel.ProductGroupIds != null && requestModel.ProductGroupIds.Count > 0)
+                {
+                    var getFilteredProductsAsync = getProducts.Where(x => requestModel.ProductGroupIds.Contains(x.Group_Id ?? 0));
+                    var getFilteredProducts = getFilteredProductsAsync.Select(x => x.Id).ToList();
+                    if (getFilteredProducts == null)
+                    {
+                        getFilteredProducts = new List<int>();
+                    }
+                    getRecords = getRecords.Where(x => getFilteredProducts.Contains(x.ProductId)).ToList();
+                }
+
+                if (getRecords != null && getRecords.Any())
+                {
+                    foreach (var item in getRecords)
+                    {
+                        if (item.Quantity > 0)
+                        {
+                            InventoryRecord inventory = new InventoryRecord();
+                            var getProduct = getProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                            if (getProduct != null)
+                            {
+                                inventory.ProductNumber = getProduct.Number;
+                                inventory.ProductDescription = getProduct.Name;
+
+                                var getGroup = getGroups.FirstOrDefault(x => x.Id == getProduct.Group_Id);
+                                inventory.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
+
+                                var getSupplierRecord = getProductSupplier.FirstOrDefault(x => x.ProductId == getProduct.Id && x.IsMain);
+                                if (getSupplierRecord != null)
+                                {
+                                    var getSupplierObj = getCustomers.FirstOrDefault(x => x.Id == getSupplierRecord.SupplierId);
+                                    if (getSupplierObj != null)
+                                    {
+                                        inventory.MainSupplierName = getSupplierObj.Name;
+                                    }
+                                }
+                                inventory.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
+
+                                var getWarhouseObj = getWarehouse.FirstOrDefault(x => x.Id == item.WarehouseId);
+                                if (getWarhouseObj != null)
+                                {
+                                    inventory.Warehouse = getWarhouseObj.Name;
+                                }
+                                var getLocationObj = getLocations.FirstOrDefault(x => x.Id == item.LocationId);
+                                if (getLocationObj != null)
+                                {
+                                    inventory.Location = getLocationObj.Name;
+                                }
+
+                                inventory.Available = item.Quantity;
+                                inventory.TotalInventory = item.Quantity * item.QuantityValue;
+
+                                inventory.CostPrice = item.QuantityValue;
+
+                                inventoryRecords.Add(inventory);
+                            }
+                        }
+                    }
+
+                    inventoryRecord.InventoryRecords = new List<InventoryRecord>();
+                    if (requestModel.GroupByProductGroup != null && (bool)requestModel.GroupByProductGroup)
+                    {
+                        var groupList = inventoryRecords.GroupBy(x => x.ProductGroupName);
+                        var groupedByInventoryRecords = new List<InventoryRecord>();
+                        foreach (var item in groupList)
+                        {
+                            InventoryRecord inventory = new InventoryRecord();
+                            inventory.ProductGroupName = item.Key;
+                            inventory.TotalInventory = item.Sum(x => x.TotalInventory);
+                            inventory.CostPrice = item.Sum(x => x.CostPrice);
+                            inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
+                            if (string.IsNullOrEmpty(item.Key) && (inventory.CostPrice <= 0 && inventory.TotalInventory <= 0))
+                            {
+
+                            }
+                            else groupedByInventoryRecords.Add(inventory);
+                        }
+                        inventoryRecord.InventoryRecords = groupedByInventoryRecords;
+                        inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
+                        inventoryRecord.TotalWarehouses = inventoryRecords.GroupBy(x => x.Warehouse).Count();
+                        inventoryRecord.TotalLocations = inventoryRecords.GroupBy(x => x.Location).Count();
+                    }
+                    else
+                    {
+                        inventoryRecord.InventoryRecords = inventoryRecords;
+                        inventoryRecord.InventoryRecords = inventoryRecord.InventoryRecords.OrderBy(x => x.ProductNumber)
+                                .ThenBy(x => x.Warehouse)
+                                .ThenBy(x => x.Location).ToList();
+                        inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
+                        inventoryRecord.TotalWarehouses = inventoryRecord.InventoryRecords.GroupBy(x => x.Warehouse).Count();
+                        inventoryRecord.TotalLocations = inventoryRecord.InventoryRecords.GroupBy(x => x.Location).Count();
+                    }
+                }
             }
+
             return inventoryRecord;
         }
 
@@ -1645,7 +1620,9 @@ namespace Avalia.Urdal.API.Services
                         }
 
                     }
-                    if (totalReceivedCount > 0) orderStatus = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
+                    if (totalReceivedCount > 0) { 
+                        orderStatus = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
+                    } 
 
                     item.ReceivedQty = totalReceivedCount;
                 }
@@ -1664,6 +1641,7 @@ namespace Avalia.Urdal.API.Services
                     order.Status = orderStatus;
                     var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
                     result = await AddOrUpdateOrderItems(order, orderItems);
+
                     await updateOrderTrackStatus(oldOrder, updatedOrder);
                 }
             }
@@ -2174,6 +2152,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
                 }
+                await _orderManipulations.Update(order, new Dictionary<string, object>());
+
                 var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
                 result = await AddOrUpdateOrderItems(order, orderItems);
 
@@ -2278,8 +2258,10 @@ namespace Avalia.Urdal.API.Services
                 var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
 
                 order.Status = Constants.ORDER_STATE_RECEIVED;
+            
+                await _orderManipulations.Update(order, new Dictionary<string, object>());
+       
                 var updatedOrder = await _orderManipulations.Update(order, new Dictionary<string, object>());
-
                 await updateOrderTrackStatus(oldOrder, updatedOrder);
 
                 foreach (var item in orderItems)
@@ -2531,6 +2513,7 @@ namespace Avalia.Urdal.API.Services
                 if (grandTotalCount == allPicked)
                 {
                     order.Status = Constants.ORDER_STATE_PICKED;
+
                 }
                 else if (allPicked != 0 && grandTotalCount > allPicked)
                 {

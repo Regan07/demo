@@ -209,6 +209,8 @@ namespace Avalia.Urdal.API.Controllers
             //13.09.2024 - this needs to be called only after .Add() since we need the Id for syncing
             newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
             newObj = await _toDoList.Update(newObj);
+
+            newObj = await _toDoList.Update(newObj);
             //if(newObj.AssignedTo != null)
             //{
             //    //notify assigned to

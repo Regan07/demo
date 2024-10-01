@@ -44,6 +44,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Status_Name { get; set; } // EquipmentOwnStatus
         public string EquipmentOwnStatus_Color { get; set; } // EquipmentOwnStatus
         public string EquipmentDetail { get; set; }
+        public string InspectionTypes { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
         public string Responsible_Name { get; set; }

@@ -102,8 +102,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OrderConfirmationReportInfo>> GetConfirmationReportInfo(int order_id,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
-            [FromServices] IDBRepository<Offer> _offerRepo,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<Offer> _offerRepo,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -232,7 +232,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 //order buildings
                 var orderBuildingRelations = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                if (orderBuildingRelations != null && orderBuildingRelations.Count() > 0)
+                if (orderBuildingRelations != null && orderBuildingRelations.Any())
                 {
                     var orderAddressIds = orderBuildingRelations.Select(x => x.Building_Id);
                     var orderBuildings = await _buildingsRepository.GetMultiple(x => orderAddressIds.Contains(x.Id));
@@ -246,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                if (orderEquipments != null && orderEquipments.Count() > 0)
+                if (orderEquipments != null && orderEquipments.Any())
                 {
                     var equipmentids = orderEquipments.Select(x => x.Equipment_Id).ToList();
                     var equipments = await _equipmentsRepository.GetMultiple(x => equipmentids.Contains(x.Id));
@@ -408,8 +408,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == id && !string.IsNullOrEmpty(x.SharePoint_Id));
                 var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == id);
-                if ((orderChecklists != null && orderChecklists.Count() > 0) ||
-                    (equipmentChecklists != null && equipmentChecklists.Count() > 0))
+                if ((orderChecklists != null && orderChecklists.Any()) ||
+                    (equipmentChecklists != null && equipmentChecklists.Any()))
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
@@ -661,8 +661,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == id && !string.IsNullOrEmpty(x.SharePoint_Id));
                 var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == id);
-                if ((orderChecklists != null && orderChecklists.Count() > 0) ||
-                    (equipmentChecklists != null && equipmentChecklists.Count() > 0))
+                if ((orderChecklists != null && orderChecklists.Any()) ||
+                    (equipmentChecklists != null && equipmentChecklists.Any()))
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";

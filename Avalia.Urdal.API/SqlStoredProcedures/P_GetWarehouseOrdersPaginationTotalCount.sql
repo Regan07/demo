@@ -1,4 +1,4 @@
-﻿ALTER PROCEDURE [dbo].[P_GetWarehouseOrdersPaginationTotalCount]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetWarehouseOrdersPaginationTotalCount]
 	-- Add the parameters for the stored procedure here
 	@offset int,
 	@limit int,

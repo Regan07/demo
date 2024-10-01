@@ -131,9 +131,10 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@userId", paginationRequest.UserId ?? 0);
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+            parameters.Add("@progressId", paginationRequest.ProgressId ?? 0);
 
             expertisePaginationResult.items = await _dBProcedureRepository.PaginateExpertise(parameters);
-            expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Count() > 0 ? (int)expertisePaginationResult.items.FirstOrDefault().Total : 0;
+            expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Any() ? (expertisePaginationResult.items.FirstOrDefault().Total ?? 0) : 0;
 
             return expertisePaginationResult;
         }
@@ -304,6 +305,34 @@ namespace Avalia.Urdal.API.Controllers
             return isExists;
         }
 
+        [HttpGet]
+        [Route("get_certificate_no/{userId}")]
+        public async Task<string> GetCertificateNumberForUser(int userId)
+        {
+            if (userId != 0)
+            {
+                return await getUserCertificateNumber(userId);
+            }
+            else return string.Empty;
+        }
+
+        private async Task<string> getUserCertificateNumber(int userId)
+        {
+            var protocolTypes = await _expertiseTypeRepository.GetMultiple(x => x.IsDefaultInProtocol == true);
+            if (protocolTypes != null)
+            {
+                var protocolList = protocolTypes.Select(x => x.Id).ToList();
+                if (protocolList != null && protocolList.Count > 0)
+                {
+                    var obj = await _dBRepository.GetSingle(x => x.UserId == userId && protocolList.Contains(x.ExpertiseType ?? 0));
+                    if (obj != null)
+                    {
+                        return obj.CertificateNumber;
+                    }
+                }
+            }
+            return string.Empty;
+        }
 
         private async Task<string> ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
         {
@@ -318,7 +347,7 @@ namespace Avalia.Urdal.API.Controllers
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliersPrices");
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Expertise");
                 int row = 0;
                 //Headers
                 row++;
@@ -332,9 +361,11 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.description", lang, translations);  // "Description";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.hse.expertiseProgress", lang, translations);  // "Expertise Type";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
 
-                if (expertises.Count() > 0)
+                if (expertises.Any())
                 {
                     // store product meta data 
                     foreach (var expertise in expertises)
@@ -361,10 +392,15 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             worksheet.Cells[$"E{row}"].Value = expertise.Description;
                         }
+
+                        if (!string.IsNullOrEmpty(expertise.Progress_Name))
+                        {
+                            worksheet.Cells[$"F{row}"].Value = expertise.Progress_Name;
+                        }
                     }
                 }
 
-                for (int i = 1; i <= 5; i++)
+                for (int i = 1; i <= 6; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
