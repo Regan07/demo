@@ -136,19 +136,23 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Filter records based on the selected streets
-            var streets = JsonConvert.DeserializeObject<List<BookingStreets>>(booking.Streets);
-            if (streets.Count > 0)
+            if (booking.Streets != null)
             {
-                for (int i = records.Count - 1; i >= 0; i--)
+                var streets = JsonConvert.DeserializeObject<List<BookingStreets>>(booking.Streets);
+                if (streets != null && streets.Count > 0)
                 {
-                    string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
-                    string addresskey = address.ToLower().Replace(" ", "").Trim();
-                    if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                    for (int i = records.Count - 1; i >= 0; i--)
                     {
-                        records.RemoveAt(i);
+                        string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
+                        string addresskey = address.ToLower().Replace(" ", "").Trim();
+                        if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                        {
+                            records.RemoveAt(i);
+                        }
                     }
                 }
             }
+            
 
             foreach (var record in records)
             {
@@ -639,19 +643,23 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Filter records based on the selected streets
-            var streets = JsonConvert.DeserializeObject<List<BookingStreets>>(obj.Streets);
-            if (!obj.ResetStreets && streets.Count > 0)
+            if (obj.Streets != null)
             {
-                for (int i = records.Count - 1; i >= 0; i--)
+                var streets = JsonConvert.DeserializeObject<List<BookingStreets>>(obj.Streets);
+                if (!obj.ResetStreets && streets != null && streets.Count > 0)
                 {
-                    string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
-                    string addresskey = address.ToLower().Replace(" ", "").Trim();
-                    if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                    for (int i = records.Count - 1; i >= 0; i--)
                     {
-                        records.RemoveAt(i);
+                        string address = Regex.Replace(records[i].AddressName, @"[\d\s]+$", string.Empty);
+                        string addresskey = address.ToLower().Replace(" ", "").Trim();
+                        if (streets.Where(x => x.Key == addresskey).ToArray().Length == 0)
+                        {
+                            records.RemoveAt(i);
+                        }
                     }
                 }
             }
+            
 
             foreach (var record in records)
             {
