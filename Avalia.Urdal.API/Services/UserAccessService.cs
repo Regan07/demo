@@ -79,6 +79,7 @@ namespace Avalia.Urdal.API.Services
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
                 var nonSettingChildMenus = _data.Where(x => x.Parent_Id == 0 && x.isSettings == false).OrderBy(x => x.Order_No);
+                var fieldOfExpertiseSertting = _data.FirstOrDefault(x => x.to == "/field_of_expertises");
                 foreach (var item in nonSettingChildMenus)
                 {
                     bool _hasChildPage = false;

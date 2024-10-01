@@ -27,7 +27,9 @@ Alter Table [Hour]
 	Add FieldOfExpertiseId int;
 
 
-INSERT INTO WebPage (Name_EN, Name_NO, IsEnabled, Path, Icon, 
-		Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, TranslationKey, Name_PO, Name_SW)
-		VALUES ('Field of expertise (Fag)', 'Field of expertise (Fag)', 1, '/field_of_expertises', 'mdi-land-fields', 45, 0, 
-		(Select top 1 Id from WebPage Where Path = '/expertise_type'), 1, 'user.fieldOfExpertise', 'Field of expertise (Fag)', 'Field of expertise (Fag)');
+
+
+INSERT INTO WebPage (Name_EN, Name_NO, IsEnabled, Path, Icon,  Order_No, Is_Mobile_Page, 
+		Parent_Id, Is_Setting_Page, TranslationKey, Name_PO, Name_SW, ModuleId)
+		VALUES ('Field of expertise', 'Fag', 1, '/field_of_expertises', 'mdi-land-fields', 45, 0, 
+		(Select top 1 Parent_Id from WebPage Where Path = '/expertise_type'), 1, 'user.fieldOfExpertise', 'Field of expertise', 'Field of expertise', 'FieldOfExpertise');
