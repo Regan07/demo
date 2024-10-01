@@ -483,6 +483,11 @@ namespace Avalia.Urdal.API.Controllers
 
             obj = await _sharePointFolderServices.SyncOfferFolder(obj);
 
+            if (obj.Status != null)
+            {
+                obj.StatusUpdatedOn = DateTime.Now;
+            }
+
             var newObj = await _offerRepository.Add(obj);
 
             // clone the earnings and discounts from customer
@@ -587,12 +592,21 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _offerRepository.GetById(id);
             if (obj != null)
             {
+                
                 int oldCustomerId = existingObj.Customer_Id ?? 0;
 
                 obj.Updated_By = _authServices.GetUserId();
                 obj.Updated_On = DateTime.Now;
 
                 var newObj = await _sharePointFolderServices.SyncOfferFolder(obj);
+
+                var oldOfferStatus = existingObj.Status ?? 0;
+                var newOfferStatus = newObj.Status ?? 0;
+                if (newOfferStatus > 0 && oldOfferStatus != newOfferStatus)
+                {
+                    newObj.StatusUpdatedOn = DateTime.Now;
+                }
+
                 newObj = await _offerRepository.Update(newObj);
 
                 //add history
