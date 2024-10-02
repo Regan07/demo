@@ -154,7 +154,7 @@ BEGIN
 		null as Last_Visit,
 		-- Next Visit
 
-		InspectionForStatus.Status As EquipmentInspectionStatus,
+		-- InspectionForStatus.Status As EquipmentInspectionStatus,
 		NextInspection.[Date] As ScheduledDate
 
     FROM EquipmentPaginationView
@@ -164,38 +164,39 @@ BEGIN
 		Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
 			EquipmentRefrigerantDetail.EquipmentId = EquipmentPaginationView.EquipmentId)
     
-    LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
-    LEFT JOIN Inspection as LastInspection ON LastInspection.Id = (
-		Select TOP(1) [Inspection].Id FROM [Inspection] WHERE
-			([Inspection].Status = ''approved'' OR [Inspection].[Status] = ''not_approved'' OR [Inspection].Status = ''repaired_approved'')
-			AND [Inspection].EquipmentId = EquipmentPaginationView.EquipmentId
-			Order By [Inspection].[Date] DESC
-	)
+    --LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
+ --   LEFT JOIN Inspection as LastInspection ON LastInspection.Id = (
+	--	Select TOP(1) [Inspection].Id FROM [Inspection] WHERE
+	--		([Inspection].Status = ''approved'' OR [Inspection].[Status] = ''not_approved'' OR [Inspection].Status = ''repaired_approved'')
+	--		AND [Inspection].EquipmentId = EquipmentPaginationView.EquipmentId
+	--		Order By [Inspection].[Date] DESC
+	--)
 	LEFT JOIN Inspection as NextInspection ON NextInspection.Id = (
 		Select TOP(1) [Inspection].Id FROM [Inspection] WHERE ([Inspection].Status = ''not_controlled'')
 			AND [Inspection].EquipmentId = EquipmentPaginationView.EquipmentId
 			Order By [Inspection].[Date] ASC
 	)
-    LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
-        SELECT TOP 1 Inspection.Id
-        FROM Inspection
-		LEFT JOIN InspectionControlType ON Inspection.TypeId = InspectionControlType.Id
-        Where EquipmentId = EquipmentPaginationView.EquipmentId
-		AND InspectionControlType.IsDefault = 1
-        ORDER BY
-            CASE 
-                WHEN Inspection.Status = ''not_approved'' THEN 1
-                WHEN Inspection.Status = ''not_controlled'' THEN 2
-                ELSE 3
-            END,
-            CASE 
-                WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
-                ELSE 1
-            END,
-            Inspection.Date DESC
-        )
+  --  LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
+  --      SELECT TOP 1 Inspection.Id
+  --      FROM Inspection
+		--LEFT JOIN InspectionControlType ON Inspection.TypeId = InspectionControlType.Id
+  --      Where EquipmentId = EquipmentPaginationView.EquipmentId
+		--AND InspectionControlType.IsDefault = 1
+  --      ORDER BY
+  --          CASE 
+  --              WHEN Inspection.Status = ''not_approved'' THEN 1
+  --              WHEN Inspection.Status = ''not_controlled'' THEN 2
+  --              ELSE 3
+  --          END,
+  --          CASE 
+  --              WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
+  --              ELSE 1
+  --          END,
+  --          Inspection.Date DESC
+  --      )
 	LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = EquipmentPaginationView.EquipmentId AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
 	LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
+	LEFT JOIN [Customer] ON [Customer].Id = EquipmentPaginationView.Customer_Id -- its added only for customfiedlId
 	LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
 	LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON EquipmentPaginationView.EquipmentId = EC.Equipment_Id
 	LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON EquipmentPaginationView.EquipmentId = EquipmentLastNote.EquipmentId
@@ -283,18 +284,24 @@ BEGIN
         Customer_District_Address,
         Responsible_Id,
 		Responsible_Name,
-        IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
+        --IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
         ScheduledDate,
+
         IIF(Last_Visit IS NULL, LastService, Last_Visit) As Last_Visit,
+        
         IIF(Next_Visit IS NULL, IIF(Last_Visit IS NOT NULL, DATEADD(MONTH, IIF(EquipmentRecords.ServiceInterval IS NULL, 0, EquipmentRecords.ServiceInterval), Last_Visit), NextService), Next_Visit) As Next_Visit,
+        
         IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id) > 0, 0,
                 IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id 
                                 AND [Order].StartDate > DATEADD(month, (12 / (select Building.Visits_Qty_Year FROM Building Where Building.Id = Building_Id)), IIF(Next_Visit = CONVERT(DATETIME, ''1950-01-01 00:00:00''), null, Next_Visit)))
         > 0, 0, 1)) AS UnplannedCount,
+
         IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
         IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderBuilding.Order_Id FROM OrderBuilding Where OrderBuilding.Building_Id = Building_Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
             IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = EquipmentRecords.Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2, 0)
             )) AS PlannedIn3MonthsCount
+
+
         FROM EquipmentRecords
     )
 
@@ -420,7 +427,7 @@ BEGIN
 				LastNoteAddedAt,
                 AvailableForRental,
                 Responsible_Name,
-                EquipmentInspectionStatus,
+                --EquipmentInspectionStatus,
 				ScheduledDate
             FROM Records
             WHERE
@@ -470,7 +477,7 @@ BEGIN
                                       WHEN @plannedfilter = 2 THEN PlannedIn3MonthsCount
                                       END
                 )
-			AND (@inspectionStatuses = '''' OR (Records.EquipmentInspectionStatus IN (SELECT value FROM OPENJSON(@inspectionStatuses)))) -- inspection status filter
+			-- AND (@inspectionStatuses = '''' OR (Records.EquipmentInspectionStatus IN (SELECT value FROM OPENJSON(@inspectionStatuses)))) -- inspection status filter
             ) AS EquipmentResultRecords 
      ) AS EquipmentResultRecords2 
 	 LEFT JOIN (
