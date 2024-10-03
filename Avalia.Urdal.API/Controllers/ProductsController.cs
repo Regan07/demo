@@ -987,45 +987,104 @@ namespace Avalia.Urdal.API.Controllers
             return productEarningAndDiscount;
         }
 
+        private string printerSize51_26Content()
+        {
+            string cmd = @"^XA
+                        ^CI28^CF0,25
+                        ^FO30,30,2^TBN,450,85^LS12^BCN,40,N,N^FD{barcode}^FS
+                        ^CF0,28
+                        ^FO28,80^TBN,450,85^LS12^FD{number}^FS
+                        ^CF0,25
+                        ^FO30,115
+                        ^FB430,2,0,L,0
+                        ^FD{name} ^FS
+                        ^CF0,45 
+                        ^FO0,160
+                        ^FB390,1,0,R,0
+                        ^FD{price}^FS
+                        ^XZ";
+            return cmd;
+        }
+
+        private string printerSize57_32Content()
+        {
+            string cmd = @"^XA
+                        ^CI28^CF0,25
+                        ^FO30,30,2^TBN,450,85^LS12^BCN,55,N,N^FD{barcode}^FS
+                        ^CF0,25
+                        ^FO28,95^TBN,450,85^LS12^FD{number}^FS
+                        ^CF0,25
+                        ^FO30,125^TBN,430,85^LS12^FD{name}^FS
+                        ^CF0,50 
+                        ^FO20,205
+                        ^FB430,1,0,R,0
+                        ^FD{price}^FS
+                        ^XZ";
+            return cmd;
+        }
+
+        private string printerSize106_32Content()
+        {
+            string cmd = @"^XA
+                        ^CI28^CF0,25
+                        ^FO30,30,2^TBN,450,85^LS12^BCN,55,N,N^FD{barcode}^FS
+                        ^CF0,35
+                        ^FO28,95^TBN,780,85^LS12^FD{number}^FS
+                        ^CF0,30
+                        ^FO30,140^TBN,780,85^LS12^FD{name}^FS
+                        ^CF0,65 
+                        ^FO400,180
+                        ^FB430,1,0,R,0
+                        ^FD{price}^FS
+                        ^XZ";
+            return cmd;
+        }
+
         [HttpPost]
         [Route("generate_label_pdf")]
-        public async Task<ActionResult<string>> GenerateLabelPdf(
-            [FromServices] IConfiguration configuration,
-            ProductPrintLabelModel model)
+        public async Task<ActionResult<string>> GenerateLabelPdf(ProductPrintLabelModel model)
         {
             if (model != null && model.ids != null && model.ids.Count > 0)
             {
                 var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
-                string cmds = "^XA";
-                cmds += "^CI28^CF0,25";
-                cmds += "^FO25,30,2^TBN,450,85^LS12^BCN,80,N,N^FD{barcode}^FS";
-                cmds += "^CF0,40";
-                cmds += "^FO23,120^TBN,450,85^LS12^FD{number}^FS";
-                cmds += "^CF0,32";
-                cmds += "^FO23,160^TBN,450,85^LS12^FD{name}^FS";
-                cmds += "^XZ";
-                if (model.width > 2.24409)
+
+                string content = string.Empty;
+                int descriptionSize = 50;
+
+                switch (model.size)
                 {
-                    cmds = "^XA";
-                    cmds += "^CI28^CF0,25";
-                    cmds += "^FO25,30,2^TBN,450,85^LS12^BCN,80,N,N^FD{barcode}^FS";
-                    cmds += "^CF0,43";
-                    cmds += "^FO23,120^TBN,450,85^LS12^FD{number}^FS";
-                    cmds += "^CF0,35";
-                    cmds += "^FO23,160^TBN,450,85^LS12^FD{name}^FS";
-                    cmds += "^XZ";
+                    case PrinterSize.Small:
+                        content = printerSize51_26Content();
+                        descriptionSize = 50;
+                        break;
+                    case PrinterSize.Medium:
+                        content = printerSize57_32Content();
+                        descriptionSize = 85;
+                        break;
+                    case PrinterSize.Large:
+                        content = printerSize106_32Content();
+                        descriptionSize = 90;
+                        break;
+                    default:
+                        break;
                 }
                 StringBuilder pdfText = new StringBuilder();
                 foreach (var item in products)
                 {
-                    string currentRecord = cmds;
+                    string currentRecord = content;
+                    
                     var name = item.Name;
+                    int lengthOfString = name.Length;
+                    name = lengthOfString > descriptionSize ? name.Substring(0, descriptionSize) : name;
+
+                    string salePrice = CommonHelper.FormatNumberToNorwegianFormat(item.SalesPrice ?? 0);
+
                     currentRecord = currentRecord.Replace("{name}", name);
                     currentRecord = currentRecord.Replace("{barcode}", item.Number);
                     currentRecord = currentRecord.Replace("{number}", item.Number);
+                    currentRecord = currentRecord.Replace("{price}", salePrice);
                     pdfText.AppendLine(currentRecord);
                 }
-                //  pdfText.Append("^XZ");
 
                 var tempPath = CommonHelper.GetTempFolderPath();
                 string rootPath = tempPath + $"pdf_files/";
