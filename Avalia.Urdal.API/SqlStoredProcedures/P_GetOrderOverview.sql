@@ -140,6 +140,7 @@ BEGIN
         ELSE 0
     END AS IsGenerateWIN,
     PackingListItem.PackingListId,
+	PackingListItem.PackedQty as PackedQty,
     PackingList.DateOn as PackedOn,
     CopiedOrder.Number as CopiedToOrderNumber,
     Expense.Title as ExpenseTitle,

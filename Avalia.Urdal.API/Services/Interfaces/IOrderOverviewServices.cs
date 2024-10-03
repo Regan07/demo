@@ -26,8 +26,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<bool> ImportFromEHFXml(int orderId, string filePath, int userId);
 
-        Task CalculateTotalStockOfProduct(List<OrderOverview> orders);
-        Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials);
+        Task CalculateTotalStockOfProduct(List<OrderOverviewStockWrapper> orders);
+        Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials, bool isPartialCredit);
         Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<DTO_ProductSimplifiedModelWithPriceAndSupplierId> allProducts, int userId, bool isFromEquipmentRental = false);
 
         Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
@@ -60,5 +60,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview);
         Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews);
         Task CalculateTotalSalePriceForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedRowId);
+
+        //Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync);
+        //OrderProduct CurrencyCalculationBeforeAdd(Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency);
+        List<OrderProduct> AddPartialInvoiceItemsToOverview(Order order, List<InvoiceItem> invoiceItems);
+        void AllChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords);
     }
 }

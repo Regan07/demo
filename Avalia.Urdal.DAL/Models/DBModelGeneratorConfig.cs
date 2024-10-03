@@ -2453,6 +2453,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Unit_Id { get; set; }
         public virtual int? SaleAccountId { get; set; }
         public virtual int? CostAccountId { get; set; }
+        public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
     }
 
     /// <summary>
@@ -4816,6 +4817,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AmountOutstanding { get; set; }
 
         public virtual string ErrorMessage { get; set; }
+        public virtual bool? IsPartialCredit { get; set; }
     }
 
     /// <summary>
