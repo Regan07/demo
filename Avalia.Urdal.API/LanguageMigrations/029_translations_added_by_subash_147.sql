@@ -1858,3 +1858,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overv
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'lineNo', N'Line no', N'Line no', N'Line no', N'Line no')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packedQty')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packedQty', N'Packed qty', N'Packed qty', N'Packed qty', N'Packed qty')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packedQtyWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packedQtyWarning', N'Products that are partially picked will be split in muliple rows.', N'Products that are partially picked will be split in muliple rows.', N'Products that are partially picked will be split in muliple rows.', N'Products that are partially picked will be split in muliple rows.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packageContentNotPacked')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packageContentNotPacked', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.')
+END;

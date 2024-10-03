@@ -69,6 +69,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
         private readonly IOrderProductServices _orderProductServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
 
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -93,7 +94,8 @@ namespace Avalia.Urdal.API.Controllers
             IWarehouseServices warehouseServices,
             IDBRepository<DAL.Models.Translation> translationRepository,
             IDBProcedureRepository dBProcedureRepository,
-            IOrderProductServices orderProductServices)
+            IOrderProductServices orderProductServices,
+            IOrderOverviewServices orderOverviewServices)
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
@@ -120,6 +122,7 @@ namespace Avalia.Urdal.API.Controllers
             _translationRepository = translationRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _orderProductServices = orderProductServices;
+            _orderOverviewServices = orderOverviewServices;
         }
 
         [HttpGet]
@@ -166,6 +169,98 @@ namespace Avalia.Urdal.API.Controllers
                 return true;
             }
             return false;
+        }
+
+        [HttpPost]
+        [Route("partialpacked_products_available_for_invoice/{order_id}")]
+        public async Task<ActionResult<bool>> PartialPackedAvailForInvoice(
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
+            int order_id,
+            [FromBody] MultipleIntIds ids)
+        {
+            var records = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
+            (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
+            (x.Invoice_Id == null || x.Invoice_Id == 0));
+
+            if (ids != null && ids.ids.Any())
+            {
+                records = records.Where(x => ids.ids.Contains(x.Id));
+            }
+
+            var orderLineIds = records.Select(x => x.Id).ToList();
+            if (orderLineIds.Any())
+            {
+                var packedItems = await packingListItemRepository.GetMultiple(x => orderLineIds.Contains(x.OrderOverviewId));
+                return packedItems.Any(x => x.RestQty > 0);
+            }
+            return false;
+        }
+
+        [HttpPost]
+        [Route("is_partial_contents_packed_for_package/{order_id}")]
+        public async Task<ActionResult<bool>> CheckIfAllContentsArePackedForPackages(
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
+            int order_id,
+            [FromBody] MultipleIntIds ids)
+        {
+            var allRecords = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
+            (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
+            (x.Invoice_Id == null || x.Invoice_Id == 0));
+
+            var records = allRecords.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
+
+            if (ids != null && ids.ids.Any())
+            {
+                records = records.Where(x => ids.ids.Contains(x.Id));
+            }
+
+            var finalList = records.ToList();
+
+            if (records.Any())
+            {
+                foreach (var item in records)
+                {
+                    if (item.IsPackage == true)
+                    {
+                        List<OrderOverview> getChildRecords = new List<OrderOverview>();
+                        _orderOverviewServices.AllChildrenForParent(allRecords.ToList(), item, getChildRecords);
+                        finalList.AddRange(getChildRecords);
+                    }
+                }
+            }
+
+            var allProductIds = finalList.Select(x => x.Product_Id).ToList();
+            var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => allProductIds.Contains(x.Id));
+
+            bool isRecordFound = false;
+
+            foreach (var item in finalList)
+            {
+                if (isRecordFound)
+                {
+                    return true;
+                }
+                if ((item.PackageId != null && item.PackageId != 0) || (item.Parent_Row != null && item.Parent_Row != 0))
+                {
+                    var packedItem = await packingListItemRepository.GetSingle(x => x.OrderOverviewId == item.Id);
+                    if (packedItem != null)
+                    {
+                        isRecordFound = packedItem.RestQty > 0;
+                    }
+                    else
+                    {
+                        var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
+                        if (productObj != null && productObj.StockItem == true)
+                        {
+                            isRecordFound = true; // since no packing must have happened!
+                        }
+                    }
+                }
+            }
+
+            return isRecordFound;
         }
 
         [HttpPost]
