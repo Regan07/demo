@@ -97,7 +97,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<Hour, HourView>();
             CreateMap<TripletexSupplierProduct, TripletexSupplierProductWithReSaleProduct>();
             CreateMap<ToDo, TaskView>();
-
+            CreateMap<InvoicePaginationModel, InvoiceReportModelPerInvoiceRow>();
         }
     }
 }
