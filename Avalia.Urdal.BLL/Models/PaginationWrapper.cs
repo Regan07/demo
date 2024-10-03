@@ -281,11 +281,11 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? DueDateFrom { get; set; }
         public DateTime? DueDateTill { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? TotalExVatFrom { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal?>))]
+        public string TotalExVatFrom { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? TotalExVatTo { get; set; }
+       // [JsonConverter(typeof(NumericConverter<decimal?>))]
+        public string TotalExVatTo { get; set; }
         public int? Completion_Type { get; set; }
         public string MailStatus { get; set; }
     }

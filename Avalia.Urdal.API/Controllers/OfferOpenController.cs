@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
-                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                if (offerObj.IsUserActionSubmitted == true)
                 {
                     return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
@@ -110,9 +110,16 @@ namespace Avalia.Urdal.API.Controllers
             if (offerObj != null
                 && new List<int>() { Constants.OFFER_STATE_ACCEPTED, Constants.OFFER_STATE_DECLINED, Constants.OFFER_STATE_CONTACT_ME }.Contains(status))
             {
-                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                if (offerObj.IsUserActionSubmitted == true)
                 {
                     return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+                }
+
+                int oldOfferStatus = offerObj.Status ?? 0;
+                int newOfferStatus = status;
+                if (oldOfferStatus != newOfferStatus)
+                {
+                    offerObj.StatusUpdatedOn = DateTime.Now;
                 }
 
                 offerObj.Status = status;

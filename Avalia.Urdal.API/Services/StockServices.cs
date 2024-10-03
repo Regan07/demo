@@ -752,6 +752,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     var recordsAsync = await _stockHistoryManipulations.GetMultiple(x => getFilteredProducts.Contains(x.ProductId) && x.Type == Constants.CUSTOMER && x.Date >= last12MonthDate && x.Date <= DateTime.Now);
                     getRecords = recordsAsync.GroupBy(x => x.ProductId).ToList();
+
+                    allStockProducts = allStockProducts.Where(x => getFilteredProducts.Contains(x.Key)).ToList();
                 }
             }
 

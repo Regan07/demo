@@ -600,9 +600,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newObj = await _sharePointFolderServices.SyncOfferFolder(obj);
 
-                var oldOfferStatus = existingObj.Status ?? 0;
-                var newOfferStatus = newObj.Status ?? 0;
-                if (newOfferStatus > 0 && oldOfferStatus != newOfferStatus)
+                int oldOfferStatus = existingObj.Status ?? 0;
+                int newOfferStatus = newObj.Status ?? 0;
+                if (oldOfferStatus != newOfferStatus)
                 {
                     newObj.StatusUpdatedOn = DateTime.Now;
                 }

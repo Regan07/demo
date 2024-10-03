@@ -1501,7 +1501,11 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
                 var duettProduct = await _duettServices.SyncProduct(product);
-                //updateNeeded = true;
+                if (duettProduct != null && duettProduct.id > 0 && (product.Duett_Id == null || product.Duett_Id == 0))
+                {
+                    product.Duett_Id = duettProduct.id;
+                    product = await _productsRepository.Update(product);
+                }
             }
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
