@@ -550,8 +550,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@dueDateFrom", paginationRequest.DueDateFrom);
             parameters.Add("@dueDateTill", paginationRequest.DueDateTill);
 
-            parameters.Add("@totalExVatFrom", paginationRequest.TotalExVatFrom ?? null);
-            parameters.Add("@totalExVatTo", paginationRequest.TotalExVatTo ?? null);
+            decimal? totalExVatFrom = null;
+            decimal? totalExVatTo = null;
+
+            if(!string.IsNullOrEmpty(paginationRequest.TotalExVatFrom))
+            {
+                totalExVatFrom = CommonHelper.ParseStringToDecimal(paginationRequest.TotalExVatFrom);
+            }
+
+            if(!string.IsNullOrEmpty(paginationRequest.TotalExVatTo))
+            {
+                totalExVatTo = CommonHelper.ParseStringToDecimal(paginationRequest.TotalExVatTo);
+            }
+
+            parameters.Add("@totalExVatFrom", totalExVatFrom);
+            parameters.Add("@totalExVatTo", totalExVatTo);
 
             return parameters;
         }
