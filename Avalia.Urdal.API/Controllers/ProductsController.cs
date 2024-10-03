@@ -993,10 +993,10 @@ namespace Avalia.Urdal.API.Controllers
                         ^CI28^CF0,25
                         ^FO30,30,2^TBN,450,85^LS12^BCN,40,N,N^FD{barcode}^FS
                         ^CF0,28
-                        ^FO28,80^TBN,450,85^LS12^FD{number}^FS
+                        ^FO28,80^TBN,400,85^LS12^FD{number}^FS
                         ^CF0,25
                         ^FO30,115
-                        ^FB430,2,0,L,0
+                        ^FB400,2,0,L,0
                         ^FD{name} ^FS
                         ^CF0,45 
                         ^FO0,160
@@ -1012,9 +1012,9 @@ namespace Avalia.Urdal.API.Controllers
                         ^CI28^CF0,25
                         ^FO30,30,2^TBN,450,85^LS12^BCN,55,N,N^FD{barcode}^FS
                         ^CF0,25
-                        ^FO28,95^TBN,450,85^LS12^FD{number}^FS
+                        ^FO28,95^TBN,400,85^LS12^FD{number}^FS
                         ^CF0,25
-                        ^FO30,125^TBN,430,85^LS12^FD{name}^FS
+                        ^FO30,125^TBN,400,85^LS12^FD{name}^FS
                         ^CF0,50 
                         ^FO20,205
                         ^FB430,1,0,R,0
@@ -1029,9 +1029,9 @@ namespace Avalia.Urdal.API.Controllers
                         ^CI28^CF0,25
                         ^FO30,30,2^TBN,450,85^LS12^BCN,55,N,N^FD{barcode}^FS
                         ^CF0,35
-                        ^FO28,95^TBN,780,85^LS12^FD{number}^FS
+                        ^FO28,95^TBN,750,85^LS12^FD{number}^FS
                         ^CF0,30
-                        ^FO30,140^TBN,780,85^LS12^FD{name}^FS
+                        ^FO30,140^TBN,750,85^LS12^FD{name}^FS
                         ^CF0,65 
                         ^FO400,180
                         ^FB430,1,0,R,0
@@ -1050,20 +1050,24 @@ namespace Avalia.Urdal.API.Controllers
 
                 string content = string.Empty;
                 int descriptionSize = 50;
+                int numberSize = 30;
 
                 switch (model.size)
                 {
                     case PrinterSize.Small:
                         content = printerSize51_26Content();
                         descriptionSize = 50;
+                        numberSize = 30;
                         break;
                     case PrinterSize.Medium:
                         content = printerSize57_32Content();
                         descriptionSize = 85;
+                        numberSize = 32;
                         break;
                     case PrinterSize.Large:
                         content = printerSize106_32Content();
                         descriptionSize = 90;
+                        numberSize = 35;
                         break;
                     default:
                         break;
@@ -1077,11 +1081,15 @@ namespace Avalia.Urdal.API.Controllers
                     int lengthOfString = name.Length;
                     name = lengthOfString > descriptionSize ? name.Substring(0, descriptionSize) : name;
 
+                    var numberValue = item.Number;
+                    int lengthOfNumber = numberValue.Length;
+                    numberValue = lengthOfNumber > numberSize ? numberValue.Substring(0, numberSize) : numberValue;
+
                     string salePrice = CommonHelper.FormatNumberToNorwegianFormat(item.SalesPrice ?? 0);
 
                     currentRecord = currentRecord.Replace("{name}", name);
                     currentRecord = currentRecord.Replace("{barcode}", item.Number);
-                    currentRecord = currentRecord.Replace("{number}", item.Number);
+                    currentRecord = currentRecord.Replace("{number}", numberValue);
                     currentRecord = currentRecord.Replace("{price}", salePrice);
                     pdfText.AppendLine(currentRecord);
                 }
