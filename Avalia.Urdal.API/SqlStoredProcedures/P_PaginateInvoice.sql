@@ -58,10 +58,23 @@ BEGIN
 		AND (Invoice.Invoice_Date <= @invoiceDateTill OR @invoiceDateTill IS NULL)
 		AND (Invoice.Due_Date >= @dueDateFrom OR @dueDateFrom IS NULL)
 		AND (Invoice.Due_Date <= @dueDateTill OR @dueDateTill IS NULL)
-		AND ((@totalExVatFrom > 0 AND @totalExVatTo > 0 AND (Invoice.Total_Sum >= @totalExVatFrom AND Invoice.Total_Sum <= @totalExVatTo))
-				OR (@totalExVatFrom > 0 AND @totalExVatTo = 0 AND Invoice.Total_Sum >= @totalExVatFrom)
-				OR (@totalExVatTo > 0 AND @totalExVatFrom = 0 AND Invoice.Total_Sum <= @totalExVatTo)
-				OR (@totalExVatTo = 0 AND @totalExVatFrom = 0))
+		AND (
+				-- Case when both @totalExVatFrom and @totalExVatTo are provided (including 0)
+				(@totalExVatFrom IS NOT NULL AND @totalExVatTo IS NOT NULL
+					AND Invoice.Total_Sum >= @totalExVatFrom 
+					AND Invoice.Total_Sum <= @totalExVatTo)
+
+				-- Case when only @totalExVatFrom is provided (including 0) and @totalExVatTo is NULL
+				OR (@totalExVatFrom IS NOT NULL AND @totalExVatTo IS NULL
+					AND Invoice.Total_Sum >= @totalExVatFrom)
+
+				-- Case when only @totalExVatTo is provided (including 0) and @totalExVatFrom is NULL
+				OR (@totalExVatTo IS NOT NULL AND @totalExVatFrom IS NULL
+					AND Invoice.Total_Sum <= @totalExVatTo)
+
+				-- Case when both are NULL, no filter is applied
+				OR (@totalExVatFrom IS NULL AND @totalExVatTo IS NULL)
+			)
         AND ((Invoice.Number LIKE ''%'' + @search + ''%'')
 				OR (Invoice.CustomerName LIKE ''%'' + @search + ''%'')
 				OR (Invoice.OrderCustomerName LIKE ''%'' + @search + ''%''))
