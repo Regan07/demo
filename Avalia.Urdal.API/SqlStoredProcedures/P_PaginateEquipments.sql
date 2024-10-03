@@ -37,7 +37,8 @@
 	@status int,
 	@ownStatusIds varchar(max),
     @responsibleIds varchar(max),
-	@detailFilterApplied int
+	@detailFilterApplied int,
+    @latestbookingstatus varchar(MAX)
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -145,7 +146,16 @@ BEGIN
         Equipment.Responsible_Id,
 		Responsible.Name As Responsible_Name,
 		InspectionForStatus.Status As EquipmentInspectionStatus,
-		NextInspection.[Date] As ScheduledDate
+		NextInspection.[Date] As ScheduledDate,
+        Booking.Id As BookingId,
+	    LastCustomerBooking.Id As CustomerBookingId,
+	    IIF(Booking.Id is not null and LastCustomerBooking.Id is not null, (
+		    Case
+			    When LastCustomerBooking.Accepted is null Then 1
+			    When LastCustomerBooking.Accepted = 1 Then 2
+			    When LastCustomerBooking.Accepted = 0 Then 3
+		    End
+	    ), 0) As LatestBookingStatus
 
     FROM Equipment
     LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Equipment.Id) END)
@@ -190,6 +200,17 @@ BEGIN
             END,
             Inspection.Date DESC
         )
+    LEFT JOIN CustomerBooking as LastCustomerBooking ON LastCustomerBooking.Id = (
+	    Select TOP(1) [CustomerBooking].Id 
+	    FROM [CustomerBooking]
+	    JOIN [Booking] ON [Booking].Id = [CustomerBooking].MainBookingId
+	    WHERE [CustomerBooking].RecordId = Equipment.Id
+		    AND [Booking].ModuleId = 3 -- 3 = Equipment
+		    AND [Booking].BookingStatus = 1 -- 1 = Open
+		    AND (CAST([Booking].BookingEnd AS DATETIME) + CAST([Booking].WorkHoursEnd AS DATETIME)) > GETDATE()
+	    ORDER BY [CustomerBooking].Id DESC
+    )
+    LEFT JOIN Booking ON Booking.Id = LastCustomerBooking.MainBookingId 
 	LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = Equipment.Id AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
 	LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
 	LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
@@ -292,7 +313,10 @@ BEGIN
         IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
         IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderBuilding.Order_Id FROM OrderBuilding Where OrderBuilding.Building_Id = Building_Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
             IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = EquipmentRecords.Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2, 0)
-            )) AS PlannedIn3MonthsCount
+            )) AS PlannedIn3MonthsCount,
+        BookingId,
+        CustomerBookingId,
+        LatestBookingStatus
         FROM EquipmentRecords
     )
 
@@ -421,7 +445,10 @@ BEGIN
                 AvailableForRental,
                 Responsible_Name,
                 EquipmentInspectionStatus,
-				ScheduledDate
+				ScheduledDate,
+                BookingId,
+                CustomerBookingId,
+                LatestBookingStatus
             FROM Records
             WHERE
             ((@fromdate = ''1950-01-01 00:00:00'' AND  @tilldate = ''9999-01-01 00:00:00'') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
@@ -434,6 +461,8 @@ BEGIN
             AND (@serviceagreement = 0 OR (@serviceagreement = 1 AND IsServiceAgreement = 1))
             AND (@hasnodefaultchecklistonly = 0 OR (@hasnodefaultchecklistonly = 1 AND (Records.Checklist_Id is null Or Records.Checklist_Id = 0)))
             AND (@districtSearchTerm = ''''  OR Customer_District_Address LIKE ''%''+@districtSearchTerm+''%'')
+            AND (@districtSearchTerm = ''''  OR Customer_District_Address LIKE ''%''+@districtSearchTerm+''%'')
+            AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
             AND (
                 Id LIKE ''%''+@search+''%''
 				OR Number LIKE ''%''+@search+''%''
@@ -502,11 +531,11 @@ EXEC sp_executesql @SqlQuery,
         N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @lastVisitFromDate varchar(50), @lastVisitToDate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @hasnodefaultchecklistonly bit, @zipfrom int, @zipto int,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_customfieldid int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
-        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @responsibleIds varchar(max)',
+        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @responsibleIds;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @responsibleIds, @latestbookingstatus;
 
 EXEC sp_recompile P_PaginateEquipments
 

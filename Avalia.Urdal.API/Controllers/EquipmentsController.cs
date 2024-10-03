@@ -1888,6 +1888,15 @@ namespace Avalia.Urdal.API.Controllers
                 modelIds = JsonConvert.SerializeObject(paginationRequest.ModelIds);
             }
             parameters.Add("@modelIds", modelIds);
+
+            // LatestBookingStatus
+            string latestBookingStatusIds = string.Empty;
+            if (paginationRequest.LatestBookingStatus != null && paginationRequest.LatestBookingStatus.Count > 0)
+            {
+                latestBookingStatusIds = JsonConvert.SerializeObject(paginationRequest.LatestBookingStatus);
+            }
+            parameters.Add("@latestbookingstatus", latestBookingStatusIds);
+
             // 
             string responsibleIds = string.Empty;
             if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Count > 0)

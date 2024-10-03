@@ -3014,6 +3014,9 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'autoSetWhenDueDateIsPassed', N'Auto set when due date is in past', N'Auto set when due date is in past', N'Auto set when due date is in past', N'Auto set when due date is in past')
 END;
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> 2b79b299f2ac78c463d283ac820a0262b54aa230
 -----------
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'unInvoicedRowExistsWarningMsg')
@@ -3035,6 +3038,10 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'contactPerson', N'Contact person', N'Kontaktperson', N'Contact person', N'Contact person')
 END;
 
+<<<<<<< HEAD
 ---
 =======
 >>>>>>> 23300_supplier_delete_validation
+=======
+---
+>>>>>>> 2b79b299f2ac78c463d283ac820a0262b54aa230
