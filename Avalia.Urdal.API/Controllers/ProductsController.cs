@@ -995,9 +995,7 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,28
                         ^FO28,80^TBN,400,85^LS12^FD{number}^FS
                         ^CF0,25
-                        ^FO30,115
-                        ^FB400,2,0,L,0
-                        ^FD{name} ^FS
+                        ^FO30,115^TBN,380,85^LS12^FD{name}^FS
                         ^CF0,45 
                         ^FO0,160
                         ^FB390,1,0,R,0
