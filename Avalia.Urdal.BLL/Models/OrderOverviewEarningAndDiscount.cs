@@ -13,7 +13,10 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> ids { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal Value { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal?>))]
+        public decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal?>))]
+        public decimal? Earning { get; set; }
     }
 }

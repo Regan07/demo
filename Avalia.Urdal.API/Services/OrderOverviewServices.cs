@@ -1992,7 +1992,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<bool> DoBulkEarningAndDiscountUpdate(int orderId, List<int> ids, decimal discountOrEarningValue, string discountOrEarning)
+        public async Task<bool> DoBulkEarningAndDiscountUpdate(int orderId, List<int> ids, OrderOverviewEarningAndDiscountBulkUpdate model)
         {
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
             if (ids != null && ids.Count > 0 && orderOverviews.Count() > 0)
@@ -2026,13 +2026,13 @@ namespace Avalia.Urdal.API.Services
                     }
                     if (!dontSetDiscountAndEarning)
                     {
-                        if (discountOrEarning == Constants.DISCOUNT)
+                        if (model.Discount != null)
                         {
-                            orderOverview.Discount = discountOrEarningValue;
+                            orderOverview.Discount = model.Discount ?? 0;
                         }
-                        else if (discountOrEarning == Constants.EARNING)
+                        else if (model.Earning != null)
                         {
-                            orderOverview.CostEarning_Percentage = discountOrEarningValue;
+                            orderOverview.CostEarning_Percentage = model.Earning ?? 0;
                         }
 
                         orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
