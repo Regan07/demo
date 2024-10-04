@@ -23,4 +23,5 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? CreatedDate_From { get; set; }
         public DateTime? CreatedDate_Till { get; set; }
     }
+
 }
