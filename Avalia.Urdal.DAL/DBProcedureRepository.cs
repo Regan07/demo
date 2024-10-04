@@ -412,12 +412,12 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<InternalEquipmentPaginationModel>> PaginateInternalEquipments(DynamicParameters parameters)
+        public async Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                await _con.OpenAsync();
-                return await _con.QueryAsync<InternalEquipmentPaginationModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<InternalEquipmentViewModel>("P_PaginateInternalEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
