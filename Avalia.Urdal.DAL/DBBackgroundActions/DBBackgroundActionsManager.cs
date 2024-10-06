@@ -34,6 +34,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         {
             IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
             IOrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
+            IStockTransactionDBActionsServices stockDBActionsServices = new StockTransactionDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
             {
                 case nameof(DAL.Models.Order)://Order table
@@ -68,6 +69,16 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             {
                                 Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));//update project status!
                             }
+                        }
+                    }
+                    break;
+                case nameof(WarehouseReceivedOrder):
+                    {
+                        int receivedOrderId = GetIntPropertyValue(obj, nameof(DAL.Models.WarehouseReceivedOrder.Id));
+                        int productId = GetIntPropertyValue(obj, nameof(DAL.Models.WarehouseReceivedOrder.ProductId));
+                        if (receivedOrderId != 0 && productId != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId));
                         }
                     }
                     break;
