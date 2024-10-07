@@ -184,6 +184,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> InspectionStatuses { get; set; }
         public List<int> OwnStatusIds { get; set; }
         public List<EquipmentDetailFilter> DetailFilters { get; set; }
+        public List<InspectionSettingFilter> InspectionFilters { get; set; }
     }
 
     public class EquipmentDetailFilter
@@ -193,6 +194,17 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? EquipmentDetailNumericValueFrom { get; set; }
         public decimal? EquipmentDetailNumericValueTill { get; set; }
         public string EquipmentDetailOptionValue { get; set; }
+    }
+
+    public class InspectionSettingFilter
+    {
+        public int? InspectionControlTypeId { get; set; }
+        public DateTime? NextVisitFrom { get; set; }
+        public DateTime? NextVisitTo { get; set; }
+        public DateTime? LastVisitFrom { get; set; }
+        public DateTime? LastVisitTo { get; set; }
+        public List<string> InspectionStatus { get; set; }
+        public int? PlannedFilter { get; set; }
     }
 
     public class ToDoPaginationRequest : PaginationRequest
