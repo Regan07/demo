@@ -497,7 +497,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.DBNAME, dbName),
                     new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
-                    new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                   // new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
                     new Claim(Constants.IS_EXTERNAL_EMPLOYEE, isExternalEmployee.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
@@ -788,7 +788,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.DBNAME, dbName),
                     new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
-                    new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                   // new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
                     new Claim(Constants.IS_EXTERNAL_EMPLOYEE, isExternalEmployee.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
@@ -1263,7 +1263,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.IS_CUSTOMER_USER, isCustomerUser.ToString()),
-                    new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                   // new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
                     new Claim(Constants.IS_EXTERNAL_EMPLOYEE, isExternalEmployee.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
@@ -1559,7 +1559,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.CONNECTIONSTRING, connectionStringId),
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.IS_CUSTOMER_USER, isCustomerUser.ToString()),
-                    new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                   // new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
                     new Claim(Constants.IS_EXTERNAL_EMPLOYEE, isExternalEmployee.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
