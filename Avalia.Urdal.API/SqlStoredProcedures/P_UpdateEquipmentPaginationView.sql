@@ -536,6 +536,4 @@ BEGIN
 
 	-- Clean up processed changes
     DELETE FROM ChangeLog WHERE ChangeTimestamp < DATEADD(MINUTE, -5, GETDATE()) AND Processed = 1;
-END;
-
-GO
+END

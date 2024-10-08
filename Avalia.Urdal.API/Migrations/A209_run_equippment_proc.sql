@@ -22,3 +22,7 @@ INSERT INTO [dbo].[ProcedureMigrations]
 
 INSERT INTO [dbo].[ProcedureMigrations]
            ([ProcedureName] ,[IsExecuted]) VALUES ('P_GetFilteredEquipmentDetails.sql' ,0);
+
+           
+INSERT INTO [dbo].[ProcedureMigrations]
+           ([ProcedureName] ,[IsExecuted]) VALUES ('P_UpdateEquipmentPaginationView.sql' ,0);
