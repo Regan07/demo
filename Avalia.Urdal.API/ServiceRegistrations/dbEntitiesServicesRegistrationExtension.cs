@@ -496,6 +496,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SystemConfiguration>, DBRepository<SystemConfiguration>>();
             services.AddScoped<IPDOData<SystemConfiguration>, PDOData<SystemConfiguration>>();
 
+            services.AddScoped<IDBRepository<SystemConfiguration_V2>, DBRepository<SystemConfiguration_V2>>();
+            services.AddScoped<IPDOData<SystemConfiguration_V2>, PDOData<SystemConfiguration_V2>>();
+
             services.AddScoped<IDBRepository<SystemCustomization>, DBRepository<SystemCustomization>>();
             services.AddScoped<IPDOData<SystemCustomization>, PDOData<SystemCustomization>>();
 

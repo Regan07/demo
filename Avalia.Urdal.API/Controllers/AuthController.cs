@@ -938,7 +938,24 @@ namespace Avalia.Urdal.API.Controllers
             {
                 result.SystemConfiguration.DefaultPaymentTerm = invoiceSettingObj.DefaultPaymentTerm;
             }
+            IDBRepository<SystemConfiguration_V2> systemConfig_V2repo = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            var systemConfig_V2 = await systemConfig_V2repo.GetAll();
 
+            result.SystemConfiguration_V2 = new Dictionary<string, string>();
+            if (systemConfig_V2 != null && systemConfig_V2.Any())
+            {
+                foreach (var item in systemConfig_V2)
+                {
+                    if (result.SystemConfiguration_V2.ContainsKey(item.KeyName))
+                    {
+                        //
+                    }
+                    else
+                    {
+                        result.SystemConfiguration_V2.Add(item.KeyName, item.Value);
+                    }
+                }
+            }
             // enabled integrations
             result.Integrations = new List<string>();
             var record = await enableIntegrationRepository.GetSingle(x => x.Id != 0);
