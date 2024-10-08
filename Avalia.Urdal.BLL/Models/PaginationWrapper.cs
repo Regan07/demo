@@ -184,6 +184,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> InspectionStatuses { get; set; }
         public List<int> OwnStatusIds { get; set; }
         public List<EquipmentDetailFilter> DetailFilters { get; set; }
+        public List<int> LatestBookingStatus { get; set; }
     }
 
     public class EquipmentDetailFilter
