@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
 using Microsoft.Graph;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -186,6 +187,11 @@ namespace Avalia.Urdal.BLL.Models
         public List<EquipmentDetailFilter> DetailFilters { get; set; }
         public List<int> LatestBookingStatus { get; set; }
         public List<InspectionSettingFilter> InspectionFilters { get; set; }
+    }
+
+    public class EquipmentInspectionDetailViewModel : EquipmentInspectionDetail
+    {
+        public string Status { get; set; }
     }
 
     public class EquipmentDetailFilter
