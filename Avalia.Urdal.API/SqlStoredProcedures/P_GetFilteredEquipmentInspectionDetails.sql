@@ -1,8 +1,12 @@
-﻿CREATE OR ALTER PROCEDURE P_GetFilteredEquipmentInspectionDetails
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetFilteredEquipmentInspectionDetails]
     @jsonFilter varchar(MAX),
 	@ids varchar(MAX)
 AS
 BEGIN
+
+	--Drop table #TempFilter
+	--DEclare @jsonFilter varchar(max);
+	--SET @jsonFilter = '[{"InspectionControlTypeId":2,"InspectionStatus":[],"LastVisitFrom":null,"LastVisitTo":null,"NextVisitFrom":null,"NextVisitTo":null},{"InspectionControlTypeId":4,"InspectionStatus":[],"LastVisitFrom":null,"LastVisitTo":null,"NextVisitFrom":null,"NextVisitTo":null}]'
 
 	-- Create a temporary table to hold the filter criteria
     CREATE TABLE #TempFilter
@@ -14,21 +18,19 @@ BEGIN
 
         LastVisitFrom varchar(50),
         LastVisitTo varchar(50),
-		InspectionStatus NVARCHAR(MAX),
-		PlannedFilter int
+		InspectionStatus NVARCHAR(MAX)
     );
 
 
 	 -- Parse the JSON and insert into the temporary table
-    INSERT INTO #TempFilter (InspectionControlTypeId, NextVisitFrom, NextVisitTo, LastVisitFrom, LastVisitTo, InspectionStatus, PlannedFilter)
+    INSERT INTO #TempFilter (InspectionControlTypeId, NextVisitFrom, NextVisitTo, LastVisitFrom, LastVisitTo, InspectionStatus)
     SELECT 
         InspectionControlTypeId,
         NextVisitFrom,
         NextVisitTo,
         LastVisitFrom,
         LastVisitTo,
-		InspectionStatus,
-		PlannedFilter
+		InspectionStatus
     FROM 
         OPENJSON(@jsonFilter)
     WITH 
@@ -38,9 +40,10 @@ BEGIN
         NextVisitTo varchar(50),
         LastVisitFrom varchar(50),
         LastVisitTo varchar(50),
-		InspectionStatus NVARCHAR(MAX) AS JSON,
-		PlannedFilter int
+		InspectionStatus NVARCHAR(MAX) AS JSON
     );
+
+	--Select * from #TempFilter
 
 	SELECT 
         Results.ControlTypeId,
@@ -74,15 +77,15 @@ BEGIN
 						END,
 						Inspection.Date DESC)
 		
-			Where 
-				(@ids = '' OR (EID.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
 			) As Results
-	
-	INNER JOIN #TempFilter TF
-		ON (TF.InspectionControlTypeId IS NULL OR Results.ControlTypeId = TF.InspectionControlTypeId)
-		AND (TF.NextVisitFrom IS NULL OR Results.CalculatedNextVisitDate >= CONVERT(DATE, TF.NextVisitFrom, 103))
-		AND (TF.NextVisitTo IS NULL OR Results.CalculatedNextVisitDate <= CONVERT(DATE, TF.NextVisitTo, 103))
-		AND (TF.LastVisitFrom IS NULL OR Results.CalculatedLastVisitDate >= CONVERT(DATE, TF.LastVisitFrom, 103))
-		AND (TF.LastVisitTo IS NULL OR Results.CalculatedLastVisitDate <= CONVERT(DATE, TF.LastVisitTo, 103))
-		AND (TF.InspectionStatus = '' OR TF.InspectionStatus = '[]' OR (Results.Status IN (SELECT value FROM OPENJSON(TF.InspectionStatus))))
+				LEFT JOIN #TempFilter as f on f.InspectionControlTypeId = Results.ControlTypeId
+			WHERE
+				(f.NextVisitFrom IS NULL OR Results.CalculatedNextVisitDate >= TRY_CONVERT(DATE, f.NextVisitFrom, 103))
+				AND (f.NextVisitTo IS NULL OR Results.CalculatedNextVisitDate <= TRY_CONVERT(DATE, f.NextVisitTo, 103))
+				AND (f.LastVisitFrom IS NULL OR Results.CalculatedLastVisitDate >= TRY_CONVERT(DATE, f.LastVisitFrom, 103))
+				AND (f.LastVisitTo IS NULL OR Results.CalculatedLastVisitDate <= TRY_CONVERT(DATE, f.LastVisitTo, 103))
+				AND (f.InspectionStatus is null OR f.InspectionStatus = '' OR f.InspectionStatus = '[]' OR (Results.Status IN (SELECT value FROM OPENJSON(f.InspectionStatus))))
+				AND (@ids = '' OR (Results.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
+			
+			
 END;
