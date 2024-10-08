@@ -1,5 +1,6 @@
 ﻿CREATE OR ALTER PROCEDURE P_GetFilteredEquipmentInspectionDetails
-    @jsonFilter varchar(MAX)
+    @jsonFilter varchar(MAX),
+	@ids varchar(MAX)
 AS
 BEGIN
 
@@ -73,6 +74,8 @@ BEGIN
 						END,
 						Inspection.Date DESC)
 		
+			Where 
+				(@ids = '' OR (EID.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
 			) As Results
 	
 	INNER JOIN #TempFilter TF

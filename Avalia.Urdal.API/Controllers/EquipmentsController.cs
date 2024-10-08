@@ -2001,11 +2001,7 @@ namespace Avalia.Urdal.API.Controllers
             var detailFilterApplied = false;
 
             string ids = string.Empty;
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Any())
-            {
-                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
-            }
-
+            
             if (paginationRequest.DetailFilters != null && paginationRequest.DetailFilters.Any())
             {
                 DynamicParameters parameters1 = new DynamicParameters();
@@ -2035,12 +2031,16 @@ namespace Avalia.Urdal.API.Controllers
                 detailFilterApplied = true;
             }
 
+            // pass the ids param to next filter
+            ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
+            
             if (paginationRequest.InspectionFilters != null && paginationRequest.InspectionFilters.Any())
             {
                 DynamicParameters parameters2 = new DynamicParameters();
                 var inspectionSettingsFiltersJson = JsonConvert.SerializeObject(paginationRequest.InspectionFilters, Formatting.None);
                     
                 parameters2.Add("@JsonFilter", inspectionSettingsFiltersJson);
+                parameters2.Add("@ids", ids);
                 var inspectionSettings = _dBProcedureRepository.GetFilteredEquipmentInspectionDetails(parameters2).Result;
 
                 if (inspectionSettings != null && inspectionSettings.Any())
@@ -2049,17 +2049,9 @@ namespace Avalia.Urdal.API.Controllers
 
                     paginationRequest.Ids.AddRange(equipmentIds);
                 }
-
             }
 
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Any())
-            {
-                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
-            }
-            else
-            {
-                ids = string.Empty;
-            }
+            ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
 
             parameters.Add("@detailFilterApplied", detailFilterApplied ? 1 : 0);
 
