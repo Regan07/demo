@@ -37,7 +37,8 @@
 	@status int,
 	@ownStatusIds varchar(max),
     @responsibleIds varchar(max),
-	@detailFilterApplied int
+	@detailFilterApplied int,
+	@inspectionFilterApplied int
 AS
 BEGIN
     
@@ -216,7 +217,7 @@ BEGIN
         AND (@modelIds = '''' OR (EquipmentPaginationView.Model_Id in (SELECT value FROM OPENJSON(@modelIds))))  -- model filter (multiple)
 		AND (@buildingid = 0 OR @buildingid = EquipmentPaginationView.Building_Id) -- building filter
 		AND (@categoryId = 0 OR @categoryId = EquipmentPaginationView.CategoryId) -- category filter
-		AND (@ids = '''' OR (EquipmentPaginationView.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
+		AND ((@ids = '''' AND @inspectionFilterApplied = 0) OR (EquipmentPaginationView.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
 		AND (@ownStatusIds = '''' OR (EquipmentPaginationView.Status_Id in (SELECT value FROM OPENJSON(@ownStatusIds)))) -- ownstatus filter
 		AND (@order_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
 		AND (@offer_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
@@ -509,11 +510,11 @@ EXEC sp_executesql @SqlQuery,
         N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @lastVisitFromDate varchar(50), @lastVisitToDate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @hasnodefaultchecklistonly bit, @zipfrom int, @zipto int,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_customfieldid int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
-        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @responsibleIds varchar(max)',
+        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @responsibleIds;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds;
 
 EXEC sp_recompile P_PaginateEquipments
 
