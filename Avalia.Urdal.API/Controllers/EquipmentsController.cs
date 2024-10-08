@@ -28,6 +28,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Hangfire.Common;
 using System.Data;
+using System.Reflection.Metadata;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1577,7 +1578,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    if (smsList.Count > 0)
+                    if (smsList.Any())
                     {
                         await smsServices.SendMessage(smsList);
                     }
@@ -1643,7 +1644,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var files = Request.Form.Files;
-                if (files != null && files.Count > 0)
+                if (files != null && files.Any())
                 {
                     for (int i = 0; i < files.Count; i++)
                     {
@@ -1712,7 +1713,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> ImportExcel([FromServices] IEquipmentReportServices equipmentReportServices)
         {
             var files = Request.Form.Files;
-            if (files != null && files.Count > 0)
+            if (files != null && files.Any())
             {
                 for (int i = 0; i < files.Count; i++)
                 {
@@ -1822,7 +1823,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
 
             string customerIdsForCP = string.Empty;
-            if (paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Count > 0)
+            if (paginationRequest.Customer_Ids_For_CP != null && paginationRequest.Customer_Ids_For_CP.Any())
             {
                 paginationRequest.Customer_Id = 0;//if the customer ids are passed from customer portal then customer id filter is not needed
                 customerIdsForCP = JsonConvert.SerializeObject(paginationRequest.Customer_Ids_For_CP);
@@ -1851,7 +1852,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // InspectionStatuses filter
             var InspectionStatuses = string.Empty;
-            if (paginationRequest.InspectionStatuses != null && paginationRequest.InspectionStatuses.Count > 0)
+            if (paginationRequest.InspectionStatuses != null && paginationRequest.InspectionStatuses.Any())
             {
                 InspectionStatuses = JsonConvert.SerializeObject(paginationRequest.InspectionStatuses);
             }
@@ -1859,7 +1860,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // OwnStatusIds
             string ownStatusIds = string.Empty;
-            if (paginationRequest.OwnStatusIds != null && paginationRequest.OwnStatusIds.Count > 0)
+            if (paginationRequest.OwnStatusIds != null && paginationRequest.OwnStatusIds.Any())
             {
                 ownStatusIds = JsonConvert.SerializeObject(paginationRequest.OwnStatusIds);
             }
@@ -1867,7 +1868,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // TypeIds
             string typeIds = string.Empty;
-            if (paginationRequest.TypeIds != null && paginationRequest.TypeIds.Count > 0)
+            if (paginationRequest.TypeIds != null && paginationRequest.TypeIds.Any())
             {
                 typeIds = JsonConvert.SerializeObject(paginationRequest.TypeIds);
             }
@@ -1875,7 +1876,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // FabricateIds
             string fabricateIds = string.Empty;
-            if (paginationRequest.FabricateIds != null && paginationRequest.FabricateIds.Count > 0)
+            if (paginationRequest.FabricateIds != null && paginationRequest.FabricateIds.Any())
             {
                 fabricateIds = JsonConvert.SerializeObject(paginationRequest.FabricateIds);
             }
@@ -1883,7 +1884,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // ModelIds
             string modelIds = string.Empty;
-            if (paginationRequest.ModelIds != null && paginationRequest.ModelIds.Count > 0)
+            if (paginationRequest.ModelIds != null && paginationRequest.ModelIds.Any())
             {
                 modelIds = JsonConvert.SerializeObject(paginationRequest.ModelIds);
             }
@@ -1899,7 +1900,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // 
             string responsibleIds = string.Empty;
-            if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Count > 0)
+            if (paginationRequest.Responsible_Ids != null && paginationRequest.Responsible_Ids.Any())
             {
                 responsibleIds = JsonConvert.SerializeObject(paginationRequest.Responsible_Ids);
             }
@@ -1912,25 +1913,18 @@ namespace Avalia.Urdal.API.Controllers
 
             var detailFilterApplied = false;
             string ids = string.Empty;
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
-            {
-                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
-            }
-
+            
             if (paginationRequest.DetailFilters != null && paginationRequest.DetailFilters.Any())
             {
                 DynamicParameters parameters1 = new DynamicParameters();
                 var detailsFiltersJson = JsonConvert.SerializeObject(paginationRequest.DetailFilters, Formatting.None);
 
-                var equipmentDetailIds = paginationRequest.DetailFilters.Select(x => x.EquipmentDetailId).Distinct().ToList(); 
-
                 parameters1.Add("@JsonFilter", detailsFiltersJson);
-
                 var equipmentDetails = _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1).Result;
-
 
                 if (equipmentDetails != null && equipmentDetails.Any())
                 {
+                    var equipmentDetailIds = paginationRequest.DetailFilters.Select(x => x.EquipmentDetailId).Distinct().ToList();
                     equipmentDetails = equipmentDetails.Where(x => equipmentDetailIds.Contains(x.EquipmentDetailId)).ToList();
 
                     var gropuedByEquipmentId = equipmentDetails.GroupBy(x => x.EquipmentId);
@@ -1947,15 +1941,29 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 detailFilterApplied = true;
+            }
 
-                if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            // pass the ids param to next filter
+            ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
+            
+            if (paginationRequest.InspectionFilters != null && paginationRequest.InspectionFilters.Any())
+            {
+                DynamicParameters parameters2 = new DynamicParameters();
+                var inspectionSettingsFiltersJson = JsonConvert.SerializeObject(paginationRequest.InspectionFilters, Formatting.None);
+                    
+                parameters2.Add("@JsonFilter", inspectionSettingsFiltersJson);
+                parameters2.Add("@ids", ids);
+                var inspectionSettings = _dBProcedureRepository.GetFilteredEquipmentInspectionDetails(parameters2).Result;
+
+                if (inspectionSettings != null && inspectionSettings.Any())
                 {
-                    ids = JsonConvert.SerializeObject(paginationRequest.Ids);
-                } else
-                {
-                    ids = JsonConvert.SerializeObject(new List<int>());
+                    var equipmentIds = inspectionSettings.Select(x => x.EquipmentId).Distinct().ToList();
+
+                    paginationRequest.Ids.AddRange(equipmentIds);
                 }
             }
+
+            ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
 
             parameters.Add("@detailFilterApplied", detailFilterApplied ? 1 : 0);
 

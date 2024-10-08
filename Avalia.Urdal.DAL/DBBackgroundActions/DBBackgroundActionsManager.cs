@@ -189,7 +189,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     break;
             }
         }
-
         private void DoEquipmentPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             EquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);

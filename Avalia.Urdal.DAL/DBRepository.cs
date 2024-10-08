@@ -270,7 +270,7 @@ namespace Avalia.Urdal.DAL
                     var variables = GetVariables(type);
                     foreach (var item in parameters)
                     {
-                        if(!string.IsNullOrEmpty(item.Key))
+                        if (!string.IsNullOrEmpty(item.Key))
                         {
                             var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key.ToLower()));
                             if (variableObj != null)
