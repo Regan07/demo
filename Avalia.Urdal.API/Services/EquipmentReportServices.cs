@@ -45,6 +45,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<Refrigerant> _refrigerantRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
+        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionTypesRepository;
+        private readonly IDBRepository<InspectionControlType> _inspectionTypesRepository;
 
         public EquipmentReportServices(
             IConfiguration configuration,
@@ -69,7 +71,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfgiurationRepo,
             IDBRepository<EquipmentDetail> equipmentDetailRepository,
             IDBRepository<Translation> translationRepository,
-            IDBRepository<EquipmentProduct> equipmentProductsRepository)
+            IDBRepository<EquipmentProduct> equipmentProductsRepository,
+            IDBRepository<EquipmentInspectionDetail> equipmentInspectionTypesRepository,
+            IDBRepository<InspectionControlType> inspectionTypesRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -94,6 +98,8 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _refrigerantRepository = refrigerantRepository;
             _equipmentProductsRepository = equipmentProductsRepository;
+            _equipmentInspectionTypesRepository = equipmentInspectionTypesRepository;
+            _inspectionTypesRepository = inspectionTypesRepository;
         }
 
         public async Task RemoveRentalOrNormalProductsWhenFlagChanges(Equipment oldObj, Equipment newObj)
@@ -658,18 +664,25 @@ namespace Avalia.Urdal.API.Services
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
             bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
             bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
+            bool isDefaultInspection = systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION;
 
             var allEquipmentDetails = await _equipmentDetailRepository.GetAll();
             var allEquipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
 
-            var equipments = await ExtractDataFromXlsx(filePath, allEquipmentDetails, allEquipmentDetailTypes, equipmenntAsMachine, hasFacilityAddress);
-            await importEquipments(equipments, allEquipmentDetails, allEquipmentDetailTypes, equipmenntAsMachine, hasFacilityAddress);
+            var allEquipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
+            var allInspectionTypes = await _inspectionTypesRepository.GetAll();
+
+            var equipments = await ExtractDataFromXlsx(filePath, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress, isDefaultInspection);
+            await importEquipments(equipments, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress);
         }
         private async Task<List<EquipmentWithRefrigerentDetail>> ExtractDataFromXlsx(string filePath,
             IEnumerable<EquipmentDetail> allEquipmentDetails,
             IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
+            IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
+            IEnumerable<InspectionControlType> allInspectionTypes,
             bool equipmenntAsMachine, 
-            bool hasFacilityAddress)
+            bool hasFacilityAddress,
+            bool isDefaultInspection)
         {
 
             List<EquipmentWithRefrigerentDetail> models = new List<EquipmentWithRefrigerentDetail>();
@@ -679,7 +692,7 @@ namespace Avalia.Urdal.API.Services
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                int row = 1;//start from the 2nd row
+                int row = 2;//start from the 2nd row. first row inspection type header, equipment headers
 
                 var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithNameAndCustomNumber>();
                 // var allEquipments = await _equipmentRepository.GetAll();
@@ -882,13 +895,13 @@ namespace Avalia.Urdal.API.Services
                     model.FollowUp = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
 
-                    // T
-                    model.CalculatedLastVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    columnIndex++;
+                    //// T
+                    //model.CalculatedLastVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    //columnIndex++;
 
-                    // U
-                    model.CalculatedNextVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    columnIndex++;
+                    //// U
+                    //model.CalculatedNextVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    //columnIndex++;
 
                     if (equipmenntAsMachine)
                     {
@@ -1018,6 +1031,33 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    model.InspectionTypes = new Dictionary<string, EquipmentInspectionDetail>();
+                    if (allInspectionTypes != null && allInspectionTypes.Any())
+                    {
+                        foreach (var inspectionType in allInspectionTypes)
+                        {
+                            var lastVisit = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            var nextVisit = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+
+                            if (isDefaultInspection)
+                            {
+                                var status = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                                columnIndex++;
+                            }
+                            
+                            if (!model.DetailVales.ContainsKey(inspectionType.Name))
+                            {
+                                model.InspectionTypes.Add(inspectionType.Name, new EquipmentInspectionDetail()
+                                {
+                                    CalculatedLastVisitDate = CommonHelper.ParseStringToDate(lastVisit),
+                                    CalculatedNextVisitDate = CommonHelper.ParseStringToDate(nextVisit)
+                                });
+                            }
+                        }
+                    }
+
 
                     if (string.IsNullOrEmpty(model.Number) && string.IsNullOrEmpty(model.Machine) && string.IsNullOrEmpty(model.Serial_Number))
                     {
@@ -1036,6 +1076,8 @@ namespace Avalia.Urdal.API.Services
         private async Task importEquipments(List<EquipmentWithRefrigerentDetail> equipments,
             IEnumerable<EquipmentDetail> allEquipmentDetails,
             IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
+            IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
+            IEnumerable<InspectionControlType> allInspectionTypes,
             bool equipmenntAsMachine, bool hasFacilityAddress)
         {
             var existingObjs = await _equipmentRepository.GetAll();
@@ -1053,7 +1095,7 @@ namespace Avalia.Urdal.API.Services
 
                     var item = items.FirstOrDefault();
 
-                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes);
+                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
                 }
             }
 
@@ -1062,7 +1104,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in equipmentsWithNoIds)
                 {
                     var items = new List<EquipmentWithRefrigerentDetail>() { item };
-                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes);
+                    await constructEquipmentList(existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
                 }
             }
         }
@@ -1073,7 +1115,9 @@ namespace Avalia.Urdal.API.Services
             List<EquipmentWithRefrigerentDetail> items, 
             bool equipmenntAsMachine,
             IEnumerable<EquipmentDetail> allEquipmentDetails,
-            IEnumerable<EquipmentDetailType> allEquipmentDetailTypes)
+            IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
+            IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
+            IEnumerable<InspectionControlType> allInspectionTypes)
         {
             var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
 
@@ -1206,6 +1250,54 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (item.InspectionTypes != null && item.InspectionTypes.Any())
+            {
+                var exisitngEquipmentInspectionTypes = allEquipmentInspectionTypes.Where(x => x.EquipmentId == existingObj.Id);
+                foreach (var inspectionType in allInspectionTypes)
+                {
+                    if (item.InspectionTypes.ContainsKey(inspectionType.Name) && !string.IsNullOrEmpty(item.DetailVales[inspectionType.Name]))
+                    {
+                        var exisitngEquipmentInspectionType = exisitngEquipmentInspectionTypes.FirstOrDefault(x => x.ControlTypeId == inspectionType.Id);
+                        
+                        var equipmentInspectionValue = item.InspectionTypes[inspectionType.Name];
+                        bool valueExists = true;
+
+                        if (exisitngEquipmentInspectionType == null)
+                        {
+                            exisitngEquipmentInspectionType = new EquipmentInspectionDetail()
+                            {
+                                ControlTypeId = inspectionType.Id,
+                                EquipmentId = existingObj.Id,
+                                ServiceInterval = inspectionType.Interval
+                            };
+                        }
+
+                        if (equipmentInspectionValue != null)
+                        {
+                            if (equipmentInspectionValue.CalculatedLastVisitDate != null || equipmentInspectionValue.CalculatedNextVisitDate != null)
+                            {
+                                exisitngEquipmentInspectionType.CalculatedLastVisitDate = equipmentInspectionValue.CalculatedNextVisitDate;
+                                exisitngEquipmentInspectionType.CalculatedNextVisitDate = equipmentInspectionValue.CalculatedNextVisitDate;
+
+                                valueExists = true;
+                            }
+                        }
+
+                        if (exisitngEquipmentInspectionType.Id == 0)
+                        {
+                            if (valueExists)
+                            {
+                                exisitngEquipmentInspectionType = await _equipmentInspectionTypesRepository.Add(exisitngEquipmentInspectionType);
+                            }
+                        }
+                        else
+                        {
+                            exisitngEquipmentInspectionType = await _equipmentInspectionTypesRepository.Update(exisitngEquipmentInspectionType);
+                        }
+                    }
+                }
+            }
+
             if (items.Any(x => x.Refrigerant_Id != null && x.Refrigerant_Id > 0))
             {
                 var newRefrigerentDetails = new List<EquipmentRefrigerantDetail>();
@@ -1245,6 +1337,9 @@ namespace Avalia.Urdal.API.Services
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
             bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
             bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
+
+            bool isDefaultInspection = systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION;
+
             var translations = await _translationRepository.GetAll();
             var equipmentIds = list.Select(x => x.Id).ToList();
             var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
@@ -1254,6 +1349,9 @@ namespace Avalia.Urdal.API.Services
             var equipmentDetails = await _equipmentDetailRepository.GetAll();
             var equipmentDetailTypes = await _equipmentDetailTypeRepository.GetAll();
 
+            var equipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
+            var inspectionTypes = await _inspectionTypesRepository.GetAll();
+
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + $"Equipments_Export_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.xlsx";
             FileInfo file = new FileInfo(filePath);
@@ -1261,7 +1359,7 @@ namespace Avalia.Urdal.API.Services
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 1;
+                int row = 2;
                 int columnIndex = 0;
 
                 //headers
@@ -1366,14 +1464,14 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.followUp", lang, translations); // followup
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
-                // T
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastVisit", lang, translations); // next_visit
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // U
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.nextInspecition", lang, translations); // next_visit
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
+                //// T
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastVisit", lang, translations); // next_visit
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                //columnIndex++;
+                //// U
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.nextInspecition", lang, translations); // next_visit
+                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                //columnIndex++;
 
                 if (equipmenntAsMachine)
                 {
@@ -1484,6 +1582,36 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                if (inspectionTypes != null && inspectionTypes.Any())
+                {
+
+                    foreach (var inspectionType in inspectionTypes)
+                    {
+                        // add the inspection type at previous row
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row-1}"].Value = inspectionType.Name;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row-1}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}:{Constants.EXCEL_COLUMNS[columnIndex + 2]}{row - 1}"].Merge = true;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastVisit", lang, translations);
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                        columnIndex++;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.nextInspecition", lang, translations);
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                        columnIndex++;
+
+                        if (isDefaultInspection)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentStatus", lang, translations);
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                            columnIndex++;
+                        }
+
+                    }
+                }
+
+                var totalColumncount = columnIndex;
+
                 // loop the equipments
                 foreach (var item in list)
                 {
@@ -1578,21 +1706,21 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.FollowUp != null ? item.FollowUp.Value.ToString("dd.MM.yyyy") : String.Empty;
                             columnIndex++;
                             //
-                            item.CalculatedNextVisitDate = item.Next_Visit;
-                            item.CalculatedLastVisitDate = item.Last_Visit;
+                            //item.CalculatedNextVisitDate = item.Next_Visit;
+                            //item.CalculatedLastVisitDate = item.Last_Visit;
 
-                            item.CalculatedLastVisitDate = item.CalculatedLastVisitDate == null ? item.LastService : item.CalculatedLastVisitDate;
-                            if (item.CalculatedNextVisitDate == null && item.CalculatedLastVisitDate != null)
-                            {
-                                item.CalculatedNextVisitDate = item.CalculatedLastVisitDate.Value.AddMonths(item.ServiceInterval ?? 0);
-                            }
+                            //item.CalculatedLastVisitDate = item.CalculatedLastVisitDate == null ? item.LastService : item.CalculatedLastVisitDate;
+                            //if (item.CalculatedNextVisitDate == null && item.CalculatedLastVisitDate != null)
+                            //{
+                            //    item.CalculatedNextVisitDate = item.CalculatedLastVisitDate.Value.AddMonths(item.ServiceInterval ?? 0);
+                            //}
 
-                            // T
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedLastVisitDate != null ? item.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
-                            columnIndex++;
-                            // U
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedNextVisitDate != null ? item.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
-                            columnIndex++;
+                            //// T
+                            //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedLastVisitDate != null ? item.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                            //columnIndex++;
+                            //// U
+                            //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedNextVisitDate != null ? item.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                            //columnIndex++;
 
                             if (equipmenntAsMachine)
                             {
@@ -1708,12 +1836,46 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
+
+                            if (inspectionTypes != null && inspectionTypes.Any())
+                            {
+                                var inspectionDetailsFromPagintion = new List<EquipmentInspectionDetailPaginationViewModel>();
+                                try
+                                {
+                                    inspectionDetailsFromPagintion = JsonConvert.DeserializeObject<List<EquipmentInspectionDetailPaginationViewModel>>(item.InspectionTypes);
+                                } catch
+                                {
+                                    inspectionDetailsFromPagintion = new List<EquipmentInspectionDetailPaginationViewModel>();
+                                }
+
+                                if (inspectionDetailsFromPagintion != null && inspectionDetailsFromPagintion.Any())
+                                {
+                                    foreach (var inspectionType in inspectionTypes)
+                                    {
+                                        var currentEquipmentInspectionType = inspectionDetailsFromPagintion.FirstOrDefault(x => x.InspectionTypeId == inspectionType.Id);
+                                        if (currentEquipmentInspectionType != null)
+                                        {
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentInspectionType.CalculatedLastVisitDate != null ? currentEquipmentInspectionType.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                                            columnIndex++;
+
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentInspectionType.CalculatedNextVisitDate != null ? currentEquipmentInspectionType.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
+                                            columnIndex++;
+
+                                            if (isDefaultInspection)
+                                            {
+                                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentInspectionType.Status;
+                                                columnIndex++;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
 
                 }
 
-                for (int i = 1; i <= columnIndex + 1; i++)
+                for (int i = 1; i <= totalColumncount + 1; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }

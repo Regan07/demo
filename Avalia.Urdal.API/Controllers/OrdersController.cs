@@ -642,11 +642,19 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("create_orders_from_equipment")]
         public async Task<IEnumerable<int>> CreateOrders(
-            [FromBody] List<int> equipment_ids,
-            bool include_equipment_products, 
-            int orderType, bool createInspection)
+            [FromBody] CreateOrderFromEquipmentsModel model)
         {
-            var createdOrderIds = await _orderServices.CreateOrderFromEquipments(equipment_ids, include_equipment_products, orderType, createInspection);
+            var createdOrderIds = new List<int>();
+            if (model != null)
+            {
+                if (model.CreateOneOrderPerCustomer == true)
+                {
+                    var orderId = await _orderServices.CreateSingleOrderFromEquipments(model);
+                } else
+                {
+                    createdOrderIds = await _orderServices.CreateOrderFromEquipments(model);
+                }
+            }
 
             return createdOrderIds;
         }
