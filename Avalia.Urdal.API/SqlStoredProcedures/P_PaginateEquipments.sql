@@ -177,7 +177,7 @@ BEGIN
 	    Select TOP(1) [CustomerBooking].Id 
 	    FROM [CustomerBooking]
 	    JOIN [Booking] ON [Booking].Id = [CustomerBooking].MainBookingId
-	    WHERE [CustomerBooking].RecordId = Equipment.Id
+	    WHERE [CustomerBooking].RecordId = EquipmentPaginationView.EquipmentId
 		    AND [Booking].ModuleId = 3 -- 3 = Equipment
 		    AND [Booking].BookingStatus = 1 -- 1 = Open
 		    AND (CAST([Booking].BookingEnd AS DATETIME) + CAST([Booking].WorkHoursEnd AS DATETIME)) > GETDATE()
