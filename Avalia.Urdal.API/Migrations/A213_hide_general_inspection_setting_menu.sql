@@ -1,0 +1,1 @@
+﻿Update WebPage Set IsEnabled = 0 where Path = '/general_inspection'
