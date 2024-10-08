@@ -12,7 +12,7 @@
     @buildingid int,
     @plannedfilter int,
     @serviceagreement bit,
-     @hasnodefaultchecklistonly bit,
+    @hasnodefaultchecklistonly bit,
     @zipfrom int,
     @zipto int,
     @followupFrom varchar(50),
@@ -102,7 +102,7 @@ BEGIN
 		EquipmentPaginationView.Type_Name, -- EquipmentType.Name AS Type_Name,
 		EquipmentPaginationView.Status_Name, -- EquipmentOwnStatusList.Name AS Status_Name,
 
-        EquipmentPaginationView.Building_Name, -- IIF(Building.Short_Name is not null AND Building.Short_Name != '''', CONCAT(Building.Short_Name, '', '', Building.Address), Building.Address) AS Building_Name,
+        EquipmentPaginationView.Building_Name, -- IIF(Building.Short_Name is not null AND Building.Short_Name != '', CONCAT(Building.Short_Name, '', '', Building.Address), Building.Address) AS Building_Name,
 		EquipmentPaginationView.Building_Zip, -- Building.Zip As Building_Zip,
 		EquipmentPaginationView.Building_City, -- Building.City As Building_City,
         
@@ -134,7 +134,7 @@ BEGIN
 			WHERE 
 			EquipmentPaginationView.Customer_Id = [CustomerAddress].Customer_Id AND [CustomerAddress].Type = 4
 			 --AND
-			--(@districtSearchTerm = ''''  OR [CustomerAddress].Address1 LIKE ''%''+@districtSearchTerm+''%'')
+			--(@districtSearchTerm = ''  OR [CustomerAddress].Address1 LIKE ''%''+@districtSearchTerm+''%'')
 			) As Customer_District_Address,
         Booking.Id As BookingId,
 	    LastCustomerBooking.Id As CustomerBookingId,
@@ -217,20 +217,20 @@ BEGIN
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
 		AND (@customer_customfieldid = 0 OR @customer_customfieldid = Customer.CustomFieldId) -- customer custom field filter
-        AND (@responsibleIds = '''' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
-        AND (@customer_ids_for_cp = '''' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
+        AND (@responsibleIds = '' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
+        AND (@customer_ids_for_cp = '' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
 		AND (@status = -1 OR (@status = 1 AND EquipmentPaginationView.IsActive = 1) OR (@status = 0 AND (EquipmentPaginationView.IsActive = 0 OR EquipmentPaginationView.IsActive IS NULL)))
 		AND (@typeId = 0 OR @typeId = EquipmentPaginationView.Type_Id) -- type filter
-        AND (@typeIds = '''' OR (EquipmentPaginationView.Type_Id in (SELECT value FROM OPENJSON(@typeIds))))  -- type filter (multiple)
+        AND (@typeIds = '' OR (EquipmentPaginationView.Type_Id in (SELECT value FROM OPENJSON(@typeIds))))  -- type filter (multiple)
 		AND (@availableForRental = 0 OR EquipmentPaginationView.AvailableForRental = @availableForRental) -- AvailableForRental
 		AND (@fabricateId = 0 OR @fabricateId = EquipmentPaginationView.Fabricate_Id) -- fabricate filter
-        AND (@fabricateIds = '''' OR (EquipmentPaginationView.Fabricate_Id in (SELECT value FROM OPENJSON(@fabricateIds))))  -- fabricate filter (multiple)
+        AND (@fabricateIds = '' OR (EquipmentPaginationView.Fabricate_Id in (SELECT value FROM OPENJSON(@fabricateIds))))  -- fabricate filter (multiple)
 		AND (@modelId = 0 OR @modelId = EquipmentPaginationView.Model_Id) -- model filter
-        AND (@modelIds = '''' OR (EquipmentPaginationView.Model_Id in (SELECT value FROM OPENJSON(@modelIds))))  -- model filter (multiple)
+        AND (@modelIds = '' OR (EquipmentPaginationView.Model_Id in (SELECT value FROM OPENJSON(@modelIds))))  -- model filter (multiple)
 		AND (@buildingid = 0 OR @buildingid = EquipmentPaginationView.Building_Id) -- building filter
 		AND (@categoryId = 0 OR @categoryId = EquipmentPaginationView.CategoryId) -- category filter
-		AND (@ids = '''' OR (EquipmentPaginationView.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
-		AND (@ownStatusIds = '''' OR (EquipmentPaginationView.Status_Id in (SELECT value FROM OPENJSON(@ownStatusIds)))) -- ownstatus filter
+		AND (@ids = '' OR (EquipmentPaginationView.EquipmentId in (SELECT value FROM OPENJSON(@ids))))
+		AND (@ownStatusIds = '' OR (EquipmentPaginationView.Status_Id in (SELECT value FROM OPENJSON(@ownStatusIds)))) -- ownstatus filter
 		AND (@order_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
 		AND (@offer_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
     ),
