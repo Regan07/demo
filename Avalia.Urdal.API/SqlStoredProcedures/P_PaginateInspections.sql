@@ -14,7 +14,8 @@
 	@customerId int,
 	@orderDepartmentIds varchar(255),
 	@orderId int,
-	@withoutOrderOnly int
+	@withoutOrderOnly int,
+	@typeId int
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -35,6 +36,7 @@ BEGIN
 			Inspection.NextInspection,
 			Inspection.TimeInterval,
 			Inspection.[Status],
+			Inspection.[TypeId],
 			Inspection.CreatedBy,
 			Inspection.ModifiedBy,
 			Inspection.CreatedAt,
@@ -47,7 +49,8 @@ BEGIN
 			[Order].DepartmentId as Order_DepartmentId,
 			[Department].Name as Order_DepartmentName,
 			[Order].Number as OrderNumber,
-			Customer.Name as Customer_Name
+			Customer.Name as Customer_Name,
+			[InspectionControlType].Name as TypeName
 			FROM [Inspection]
 		LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
 		LEFT JOIN EquipmentFabricate ON EquipmentFabricate.Id = Equipment.Fabricate_Id
@@ -56,10 +59,13 @@ BEGIN
 		LEFT JOIN [Order] ON [Order].Id = Inspection.OrderId
 		LEFT JOIN [Department] ON [Department].Id = [Order].[DepartmentId]
 		LEFT JOIN [Customer] ON Customer.Id = Inspection.CustomerId
+		LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
+
 		WHERE 
 		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
 		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
 		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
+		AND (@typeId = 0 OR @typeId = [Inspection].TypeId)
 		AND (@orderDepartmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@orderDepartmentIds))))
 		
     )  
@@ -76,6 +82,7 @@ BEGIN
 		NextInspection,
 		TimeInterval,
 		[Status],
+		[TypeId],
 		CreatedBy,
 		ModifiedBy,
 		CreatedAt,
@@ -89,6 +96,7 @@ BEGIN
 		OrderNumber,
 		Order_DepartmentName,
 		Order_DepartmentId,
+		TypeName,
 		count(Id) over() as Total
     FROM Records  
     WHERE 
@@ -139,7 +147,9 @@ BEGIN
 	CASE WHEN @sortcolumn = 'order_number' AND @order = 0 THEN OrderNumber END ASC,
     CASE WHEN @sortcolumn = 'order_number' AND @order = 1 THEN OrderNumber END DESC,
 	CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 0 THEN InspectedBy_Name END ASC,
-    CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 1 THEN InspectedBy_Name END DESC
+    CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 1 THEN InspectedBy_Name END DESC,
+	CASE WHEN @sortcolumn = 'typename' AND @order = 0 THEN InspectedBy_Name END ASC,
+    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN InspectedBy_Name END DESC
     offset @offset rows  
     FETCH NEXT @limit rows only  
 
