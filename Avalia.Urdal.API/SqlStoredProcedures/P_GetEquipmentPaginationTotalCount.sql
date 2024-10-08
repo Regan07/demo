@@ -37,7 +37,8 @@
 	@status int,
 	@ownStatusIds varchar(max),
     @responsibleIds varchar(max),
-	@detailFilterApplied int
+	@detailFilterApplied int,
+    @latestbookingstatus varchar(MAX)
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
