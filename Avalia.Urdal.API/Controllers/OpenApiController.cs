@@ -211,6 +211,26 @@ namespace Avalia.Urdal.API.Controllers
                             //}
                         }
 
+                        //
+                        IDBRepository<RelatedEquipmentParts> relatedEquipmentPartsRepo = new DBRepository<RelatedEquipmentParts>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                        result.RelatedParts = await relatedEquipmentPartsRepo.GetMultiple(x => x.EquipmentId == equipmentObj.Id);
+
+                        if (equipmentObj != null && equipmentObj.Type_Id != null && equipmentObj.Type_Id > 0)
+                        {
+                            IDBRepository<RelatedEquipmentType> relatedEquipmentTypesRepo = new DBRepository<RelatedEquipmentType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                            var equipmenttypeid = equipmentObj.Type_Id ?? 0;
+
+                            var allRelatedTypes = await relatedEquipmentTypesRepo.GetAll();
+
+                            result.RelatedTypes = allRelatedTypes.Where(record => record.EquipmentType != null &&
+                                             record.EquipmentType.Trim('[', ']')
+                                                           .Split(',')
+                                                           .Select(s => s.Trim())
+                                                           .Select(int.Parse)
+                                                           .Contains(equipmenttypeid));
+                        }
                     }
                 }
             }
@@ -263,6 +283,8 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             
+
+
 
 
             return result;
