@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string User_Name { get; set; }
         public string Type_Name { get; set; }
         public int? Total { get; set; }
+        public string Progress_Name { get; set; }
     }
     public class PagianteUserExpertiseResult
     {
