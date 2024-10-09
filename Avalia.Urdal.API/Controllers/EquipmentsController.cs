@@ -1946,9 +1946,11 @@ namespace Avalia.Urdal.API.Controllers
 			                    EID.CalculatedNextVisitDate,
 			                    EID.Id,
 			                    EID.EquipmentId,
+                                InspectionControlType.Name As ControlTypeName,
                                 InspectionForStatus.Id As InspectionId,
 			                    IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
 			                from EquipmentInspectionDetail As EID
+                                LEFT JOIN InspectionControlType ON InspectionControlType.Id = EID.ControlTypeId
 			                    LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
 					                SELECT TOP 1 Inspection.Id
 					                FROM Inspection
