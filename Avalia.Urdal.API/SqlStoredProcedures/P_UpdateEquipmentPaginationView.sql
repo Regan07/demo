@@ -384,12 +384,7 @@ BEGIN
                                 WHEN source.OperationType IN ('U', 'I') THEN source.Fabricate_Name 
                                 -- Reset Status_Name to an empty string when OperationType is 'D'
                                 ELSE ''
-                             END
-
-	-- Reset records that are not found in the source
-	WHEN NOT MATCHED BY SOURCE
-		THEN UPDATE SET 
-			target.Fabricate_Name = '';
+                             END;
 
 	-- Update the materialized view based on the changes in 'EquipmentModel'
     MERGE EquipmentPaginationView AS target
@@ -410,12 +405,7 @@ BEGIN
                                 WHEN source.OperationType IN ('U', 'I') THEN source.Model_Name 
                                 -- Reset Status_Name to an empty string when OperationType is 'D'
                                 ELSE ''
-                             END
-
-	-- Reset records that are not found in the source
-	WHEN NOT MATCHED BY SOURCE
-		THEN UPDATE SET 
-			target.Model_Name = '';
+                             END;
 
 	-- Update the materialized view based on the changes in 'EquipmentCategory'
     MERGE EquipmentPaginationView AS target
@@ -436,12 +426,7 @@ BEGIN
                                 WHEN source.OperationType IN ('U', 'I') THEN source.Category_Name 
                                 -- Reset Status_Name to an empty string when OperationType is 'D'
                                 ELSE ''
-                             END
-
-	-- Reset records that are not found in the source
-	WHEN NOT MATCHED BY SOURCE
-		THEN UPDATE SET 
-			target.Category_Name = '';
+                             END;
 
 	-- Update the materialized view based on the changes in 'EquipmentOwnStatusList'
     MERGE EquipmentPaginationView AS target
@@ -461,12 +446,7 @@ BEGIN
                                 WHEN source.OperationType IN ('U', 'I') THEN source.Status_Name 
                                 -- Reset Status_Name to an empty string when OperationType is 'D'
                                 ELSE ''
-                             END
-
-	-- Reset records that are not found in the source
-	WHEN NOT MATCHED BY SOURCE
-		THEN UPDATE SET 
-			target.Status_Name = '';
+                             END;
 
 	-- Update the materialized view based on the changes in 'EquipmentType'
     MERGE EquipmentPaginationView AS target
@@ -486,12 +466,7 @@ BEGIN
                                 WHEN source.OperationType IN ('U', 'I') THEN source.Type_Name 
                                 -- Reset Status_Name to an empty string when OperationType is 'D'
                                 ELSE ''
-                             END
-
-	-- Reset records that are not found in the source
-	WHEN NOT MATCHED BY SOURCE
-		THEN UPDATE SET 
-			target.Type_Name = '';
+                             END;
 
 
 	-- Update the materialized view based on the changes in 'Customer'
@@ -534,14 +509,7 @@ BEGIN
         target.Customer_Zip = CASE 
                                 WHEN source.OperationType IN ('U', 'I') THEN source.Customer_PostCode 
                                 ELSE ''
-                             END
-    WHEN NOT MATCHED BY SOURCE
-		THEN UPDATE SET 
-			target.Customer_Name = NULL,
-            target.Customer_Custom_Number = NULL,
-            target.Customer_Phone = NULL,
-            target.Customer_Email = NULL,
-            target.Customer_Zip = NULL;
+                             END;
 
 
 	-- Update the materialized view based on the changes in 'Building'
@@ -575,13 +543,7 @@ BEGIN
                                        CONCAT(source.Building_Short_Name, ', ', source.Building_Address), 
                                        source.Building_Address)
                                  ELSE ''
-                               END
-
-	WHEN NOT MATCHED BY SOURCE
-        THEN UPDATE SET 
-            target.Building_Zip = null,
-            target.Building_City = null,
-            target.Building_Name = null;
+                               END;
 
 		 
 	-- Update the materialized view based on the changes in 'CustomerAddress'
@@ -604,10 +566,7 @@ BEGIN
             target.Customer_District_Address = CASE 
                                  WHEN source.OperationType IN ('U', 'I') THEN source.CustomerAddress_Address1 
                                  ELSE ''
-                               END
-    WHEN NOT MATCHED BY SOURCE
-        THEN UPDATE SET 
-            target.Customer_District_Address = null;
+                               END;
 
 	-- Update the materialized view based on the changes in 'EquipmentRefrigerantDetail'
     MERGE EquipmentPaginationView AS target
@@ -633,10 +592,7 @@ BEGIN
             target.Refrigerant_Name = CASE 
                                  WHEN source.OperationType IN ('U', 'I') THEN source.Refrigerant_Name 
                                  ELSE ''
-                               END
-    WHEN NOT MATCHED BY SOURCE
-        THEN UPDATE SET 
-            target.Refrigerant_Name = null;
+                               END;
 
 
 	-- Clean up processed changes
