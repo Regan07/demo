@@ -350,6 +350,20 @@ BEGIN
 
 			Source.LastSmsSent, Source.LastMailSent, Source.OffersCount
 		);
+
+	-- Process EquipmentPaginationView
+    MERGE EquipmentPaginationView AS Target
+    USING (
+        SELECT 
+            e.Id AS EquipmentId,
+            cl.OperationType AS OperationType
+        FROM Equipment e
+        JOIN @DeleteChanges cl ON e.Id = cl.PrimaryKeyValue
+		WHERE cl.TableName = 'Equipment'
+    ) AS Source
+    ON Target.EquipmentId = Source.EquipmentId
+    WHEN MATCHED AND Source.OperationType = 'D'
+        THEN DELETE;
         
 	-- Update the materialized view based on the changes in 'EquipmentFabricate'
     MERGE EquipmentPaginationView AS target
