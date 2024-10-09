@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Services
             _customerHangfireServices = customerHangfireServices;
         }
 
-        public async Task<Customer> CreateAsync(Customer obj, bool createBuiliding = false)
+        public async Task<Customer> CreateAsync(Customer obj, bool createBuiliding = false, bool isFromImport = false)
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
@@ -88,7 +88,10 @@ namespace Avalia.Urdal.API.Services
                 await AddEarningAndDiscountsOfCustomerType(newObj.Id, newObj.Priority ?? 0);
             }
 
-            newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
+            if(!isFromImport)
+            {
+                newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
+            }
 
             newObj = await _customerRepository.Update(newObj);
 
@@ -423,7 +426,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (existingObj.Id == 0)
                     {
-                        existingObj = await CreateAsync(existingObj);
+                        existingObj = await CreateAsync(existingObj, true);
 
                     }
                     else
