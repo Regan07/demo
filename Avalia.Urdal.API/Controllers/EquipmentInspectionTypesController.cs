@@ -8,8 +8,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Spire.Doc.Interface;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -21,9 +24,11 @@ namespace Avalia.Urdal.API.Controllers
     public class EquipmentInspectionTypesController : ControllerBase
     {
         private readonly IDBRepository<EquipmentInspectionDetail> _commonManipulations;
-        public EquipmentInspectionTypesController(IDBRepository<EquipmentInspectionDetail> commonManipulations)
+        private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepo;
+        public EquipmentInspectionTypesController(IDBRepository<EquipmentInspectionDetail> commonManipulations, IDBRepository<InspectionControlType> inspectionControlTypeRepo)
         {
             _commonManipulations = commonManipulations;
+            _inspectionControlTypeRepo = inspectionControlTypeRepo;
         }
 
         [HttpGet]
@@ -68,8 +73,32 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_by_equipment/{equipment_id}")]
         public async Task<IEnumerable<EquipmentInspectionDetail>> GetByEquipment(int equipment_id)
         {
-            var obj = await _commonManipulations.GetMultiple(x => x.EquipmentId == equipment_id);
-            return obj;
+            var objs = await _commonManipulations.GetMultiple(x => x.EquipmentId == equipment_id);
+            if (objs != null && objs.Any())
+            {
+                var controlTypes = await _inspectionControlTypeRepo.GetAll();
+                foreach (var obj in objs)
+                {
+                    if (obj.CalculatedNextVisitDate == null && obj.CalculatedLastVisitDate != null)
+                    {
+                        var controlType = controlTypes.FirstOrDefault(x => x.Id == obj.ControlTypeId);
+                        var setEndDateAsMonthEnd = controlType != null && controlType.SetDueDateToEndOfMonth == true;
+
+                        var serviceInterval = obj.ServiceInterval ?? 0;
+                        obj.CalculatedNextVisitDate = obj.CalculatedLastVisitDate.Value.AddMonths(serviceInterval);
+
+
+                        if (setEndDateAsMonthEnd)
+                        {
+                            var nextInspectionYear = obj.CalculatedLastVisitDate.Value.Year;
+                            var nextInspectionMonth = obj.CalculatedLastVisitDate.Value.Month;
+                            
+                            obj.CalculatedNextVisitDate = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
+                        }
+                    }
+                }
+            }
+            return objs;
         }
 
         [HttpPost]
