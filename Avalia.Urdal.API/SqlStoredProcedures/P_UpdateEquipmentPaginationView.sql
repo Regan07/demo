@@ -350,6 +350,20 @@ BEGIN
 
 			Source.LastSmsSent, Source.LastMailSent, Source.OffersCount
 		);
+
+	-- Process EquipmentPaginationView
+    MERGE EquipmentPaginationView AS Target
+    USING (
+        SELECT 
+            e.Id AS EquipmentId,
+            cl.OperationType AS OperationType
+        FROM Equipment e
+        JOIN @DeleteChanges cl ON e.Id = cl.PrimaryKeyValue
+		WHERE cl.TableName = 'Equipment'
+    ) AS Source
+    ON Target.EquipmentId = Source.EquipmentId
+    WHEN MATCHED AND Source.OperationType = 'D'
+        THEN DELETE;
         
 	-- Update the materialized view based on the changes in 'EquipmentFabricate'
     MERGE EquipmentPaginationView AS target
@@ -362,11 +376,20 @@ BEGIN
         WHERE cl.TableName = 'EquipmentFabricate'
     ) AS source
     ON target.Fabricate_Id = source.EquipmentFabricateId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Fabricate_Name = source.Fabricate_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+     -- Combine all update logic into a single WHEN MATCHED clause
+   WHEN MATCHED THEN 
+    UPDATE SET 
+        target.Fabricate_Name = CASE 
+                                -- Set the new Status_Name when OperationType is 'U' or 'I'
+                                WHEN source.OperationType IN ('U', 'I') THEN source.Fabricate_Name 
+                                -- Reset Status_Name to an empty string when OperationType is 'D'
+                                ELSE ''
+                             END
+
+	-- Reset records that are not found in the source
+	WHEN NOT MATCHED BY SOURCE
+		THEN UPDATE SET 
+			target.Fabricate_Name = '';
 
 	-- Update the materialized view based on the changes in 'EquipmentModel'
     MERGE EquipmentPaginationView AS target
@@ -379,11 +402,20 @@ BEGIN
         WHERE cl.TableName = 'EquipmentModel'
     ) AS source
     ON target.Model_Id = source.EquipmentModelId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Model_Name = source.Model_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+	-- Combine all update logic into a single WHEN MATCHED clause
+   WHEN MATCHED THEN 
+    UPDATE SET 
+        target.Model_Name = CASE 
+                                -- Set the new Status_Name when OperationType is 'U' or 'I'
+                                WHEN source.OperationType IN ('U', 'I') THEN source.Model_Name 
+                                -- Reset Status_Name to an empty string when OperationType is 'D'
+                                ELSE ''
+                             END
+
+	-- Reset records that are not found in the source
+	WHEN NOT MATCHED BY SOURCE
+		THEN UPDATE SET 
+			target.Model_Name = '';
 
 	-- Update the materialized view based on the changes in 'EquipmentCategory'
     MERGE EquipmentPaginationView AS target
@@ -395,12 +427,21 @@ BEGIN
         JOIN @Changes cl ON ec.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'EquipmentCategory'
     ) AS source
-    ON target.CategoryId = source.EquipmentCategoryId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Category_Name = source.Category_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+    ON target.CategoryId = source.EquipmentCategoryId
+	-- Combine all update logic into a single WHEN MATCHED clause
+   WHEN MATCHED THEN 
+    UPDATE SET 
+        target.Category_Name = CASE 
+                                -- Set the new Status_Name when OperationType is 'U' or 'I'
+                                WHEN source.OperationType IN ('U', 'I') THEN source.Category_Name 
+                                -- Reset Status_Name to an empty string when OperationType is 'D'
+                                ELSE ''
+                             END
+
+	-- Reset records that are not found in the source
+	WHEN NOT MATCHED BY SOURCE
+		THEN UPDATE SET 
+			target.Category_Name = '';
 
 	-- Update the materialized view based on the changes in 'EquipmentOwnStatusList'
     MERGE EquipmentPaginationView AS target
@@ -413,11 +454,19 @@ BEGIN
         WHERE cl.TableName = 'EquipmentOwnStatusList'
     ) AS source
     ON target.Status_Id = source.EquipmentOwnStatusListId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Status_Name = source.Status_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+	WHEN MATCHED THEN 
+    UPDATE SET 
+        target.Status_Name = CASE 
+                                -- Set the new Status_Name when OperationType is 'U' or 'I'
+                                WHEN source.OperationType IN ('U', 'I') THEN source.Status_Name 
+                                -- Reset Status_Name to an empty string when OperationType is 'D'
+                                ELSE ''
+                             END
+
+	-- Reset records that are not found in the source
+	WHEN NOT MATCHED BY SOURCE
+		THEN UPDATE SET 
+			target.Status_Name = '';
 
 	-- Update the materialized view based on the changes in 'EquipmentType'
     MERGE EquipmentPaginationView AS target
@@ -430,11 +479,19 @@ BEGIN
         WHERE cl.TableName = 'EquipmentType'
     ) AS source
     ON target.Type_Id = source.EquipmentTypeId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Type_Name = source.Type_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+	WHEN MATCHED THEN 
+    UPDATE SET 
+        target.Type_Name = CASE 
+                                -- Set the new Status_Name when OperationType is 'U' or 'I'
+                                WHEN source.OperationType IN ('U', 'I') THEN source.Type_Name 
+                                -- Reset Status_Name to an empty string when OperationType is 'D'
+                                ELSE ''
+                             END
+
+	-- Reset records that are not found in the source
+	WHEN NOT MATCHED BY SOURCE
+		THEN UPDATE SET 
+			target.Type_Name = '';
 
 
 	-- Update the materialized view based on the changes in 'Customer'
@@ -453,15 +510,38 @@ BEGIN
         WHERE cl.TableName = 'Customer'
     ) AS source
     ON target.Customer_Id = source.CustomerId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
-        THEN UPDATE SET 
-            target.Customer_Name = source.Customer_Name,
-            target.Customer_Custom_Number = source.Customer_Custom_Number,
-            target.Customer_Phone = source.Customer_Phone,
-            target.Customer_Email = source.Customer_Email,
-            target.Customer_Zip = source.Customer_PostCode
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+	 -- Combine all update logic into a single WHEN MATCHED clause
+	WHEN MATCHED THEN
+    UPDATE SET 
+        target.Customer_Name = CASE 
+                                  -- Update with new values when OperationType is 'U' or 'I'
+                                  WHEN source.OperationType IN ('U', 'I') THEN source.Customer_Name
+                                  -- Reset to NULL when OperationType is 'D' (we'll delete later)
+                                  ELSE ''
+                               END,
+        target.Customer_Custom_Number = CASE 
+                                          WHEN source.OperationType IN ('U', 'I') THEN source.Customer_Custom_Number 
+                                          ELSE ''
+                                       END,
+        target.Customer_Phone = CASE 
+                                  WHEN source.OperationType IN ('U', 'I') THEN source.Customer_Phone 
+                                  ELSE ''
+                               END,
+        target.Customer_Email = CASE 
+                                  WHEN source.OperationType IN ('U', 'I') THEN source.Customer_Email 
+                                  ELSE ''
+                               END,
+        target.Customer_Zip = CASE 
+                                WHEN source.OperationType IN ('U', 'I') THEN source.Customer_PostCode 
+                                ELSE ''
+                             END
+    WHEN NOT MATCHED BY SOURCE
+		THEN UPDATE SET 
+			target.Customer_Name = NULL,
+            target.Customer_Custom_Number = NULL,
+            target.Customer_Phone = NULL,
+            target.Customer_Email = NULL,
+            target.Customer_Zip = NULL;
 
 
 	-- Update the materialized view based on the changes in 'Building'
@@ -477,14 +557,31 @@ BEGIN
         JOIN @Changes cl ON b.Id = cl.PrimaryKeyValue
         WHERE cl.TableName = 'Building'
     ) AS source
-    ON target.Building_Id = source.BuildingId 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+    ON target.Building_Id = source.BuildingId
+	-- Combine update and delete into a single WHEN MATCHED clause
+	WHEN MATCHED THEN
+    UPDATE SET
+        target.Building_Zip = CASE 
+                                WHEN source.OperationType IN ('U', 'I') THEN source.Building_Zip 
+                                ELSE ''
+                              END,
+        target.Building_City = CASE 
+                                 WHEN source.OperationType IN ('U', 'I') THEN source.Building_City 
+                                 ELSE ''
+                               END,
+        target.Building_Name = CASE
+                                 WHEN source.OperationType IN ('U', 'I') THEN 
+                                   IIF(source.Building_Short_Name IS NOT NULL AND source.Building_Short_Name != '', 
+                                       CONCAT(source.Building_Short_Name, ', ', source.Building_Address), 
+                                       source.Building_Address)
+                                 ELSE ''
+                               END
+
+	WHEN NOT MATCHED BY SOURCE
         THEN UPDATE SET 
-            target.Building_Zip = source.Building_Zip,
-            target.Building_City = source.Building_City,
-            target.Building_Name = IIF(source.Building_Short_Name IS NOT NULL AND source.Building_Short_Name != '', CONCAT(source.Building_Short_Name, ', ', source.Building_Address), source.Building_Address)
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+            target.Building_Zip = null,
+            target.Building_City = null,
+            target.Building_Name = null;
 
 		 
 	-- Update the materialized view based on the changes in 'CustomerAddress'
@@ -502,11 +599,15 @@ BEGIN
         
     ) AS source
     ON target.Customer_Id = source.Customer_Id 
-    WHEN MATCHED AND source.OperationType IN ('U', 'I')
+    WHEN MATCHED THEN
+        UPDATE SET 
+            target.Customer_District_Address = CASE 
+                                 WHEN source.OperationType IN ('U', 'I') THEN source.CustomerAddress_Address1 
+                                 ELSE ''
+                               END
+    WHEN NOT MATCHED BY SOURCE
         THEN UPDATE SET 
-            target.Customer_District_Address = source.CustomerAddress_Address1
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+            target.Customer_District_Address = null;
 
 	-- Update the materialized view based on the changes in 'EquipmentRefrigerantDetail'
     MERGE EquipmentPaginationView AS target
@@ -529,9 +630,13 @@ BEGIN
     ON target.EquipmentId = source.EquipmentId 
     WHEN MATCHED AND source.OperationType IN ('U', 'I')
         THEN UPDATE SET 
-            target.Refrigerant_Name = source.Refrigerant_Name
-    WHEN MATCHED AND source.OperationType = 'D'
-        THEN DELETE;
+            target.Refrigerant_Name = CASE 
+                                 WHEN source.OperationType IN ('U', 'I') THEN source.Refrigerant_Name 
+                                 ELSE ''
+                               END
+    WHEN NOT MATCHED BY SOURCE
+        THEN UPDATE SET 
+            target.Refrigerant_Name = null;
 
 
 	-- Clean up processed changes
