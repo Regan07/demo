@@ -358,7 +358,9 @@ BEGIN
 			-- InspectionForStatus.Status As Status,
 			-- ''Approved'' As [Status],
 			eit.CalculatedLastVisitDate,
-			eit.CalculatedNextVisitDate
+			-- eit.CalculatedNextVisitDate
+			IIF(eit.CalculatedNextVisitDate IS NULL AND eit.CalculatedLastVisitDate IS NOT NULL, DATEADD(MONTH, IIF(eit.ServiceInterval IS NULL, 0, eit.ServiceInterval), eit.CalculatedLastVisitDate), eit.CalculatedNextVisitDate) As CalculatedNextVisitDate
+        
 		FROM 
 			EquipmentInspectionDetail eit
 		JOIN 
