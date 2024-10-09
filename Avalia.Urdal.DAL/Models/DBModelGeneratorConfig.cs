@@ -7917,6 +7917,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Processed { get; set; }
         public virtual string Purpose { get; set; }
     }
+    
+    /// <summary>
+    /// A class which represents the TaskAssignee table.
+    /// </summary>
+    [Table("TaskAssignee", Schema = "dbo")]
+    public partial class TaskAssignee
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TaskId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Status { get; set; }
+    }
 
     /// <summary>
     /// A class which represents the StockTransaction table.

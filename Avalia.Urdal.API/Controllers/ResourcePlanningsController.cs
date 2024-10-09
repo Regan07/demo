@@ -78,7 +78,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Hour> hourRepository,
             [FromServices] IDBRepository<ToDo> todoRepository,
             [FromServices] IDBRepository<TaskAssignee> taskAssigneeRepository,
-            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getTasks = false)
+            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getTasks = false, bool getHours = false)
         {
             CalendarView calendarView = new CalendarView();
             var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
