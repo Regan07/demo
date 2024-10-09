@@ -192,6 +192,8 @@ namespace Avalia.Urdal.BLL.Models
     public class EquipmentInspectionDetailViewModel : EquipmentInspectionDetail
     {
         public string Status { get; set; }
+        public string ControlTypeName { get; set; }
+        public int? InspectionId { get; set; }
     }
 
     public class EquipmentDetailFilter
@@ -324,6 +326,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? TypeId { get; set; }
         public DateTime? ExpiresFrom { get; set; }
         public DateTime? ExpiresTo { get; set; }
+        public int? ProgressId { get; set; }
     }
 
     public class ChemicalListPaginationRequest : PaginationRequest
@@ -441,6 +444,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> EmployeeIds { get; set; }
         public List<int> AppointmentIds { get; set; }
         public List<int> EquipmentIds { get; set; }
+        public List<int> TaskIds { get; set; }
     }
 
     public class InspectionSearchRequest : PaginationRequest

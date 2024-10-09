@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<int> GetDMSType();
         Task<string> GetRecordsSharePoinFoldertId(int module, int recordId);
-        Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties, int parentModuleId = 0, int parentRecordId = 0);
+        Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties, int parentModuleId = 0, int parentRecordId = 0, int userId = 0);
         Task<Order> SyncOrderFolder(Order obj);
         Task MoveFolderToCustomerFolder(int customerId, string folderId, int moduleId);
         //Task<Order> SyncOrderImagesFolder(Order obj);

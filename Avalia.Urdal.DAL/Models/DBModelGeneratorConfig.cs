@@ -309,7 +309,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNotificationSent { get; set; }
         public virtual bool? AddToMyDay { get; set; }
         public virtual int? Position { get; set; }
-        public virtual int? AssignedTo { get; set; }
+
+        //public virtual int? AssignedTo { get; set; }
+        public virtual string? AssignedTo { get; set; }
         public virtual DateTime? AssignedDate { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual int? TaskStatusId { get; set; }
@@ -326,6 +328,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ToDoReminderJobId { get; set; }
         public virtual bool? SendNotificationAtCreation { get; set; }
         public virtual bool? SendNotificationAtDeadline { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual bool? AddtoCalendar { get; set; }
+        public virtual string? StartAt { get; set; }
+        public virtual string? EndAt { get; set; }
+
+
 
     }
 
@@ -3738,6 +3746,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? FGassCertified { get; set; }
         public virtual string NotifyTo { get; set; }
         public virtual string ExpertiseExpiredReminderJobId { get; set; }
+        public virtual int? ProgressId { get; set; }
     }
 
     /// <summary>
@@ -4894,6 +4903,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool? IsDefaultInProtocol { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ExpertiseProgress table.
+    /// </summary>
+    [Table("ExpertiseProgress", Schema = "dbo")]
+    public partial class ExpertiseProgress
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -7146,6 +7169,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual int? CallTrackingId { get; set; }
         public virtual int? EquipmentId { get; set; }
+        public virtual int? TaskId { get; set; }
 
     }
 
@@ -7892,6 +7916,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ChangeTimestamp { get; set; }
         public virtual bool? Processed { get; set; }
         public virtual string Purpose { get; set; }
+    }
+    
+    /// <summary>
+    /// A class which represents the TaskAssignee table.
+    /// </summary>
+    [Table("TaskAssignee", Schema = "dbo")]
+    public partial class TaskAssignee
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TaskId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Status { get; set; }
     }
 
     /// <summary>

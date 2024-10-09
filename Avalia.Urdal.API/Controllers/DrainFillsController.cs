@@ -537,17 +537,17 @@ namespace Avalia.Urdal.API.Controllers
             var buildingIds = string.Empty;
             var equipmentIds = string.Empty;
 
-            if (request.CustomerIds != null && request.CustomerIds.Count > 0)
+            if (request.CustomerIds != null && request.CustomerIds.Any())
             {
                 customerIds = JsonConvert.SerializeObject(request.CustomerIds);
             }
 
-            if (request.BuildingIds != null && request.BuildingIds.Count > 0)
+            if (request.BuildingIds != null && request.BuildingIds.Any())
             {
                 buildingIds = JsonConvert.SerializeObject(request.BuildingIds);
             }
 
-            if (request.EquipmentIds != null && request.EquipmentIds.Count > 0)
+            if (request.EquipmentIds != null && request.EquipmentIds.Any())
             {
                 equipmentIds = JsonConvert.SerializeObject(request.EquipmentIds);
             }
@@ -558,7 +558,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var results = await _dBProcedureRepository.GetFGasReportModel(parameters);
 
-            var groupedResults = (request.CustomerIds != null && request.CustomerIds.Count > 0)
+            var groupedResults = (request.CustomerIds != null && request.CustomerIds.Any())
                   ? results.GroupBy(x => (dynamic)new { x.Customer_Id, x.CustomerName })
                   : results.GroupBy(x => (dynamic)new { x.Building_Id, x.BuildingFullAddress });
 
@@ -566,16 +566,24 @@ namespace Avalia.Urdal.API.Controllers
             List<FGasReportResultModel> fGasReportResults = new List<FGasReportResultModel>();
             foreach (var grouping in groupedResults)
             {
+                var firstRecord = grouping.ToList().FirstOrDefault();
                 FGasReportResultModel fGasReport = new FGasReportResultModel();
-                if (request.CustomerIds != null && request.CustomerIds.Count > 0)
+                if (request.CustomerIds != null && request.CustomerIds.Any())
                 {
                     fGasReport.Customer_Id = grouping.Key.Customer_Id;
                     fGasReport.Customer_Name = grouping.Key.CustomerName;
-                } 
+                    fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.ContactFirstName, firstRecord.ContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                }
                 else
                 {
                     fGasReport.Building_Id = grouping.Key.Building_Id;
                     fGasReport.BuildingFullAddress = grouping.Key.BuildingFullAddress;
+                    if (firstRecord != null)
+                    {
+                        fGasReport.Customer_Name = firstRecord.BuildingMainCustomerName;
+                        fGasReport.Customer_Id = firstRecord.BuildingMainCustomerId ?? 0;
+                        fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.BuildingMainContactFirstName, firstRecord.BuildingMainContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                    }
                 }
                 fGasReport.Results = new List<FGasReportModel>();
                 foreach (var item in grouping)

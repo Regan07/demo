@@ -94,7 +94,9 @@ namespace Avalia.Urdal.API.Controllers
                 var openStatusIds = openStatusList.Select(x => x.Id).ToList();
 
                 int userId = _authServices.GetUserId();
-                myTasksCount = await _toDoList.GetTotalCount(x => x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0) && x.AssignedTo != null && x.AssignedTo == userId);
+                //myTasksCount = await _toDoList.GetTotalCount(x => x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0) && x.AssignedTo != null && x.AssignedTo == userId);
+                myTasksCount = await _toDoList.GetTotalCount(x => x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0));
+
             }
             return myTasksCount;
         }
@@ -214,18 +216,18 @@ namespace Avalia.Urdal.API.Controllers
             //    await digitoolHub.SendTaskAssignedNotification((int)newObj.AssignedTo);
             //}
 
-            //add notification
-            if (obj.AssignedTo != null && obj.AssignedTo > 0)
-            {
-                if (obj.SendNotificationAtCreation == true)
-                {
-                    await addNotification($"You are assigned to task '{obj.Title}'", obj.Id, obj.AssignedTo ?? 0);
-                    await sendNotificationMail(newObj, obj.AssignedTo ?? 0, "task_created_new");
-                }
+            // add notification
+            //if (obj.AssignedTo != null && obj.AssignedTo > 0)
+            //{
+            //    if (obj.SendNotificationAtCreation == true)
+            //    {
+            //        await addNotification($"You are assigned to task '{obj.Title}'", obj.Id, obj.AssignedTo ?? 0);
+            //        await sendNotificationMail(newObj, obj.AssignedTo ?? 0, "task_created_new");
+            //    }
 
-                var dbName = _authServices.GetDbName();
-                await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
-            }
+            //    var dbName = _authServices.GetDbName();
+            //    await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
+            //}
 
 
             return newObj;
@@ -244,10 +246,10 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedBy = _authServices.GetUserId();
                 obj.UpdatedDate = DateTime.Now;
                 
-                if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
-                {
-                    obj.AssignedDate = DateTime.Now;
-                }
+                //if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
+                //{
+                //    obj.AssignedDate = DateTime.Now;
+                //}
 
                 var newObj = new ToDo();
                 var isUpdated = false;
@@ -276,11 +278,11 @@ namespace Avalia.Urdal.API.Controllers
                 string oldTitle = obj.Title;
                 if (!isUpdated) newObj = await _toDoList.Update(obj);
 
-                if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
-                {
-                    //add notification
-                    await addNotification($"You are assigned to task '{obj.Title}'", newObj.Id, newObj.AssignedTo ?? 0);
-                }
+                //if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
+                //{
+                //    //add notification
+                //    await addNotification($"You are assigned to task '{obj.Title}'", newObj.Id, newObj.AssignedTo ?? 0);
+                //}
                 
                 newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
                 var newObjClone = CommonHelper.Clone(newObj);
@@ -290,13 +292,12 @@ namespace Avalia.Urdal.API.Controllers
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
 
-                if ((oldObj.AssignedTo != newObjClone.AssignedTo)
-                    || (oldObj.DueDate != newObjClone.DueDate))
+                if ((oldObj.DueDate != newObjClone.DueDate))
                 {
-                    if ((oldObj.AssignedTo != newObjClone.AssignedTo))
-                    {
-                        await sendNotificationMail(newObj, newObjClone.AssignedTo ?? 0, "task_created_new");
-                    }
+                    //if ((oldObj.AssignedTo != newObjClone.AssignedTo))
+                    //{
+                    //    await sendNotificationMail(newObj, newObjClone.AssignedTo ?? 0, "task_created_new");
+                    //}
 
                     var dbName = _authServices.GetDbName();
                     await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);

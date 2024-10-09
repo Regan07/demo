@@ -7,6 +7,7 @@ namespace Avalia.Urdal.BLL.Models
         public int RecordId { get; set; }
         public int Module { get; set; }
         public string Action { get; set; }
+        public int UserId { get; set; }
     }
 
     public class DefaultMailContentViewModel : DefaultMailContent

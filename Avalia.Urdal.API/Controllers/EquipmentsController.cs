@@ -28,6 +28,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using System.Reflection.Metadata;
 using NuGet.Packaging.Signing;
 using NuGet.Packaging;
+using System.Security.Cryptography;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -292,62 +293,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                model.InspectionDetails = await readEquipmentInspectionDetails(obj.Id);
+
                 var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
-                if (defaultInspectionType != null)
-                {
-                    var equipmentInspectionDetail = await equipmentInspectionDetailRepository.GetSingle(x => x.ControlTypeId == defaultInspectionType.Id && x.EquipmentId == obj.Id);
-                    if (equipmentInspectionDetail != null)
-                    {
-                        var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                        if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
-                        {
-                            // Get Equipment inspection status
-                            var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == id && x.Date != null && x.TypeId == equipmentInspectionDetail.ControlTypeId);
-                            if (allInspections != null && allInspections.Any())
-                            {
-                                var inspectionForStatus = new Inspection();
-
-                                var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
-                                if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
-                                else
-                                {
-                                    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED);
-                                    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
-                                    else // Find last completed inspection status and set, it can be either approved or repaired_approved
-                                    {
-                                        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
-                                    }
-                                }
-                                if (inspectionForStatus != null)
-                                {
-                                    model.EquipmentInspectionStatus = inspectionForStatus.Status;
-                                    model.EquipmentInspectionId = inspectionForStatus.Id;
-                                }
-                            }
-
-                            if (equipmentInspectionDetail.CalculatedNextVisitDate == null && equipmentInspectionDetail.CalculatedLastVisitDate != null)
-                            {
-                                equipmentInspectionDetail.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate.Value.AddMonths(equipmentInspectionDetail.ServiceInterval ?? 0);
-                            }
-
-                            model.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
-                            model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
-
-                            // Check if Equipment next inspection date is in past days, then set status to overdue
-                            if (equipmentInspectionDetail.CalculatedNextVisitDate != null && equipmentInspectionDetail.CalculatedNextVisitDate < DateTime.Today)
-                            {
-                                model.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
-                                model.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
-                            }
-                        }
-                        else
-                        {
-                            model.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
-                            model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
-                        }
-                    }
-                }
+                model.DefaultControlTypeId = defaultInspectionType != null ? defaultInspectionType.Id : 0; 
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
@@ -711,113 +660,6 @@ namespace Avalia.Urdal.API.Controllers
             paginationResponse.total = 0; //equipmentPaginateResponse.items != null && equipmentPaginateResponse.items.Any() ? equipmentPaginateResponse.items.FirstOrDefault().Total : 
             return paginationResponse;
         }
-
-        //[HttpGet]
-        //[Route("get_by_order/{order_id}")]
-        //public async Task<IEnumerable<EquipmentViewWithChecklists>> GetEquipmentsWithChecklists(
-        //    [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
-        //    [FromServices] IDBRepository<User> usersRepository,
-        //    [FromServices] IDBProcedureRepository dBProcedureRepository,
-        //    [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
-        //    int order_id, string search_term)
-        //{
-        //    List<EquipmentViewWithChecklists> result = new List<EquipmentViewWithChecklists>();
-        //    var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-        //    /*Take all checklist template items*/
-        //    var checklistTemplates = await checklistTemplatesRepository.GetAll();
-        //    var orderChecklists = await equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == order_id);
-
-        //    int sortOrder = 0;//0 - ASC , 1 - DESC
-        //    if (search_term == null)
-        //    {
-        //        search_term = string.Empty;
-        //    }
-        //    DynamicParameters parameters = new DynamicParameters();
-        //    parameters.Add("@search", search_term);
-
-        //    parameters.Add("@order_id", order_id);
-
-
-        //    parameters.Add("@offset", 0);
-        //    parameters.Add("@limit", Int32.MaxValue);
-
-        //    parameters.Add("@sortcolumn", "number");
-        //    parameters.Add("@order", sortOrder);
-        //    var equipments = await dBProcedureRepository.PaginateOrderEquipments(parameters);
-
-        //    foreach (var item in equipments)
-        //    {
-        //        EquipmentViewWithChecklists equipmentViewWithChecklists = new EquipmentViewWithChecklists();
-
-        //        equipmentViewWithChecklists.Equipment = item;
-        //        equipmentViewWithChecklists.Checklists = new List<EquipmentChecklistViewModel>();
-
-        //        //get all checklists
-        //        var equipmentChecklists = orderChecklists.Where(x => x.Equipment_Id == item.Id);
-
-        //        foreach (var checklistItem in equipmentChecklists)
-        //        {
-        //            EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
-        //            checklist.Checklist_Id = checklistItem.Checklist_Id;
-        //            checklist.Form_Id = checklistItem.Form_Id;
-        //            checklist.Id = checklistItem.Id;
-        //            checklist.Name = checklistItem.Name;
-        //            checklist.Equipment_Id = checklistItem.Equipment_Id;
-        //            checklist.Status = checklistItem.Status ?? 0;
-        //            checklist.SharePoint_Id = checklistItem.SharePoint_Id;
-        //            // checklist.Order_Id = checklistItem.Order_Id ?? 0;
-        //            checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
-        //            checklist.Updated_On = checklistItem.Updated_On;
-        //            checklist.Updated_By = checklistItem.Updated_By ?? 0;
-        //            checklist.HasOpenDeviation = checklistItem.HasOpenDeviation;
-        //            checklist.ChecklistProgressPercentage = checklistItem.ChecklistProgressPercentage;
-        //            var userobj = users.FirstOrDefault(x => x.Id == checklistItem.Updated_By);
-        //            if (userobj != null)
-        //            {
-        //                checklist.Updated_By_Name = userobj.Name;
-        //                checklist.Updated_By_Initial = userobj.Initial;
-        //            }
-        //            checklist.Created_On = checklistItem.Created_On;
-        //            checklist.Created_By = checklistItem.Created_By ?? 0;
-        //            var createdUserobj = users.FirstOrDefault(x => x.Id == checklistItem.Created_By);
-        //            if (createdUserobj != null)
-        //            {
-        //                checklist.Created_By_Name = createdUserobj.Name;
-        //                checklist.Created_By_Initial = createdUserobj.Initial;
-        //            }
-
-        //            /* Set template obj */
-        //            var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == checklistItem.Checklist_Template_Id);
-        //            if (checklistTemplate != null)
-        //            {
-        //                checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
-        //                checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
-        //                checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
-        //                checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
-        //                checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
-        //                checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
-        //            }
-
-        //            equipmentViewWithChecklists.Checklists.Add(checklist);
-        //        }
-
-        //        result.Add(equipmentViewWithChecklists);
-        //    }
-        //    return result;
-        //}
-
-        //[HttpGet]
-        //[Route("get_by_barcode/{code}")]
-        //public async Task<ActionResult<Equipment>> GetByBarcode(string code)
-        //{
-        //    if (!string.IsNullOrEmpty(code))
-        //    {
-        //        var orderObj = await _dBRepository.GetSingle(x => x.Barcode == code);
-        //        if (orderObj != null) return orderObj;
-        //        else return null;
-        //    }
-        //    else return null;
-        //}
 
         [HttpPost]
         [Route("get_equipments_by_barcode")]
@@ -2093,20 +1935,23 @@ namespace Avalia.Urdal.API.Controllers
             return parameters;
         }
 
-        private async Task<List<int>> filterInspecitonDetails(List<InspectionSettingFilter> filters)
+        private async Task<IEnumerable<EquipmentInspectionDetailViewModel>> readEquipmentInspectionDetails(int equipmentId)
         {
-            var equipmentIds = new List<int>();
-
             DynamicParameters parameters2 = new DynamicParameters();
+            parameters2.Add("@equipmentId", equipmentId);
+
             var query = @"Select 
-			                EID.ControlTypeId,
-			                EID.CalculatedLastVisitDate,
-			                EID.CalculatedNextVisitDate,
-			                EID.Id,
-			                EID.EquipmentId,
-			                IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
+			                    EID.ControlTypeId,
+			                    EID.CalculatedLastVisitDate,
+			                    EID.CalculatedNextVisitDate,
+			                    EID.Id,
+			                    EID.EquipmentId,
+                                InspectionControlType.Name As ControlTypeName,
+                                InspectionForStatus.Id As InspectionId,
+			                    IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
 			                from EquipmentInspectionDetail As EID
-			                LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
+                                LEFT JOIN InspectionControlType ON InspectionControlType.Id = EID.ControlTypeId
+			                    LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
 					                SELECT TOP 1 Inspection.Id
 					                FROM Inspection
 					                Where EquipmentId = EID.EquipmentId and TypeId = EID.ControlTypeId
@@ -2120,8 +1965,18 @@ namespace Avalia.Urdal.API.Controllers
 							                WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
 							                ELSE 1
 						                END,
-						                Inspection.Date DESC)";
+						                Inspection.Date DESC)
+
+                            Where @equipmentId = 0 OR @equipmentId = EID.EquipmentId";
             var allInspectionDetails = await _dBProcedureRepository.ExecuteCustomScript<EquipmentInspectionDetailViewModel>(query, parameters2);
+
+            return allInspectionDetails;
+        }
+
+        private async Task<List<int>> filterInspecitonDetails(List<InspectionSettingFilter> filters)
+        {
+            var equipmentIds = new List<int>();
+            var allInspectionDetails = await readEquipmentInspectionDetails(0);
 
             bool controlTypeFilterApplied = false;
 
