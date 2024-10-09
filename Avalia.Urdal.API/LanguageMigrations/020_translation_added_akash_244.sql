@@ -2822,6 +2822,17 @@ END;
 
 --------------
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'unAssigned')
+BEGIN
+	INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'unAssigned', N'Un assigned', N'Un assigned', N'Un assigned', N'Un assigned')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'all')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'all', N'All', N'All', N'All', N'All')
+END;
+
+-----------------------
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inputType' AND [Key] = 'text')
 BEGIN
@@ -2903,9 +2914,57 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'sameEquipmentDetailExists', N'Same equipment detail already exists!', N'Same equipment detail already exists!', N'Same equipment detail already exists!', N'Same equipment detail already exists!')
 END;
 
+---------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'syncToCordel')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'syncToCordel', N'Sync to cordel', N'Sync to cordel', N'Sync to cordel', N'Sync to cordel')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'syncUntill')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'syncUntill', N'Sync untill', N'Sync untill', N'Sync untill', N'Sync untill')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'syncStartedWillInformThroughNotification')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'syncStartedWillInformThroughNotification', N'Syncing has started. Once its completed, you will be informed through a notification.', N'Syncing has started. Once its completed, you will be informed through a notification.', N'Syncing has started. Once its completed, you will be informed through a notification.', N'Syncing has started. Once its completed, you will be informed through a notification.')
+END;
+
+---------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'productPrices')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'productPrices', N'Product prices', N'Product prices', N'Product prices', N'Product prices')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'canSeeCostPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'canSeeCostPrice', N'Can see cost/db/dg', N'Kan se kostnader', N'Can see cost/db/dg', N'Can see cost/db/dg')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'canSeeSalePrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'canSeeSalePrice', N'Can see sales prices', N'Kan se salgspriser', N'Can see sales prices', N'Can see sales prices')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'valueMustBeInRange')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'valueMustBeInRange', N'Value must be between {min} and {max}', N'Verdien må være mellom {min} og {max}', N'Value must be between {min} and {max}', N'Value must be between {min} and {max}')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'valueMustBeInRange')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'valueMustBeInRange', N'Value must be between {min} and {max}', N'Verdien må være mellom {min} og {max}', N'Value must be between {min} and {max}', N'Value must be between {min} and {max}')
+END;
+---------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'workflowChangedConfimation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'workflowChangedConfimation', N'Would you like to change the workflow?', N'Vil du endre arbeidsflyt for produktet?', N'Would you like to change the workflow?', N'Would you like to change the workflow?')
 END;
 
 --------------------
@@ -2944,6 +3003,10 @@ BEGIN
 END;
 
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'newInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newInspection', N'New inspection', N'New inspection', N'New inspection', N'New inspection')
+END;
 -------------
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'autoSetWhenDueDateIsPassed')
@@ -2952,9 +3015,6 @@ BEGIN
 END;
 
 --
-
-
-
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'createOneOrderPerCustomer')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'createOneOrderPerCustomer', N'Create one order per customer', N'Opprett 1 ordre per kunde', N'Create one order per customer', N'Create one order per customer')
@@ -2997,3 +3057,25 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'overdueAbbr', N'O', N'IK', N'O', N'O')
 END;
+-----------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'unInvoicedRowExistsWarningMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'unInvoicedRowExistsWarningMsg', N'Uninvoiced amounts!', N'Ufakturerte beløp!', N'Uninvoiced amounts!', N'Uninvoiced amounts!')
+END;
+
+--
+
+-----------
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'duedate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'duedate', N'Due date', N'Due date', N'Due date', N'Due date')
+END;
+---
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'contactPerson')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'contactPerson', N'Contact person', N'Kontaktperson', N'Contact person', N'Contact person')
+END;
+
+---
