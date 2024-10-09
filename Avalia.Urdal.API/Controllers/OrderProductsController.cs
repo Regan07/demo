@@ -171,16 +171,22 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("partialpacked_products_available_for_invoice/{order_id}")]
         public async Task<ActionResult<bool>> PartialPackedAvailForInvoice(
             [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
-            int order_id)
+            int order_id,
+            [FromBody] MultipleIntIds ids)
         {
             var records = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
             (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
             (x.Invoice_Id == null || x.Invoice_Id == 0));
+
+            if (ids != null && ids.ids.Any())
+            {
+                records = records.Where(x => ids.ids.Contains(x.Id));
+            }
 
             var orderLineIds = records.Select(x => x.Id).ToList();
             if (orderLineIds.Any())
@@ -191,18 +197,24 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("is_partial_contents_packed_for_package/{order_id}")]
         public async Task<ActionResult<bool>> CheckIfAllContentsArePackedForPackages(
             [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
-            int order_id)
+            int order_id,
+            [FromBody] MultipleIntIds ids)
         {
             var allRecords = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
             (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
             (x.Invoice_Id == null || x.Invoice_Id == 0));
 
             var records = allRecords.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
+
+            if (ids != null && ids.ids.Any())
+            {
+                records = records.Where(x => ids.ids.Contains(x.Id));
+            }
 
             var finalList = records.ToList();
 
