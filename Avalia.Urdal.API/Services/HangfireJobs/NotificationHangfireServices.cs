@@ -101,6 +101,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
 
                 IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                IDBRepository<TaskAssignee> taskAssingee = new DBRepository<TaskAssignee>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
 
                 var toDoObj = await toDoRepo.GetById(id);
 
@@ -113,8 +115,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         toDoObj.ToDoReminderJobId = null;
                     }
 
+                    var taskAssingees = await taskAssingee.GetMultiple(x => x.TaskId == id);
+
                     if (toDoObj.DueDate != null && toDoObj.DueDate.Value.Date >= DateTime.Now.Date
-                        && toDoObj.AssignedTo != null && toDoObj.AssignedTo > 0
+                        && taskAssingees != null && taskAssingees.Count() > 0
                         && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0
                         && toDoObj.SendNotificationAtDeadline == true) // #22050
                     {
@@ -268,40 +272,49 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
 
                 IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                IDBRepository<TaskAssignee> taskAssingee = new DBRepository<TaskAssignee>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                
                 var toDoObj = await toDoRepo.GetById(id);
+                var taskAssingees = await taskAssingee.GetMultiple(x => x.TaskId == id);
 
-                if (toDoObj != null 
-                    && toDoObj.AssignedTo != null && toDoObj.AssignedTo > 0 
+                if (toDoObj != null
+                    && taskAssingees != null && taskAssingees.Count() > 0
                     && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0)
                 {
-                
+
                     IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                     var statusObj = await toDoStatusRepo.GetById(toDoObj.TaskStatusId ?? 0);
 
                     if (statusObj != null && statusObj.IsIncludeDueNotification == true && statusObj.IsOpen == true)
                     {
-                    
-                        IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                        var userObj = await userRepo.GetById(toDoObj.AssignedTo ?? 0);
-
-                        if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                        foreach (var assignee in taskAssingees)
                         {
-                            ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                            INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
-                            var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                            IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                            var userObj = await userRepo.GetById(assignee.UserId);
 
-                            //get email body
-                            var mailTemplateContent = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Due_Task_Reminder);
-
-                            string webUrl = _configuration["WebUrl"];
-                            string taskUrl = $"{webUrl}tasks/actions/{toDoObj.Id}";
-                            string taskLink = $"<a href='{taskUrl}'>{toDoObj.Title}</a>";
-
-                            string mailBody = mailTemplateContent.EmailTemplate.Replace("{Task}", taskLink).Replace("{Name}", userObj.Name);
-                    
-                            if (toDoObj.DueDate != null)
+                            if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                             {
-                                mailBody = mailBody.Replace("{DueDate}", toDoObj.DueDate.Value.Date.ToString("dd.MM.yyyy"));
+                                ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                                INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
+                                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                                //get email body
+                                var mailTemplateContent = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Due_Task_Reminder);
+
+                                string webUrl = _configuration["WebUrl"];
+                                string taskUrl = $"{webUrl}tasks/actions/{toDoObj.Id}";
+                                string taskLink = $"<a href='{taskUrl}'>{toDoObj.Title}</a>";
+
+                                string mailBody = mailTemplateContent.EmailTemplate.Replace("{Task}", taskLink).Replace("{Name}", userObj.Name);
+
+                                if (toDoObj.DueDate != null)
+                                {
+                                    mailBody = mailBody.Replace("{DueDate}", toDoObj.DueDate.Value.Date.ToString("dd.MM.yyyy"));
+                                }
+
+                                var to = new List<string>() { userObj.Email };
+
+                                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, null, null, $"Task #{toDoObj.Title} - Due Date Reminder", mailBody, null);
                             }
 
                             var to = new List<string>() { userObj.Email };

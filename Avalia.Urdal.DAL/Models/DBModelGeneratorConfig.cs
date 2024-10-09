@@ -309,7 +309,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsNotificationSent { get; set; }
         public virtual bool? AddToMyDay { get; set; }
         public virtual int? Position { get; set; }
-        public virtual int? AssignedTo { get; set; }
+
+        //public virtual int? AssignedTo { get; set; }
+        public virtual string? AssignedTo { get; set; }
         public virtual DateTime? AssignedDate { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual int? TaskStatusId { get; set; }
@@ -326,6 +328,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ToDoReminderJobId { get; set; }
         public virtual bool? SendNotificationAtCreation { get; set; }
         public virtual bool? SendNotificationAtDeadline { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual bool? AddtoCalendar { get; set; }
+        public virtual string? StartAt { get; set; }
+        public virtual string? EndAt { get; set; }
+
+
 
     }
 
@@ -7161,6 +7169,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual int? CallTrackingId { get; set; }
         public virtual int? EquipmentId { get; set; }
+        public virtual int? TaskId { get; set; }
 
     }
 

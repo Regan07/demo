@@ -391,7 +391,7 @@ namespace Avalia.Urdal.API.Services
             return folderId;
         }
 
-        public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties, int parentModuleId = 0, int parentRecordId = 0)
+        public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties, int parentModuleId = 0, int parentRecordId = 0, int userId = 0)
         {
             var moduleFieldValues = new Dictionary<string, object>();
             var allUsers = await _usersRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
@@ -1284,14 +1284,15 @@ namespace Avalia.Urdal.API.Services
 
                             // AssignedTo
                             string assignedToName = string.Empty;
-                            if (obj.AssignedTo != null && obj.AssignedTo > 0)
+                            if (userId > 0)
                             {
-                                var assignedToObj = allUsers.FirstOrDefault(x => x.Id == obj.AssignedTo);
+                                var assignedToObj = allUsers.FirstOrDefault(x => x.Id == userId);
                                 if (assignedToObj != null)
                                 {
                                     assignedToName = assignedToObj.Name;
                                 }
                             }
+                            
                             moduleFieldValues["AssignedTo"] = assignedToName;
 
                             // Task url

@@ -994,6 +994,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<StockSnapshot>, DBRepository<StockSnapshot>>();
             services.AddScoped<IPDOData<StockSnapshot>, PDOData<StockSnapshot>>();
+            
+            services.AddScoped<IDBRepository<TaskAssignee>, DBRepository<TaskAssignee>>();
+            services.AddScoped<IPDOData<TaskAssignee>, PDOData<TaskAssignee>>();
         }
     }
 }

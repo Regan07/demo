@@ -9,6 +9,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> GetBodyContent(MailContentGetModel obj);
         Task<string> GetMailSubjectContent(MailContentGetModel obj);
         Task<string> GetSmsBodyContent(MailContentGetModel obj);
-        Task<string> ReplacePlaceHoldersValues(string body, int module, int recordId);
+        Task<string> ReplacePlaceHoldersValues(string body, int module, int recordId, int userId = 0);
     }
 }

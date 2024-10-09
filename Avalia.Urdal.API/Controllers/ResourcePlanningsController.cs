@@ -35,6 +35,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarStatusRepository;
+        private readonly IDBRepository<ToDo> _tasksStatusRepository;
+
         private readonly IMapper _mapper;
         public ResourcePlanningsController(IDBRepository<ResourcePlanning> dBRepository,
              IDBRepository<OrderPlan> orderPlansRepository,
@@ -45,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<CustomerAddress> customerAddressRepository,
              IDBRepository<SystemConfiguration> systemConfigurationRepository,
              IDBRepository<CalendarMeetingState> calendarStatusRepository,
+             IDBRepository<ToDo> tasksStatusRepository,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
@@ -56,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _customerAddressRepository = customerAddressRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _calendarStatusRepository = calendarStatusRepository;
+            _tasksStatusRepository = tasksStatusRepository;
             _mapper = mapper;
         }
 
@@ -72,7 +76,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<AppointmentOccurrence> appointmentRecurrance,
             [FromServices] IAuthServices _authServices,
             [FromServices] IDBRepository<Hour> hourRepository,
-            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getHours = false)
+            [FromServices] IDBRepository<ToDo> todoRepository,
+            [FromServices] IDBRepository<TaskAssignee> taskAssigneeRepository,
+            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true, bool getTasks = false)
         {
             CalendarView calendarView = new CalendarView();
             var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -478,9 +484,75 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            calendarView.HoursView = hourViewModels;
+            List<TaskView> taskViewModels = new List<TaskView>();
+            if (getTasks)
+            {
+                var allTasks = await todoRepository.GetMultiple(x =>
+                                                        x.AddtoCalendar == true &&
+                                                        x.Date != null &&
+                                                        x.Date.Value.Date >= filter.Start.Date &&
+                                                        x.Date.Value.Date <= filter.End.Date);
+                if (allTasks != null)
+                {
+                    if (filter.Employees != null && filter.Employees.Any())
+                    {
+                        allUsersClone = allUsersClone.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                        allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                    }
+                    // Check if the user is an admin or has specific permissions
+                    bool isAdmin = _authServices.IsAdmin();
+                    bool haveAccessToSeeOthers = isAdmin;
+                    foreach (var task in allTasks)
+                    {
+                        List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
+                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+
+                        var assigneesOfTask = await taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
+                        if (assigneesOfTask != null && assigneesOfTask.Count() > 0)
+                        {
+                            foreach (var assignee in assigneesOfTask)
+                            {
+                                var user = allUsersClone.FirstOrDefault(x => x.Id == (int)assignee.UserId);
+                                if (user != null) employees.Add(user);
+                                if (isAdmin || haveAccessToSeeOthers)
+                                {
+                                    allowedEmployees.AddRange(employees);
+                                }
+                                else
+                                {
+                                    // If not, only show the current user
+                                    var currentUserEmployee = employees.Find(x => x.Id == userId);
+                                    if (currentUserEmployee != null)
+                                    {
+                                        allowedEmployees.Add(currentUserEmployee);
+                                    }
+                                }
+
+                                allowedEmployees = allowedEmployees
+                                                .GroupBy(x => x.Id)
+                                                .Select(group => group.First())
+                                                .ToList(); // remove duplications from list
+                            }
+                            foreach (var user in allowedEmployees)
+                            {
+                                TaskView taskView = new();
+                                taskView = _mapper.Map<TaskView>(task);
+                                taskView.EmployeeColor = user.Color;
+                                taskView.EmployeeId = user.Id;
+                                taskView.TaskAssigneeId = assigneesOfTask.FirstOrDefault(x => x.UserId == user.Id).Id;
+                                taskView.TaskAssigneeStatus = assigneesOfTask.FirstOrDefault(x => x.UserId == user.Id).Status;
+                                taskViewModels.Add(taskView);
+                            }
+
+                        }
+
+                    }
+                }
+            }
             calendarView.OrdersView = resourcePlanningViewModels;
             calendarView.AppointmentsView = appointmentViewModels;
+            calendarView.HoursView = hourViewModels;
+            calendarView.TaskView = taskViewModels;
             return calendarView;
         }
 
