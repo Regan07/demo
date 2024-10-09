@@ -355,16 +355,17 @@ BEGIN
 			it.Id AS InspectionTypeId,
 			it.Name AS InspectionTypeName,
 			IIF(eit.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), ''overdue'', InspectionForStatus.Status) AS Status,
-			-- InspectionForStatus.Status As Status,
-			-- ''Approved'' As [Status],
 			eit.CalculatedLastVisitDate,
 			-- eit.CalculatedNextVisitDate
-			IIF(eit.CalculatedNextVisitDate IS NULL AND eit.CalculatedLastVisitDate IS NOT NULL, DATEADD(MONTH, IIF(eit.ServiceInterval IS NULL, 0, eit.ServiceInterval), eit.CalculatedLastVisitDate), eit.CalculatedNextVisitDate) As CalculatedNextVisitDate
+			-- 
+			IIF(eit.CalculatedNextVisitDate IS NULL AND eit.CalculatedLastVisitDate IS NOT NULL, 
+					IIF(it.SetDueDateToEndOfMonth = 1, EOMONTH(DATEADD(MONTH, IIF(eit.ServiceInterval IS NULL, 0, eit.ServiceInterval), eit.CalculatedLastVisitDate)), DATEADD(MONTH, IIF(eit.ServiceInterval IS NULL, 0, eit.ServiceInterval), eit.CalculatedLastVisitDate)), 
+					eit.CalculatedNextVisitDate) 
+							As CalculatedNextVisitDate
         
 		FROM 
 			EquipmentInspectionDetail eit
-		JOIN 
-			InspectionControlType it ON eit.[ControlTypeId] = it.Id
+		LEFT JOIN InspectionControlType it ON eit.[ControlTypeId] = it.Id
         LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
 			SELECT TOP 1 Id
 			FROM Inspection
