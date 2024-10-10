@@ -1,9 +1,4 @@
-﻿Alter table
-    EquipmentPaginationView
-    Alter column Customer_Phone varchar(80);
-GO
- 
-Delete from ChangeLog
+﻿Delete from ChangeLog
  
 GO
  

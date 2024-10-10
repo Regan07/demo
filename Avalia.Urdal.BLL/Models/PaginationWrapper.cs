@@ -192,6 +192,8 @@ namespace Avalia.Urdal.BLL.Models
     public class EquipmentInspectionDetailViewModel : EquipmentInspectionDetail
     {
         public string Status { get; set; }
+        public string ControlTypeName { get; set; }
+        public int? InspectionId { get; set; }
     }
 
     public class EquipmentDetailFilter

@@ -311,9 +311,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     mailBody = mailBody.Replace("{DueDate}", toDoObj.DueDate.Value.Date.ToString("dd.MM.yyyy"));
                                 }
 
-                                var to = new List<string>() { userObj.Email };
 
-                                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, null, null, $"Task #{toDoObj.Title} - Due Date Reminder", mailBody, null);
+                                // : MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, null, null, $"Task #{toDoObj.Title} - Due Date Reminder", mailBody, null);
+                                
+                                var to = new List<string>() { userObj.Email };
+                                var subject = $"Task #{toDoObj.Title} - Due Date Reminder";
+
+                                var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, mailBody, null);
+
+                                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
+
+                                //log the mail sent history
+                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, toDoObj.Id, smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, mailBody, mailId, 0);
                             }
                         }
                     }
