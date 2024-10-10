@@ -1846,7 +1846,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList(), isPartialCreditNote);
+            await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList(), isPartialCreditNote, false);
 
             // Drain and fill put back the stock which is taken out
             // Stock handling for Drain & Fill!
