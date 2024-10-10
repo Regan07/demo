@@ -3835,11 +3835,13 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        // Remove the packing and its items!
-                        var packItem = packingItems.FirstOrDefault(x => x.OrderOverviewId == item.OrderLineId);
-                        if (packItem != null)
-                        {
-                            await _packingListItemsRepository.Delete(packItem);
+                        if (!putBackStock) { // if it is for putback then delete it from stock putback!
+                            // Remove the packing and its items!
+                            var packItem = packingItems.FirstOrDefault(x => x.OrderOverviewId == item.OrderLineId);
+                            if (packItem != null)
+                            {
+                                await _packingListItemsRepository.Delete(packItem);
+                            }
                         }
                     }
 
@@ -3871,7 +3873,7 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             // Reduce stock for packed products
-                            await HandleOrderMaterialDeletionAndAdjustStocks(productMaterials.ToList(), false);
+                            await HandleOrderMaterialDeletionAndAdjustStocks(productMaterials.ToList(), false, true);
 
                             foreach (var materialItem in productMaterials)
                             {
@@ -4541,7 +4543,7 @@ namespace Avalia.Urdal.API.Services
             return drainFill.DrainProductId == drainFill.FillProductId;
         }
 
-        public async Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials, bool isPartial)
+        public async Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials, bool isPartial, bool isReverse)
         {
             if (orderMaterials != null && orderMaterials.Count > 0)
             {
@@ -4552,10 +4554,29 @@ namespace Avalia.Urdal.API.Services
                     if (pickedMaterials != null && pickedMaterials.Count > 0)
                     {
                         var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
+
+                        var materialIds = pickedMaterials.Select(x => x.Id).Distinct().ToList();
+                        var packedItems = new List<PackingListItem>();
+                        if (materialIds.Any())
+                        {
+                            var result = await _packingListItemsRepository.GetMultiple(x => materialIds.Contains(x.OrderOverviewId));
+                            packedItems = result.ToList();
+                        }
+
                         foreach (var order in pickedMaterials)
                         {
+                            decimal orderOrPackedQty = order.Qty ?? 0;
+                            if (isReverse)
+                            {
+                                var packedObj = packedItems.FirstOrDefault(x => x.OrderOverviewId == order.Id);
+                                if (packedObj != null)
+                                {
+                                    orderOrPackedQty = packedObj.PackedQty ?? 0;
+                                }
+                            }
+
                             bool stockWasAdjusted = false;
-                            decimal receivedQty = order.Qty ?? 0;
+                            decimal receivedQty = orderOrPackedQty;
                             var stockObj = await _stockRepository.GetSingle(x => x.ProductId == order.Product_Id
                             && x.LocationId == order.LocationId
                             && x.WarehouseId == order.WarehouseId);
@@ -4604,6 +4625,13 @@ namespace Avalia.Urdal.API.Services
                             if (stockWasAdjusted)
                             {
                                 await AddProductStockHistory(order, receivedQty, allProducts.ToList());
+                            }
+
+                            // delete the packeditemreference!
+                            var packItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == order.Id);
+                            if (packItem != null)
+                            {
+                                await _packingListItemsRepository.Delete(packItem);
                             }
                         }
                     }
