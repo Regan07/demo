@@ -1047,7 +1047,7 @@ namespace Avalia.Urdal.API.Services
                                 columnIndex++;
                             }
                             
-                            if (!model.DetailVales.ContainsKey(inspectionType.Name))
+                            if (!model.InspectionTypes.ContainsKey(inspectionType.Name))
                             {
                                 model.InspectionTypes.Add(inspectionType.Name, new EquipmentInspectionDetail()
                                 {
@@ -1255,11 +1255,11 @@ namespace Avalia.Urdal.API.Services
                 var exisitngEquipmentInspectionTypes = allEquipmentInspectionTypes.Where(x => x.EquipmentId == existingObj.Id);
                 foreach (var inspectionType in allInspectionTypes)
                 {
-                    if (item.InspectionTypes.ContainsKey(inspectionType.Name) && !string.IsNullOrEmpty(item.DetailVales[inspectionType.Name]))
+                    if (item.InspectionTypes.ContainsKey(inspectionType.Name))
                     {
+                        var equipmentInspectionValue = item.InspectionTypes[inspectionType.Name];
                         var exisitngEquipmentInspectionType = exisitngEquipmentInspectionTypes.FirstOrDefault(x => x.ControlTypeId == inspectionType.Id);
                         
-                        var equipmentInspectionValue = item.InspectionTypes[inspectionType.Name];
                         bool valueExists = true;
 
                         if (exisitngEquipmentInspectionType == null)
@@ -1276,7 +1276,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             if (equipmentInspectionValue.CalculatedLastVisitDate != null || equipmentInspectionValue.CalculatedNextVisitDate != null)
                             {
-                                exisitngEquipmentInspectionType.CalculatedLastVisitDate = equipmentInspectionValue.CalculatedNextVisitDate;
+                                exisitngEquipmentInspectionType.CalculatedLastVisitDate = equipmentInspectionValue.CalculatedLastVisitDate;
                                 exisitngEquipmentInspectionType.CalculatedNextVisitDate = equipmentInspectionValue.CalculatedNextVisitDate;
 
                                 valueExists = true;
