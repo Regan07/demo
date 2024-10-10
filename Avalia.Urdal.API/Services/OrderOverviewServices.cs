@@ -2009,7 +2009,6 @@ namespace Avalia.Urdal.API.Services
                 {
                     var orderOverview = CommonHelper.Clone(orderOverviewObj);
                     bool dontSetDiscountAndEarning = false;
-                    var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
                     if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
                     {
                         if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0)
