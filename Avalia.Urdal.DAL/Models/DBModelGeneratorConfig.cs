@@ -1634,6 +1634,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the SystemConfiguration table.
+    /// </summary>
+    [Table("SystemConfiguration_V2", Schema = "dbo")]
+    public partial class SystemConfiguration_V2
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string KeyName { get; set; }
+        public virtual string Value { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CustomerCallHistory table.
     /// </summary>
     [Table("CustomerCallHistory", Schema = "dbo")]
