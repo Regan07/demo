@@ -77,6 +77,8 @@ namespace Avalia.Urdal.API.Services
 			                    EID.EquipmentId,
 			                    EID.ControlTypeId,
 			                    EID.CalculatedLastVisitDate,
+			                    EID.ServiceInterval,
+			                    EID.ChecklistId,
 			                    IIF(EID.CalculatedNextVisitDate IS NULL AND EID.CalculatedLastVisitDate IS NOT NULL, 
 					                            IIF(InspectionControlType.SetDueDateToEndOfMonth = 1, EOMONTH(DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), 
 					                            EID.CalculatedNextVisitDate) 
