@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -71,33 +72,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_equipment/{equipment_id}")]
-        public async Task<IEnumerable<EquipmentInspectionDetail>> GetByEquipment(int equipment_id)
+        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> GetByEquipment(
+            [FromServices] IInspectionServices inspectionServices,
+            int equipment_id)
         {
-            var objs = await _commonManipulations.GetMultiple(x => x.EquipmentId == equipment_id);
-            if (objs != null && objs.Any())
-            {
-                var controlTypes = await _inspectionControlTypeRepo.GetAll();
-                foreach (var obj in objs)
-                {
-                    if (obj.CalculatedNextVisitDate == null && obj.CalculatedLastVisitDate != null)
-                    {
-                        var controlType = controlTypes.FirstOrDefault(x => x.Id == obj.ControlTypeId);
-                        var setEndDateAsMonthEnd = controlType != null && controlType.SetDueDateToEndOfMonth == true;
-
-                        var serviceInterval = obj.ServiceInterval ?? 0;
-                        obj.CalculatedNextVisitDate = obj.CalculatedLastVisitDate.Value.AddMonths(serviceInterval);
-
-
-                        if (setEndDateAsMonthEnd)
-                        {
-                            var nextInspectionYear = obj.CalculatedLastVisitDate.Value.Year;
-                            var nextInspectionMonth = obj.CalculatedLastVisitDate.Value.Month;
-                            
-                            obj.CalculatedNextVisitDate = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
-                        }
-                    }
-                }
-            }
+            var objs = await inspectionServices.ReadEquipmentInspectionDetails(equipment_id);
+            
             return objs;
         }
 
