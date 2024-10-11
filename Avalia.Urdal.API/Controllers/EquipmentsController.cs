@@ -1999,7 +1999,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<List<int>> filterInspecitonDetails(List<InspectionSettingFilter> filters)
         {
-
+            
             var allInspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(0);
 
             bool controlTypeFilterApplied = false;
@@ -2062,7 +2062,7 @@ namespace Avalia.Urdal.API.Controllers
             if (controlTypeFilterApplied)
             {
                 return equipmentIds;
-            }
+            } 
             else
             {
                 return null;
