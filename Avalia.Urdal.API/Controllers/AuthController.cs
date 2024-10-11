@@ -383,8 +383,9 @@ namespace Avalia.Urdal.API.Controllers
                                     throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                                 }
                             }
-                            catch
+                            catch(Exception ex)
                             {
+                                logger.LogError("You don't have an access to domain's sharepoint site! Please contact your administrator. Error:" + ex.ToString());
                                 throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                             }
                         }

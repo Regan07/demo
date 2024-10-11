@@ -18,5 +18,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist);
 
         Task UpdateOrderEquipmentRelation(Inspection newObj, bool isDelete = false);
+        Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
     }
 }

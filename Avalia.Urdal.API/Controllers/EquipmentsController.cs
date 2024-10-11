@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
-        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailsRepository;
+        private readonly IInspectionServices _inspectionServices;
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IConnectionStringProvider connectionStringProvider,
             IAuthServices authServices,
@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Offer> offerRepository,
             IDBRepository<OfferEquipment> offerEquipmentsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository,
-            IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailsRepository)
+            IInspectionServices inspectionServices)
         {
             _authServices = authServices;
             _connectionStringProvider = connectionStringProvider;
@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
             _offerRepository = offerRepository;
             _offerEquipmentsRepository = offerEquipmentsRepository;
             _equipmentChecklistProductRepository = equipmentChecklistProductRepository;
-            _equipmentInspectionDetailsRepository = equipmentInspectionDetailsRepository;
+            _inspectionServices = inspectionServices;
         }
 
         [HttpGet]
@@ -301,6 +301,8 @@ namespace Avalia.Urdal.API.Controllers
                         model.CustomerName = customerObj.Name;
                     }
                 }
+
+                model.InspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(obj.Id);
 
                 var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
                 if (defaultInspectionType != null)
@@ -1998,34 +2000,8 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<List<int>> filterInspecitonDetails(List<InspectionSettingFilter> filters)
         {
             var equipmentIds = new List<int>();
+            var allInspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(0);
 
-            DynamicParameters parameters2 = new DynamicParameters();
-            var query = @"Select 
-			                EID.ControlTypeId,
-			                EID.CalculatedLastVisitDate,
-			                EID.CalculatedNextVisitDate,
-			                EID.Id,
-			                EID.EquipmentId,
-			                IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
-			                from EquipmentInspectionDetail As EID
-			                LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
-					                SELECT TOP 1 Inspection.Id
-					                FROM Inspection
-					                Where EquipmentId = EID.EquipmentId and TypeId = EID.ControlTypeId
-					                ORDER BY
-						                CASE 
-							                WHEN Inspection.Status = 'not_approved' THEN 1
-							                WHEN Inspection.Status = 'not_controlled' THEN 2
-							                ELSE 3
-						                END,
-						                CASE 
-							                WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
-							                ELSE 1
-						                END,
-						                Inspection.Date DESC)";
-            var allInspectionDetails = await _dBProcedureRepository.ExecuteCustomScript<EquipmentInspectionDetailViewModel>(query, parameters2);
-
-            bool anyFilterApplied = false;
             bool controlTypeFilterApplied = false;
 
             foreach (var filter in filters)
