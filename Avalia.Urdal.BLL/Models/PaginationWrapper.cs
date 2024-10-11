@@ -214,6 +214,8 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? LastVisitTo { get; set; }
         public List<string> InspectionStatus { get; set; }
         public int? PlannedFilter { get; set; }
+        //
+        public bool? IsFilterApplied { get; set; }
     }
 
     public class ToDoPaginationRequest : PaginationRequest
