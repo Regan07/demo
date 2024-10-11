@@ -304,7 +304,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 model.InspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(obj.Id);
 
-                var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                /*var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
                 if (defaultInspectionType != null)
                 {
                     var equipmentInspectionDetail = await equipmentInspectionDetailRepository.GetSingle(x => x.ControlTypeId == defaultInspectionType.Id && x.EquipmentId == obj.Id);
@@ -359,7 +359,7 @@ namespace Avalia.Urdal.API.Controllers
                             model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
                         }
                     }
-                }
+                }*/
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
