@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
-        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailsRepository;
+        private readonly IInspectionServices _inspectionServices;
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
             IMapper mapper,
@@ -79,7 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Offer> offerRepository,
             IDBRepository<OfferEquipment> offerEquipmentsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository,
-            IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailsRepository)
+            IInspectionServices inspectionServices)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             _offerRepository = offerRepository;
             _offerEquipmentsRepository = offerEquipmentsRepository;
             _equipmentChecklistProductRepository = equipmentChecklistProductRepository;
-            _equipmentInspectionDetailsRepository = equipmentInspectionDetailsRepository;
+            _inspectionServices = inspectionServices;
         }
 
         [HttpGet]
@@ -293,7 +293,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                model.InspectionDetails = await readEquipmentInspectionDetails(obj.Id);
+                model.InspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(obj.Id);
 
                 var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
                 model.DefaultControlTypeId = defaultInspectionType != null ? defaultInspectionType.Id : 0; 
@@ -1935,48 +1935,10 @@ namespace Avalia.Urdal.API.Controllers
             return parameters;
         }
 
-        private async Task<IEnumerable<EquipmentInspectionDetailViewModel>> readEquipmentInspectionDetails(int equipmentId)
-        {
-            DynamicParameters parameters2 = new DynamicParameters();
-            parameters2.Add("@equipmentId", equipmentId);
-
-            var query = @"Select 
-			                    EID.ControlTypeId,
-			                    EID.CalculatedLastVisitDate,
-			                    EID.CalculatedNextVisitDate,
-			                    EID.Id,
-			                    EID.EquipmentId,
-                                InspectionControlType.Name As ControlTypeName,
-                                InspectionForStatus.Id As InspectionId,
-			                    IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
-			                from EquipmentInspectionDetail As EID
-                                LEFT JOIN InspectionControlType ON InspectionControlType.Id = EID.ControlTypeId
-			                    LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
-					                SELECT TOP 1 Inspection.Id
-					                FROM Inspection
-					                Where EquipmentId = EID.EquipmentId and TypeId = EID.ControlTypeId
-					                ORDER BY
-						                CASE 
-							                WHEN Inspection.Status = 'not_approved' THEN 1
-							                WHEN Inspection.Status = 'not_controlled' THEN 2
-							                ELSE 3
-						                END,
-						                CASE 
-							                WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
-							                ELSE 1
-						                END,
-						                Inspection.Date DESC)
-
-                            Where @equipmentId = 0 OR @equipmentId = EID.EquipmentId";
-            var allInspectionDetails = await _dBProcedureRepository.ExecuteCustomScript<EquipmentInspectionDetailViewModel>(query, parameters2);
-
-            return allInspectionDetails;
-        }
-
         private async Task<List<int>> filterInspecitonDetails(List<InspectionSettingFilter> filters)
         {
             var equipmentIds = new List<int>();
-            var allInspectionDetails = await readEquipmentInspectionDetails(0);
+            var allInspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(0);
 
             bool controlTypeFilterApplied = false;
 

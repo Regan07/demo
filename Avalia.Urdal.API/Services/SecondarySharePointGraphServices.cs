@@ -40,6 +40,12 @@ namespace Avalia.Urdal.API.Services
 
             string url = string.Format(_graphAPIConfiguration.GraphUrlToGetSite, baseUrl, siteUrl);
             string response = await MakeGETRequest(url, accessToken);
+            _logger.LogInfo("accesstoken:" + accessToken);
+            _logger.LogInfo("baseurl:" + baseUrl);
+            _logger.LogInfo("siteUrl: " + siteUrl);
+            _logger.LogInfo("url:" + url);
+            _logger.LogInfo("getsite response:" + response);
+
             return JsonConvert.DeserializeObject<SharePointSiteModel>(response);
         }
 

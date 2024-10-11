@@ -2765,9 +2765,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Responsible { get; set; }
         public virtual string Admin_Message_For_Deviation { get; set; }
         public virtual string Standard_Invoice_Text_English { get; set; }
-        public virtual string MachineChecklistFooter_InspectorSignature { get; set; }
+        // public virtual string MachineChecklistFooter_InspectorSignature { get; set; }
         public virtual string MachineChecklistFooter_ResponsibleSignature { get; set; }
-        public virtual string MachineChecklistFooter_CustomerSignature { get; set; }
+        // public virtual string MachineChecklistFooter_CustomerSignature { get; set; }
         public virtual string MachineChecklistFooter_Description { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Mininum_Hours_To_Break { get; set; }
