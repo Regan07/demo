@@ -5,6 +5,7 @@ using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Spire.Doc.Interface;
@@ -65,6 +66,50 @@ namespace Avalia.Urdal.API.Services
             _documentManagementServices = documentManagementServices;
             _dBProcedureRepository = dBProcedureRepository;
         }
+
+        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
+        {
+            DynamicParameters parameters2 = new DynamicParameters();
+            parameters2.Add("@equipmentId", equipmentId);
+
+            var query = @"Select 
+			                    EID.Id,
+			                    EID.EquipmentId,
+			                    EID.ControlTypeId,
+			                    EID.CalculatedLastVisitDate,
+			                    EID.ServiceInterval,
+			                    EID.ChecklistId,
+			                    IIF(EID.CalculatedNextVisitDate IS NULL AND EID.CalculatedLastVisitDate IS NOT NULL, 
+					                            IIF(InspectionControlType.SetDueDateToEndOfMonth = 1, EOMONTH(DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), 
+					                            EID.CalculatedNextVisitDate) 
+							                            As CalculatedNextVisitDate,
+                                InspectionControlType.Name As ControlTypeName,
+                                InspectionForStatus.Id As InspectionId,
+			                    IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
+			                from EquipmentInspectionDetail As EID
+                                LEFT JOIN InspectionControlType ON InspectionControlType.Id = EID.ControlTypeId
+			                    LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
+					                SELECT TOP 1 Inspection.Id
+					                FROM Inspection
+					                Where EquipmentId = EID.EquipmentId and TypeId = EID.ControlTypeId
+					                ORDER BY
+						                CASE 
+							                WHEN Inspection.Status = 'not_approved' THEN 1
+							                WHEN Inspection.Status = 'not_controlled' THEN 2
+							                ELSE 3
+						                END,
+						                CASE 
+							                WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
+							                ELSE 1
+						                END,
+						                Inspection.Date DESC)
+
+                            Where @equipmentId = 0 OR @equipmentId = EID.EquipmentId";
+            var allInspectionDetails = await _dBProcedureRepository.ExecuteCustomScript<EquipmentInspectionDetailViewModel>(query, parameters2);
+
+            return allInspectionDetails;
+        }
+
         public async Task<SharePointIdAndAzurePath> UploadInspectionHistoryPdfToDMS(Inspection inspection, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
