@@ -1863,3 +1863,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overv
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'setEarningAndDiscount', N'Set earning/discount %', N'Set earning/discount %', N'Set earning/discount %', N'Set earning/discount %')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'productsSelected')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'productsSelected', N'You have selected {productCount} products for update.', N'You have selected {productCount} products for update.', N'You have selected {productCount} products for update.', N'You have selected {productCount} products for update.')
+END;
