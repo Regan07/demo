@@ -88,13 +88,14 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         }
                     }
                     break;
-                case nameof(WarehouseReceivedOrder):
+                case nameof(ProductStockHistory):
                     {
-                        int receivedOrderId = GetIntPropertyValue(obj, nameof(DAL.Models.WarehouseReceivedOrder.Id));
-                        int productId = GetIntPropertyValue(obj, nameof(DAL.Models.WarehouseReceivedOrder.ProductId));
-                        if (receivedOrderId != 0 && productId != 0)
+                        int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
+                        int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
+                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
+                        if (historyId != 0 && productId != 0)
                         {
-                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId));
+                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
                         }
                     }
                     break;
@@ -254,6 +255,23 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             return $"{envName}:{dbName}";
         }
 
-        
+        private DateTime GetDateTimePropertyValue<T>(T obj, string propertyName)
+        {
+            var propertyInfo = typeof(T).GetProperty(propertyName);
+            if (propertyInfo != null)
+            {
+                var value = propertyInfo.GetValue(obj);
+
+                if (value != null)
+                {
+                    if (value is DateTime dateTimeValue)
+                    {
+                        return dateTimeValue;
+                    }
+                }
+            }
+
+            return DateTime.MinValue;
+        }
     }
 }

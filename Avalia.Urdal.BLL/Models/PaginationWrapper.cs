@@ -449,6 +449,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? OrderId { get; set; }
         public string Status { get; set; }
         public int? CustomerId { get; set; }
+        public int? InspectedBy { get; set; }
         public List<int> OrderDepartmentIds { get; set; }
         public bool? WithoutOrderOnly { get; set; }
 
