@@ -934,6 +934,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("do_bulk_earning_and_discount_update/{order_id}")]
+        public async Task<bool> DoBulkEarningUpdate(int order_id, OrderOverviewEarningAndDiscountBulkUpdate model)
+        {
+            return await _orderOverviewServices.DoBulkEarningAndDiscountUpdate(order_id, model.ids, model);
+        }
+
+        [HttpPost]
         [Route("do_vat_recalculation/{order_id}")]
         public async Task<bool> DoVatReCalculation(int order_id, [FromBody] List<int> ids)
         {

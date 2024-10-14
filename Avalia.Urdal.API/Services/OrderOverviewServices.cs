@@ -299,6 +299,10 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 var allOverviewRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                                if (allOverviewRecords == null)
+                                {
+                                    allOverviewRecords = new List<OrderOverview>();
+                                }
                                 // update order index for rest of the rows!
                                 await UpdateOrderIndexWhenContentAdded(orderId, parentRow, allOverviewRecords.ToList());
                             }
@@ -349,6 +353,10 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             var allOverviewRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                            if (allOverviewRecords == null)
+                            {
+                                allOverviewRecords = new List<OrderOverview>();
+                            }
                             // update order index for rest of the rows!
                             await UpdateOrderIndexWhenContentAdded(orderId, parentRow, allOverviewRecords.ToList());
                         }
@@ -546,22 +554,29 @@ namespace Avalia.Urdal.API.Services
 
         public async Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews)
         {
+            if (orderOverviews == null)
+            {
+                orderOverviews = new List<OrderOverview>();
+            }
             List<OrderOverview> getChildRecords = new List<OrderOverview>();
             AllChildrenForParent(orderOverviews, parentRow, getChildRecords);
 
-            int packageMaxIndex = getChildRecords.Max(x => (x.Order_Index ?? 0));
-            if (packageMaxIndex != -1)
+            if (getChildRecords != null && getChildRecords.Count > 0)
             {
-                var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
-                if (packageItemIds != null)
+                int packageMaxIndex = getChildRecords.Max(x => (x.Order_Index ?? 0));
+                if (packageMaxIndex != -1)
                 {
-                    packageItemIds.Add(parentRow.Id);
-                    var listToBeUpdated = orderOverviews.Where(x => !packageItemIds.Contains(x.Id) && x.Order_Index >= packageMaxIndex);
-                    foreach (var item in listToBeUpdated)
+                    var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
+                    if (packageItemIds != null)
                     {
-                        packageMaxIndex++;
-                        item.Order_Index = packageMaxIndex;
-                        await _orderOverviewRepository.Update(item);
+                        packageItemIds.Add(parentRow.Id);
+                        var listToBeUpdated = orderOverviews.Where(x => !packageItemIds.Contains(x.Id) && x.Order_Index >= packageMaxIndex);
+                        foreach (var item in listToBeUpdated)
+                        {
+                            packageMaxIndex++;
+                            item.Order_Index = packageMaxIndex;
+                            await _orderOverviewRepository.Update(item);
+                        }
                     }
                 }
             }
@@ -1003,7 +1018,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.VatCode = (int?)orderProduct.VatCode;
                 }
 
-                if ((orderOverview.Vat == null || orderOverview.Vat == 0) &&  defaultVat != null)
+                if ((orderOverview.Vat == null || orderOverview.Vat == 0) && defaultVat != null)
                 {
                     orderOverview.Vat = defaultVat.Percentage;
                     orderOverview.VatCode = defaultVat.VatCode;
@@ -1995,6 +2010,66 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                     orderOverview.Modified_On = DateTime.Now;
                     await _orderOverviewRepository.Update(orderOverview);
+                }
+
+            }
+            return true;
+        }
+
+        public async Task<bool> DoBulkEarningAndDiscountUpdate(int orderId, List<int> ids, OrderOverviewEarningAndDiscountBulkUpdate model)
+        {
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            if (ids != null && ids.Count > 0 && orderOverviews.Count() > 0)
+            {
+                orderOverviews = orderOverviews.Where(x => ids.Contains(x.Id));
+            }
+
+            // we should not update the invoiced rows
+            orderOverviews = orderOverviews.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
+
+            if (orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                foreach (var orderOverviewObj in orderOverviews)
+                {
+                    var orderOverview = CommonHelper.Clone(orderOverviewObj);
+                    bool dontSetDiscountAndEarning = false;
+                    if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                    {
+                        if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0)
+                        {
+                            var productObj = await _productsRepository.GetById(orderOverview.Product_Id ?? 0);
+                            if (productObj != null)
+                            {
+                                if (productObj.SetNoDiscountAndEarning != null && (bool)productObj.SetNoDiscountAndEarning)//#18080
+                                {
+                                    dontSetDiscountAndEarning = true;
+                                }
+                            }
+                        }
+                    }
+                    if (!dontSetDiscountAndEarning)
+                    {
+                        if (model.Discount != null)
+                        {
+                            orderOverview.Discount = model.Discount ?? 0;
+                        }
+                        else if (model.Earning != null)
+                        {
+                            orderOverview.CostEarning_Percentage = model.Earning ?? 0;
+                        }
+
+                        orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+                        orderOverview = DoAllSummingForOrderOverview(orderOverview);
+
+                        //calculate the cost earning if it is missing
+                        orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
+                        orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
+                        orderOverview.Modified_On = DateTime.Now;
+                        await _orderOverviewRepository.Update(orderOverview);
+                    }
+
                 }
 
             }
