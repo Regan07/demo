@@ -5,6 +5,7 @@ using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -32,13 +33,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<User> _usersRepository;
 
-        private readonly IAuthServices _authServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
+
+        private readonly int _userId = -1;
         public InspectionServices(
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
@@ -61,7 +63,7 @@ namespace Avalia.Urdal.API.Services
             IOrderOverviewServices orderOverviewServices
             )
         {
-            _authServices = authServices;
+            _userId = authServices.GetUserId();
             _orderEquipmentRepository = orderEquipmentRepository;
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _equipmentRepository = equipmentRepository;
@@ -85,44 +87,8 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
         {
-            DynamicParameters parameters2 = new DynamicParameters();
-            parameters2.Add("@equipmentId", equipmentId);
-
-            var query = @"Select 
-			                    EID.Id,
-			                    EID.EquipmentId,
-			                    EID.ControlTypeId,
-			                    EID.CalculatedLastVisitDate,
-			                    EID.ServiceInterval,
-			                    EID.ChecklistId,
-			                    IIF(EID.CalculatedNextVisitDate IS NULL AND EID.CalculatedLastVisitDate IS NOT NULL, 
-					                            IIF(InspectionControlType.SetDueDateToEndOfMonth = 1, EOMONTH(DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), 
-					                            EID.CalculatedNextVisitDate) 
-							                            As CalculatedNextVisitDate,
-                                InspectionControlType.Name As ControlTypeName,
-                                InspectionForStatus.Id As InspectionId,
-			                    IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
-			                from EquipmentInspectionDetail As EID
-                                LEFT JOIN InspectionControlType ON InspectionControlType.Id = EID.ControlTypeId
-			                    LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
-					                SELECT TOP 1 Inspection.Id
-					                FROM Inspection
-					                Where EquipmentId = EID.EquipmentId and TypeId = EID.ControlTypeId
-					                ORDER BY
-						                CASE 
-							                WHEN Inspection.Status = 'not_approved' THEN 1
-							                WHEN Inspection.Status = 'not_controlled' THEN 2
-							                ELSE 3
-						                END,
-						                CASE 
-							                WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
-							                ELSE 1
-						                END,
-						                Inspection.Date DESC)
-
-                            Where @equipmentId = 0 OR @equipmentId = EID.EquipmentId";
-            var allInspectionDetails = await _dBProcedureRepository.ExecuteCustomScript<EquipmentInspectionDetailViewModel>(query, parameters2);
-
+            var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentId);
+            
             return allInspectionDetails;
         }
 
@@ -286,13 +252,13 @@ namespace Avalia.Urdal.API.Services
                     inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
                 }
 
-                var userId = _authServices.GetUserId();
+                // var userId = _authServices.GetUserId();
 
-                inspection.CreatedBy = userId;
+                inspection.CreatedBy = _userId;
                 inspection.CreatedAt = DateTime.Now;
                 inspection.ModifiedBy = inspection.CreatedBy;
                 inspection.ModifiedAt = DateTime.Now;
-                inspection.InspectedBy = userId;
+                inspection.InspectedBy = _userId;
 
                 inspection.OrderId = orderId;
 
@@ -329,7 +295,6 @@ namespace Avalia.Urdal.API.Services
                 var inspectionChecklistForm = await _checklistRepository.GetById(checklistTemplateId);
                 if (inspectionChecklistForm != null)
                 {
-                    var userId = _authServices.GetUserId();
                     var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
                     checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
                     {
@@ -352,9 +317,9 @@ namespace Avalia.Urdal.API.Services
                                 IncludeFillAndDrain = inspectionChecklistForm.IncludeFillAndDrain,
                                 Inspection_Id = inspection.Id,
                                 Created_On = DateTime.Now,
-                                Created_By = userId,
+                                Created_By = _userId,
                                 Updated_On = DateTime.Now,
-                                Updated_By = userId
+                                Updated_By = _userId
                             };
                             await _inspectionChecklistRepository.Add(inspectionChecklistObj);
                         }

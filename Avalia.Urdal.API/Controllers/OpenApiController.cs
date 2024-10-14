@@ -22,6 +22,7 @@ using System.IO;
 using Microsoft.AspNetCore.Hosting;
 using HtmlAgilityPack;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OpenApiEquipmentResponseModel>> GetEquipmentInfo(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
+            [FromServices] ITenantProvider tenantProvider,
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             OpenApiEquipmentRequestModel model)
         {
@@ -104,27 +106,6 @@ namespace Avalia.Urdal.API.Controllers
                         IDBRepository<InspectionControlType> inspectionControlTypeRepository = new DBRepository<InspectionControlType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository = new DBRepository<EquipmentInspectionDetail>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                        var defaultControlType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
-                        if (defaultControlType != null)
-                        {
-                            var equipmentInspectionDetail = await equipmentInspectionDetailRepository.GetSingle(x => x.ControlTypeId == defaultControlType.Id);
-                            if (equipmentInspectionDetail != null)
-                            {
-
-                                // equipmentInspectionDetail.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
-                                if (equipmentInspectionDetail.CalculatedNextVisitDate == null && equipmentInspectionDetail.CalculatedLastVisitDate != null)
-                                {
-                                    equipmentInspectionDetail.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate.Value.AddMonths(equipmentInspectionDetail.ServiceInterval ?? 0);
-                                }
-
-                                result.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
-                                result.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
-
-                                result.Next_Visit = equipmentInspectionDetail.CalculatedNextVisitDate;
-                                result.Last_Visit = equipmentInspectionDetail.CalculatedLastVisitDate;
-                            }
-                        }
-
                         // COMMNENTED THIS SINCE IT IS ASKED TO REMOVE HERE: #23100
                         // checklist is approved flag logics
                         //IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -146,49 +127,11 @@ namespace Avalia.Urdal.API.Controllers
                         result.Details = await equipmentDetailRepo.GetAll();
                         result.DetailTypes = await equipmentDetailTypeRepo.GetMultiple(x => x.EquipmentId == equipmentObj.Id);
 
-
-                        // If Inspection By Order
-                        if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
-                        {
-                            // Check if Equipment next inspection date is in past days, then set status to overdue
-                            if (result.CalculatedNextVisitDate != null && result.CalculatedNextVisitDate < DateTime.Today)
-                            {
-                                result.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
-                                result.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
-                            }
-
-                            if (result.Last_Visit != null)
-                            {
-                                if (defaultControlType != null)
-                                {
-                                    var allInspections = await inspectionRepository.GetMultiple(x =>
-                                        x.EquipmentId == equipmentObj.Id
-                                        && x.TypeId == defaultControlType.Id
-                                        && (x.Status == Constants.INSPECTION_STATUS_APPROVED
-                                        || x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED
-                                        || x.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED));
-
-                                    if (allInspections != null && allInspections.Any())
-                                    {
-                                        var lastInspectedBy = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                        if (lastInspectedBy != null && lastInspectedBy.InspectedBy != null)
-                                        {
-                                            result.Last_Visit_By = lastInspectedBy.InspectedBy;
-                                            IDBRepository<User> usersRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                            var inspectedUser = await usersRepository.GetSingle(x => x.Id == lastInspectedBy.InspectedBy);
-                                            if (inspectedUser != null)
-                                            {
-                                                result.Last_Visit_By_Name = inspectedUser.Name;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        //
+                        result.InspectionDetails = await dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentObj.Id);
 
                         //
                         IDBRepository<RelatedEquipmentParts> relatedEquipmentPartsRepo = new DBRepository<RelatedEquipmentParts>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
                         result.RelatedParts = await relatedEquipmentPartsRepo.GetMultiple(x => x.EquipmentId == equipmentObj.Id);
 
                         if (equipmentObj != null && equipmentObj.Type_Id != null && equipmentObj.Type_Id > 0)
@@ -256,11 +199,6 @@ namespace Avalia.Urdal.API.Controllers
             {
 
             }
-
-            
-
-
-
 
             return result;
         }
