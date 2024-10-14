@@ -163,9 +163,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("paginate_filter_as_simplified")]
+        [Route("paginate_filter_as_simplified/{inspection_id}")]
         public async Task<IEnumerable<InspectionSimplifiedPaginationModel>> PaginateAndFilterAsSimplified(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBProcedureRepository dBProcedureRepository, 
+            int inspection_id,
             InspectionSearchRequest paginationRequest)
         {
             int start = paginationRequest.page;
@@ -186,6 +187,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", paginationRequest.rowsPerPage);
+            parameters.Add("@id", inspection_id);
 
             var items = await dBProcedureRepository.PaginateInspectionsAsSimplified(parameters);
             return items;
