@@ -141,6 +141,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
             parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+            parameters.Add("@inspectedBy", paginationRequest.InspectedBy ?? 0);
 
 
             var orderDepartmentIds = string.Empty;
