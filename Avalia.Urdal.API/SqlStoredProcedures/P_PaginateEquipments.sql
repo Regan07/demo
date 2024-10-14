@@ -39,7 +39,8 @@
     @responsibleIds varchar(max),
 	@detailFilterApplied int,
 	@inspectionFilterApplied int,
-    @latestbookingstatus varchar(MAX)
+    @latestbookingstatus varchar(MAX),
+	@equipmentareaid int
 AS
 BEGIN
     
