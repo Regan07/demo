@@ -85,7 +85,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_my_total_todo")]
-        public async Task<ActionResult<int>> GetMyTotalTodo()
+        public async Task<ActionResult<int>> GetMyTotalTodo(
+            [FromServices] IDBRepository<TaskAssignee> taskAssigneeRepository
+            )
         {
             var myTasksCount = 0;
             var openStatusList = await _toDoStatusRepo.GetMultiple(x => x.IsOpen == true);
@@ -95,7 +97,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 int userId = _authServices.GetUserId();
                 //myTasksCount = await _toDoList.GetTotalCount(x => x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0) && x.AssignedTo != null && x.AssignedTo == userId);
-                myTasksCount = await _toDoList.GetTotalCount(x => x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0));
+                var tasksAssignee = await taskAssigneeRepository.GetMultiple(x => x.UserId == userId && x.TaskId > 0 && (x.Status == null || x.Status == "new"));
+                if(tasksAssignee.Any())
+                {
+                    var myTaskIds = tasksAssignee.Select(x => x.TaskId);
+                    myTasksCount = await _toDoList.GetTotalCount(x => myTaskIds.Contains(x.Id) && x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0));
+                }
 
             }
             return myTasksCount;

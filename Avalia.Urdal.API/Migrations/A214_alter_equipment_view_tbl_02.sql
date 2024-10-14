@@ -1,6 +1,10 @@
 ﻿Delete from ChangeLog
  
 GO
+
+Delete from EquipmentPaginationView;
+
+GO
  
 INSERT INTO [ChangeLog] (TableName, OperationType, PrimaryKeyValue, Processed, Purpose, ChangeTimestamp)
 SELECT
