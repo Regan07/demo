@@ -1101,6 +1101,7 @@ namespace Avalia.Urdal.API.Services
                         if (productObj != null)
                         {
                             offerOverview.IsOpenStructure = productObj.OpenStructure ?? false;
+                            offerOverview.Product_Available = productObj.Available;
                         }
                     }
                     var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
