@@ -352,18 +352,30 @@ BEGIN
 		);
 
 	-- Process EquipmentPaginationView
-    MERGE EquipmentPaginationView AS Target
-    USING (
-        SELECT 
-            e.Id AS EquipmentId,
-            cl.OperationType AS OperationType
-        FROM Equipment e
-        JOIN @DeleteChanges cl ON e.Id = cl.PrimaryKeyValue
+  --  MERGE EquipmentPaginationView AS Target
+  --  USING (
+  --      SELECT 
+  --          e.Id AS EquipmentId,
+  --          cl.OperationType AS OperationType
+  --      FROM Equipment e
+  --      JOIN @DeleteChanges cl ON e.Id = cl.PrimaryKeyValue
+		--WHERE cl.TableName = 'Equipment'
+  --  ) AS Source
+  --  ON Target.EquipmentId = Source.EquipmentId
+  --  WHEN MATCHED AND Source.OperationType = 'D'
+  --      THEN DELETE;
+
+	MERGE EquipmentPaginationView AS Target
+	USING (
+		SELECT 
+			cl.PrimaryKeyValue AS EquipmentId,
+			cl.OperationType AS OperationType
+		FROM @DeleteChanges cl
 		WHERE cl.TableName = 'Equipment'
-    ) AS Source
-    ON Target.EquipmentId = Source.EquipmentId
-    WHEN MATCHED AND Source.OperationType = 'D'
-        THEN DELETE;
+	) AS Source
+	ON Target.EquipmentId = Source.EquipmentId
+	WHEN MATCHED AND Source.OperationType = 'D'
+		THEN DELETE;
         
 	-- Update the materialized view based on the changes in 'EquipmentFabricate'
     MERGE EquipmentPaginationView AS target
