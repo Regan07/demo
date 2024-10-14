@@ -74,9 +74,9 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(string testVal)//
+        public async Task<ActionResult<bool>> Test(OrderOverviewEarningAndDiscountBulkUpdate model)//
         {
             try
             {
