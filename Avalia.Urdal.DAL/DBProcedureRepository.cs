@@ -1109,6 +1109,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<InspectionSimplifiedPaginationModel>> PaginateInspectionsAsSimplified(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<InspectionSimplifiedPaginationModel>("P_PaginateInspectionsAsSimplified", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<OrderEquipmentRental>> PaginateOrderEquipmentRental(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
