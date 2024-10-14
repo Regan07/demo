@@ -51,6 +51,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? BookingId { get; set; }
         public int? CustomerBookingId { get; set; }
         public int? LatestBookingStatus { get; set; }
+        public int? EquipmentAreaId { get; set; }
 
         //
         // public int Total { get; set; }
