@@ -1,48 +1,52 @@
-﻿CREATE OR ALTER PROCEDURE P_PaginateInspectionsAsSimplified
-	-- Add the parameters for the stored procedure here
-	 @offset int,  
-    @limit int,  
-    @search varchar(255),
-	@id int
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateInspectionsAsSimplified]
+    @offset INT,  
+    @limit INT,  
+    @search VARCHAR(255),
+    @id INT
 AS
 BEGIN
-	-- SET NOCOUNT ON added to prevent extra result sets from
-	-- interfering with SELECT statements.
-	SET NOCOUNT ON;
+    -- Prevent extra result sets from interfering with the SELECT statements.
+    SET NOCOUNT ON;
 
-    -- Insert statements for procedure here
-	WITH CombinedResults AS (
-    SELECT
-        Inspection.Id,    
-        Inspection.[ControlNumber],
-        Inspection.[Status],
-        Equipment.Machine AS Equipment_Name,
-		Inspection.ModifiedAt
-    FROM [Inspection]
-    LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
-    WHERE [ControlNumber] LIKE '%' + @search + '%'
-       OR [Name] LIKE '%' + @search + '%'
-       OR Equipment.Machine LIKE '%' + @search + '%'
-    
+    -- Main query with pagination and search filter.
+    WITH PaginatedInspections AS (
+        SELECT
+            Inspection.Id,    
+            Inspection.[ControlNumber],
+            Inspection.[Status],
+            Equipment.Machine AS Equipment_Name,
+            Inspection.ModifiedAt
+        FROM [Inspection]
+        LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
+        WHERE ([ControlNumber] LIKE '%' + @search + '%'
+           OR [Name] LIKE '%' + @search + '%'
+           OR Equipment.Machine LIKE '%' + @search + '%')
+        ORDER BY ModifiedAt DESC
+        OFFSET @offset ROWS
+        FETCH NEXT @limit + 1 ROWS ONLY
+    )
+
+    -- Return the combined results including the specific id record.
+    SELECT *
+    FROM PaginatedInspections
+
     UNION
-    
+
+    -- Ensure the specific id record is included even if it's outside the paginated results.
     SELECT
         Inspection.Id,    
         Inspection.[ControlNumber],
         Inspection.[Status],
         Equipment.Machine AS Equipment_Name,
-		Inspection.ModifiedAt
+        Inspection.ModifiedAt
     FROM [Inspection]
     LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
     WHERE Inspection.Id = @id
-    )
+        AND NOT EXISTS (
+            SELECT 1
+            FROM PaginatedInspections
+            WHERE Id = @id
+        )
 
-    -- Apply OFFSET and FETCH NEXT on the final result
-    SELECT *
-    FROM CombinedResults
-    ORDER BY ModifiedAt DESC
-    OFFSET @offset ROWS
-    FETCH NEXT @limit ROWS ONLY;
-
+    ORDER BY ModifiedAt DESC;
 END
-GO
