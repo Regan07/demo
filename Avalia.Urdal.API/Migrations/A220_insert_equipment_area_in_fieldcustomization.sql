@@ -1,0 +1,2 @@
+﻿  Insert INTO [Urdal].[dbo].[FieldCustomization] (Module, FieldName, Label, OrderIndex, IsVisible, IsRequired, IsVisibleInPwa, Type)
+  VALUES ('equipment', 'equipmentareaid', 'message.equipment.equipmentarea', 43, 0, 0, 0, 'field')

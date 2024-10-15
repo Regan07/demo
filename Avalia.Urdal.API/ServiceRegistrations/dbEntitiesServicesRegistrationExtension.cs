@@ -334,8 +334,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ExpertiseType>, DBRepository<ExpertiseType>>();
             services.AddScoped<IPDOData<ExpertiseType>, PDOData<ExpertiseType>>();
 
-            services.AddScoped<IDBRepository<ExpertiseProgress>, DBRepository<ExpertiseProgress>>();
-            services.AddScoped<IPDOData<ExpertiseProgress>, PDOData<ExpertiseProgress>>();
+            services.AddScoped<IDBRepository<EquipmentArea>, DBRepository<EquipmentArea>>();
+            services.AddScoped<IPDOData<EquipmentArea>, PDOData<EquipmentArea>>();
 
             services.AddScoped<IDBRepository<Module>, DBRepository<Module>>();
             services.AddScoped<IPDOData<Module>, PDOData<Module>>();
@@ -1011,6 +1011,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<StockSnapshot>, DBRepository<StockSnapshot>>();
             services.AddScoped<IPDOData<StockSnapshot>, PDOData<StockSnapshot>>();
+
+            services.AddScoped<IDBRepository<EquipmentArea>, DBRepository<EquipmentArea>>();
+            services.AddScoped<IPDOData<EquipmentArea>, PDOData<EquipmentArea>>();
         }
     }
 }
