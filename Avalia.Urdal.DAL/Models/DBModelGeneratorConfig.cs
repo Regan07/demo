@@ -6094,6 +6094,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceOrder { get; set; }
         public virtual int? DepartmentId { get; set; }
         public virtual bool? IsDeletedOnOutlook { get; set; }
+        public virtual string EquipmentSerialNumber { get; set; }
     }
 
     /// <summary>
