@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -191,6 +192,63 @@ namespace Avalia.Urdal.API.Controllers
 
             var items = await dBProcedureRepository.PaginateInspectionsAsSimplified(parameters);
             return items;
+        }
+
+
+
+        [HttpGet]
+        [Route("get_inspection_from_equipment_inspection_detail/{equipmentInspectionDetailId}")]
+        public async Task<ActionResult<Inspection>> CreateInspectionFromInspectionSetting(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<Equipment> equipmentRepo,
+            [FromServices] IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo,
+            [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepo,
+            int equipmentInspectionDetailId)
+        {
+            Inspection inspection = null;
+
+            var equipmentInspectionDetail = await equipmentInspectionDetailRepo.GetById(equipmentInspectionDetailId);
+            if (equipmentInspectionDetail != null)
+            {
+                var inspectionControlTypeObj = await inspectionControlTypeRepo.GetById(equipmentInspectionDetail.ControlTypeId);
+                var equipmentObj = await equipmentRepo.GetById(equipmentInspectionDetail.EquipmentId);
+                if (equipmentObj != null)
+                {
+                    var userId = _authServices.GetUserId();
+                    inspection = new Inspection()
+                    {
+                        ControlNumber = await dBProcedureRepository.GetNextInspectionNumber(),
+                        Date = DateTime.Now.Date,
+                        EquipmentId = equipmentInspectionDetail.EquipmentId,
+                        TypeId = equipmentInspectionDetail.ControlTypeId,
+                        ChecklistTemplateId = equipmentInspectionDetail.ChecklistId,
+                        CustomerId = equipmentObj.Customer_Id,
+                        Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED
+                    };
+
+                    var serviceInternval = equipmentInspectionDetail.ServiceInterval ?? 0;
+
+                    inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
+
+                    var nextInspectionYear = inspection.NextInspection.Value.Year;
+                    var nextInspectionMonth = inspection.NextInspection.Value.Month;
+
+                    bool setEndDateAsMonthEnd = inspectionControlTypeObj != null ? inspectionControlTypeObj.SetDueDateToEndOfMonth == true : true;
+
+                    if (setEndDateAsMonthEnd)
+                    {
+                        inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
+                    }
+
+                    return inspection;
+                }
+            }
+            else
+            {
+                return NotFound();
+            }
+
+            return inspection;
         }
 
         [HttpPost]
