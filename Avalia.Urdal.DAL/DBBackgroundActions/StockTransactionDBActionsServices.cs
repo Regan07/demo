@@ -25,7 +25,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         }
 
         [AutomaticRetry(Attempts = 1)]
-        public async Task AddStockTransaction(string dbName, string connectionStringId, int productId)
+        public async Task AddStockTransaction(string dbName, string connectionStringId, int productId, DateTime dateTime)
         {
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
@@ -35,7 +35,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 _con.Open();
 
                 DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@date", DateTime.Now);
+                parameters.Add("@date", dateTime);
                 parameters.Add("@productId", productId);
                 string queryToUpdate = @"INSERT INTO StockTransaction (date, productId)
                     SELECT @date, @productId

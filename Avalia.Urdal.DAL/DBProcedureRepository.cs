@@ -801,6 +801,52 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        #region inspeciton
+        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
+        {
+            DynamicParameters parameters2 = new DynamicParameters();
+            parameters2.Add("@equipmentId", equipmentId);
+
+            var query = @"Select 
+			                    EID.Id,
+			                    EID.EquipmentId,
+			                    EID.ControlTypeId,
+			                    EID.CalculatedLastVisitDate,
+			                    EID.ServiceInterval,
+			                    EID.ChecklistId,
+			                    IIF(EID.CalculatedNextVisitDate IS NULL AND EID.CalculatedLastVisitDate IS NOT NULL, 
+					                            IIF(InspectionControlType.SetDueDateToEndOfMonth = 1, EOMONTH(DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), 
+					                            EID.CalculatedNextVisitDate) 
+							                            As CalculatedNextVisitDate,
+                                InspectionControlType.Name As ControlTypeName,
+                                InspectionForStatus.Id As InspectionId,
+			                    IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
+			                from EquipmentInspectionDetail As EID
+                                LEFT JOIN InspectionControlType ON InspectionControlType.Id = EID.ControlTypeId
+			                    LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
+					                SELECT TOP 1 Inspection.Id
+					                FROM Inspection
+					                Where EquipmentId = EID.EquipmentId and TypeId = EID.ControlTypeId
+					                ORDER BY
+						                CASE 
+							                WHEN Inspection.Status = 'not_approved' THEN 1
+							                WHEN Inspection.Status = 'not_controlled' THEN 2
+							                ELSE 3
+						                END,
+						                CASE 
+							                WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
+							                ELSE 1
+						                END,
+						                Inspection.Date DESC)
+
+                            Where @equipmentId = 0 OR @equipmentId = EID.EquipmentId";
+            var allInspectionDetails = await ExecuteCustomScript<EquipmentInspectionDetailViewModel>(query, parameters2);
+
+            return allInspectionDetails;
+        }
+
+        #endregion
+
         #region orderimage
         public async Task<IEnumerable<OrderImageModel>> GetOrderImages(ModuleImageSearchFilter filter)
         {
@@ -1074,22 +1120,6 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         }
         #endregion
         #region Todo
-        //public async Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters)
-        //{
-
-        //    using (var _con = new SqlConnection(_connString))
-        //    {
-        //       await _con.OpenAsync();
-        //        var results = await _con.QueryMultipleAsync("P_ToDoPaginate", parameters, commandType: CommandType.StoredProcedure);
-        //        IEnumerable<ToDoModel> response = await results.ReadAsync<ToDoModel>();
-        //        int _totalRecord = results.Read<int>().FirstOrDefault();
-        //        if (response.Count() == 0)
-        //        {
-        //            _totalRecord = 0;
-        //        }
-        //        return new ToDoResult { result = response, TotalRecords = _totalRecord };
-        //    }
-        //}
 
         public async Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters)
         {
@@ -1106,6 +1136,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             {
                await _con.OpenAsync();
                 return await _con.QueryAsync<InspectionPaginationModel>("P_PaginateInspections", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<InspectionSimplifiedPaginationModel>> PaginateInspectionsAsSimplified(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<InspectionSimplifiedPaginationModel>("P_PaginateInspectionsAsSimplified", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

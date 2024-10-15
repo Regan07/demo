@@ -21,4 +21,14 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string? TypeName { get; set; }
         public int? Total { get; set; }
     }
+
+    public class InspectionSimplifiedPaginationModel 
+    { 
+        public int Id { get; set; }
+        public virtual string ControlNumber { get; set; }
+        public virtual string Status { get; set; }
+        public string Equipment_Name { get; set; }
+        public int? Total { get; set; }
+    }
+
 }
