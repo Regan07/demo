@@ -27,7 +27,8 @@
 	@canSeeOthersOrder int,
 	@canSeeUnAssigned int,
 	
-	@havingSupplierInvoicesOnly int
+	@havingSupplierInvoicesOnly int,
+	@latestbookingstatus varchar(MAX)
 
 AS
 BEGIN
@@ -170,6 +171,7 @@ BEGIN
 										AND (((Status = 1 AND @canSeeUnAssigned = 1) OR Status != 1)
 											OR ((IsMyOrder = 0 AND @canSeeOthersOrder = 1) OR IsMyOrder != 0)))
 									)
+								AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 							'
 
 	SET @SqlQuery = N'
@@ -203,7 +205,7 @@ BEGIN
             [Order].Id,
             [Order].Number,
             [Order].Name,
-			CustomerId,
+			[Order].CustomerId,
 			[Customer].Name AS CustomerName,
 			[Order].ProjectLead_Id,
 			ProjectLead.Name AS ProjectLead_Name,
@@ -263,7 +265,16 @@ BEGIN
 				THEN 1
 				ELSE 0
 			END AS ResponsibleOrParticipantExists,
-			IIF(@status = '''', 0, [Order].Status) AS StatusFilter
+			IIF(@status = '''', 0, [Order].Status) AS StatusFilter,
+			Booking.Id As BookingId,
+			LastCustomerBooking.Id As CustomerBookingId,
+			IIF(Booking.Id is not null and LastCustomerBooking.Id is not null, (
+				Case
+					When LastCustomerBooking.Accepted is null Then 1
+					When LastCustomerBooking.Accepted = 1 Then 2
+					When LastCustomerBooking.Accepted = 0 Then 3
+				End
+			), 0) As LatestBookingStatus
 			
             FROM [Order]
 			LEFT JOIN  [dbo].Equipment ON 
@@ -278,7 +289,7 @@ BEGIN
 				LEFT JOIN [dbo].[User] Responsible ON Responsible.Id = [Order].Responsible_Id
 				LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = ProjectLead_Id
 				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
-				LEFT JOIN [dbo].[Customer] ON [Customer].Id = CustomerId
+				LEFT JOIN [dbo].[Customer] ON [Customer].Id = [Order].CustomerId
 				LEFT JOIN [dbo].[Department] ON [Department].Id = [Order].DepartmentId
 				LEFT JOIN OrderStatusList ON OrderStatusList.Status = [Order].Status
 				LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
@@ -288,6 +299,17 @@ BEGIN
 				LEFT JOIN #OrdersWithSupplierInoviceCount as OrdersWithSupplierInoviceCount ON OrdersWithSupplierInoviceCount.OrderId = [Order].Id
 				LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = [Order].Id
 				LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = [Order].Id
+				LEFT JOIN CustomerBooking as LastCustomerBooking ON LastCustomerBooking.Id = (
+					Select TOP(1) [CustomerBooking].Id 
+					FROM [CustomerBooking]
+					JOIN [Booking] ON [Booking].Id = [CustomerBooking].MainBookingId
+					WHERE [CustomerBooking].RecordId = [Order].Id
+						AND [Booking].ModuleId = 1 -- 1 = Order
+						AND [Booking].BookingStatus = 1 -- 1 = Open
+						AND (CAST([Booking].BookingEnd AS DATETIME) + CAST([Booking].WorkHoursEnd AS DATETIME)) > GETDATE()
+					ORDER BY [CustomerBooking].Id DESC
+				)
+				LEFT JOIN Booking ON Booking.Id = LastCustomerBooking.MainBookingId 
 				'+ @CommonSearchQuery_1 + N'
 			
 			) AS OrderRecords --just adding some content here
@@ -324,12 +346,12 @@ BEGIN
         N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @departmentIds NVARCHAR(max), 
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
-		@projectaddressid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int',
+		@projectaddressid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @latestbookingstatus varchar(MAX)',
 
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id,
-		@projectaddressid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly;
+		@projectaddressid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @latestbookingstatus;
 	
 
 	EXEC sp_recompile P_PaginateOrders
