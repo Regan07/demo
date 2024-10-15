@@ -65,6 +65,7 @@ BEGIN
 		ParentOffer.Number as Parent_OfferNumber,
 		ParentOffer.Name as Parent_OfferName,
 		[Equipment].Number as EquipmentNumber,
+		[Equipment].Serial_Number as EquipmentSerialNumber,
 		[Equipment].Pnr as EquipmentPnr,
 		IIF((SELECT TOP(1) Id From FirstPageTemplate WHERE FirstPageTemplate.Can_Download_As_Order_Detail_Report = 1) is not null, 1, 0) As OrderDetailReportExists
 		from 
