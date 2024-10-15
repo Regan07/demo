@@ -87,6 +87,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<EquipmentKickbackResult>> GetEquipmentKickbackReport(DynamicParameters parameters);
         Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters);
         Task<IEnumerable<InspectionPaginationModel>> PaginateInspections(DynamicParameters parameters);
+        Task<IEnumerable<InspectionSimplifiedPaginationModel>> PaginateInspectionsAsSimplified(DynamicParameters parameters);
         Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEvents(string startDate, string endDate);
         Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEventsByUser(string startDate, string endDate, int userId);
         Task<IEnumerable<LeaveList>> GetLeaveList();
@@ -109,6 +110,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<InvoiceItemsForERPSync>> GetInvoiceItemsForERPSync(DynamicParameters parameters);
 
         Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(int productId = 0, List<int> warehouseIds = null, List<int> locationIds = null);
+        Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
 
         #region WarehouseProcedures
 
