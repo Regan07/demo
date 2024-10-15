@@ -15,7 +15,8 @@ BEGIN
             Inspection.[ControlNumber],
             Inspection.[Status],
             Equipment.Machine AS Equipment_Name,
-            Inspection.ModifiedAt
+            Inspection.ModifiedAt,
+            COUNT(*) as Total
         FROM [Inspection]
         LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
         WHERE ([ControlNumber] LIKE '%' + @search + '%'
@@ -38,7 +39,8 @@ BEGIN
         Inspection.[ControlNumber],
         Inspection.[Status],
         Equipment.Machine AS Equipment_Name,
-        Inspection.ModifiedAt
+        Inspection.ModifiedAt,
+        0 as Total
     FROM [Inspection]
     LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
     WHERE Inspection.Id = @id

@@ -28,6 +28,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public virtual string ControlNumber { get; set; }
         public virtual string Status { get; set; }
         public string Equipment_Name { get; set; }
+        public int? Total { get; set; }
     }
 
 }
