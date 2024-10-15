@@ -2362,7 +2362,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var myWarehouseIds = myWarehouses.Select(x => x.Id);
                 getSupplierCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
-                getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_REQUEST && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId) && myWarehouseIds.Contains(x.DestinationWarehouseId ?? 0));
+                getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId) && myWarehouseIds.Contains(x.DestinationWarehouseId ?? 0));
                 getAdjustmentCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
                 getOrderCount = await orderRepository.GetTotalCount(); // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales == null || (x.StoreSales != null && (bool)!x.StoreSales))).Count();
                 getCCSheetCount = await ccsheetRepository.GetTotalCount(x => (x.Status == Constants.CCSHEET_STATE_ON_GOING || (x.EditCount <= 1 && (x.HavingConflict != null && (bool)x.HavingConflict))) && myWarehouseIds.Contains(x.WarehouseId));
