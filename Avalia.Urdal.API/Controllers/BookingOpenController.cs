@@ -33,6 +33,29 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("getdomain")]
+        public async Task<ActionResult<string>> GetDomain(
+            [FromServices] IAdminDBRepository<OpenBookingLink> adminDBBookingLinkRepository,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            BookingValidateModel model)
+        {
+
+            if (!string.IsNullOrEmpty(model.UUID))
+            {
+                var openbookinglink = await adminDBBookingLinkRepository.GetSingle(x => x.ShortenUrl == model.UUID);
+                if (openbookinglink != null)
+                {
+                    var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == openbookinglink.Domain.ToLower());
+                    if (tenant == null) return Unauthorized();
+                    return tenant.Domain;
+                }
+            }
+
+            return string.Empty;
+        }
+
+        [HttpPost]
         [Route("get")]
         public async Task<ActionResult<BookingOpenResponse>> GetBooking(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
