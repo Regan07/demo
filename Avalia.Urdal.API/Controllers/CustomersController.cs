@@ -27,6 +27,7 @@ using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
 using Avalia.Urdal.DAL.AdminModels;
 using Azure.Core;
 using System.Net.Http;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -700,9 +701,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<string>> Export([FromServices] ICustomerService customerServices, MultipleIntIds ids)
+        public async Task<ActionResult<string>> Export(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] ICustomerService customerServices,
+            CustomerPaginationRequest paginationRequest)
         {
-            string filePath = await customerServices.ExportCustomers(ids.ids);
+
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
+            //
+            var parameters = constructPaginationParams(paginationRequest);
+            var list = await dBProcedureRepository.PaginateCustomers(parameters);
+            var lang = _authServices.GetSystemLang();
+
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Any())
+            {
+                list = list.Where(x => paginationRequest.Ids.Contains(x.Id));
+            }
+
+            string filePath = await customerServices.ExportCustomers(list, lang);
             return Path.GetFileName(filePath);
         }
 

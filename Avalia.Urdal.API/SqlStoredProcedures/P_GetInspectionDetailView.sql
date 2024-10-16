@@ -37,7 +37,7 @@ BEGIN
 			AND (
 				(CheckList.ShowCompleteActionOnInspection = 1 AND InspectionChecklist.Status = 1) 
 				OR 
-				(CheckList.ShowCompleteActionOnInspection != 1 AND (InspectionChecklist.ChecklistProgressPercentage < 100 OR InspectionChecklist.ChecklistProgressPercentage IS NULL))
+				((CheckList.ShowCompleteActionOnInspection is null OR CheckList.ShowCompleteActionOnInspection = 0) AND (InspectionChecklist.ChecklistProgressPercentage < 100 OR InspectionChecklist.ChecklistProgressPercentage IS NULL))
 				)
 			) As HasIncompleteChecklists
 	FROM Inspection
