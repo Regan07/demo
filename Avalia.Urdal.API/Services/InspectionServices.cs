@@ -278,9 +278,16 @@ namespace Avalia.Urdal.API.Services
         {
             int serviceInterval = inspectionControlType.Interval ?? 0;
 
+
+            var equipmentInspectionDetail = await _equipmentInspectionDetailRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == inspectionControlType.Id);
+
+            if(equipmentInspectionDetail != null)
+            {
+                serviceInterval = equipmentInspectionDetail.ServiceInterval ?? 0;
+            }
+
             //first calculate the next inspection from current selected inspection date and service interval, so this can be returned if in case last due does not exists
             DateTime nextInspectionDate = inspectionDate.AddMonths(serviceInterval);
-            var equipmentInspectionDetail = await _equipmentInspectionDetailRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == inspectionControlType.Id);
             //check if currenty inspection type is "Yearly" and has last due date
             if (inspectionControlType.ControlType == Constants.INSPECTION_CONTROL_TYPE_YEARLY && equipmentInspectionDetail != null && equipmentInspectionDetail.CalculatedNextVisitDate != null)
             {
