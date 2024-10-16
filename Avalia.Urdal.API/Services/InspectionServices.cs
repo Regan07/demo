@@ -281,14 +281,6 @@ namespace Avalia.Urdal.API.Services
             //first calculate the next inspection from current selected inspection date and service interval, so this can be returned if in case last due does not exists
             DateTime nextInspectionDate = inspectionDate.AddMonths(serviceInterval);
             var equipmentInspectionDetail = await _equipmentInspectionDetailRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == inspectionControlType.Id);
-
-            bool setEndDateAsMonthEnd = inspectionControlType != null ? inspectionControlType.SetDueDateToEndOfMonth == true : true;
-
-            if (setEndDateAsMonthEnd)//check if the date has to set to last date of the month and do it
-            {
-                nextInspectionDate = new DateTime(nextInspectionDate.Year, nextInspectionDate.Month, DateTime.DaysInMonth(nextInspectionDate.Year, nextInspectionDate.Month));
-            }
-
             //check if currenty inspection type is "Yearly" and has last due date
             if (inspectionControlType.ControlType == Constants.INSPECTION_CONTROL_TYPE_YEARLY && equipmentInspectionDetail != null && equipmentInspectionDetail.CalculatedNextVisitDate != null)
             {
@@ -302,13 +294,16 @@ namespace Avalia.Urdal.API.Services
                 if(numberOfMonthsGap < 2)
                 {
                     nextInspectionDate = nextInspectionDate.AddMonths(serviceInterval);
-
-                    if (setEndDateAsMonthEnd)//check if the date has to set to last date of the month and do it
-                    {
-                        nextInspectionDate = new DateTime(nextInspectionDate.Year, nextInspectionDate.Month, DateTime.DaysInMonth(nextInspectionDate.Year, nextInspectionDate.Month));
-                    }
                 }
             }
+
+            bool setEndDateAsMonthEnd = inspectionControlType != null ? inspectionControlType.SetDueDateToEndOfMonth == true : true;
+
+            if (setEndDateAsMonthEnd)//check if the date has to set to last date of the month and do it
+            {
+                nextInspectionDate = new DateTime(nextInspectionDate.Year, nextInspectionDate.Month, DateTime.DaysInMonth(nextInspectionDate.Year, nextInspectionDate.Month));
+            }
+
 
             return nextInspectionDate;
         }
