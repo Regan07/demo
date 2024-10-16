@@ -294,7 +294,15 @@ namespace Avalia.Urdal.API.Services
                 var lastDueDate = equipmentInspectionDetail.CalculatedNextVisitDate.Value.Date;
 
                 //now overwrite the nextinspectiondate with same date and month as lastDueDate, but with current inspection date's year
-                nextInspectionDate = new DateTime(inspectionDate.Year, lastDueDate.Month, lastDueDate.Day);
+
+                int yearForCalculation = inspectionDate.Year;
+
+                if(yearForCalculation < lastDueDate.Year)
+                {
+                    yearForCalculation = lastDueDate.Year;
+                }
+
+                nextInspectionDate = new DateTime(yearForCalculation, lastDueDate.Month, lastDueDate.Day);
 
                 var numberOfMonthsGap = CommonHelper.GetNumberOfMonths(inspectionDate, nextInspectionDate);
 
