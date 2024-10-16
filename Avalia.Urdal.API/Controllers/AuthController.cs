@@ -74,12 +74,17 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        [HttpPost]
+        [HttpGet]
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(OrderOverviewEarningAndDiscountBulkUpdate model)//
+        public async Task<ActionResult<bool>> Test(
+            [FromServices] IInspectionServices inspectionServices,
+            string testVal)//
         {
             try
             {
+
+                var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
                // var token = new JwtSecurityToken
                //(
