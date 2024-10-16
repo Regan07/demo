@@ -470,5 +470,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int NOTIFICATION_STATUS_ERROR = 3;
         public const int NOTIFICATION_STATUS_SUCCESS = 4;
 
+        public const string INSPECTION_CONTROL_TYPE_YEARLY = "yearly";
+        public const string INSPECTION_CONTROL_TYPE_PERIODIC = "periodic";
     }
 }

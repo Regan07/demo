@@ -191,21 +191,9 @@ namespace Avalia.Urdal.API.Services
                     inspection.Date = inspectionDate;
                 }
 
-                var serviceInternval = inspectionDetail.ServiceInterval ?? 0;
-
-                inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
-
-                var nextInspectionYear = inspection.NextInspection.Value.Year;
-                var nextInspectionMonth = inspection.NextInspection.Value.Month;
-
                 var inspectionTypeObj = await _inspectionControlTypeRepository.GetById(inspection.TypeId ?? 0);
 
-                bool setEndDateAsMonthEnd = inspectionTypeObj != null ? inspectionTypeObj.SetDueDateToEndOfMonth == true : true;
-
-                if (setEndDateAsMonthEnd)
-                {
-                    inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
-                }
+                inspection.NextInspection = await CalculateNextInspectionDate(equipment, inspectionTypeObj, inspection.Date.Value);
 
                 // var userId = _authServices.GetUserId();
 
@@ -285,5 +273,45 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+
+        public async Task<DateTime> CalculateNextInspectionDate(Equipment equipment, InspectionControlType inspectionControlType, DateTime inspectionDate)
+        {
+            int serviceInterval = inspectionControlType.Interval ?? 0;
+
+            //first calculate the next inspection from current selected inspection date and service interval, so this can be returned if in case last due does not exists
+            DateTime nextInspectionDate = inspectionDate.AddMonths(serviceInterval);
+            var equipmentInspectionDetail = await _equipmentInspectionDetailRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == inspectionControlType.Id);
+
+            bool setEndDateAsMonthEnd = inspectionControlType != null ? inspectionControlType.SetDueDateToEndOfMonth == true : true;
+
+            if (setEndDateAsMonthEnd)//check if the date has to set to last date of the month and do it
+            {
+                nextInspectionDate = new DateTime(nextInspectionDate.Year, nextInspectionDate.Month, DateTime.DaysInMonth(nextInspectionDate.Year, nextInspectionDate.Month));
+            }
+
+            //check if currenty inspection type is "Yearly" and has last due date
+            if (inspectionControlType.ControlType == Constants.INSPECTION_CONTROL_TYPE_YEARLY && equipmentInspectionDetail != null && equipmentInspectionDetail.CalculatedNextVisitDate != null)
+            {
+                var lastDueDate = equipmentInspectionDetail.CalculatedNextVisitDate.Value.Date;
+
+                //now overwrite the nextinspectiondate with same date and month as lastDueDate, but with current inspection date's year
+                nextInspectionDate = new DateTime(inspectionDate.Year, lastDueDate.Month, lastDueDate.Day);
+
+                var numberOfMonthsGap = CommonHelper.GetNumberOfMonths(inspectionDate, nextInspectionDate);
+
+                if(numberOfMonthsGap < 2)
+                {
+                    nextInspectionDate = nextInspectionDate.AddMonths(serviceInterval);
+
+                    if (setEndDateAsMonthEnd)//check if the date has to set to last date of the month and do it
+                    {
+                        nextInspectionDate = new DateTime(nextInspectionDate.Year, nextInspectionDate.Month, DateTime.DaysInMonth(nextInspectionDate.Year, nextInspectionDate.Month));
+                    }
+                }
+            }
+
+            return nextInspectionDate;
+        }
+
     }
 }

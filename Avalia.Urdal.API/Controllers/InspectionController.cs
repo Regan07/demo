@@ -11,6 +11,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -226,19 +227,7 @@ namespace Avalia.Urdal.API.Controllers
                         Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED
                     };
 
-                    var serviceInternval = equipmentInspectionDetail.ServiceInterval ?? 0;
-
-                    inspection.NextInspection = serviceInternval > 0 ? inspection.Date.Value.AddMonths(serviceInternval) : inspection.Date;
-
-                    var nextInspectionYear = inspection.NextInspection.Value.Year;
-                    var nextInspectionMonth = inspection.NextInspection.Value.Month;
-
-                    bool setEndDateAsMonthEnd = inspectionControlTypeObj != null ? inspectionControlTypeObj.SetDueDateToEndOfMonth == true : true;
-
-                    if (setEndDateAsMonthEnd)
-                    {
-                        inspection.NextInspection = new DateTime(nextInspectionYear, nextInspectionMonth, DateTime.DaysInMonth(nextInspectionYear, nextInspectionMonth));
-                    }
+                    inspection.NextInspection = await _inpspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionControlTypeObj, inspection.Date.Value);
 
                     return inspection;
                 }
@@ -351,6 +340,26 @@ namespace Avalia.Urdal.API.Controllers
             return createdOrderIds;
         }
 
+        [HttpGet]
+        [Route("get_next_inspection_date/{equipment_id}/{inspection_type_id}/{inspection_date}")]
+        public async Task<DateTime> GetNextInspectioDate(
+            [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepo,
+            int equipment_id, int inspection_type_id, DateTime inspection_date)
+        {
+            var equipmentObj = await _equipmentRepository.GetById(equipment_id);
+            if(equipmentObj == null)
+            {
+                throw new Exception("Equipment not found!");
+            }
+
+            var inspectionType = await inspectionControlTypeRepo.GetById(inspection_type_id);
+            if(inspectionType == null)
+            {
+                throw new Exception("Inspection type is not found!");
+            }
+
+            return await _inpspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionType, inspection_date);
+        }
         
 
         [HttpPut("{id}")]
