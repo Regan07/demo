@@ -37,3 +37,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'checkout', N'Check out equipment to employee', N'Lever ut utstyr til ansatt', N'Check out equipment to employee', N'Check out equipment to employee')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'internalequipment' AND [Key] = 'checkinby')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'internalequipment', N'checkinby', N'Checked in by', N'Checked in by', N'Checked in by', N'Checked in by')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'internalequipment' AND [Key] = 'checkoutby')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'internalequipment', N'checkoutby', N'Checked out by', N'Checked out by', N'Checked out by', N'Checked out by')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'internalequipment' AND [Key] = 'checkinat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'internalequipment', N'checkinat', N'Checked in at', N'Checked in at', N'Checked in at', N'Checked in at')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'internalequipment' AND [Key] = 'checkoutat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'internalequipment', N'checkoutat', N'Checked out at', N'Checked out at', N'Checked out at', N'Checked out at')
+END;
