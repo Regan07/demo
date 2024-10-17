@@ -313,32 +313,41 @@ namespace Avalia.Urdal.API.HoursReport
 
                     //customer/order row
                     row++;
-                    int excessWidth = columns.Count % 3;
-                    int equalWidth = columns.Count / 3;
+                    double colResult = (double)columns.Count / 3;
+                    int equalWidth = (int)Math.Ceiling(colResult);
+                    int customerColspan = equalWidth < 6 ? equalWidth : 6;
+                    int orderTypeColspan = equalWidth < 3 ? equalWidth : 3;
+                    int orderDateColspan = columns.Count - (customerColspan + orderTypeColspan);
 
-                    int lastColindex = (equalWidth + excessWidth) - 1;
-                    var custCell = worksheet.Cells[$"A{row}:{_excelColumns[lastColindex]}{row}"];
+                    int startColIndex = 0;
+                    int lastColindex = (customerColspan) - 1;
+                    var custCell = worksheet.Cells[$"{_excelColumns[startColIndex]}{row}:{_excelColumns[lastColindex]}{row}"];
                     custCell.Merge = true;
-                    custCell.Value = $"{customername_transText} : {item.OrderNumber} {item.OrderName}";
+                    custCell.Value = $"{customername_transText} : {item.CustomerName}";
                     custCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     custCell.Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#5bc0de"));
                     custCell.Style.Font.Color.SetColor(ColorTranslator.FromHtml("#ffffff"));
+                    custCell.AutoFitColumns();
 
-                    lastColindex = lastColindex + 1;
-                    var ordTypeCell = worksheet.Cells[$"{_excelColumns[lastColindex]}{row}:{_excelColumns[(lastColindex + equalWidth) - 1]}{row}"];
+                    startColIndex = lastColindex + 1;
+                    lastColindex = startColIndex + orderTypeColspan - 1;
+                    var ordTypeCell = worksheet.Cells[$"{_excelColumns[startColIndex]}{row}:{_excelColumns[lastColindex]}{row}"];
                     ordTypeCell.Merge = true;
                     ordTypeCell.Value = $"{ordertype_transText} : {item.OrderType}";
                     ordTypeCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     ordTypeCell.Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#5bc0de"));
                     ordTypeCell.Style.Font.Color.SetColor(ColorTranslator.FromHtml("#ffffff"));
+                    ordTypeCell.AutoFitColumns();
 
-                    lastColindex = lastColindex + equalWidth;
-                    var ordDateCell = worksheet.Cells[$"{_excelColumns[lastColindex]}{row}:{_excelColumns[(lastColindex + equalWidth) - 1]}{row}"];
+                    startColIndex = lastColindex + 1;
+                    lastColindex = columns.Count - 1;
+                    var ordDateCell = worksheet.Cells[$"{_excelColumns[startColIndex]}{row}:{_excelColumns[lastColindex]}{row}"];
                     ordDateCell.Merge = true;
                     ordDateCell.Value = $"{orderdate_transText} : {(item.OrderDate != null ? Convert.ToDateTime(item.OrderDate).ToString("dd.MM.yyyy") : "")}";
                     ordDateCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     ordDateCell.Style.Fill.BackgroundColor.SetColor(ColorTranslator.FromHtml("#5bc0de"));
                     ordDateCell.Style.Font.Color.SetColor(ColorTranslator.FromHtml("#ffffff"));
+                    ordDateCell.AutoFitColumns();
 
                     decimal additionSum = 0;
 
