@@ -352,7 +352,7 @@ namespace Avalia.Urdal.API.Controllers
                     tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                     if (tenant == null)
                     {
-                        logger.LogInfo($"Tenant found for user: {JsonConvert.SerializeObject(systemUser)}, customerSubdomain : {customerSubDomain}, customerDomain: {customerDomain}, listOfDomains = {JsonConvert.SerializeObject(listOfDomains)}, sp_username: {sp_user.UserPrincipalName}");
+                        logger.LogInfo($"Tenant found for user: {JsonConvert.SerializeObject(systemUser)}, customerSubdomain : {customerSubDomain}, customerDomain: {customerDomain}, listOfDomains = {JsonConvert.SerializeObject(listOfDomains)}");
                         throw new Exception("No tenant found!");
                     }
                     checkIfTenantIsActive(tenant);
