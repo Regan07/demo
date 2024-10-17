@@ -148,38 +148,41 @@ namespace Avalia.Urdal.API.Controllers
             var taskObj = await _toDoList.GetById(id);
             if (list != null)
             {
+                var existingAssingees = await _commonManipulations.GetMultiple(x => x.TaskId == id);
+                var existingAssingeeIds = existingAssingees.Select(x => x.UserId).ToList();
                 for (int i = 0; i < list.Count; i++)
                 {
                     if (list[i].TaskId != 0)
                     {
                         list[i].TaskId = id;
-                        var obj = new TaskAssignee();
+                        TaskAssignee obj = null;
                         if (list[i].Id != 0)
                         {
                             obj = await _commonManipulations.Update(list[i]);
-                            var exitData = await _commonManipulations.GetById(list[i].Id);
-                            if (obj.UserId != 0 && obj.UserId != exitData.UserId) ;
-                            {
-                                //add notification
-                                await addNotification($"You are assigned to task '{taskObj.Title}'", list[i].Id, list[i].UserId);
-                            }
                         }
                         else
                         {
                             obj = await _commonManipulations.Add(list[i]);
-                            if (list[i].UserId > 0)
-                            { 
-                                if (taskObj.SendNotificationAtCreation == true)
-                                {
-                                    await addNotification($"You are assigned to task '{taskObj.Title}'", taskObj.Id, obj.UserId);
-                                    await sendNotificationMail(taskObj, obj.UserId, "task_created_new");
-                                }
-
-                            }
                         }
-                        var dbName = _authServices.GetDbName();
-                        await _notificationHangfireServices.CreateJobForTodoReminder(dbName, taskObj.Id);
                         result.Add(obj);
+                    }
+                }
+
+                var dbName = _authServices.GetDbName();
+                await _notificationHangfireServices.CreateJobForTodoReminder(dbName, taskObj.Id);
+
+                if (taskObj.SendNotificationAtCreation == true)
+                {
+                    var updatedAssignees = await _commonManipulations.GetMultiple(x => x.TaskId == id);
+                    var updatedAssingeeIds = existingAssingees.Select(x => x.UserId).ToList();
+
+                    if (updatedAssingeeIds != null && updatedAssingeeIds.Any())
+                    {
+                        foreach (var updatedAssignee in  updatedAssingeeIds)
+                        {
+                            await addNotification($"You are assigned to task '{taskObj.Title}'", taskObj.Id, updatedAssignee);
+                            await sendNotificationMail(taskObj, updatedAssignee, "task_created_new");
+                        }
                     }
                 }
             }
