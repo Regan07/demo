@@ -1,0 +1,16 @@
+﻿Delete from ChecklistApiSetting;
+Delete from [AzureStorageSetting];
+Delete from SharePointSetting;
+Delete from Checklist;
+Delete from Customer;
+Delete from [Order];
+Delete from OrderProduct;
+Delete from OrderOverview;
+Delete from Contact;
+Delete from CustomerAddress;
+Delete from Equipment;
+Delete from EquipmentChecklist;
+Delete from Building;
+Delete from Inspection;
+Delete from InspectionChecklist;
+Delete from InspectionHistory;

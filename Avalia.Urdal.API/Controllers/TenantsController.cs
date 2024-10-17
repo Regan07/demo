@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -191,6 +192,24 @@ namespace Avalia.Urdal.API.Controllers
                 await Task.Run(() => tenantServices.ExecuteMigrations(tenant));
             }
 
+            return true;
+        }
+
+        [HttpPost]
+        [Route("clone_tenant")]
+        public async Task<ActionResult<bool>> CopyAllChecklistsToAnotherTenant(
+            [FromServices] ITenantServices tenantServices,
+            [FromServices] IChecklistApiServices checklistApiServices,
+            CloneNewTenantModel model)
+        {
+            makeSureSuperAdmin();
+            var newTenant = await tenantServices.CloneNewTenant(model);
+
+            //copy all checklists
+            CopyModelFromTenantToTenant copyModelFromTenantToTenant = new CopyModelFromTenantToTenant();
+            copyModelFromTenantToTenant.FromTenantDomain = model.SourceTenantDomain;
+            copyModelFromTenantToTenant.ToTenantDomain = newTenant.Domain;
+            await checklistApiServices.CopyChecklistsToAnotherTenant(copyModelFromTenantToTenant);
             return true;
         }
 
