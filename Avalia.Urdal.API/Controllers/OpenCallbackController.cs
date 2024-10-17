@@ -128,8 +128,8 @@ namespace Avalia.Urdal.API.Controllers
            Lead model, string domain,
            [FromServices] IAdminDBRepository<Tenant> adminRepository)
         {
-            _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
-            _logger.LogInfo("receive_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
+            _logger.LogInfo("receive_lead_from_mailparser event is called, Domain : " + domain);
+            _logger.LogInfo("receive_lead_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
             if (domain == "avalia")
             {
                 domain = "avalia_no";
