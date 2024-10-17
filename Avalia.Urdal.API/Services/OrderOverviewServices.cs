@@ -2029,7 +2029,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Discount = model.Discount ?? 0;
                         }
-                        else if (model.Earning != null)
+                        
+                        if (model.Earning != null)
                         {
                             orderOverview.CostEarning_Percentage = model.Earning ?? 0;
                         }
