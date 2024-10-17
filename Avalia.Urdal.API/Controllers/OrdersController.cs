@@ -1632,22 +1632,24 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_update_status")]
-        public async Task<ActionResult<Order>> BulkUpdateStatus(
+        public async Task<ActionResult<bool>> BulkUpdateStatus(
             [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
             [FromBody] List<int> ids, int status)
         {
-            var order = await _dBRepository.GetById(id);
-            if (order != null)
+            if(ids != null && ids.Count > 0)
             {
+                var orders = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                if (orders != null && orders.Any())
+                {
+                    var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+                    foreach (var order in orders)
+                    {
 
-                var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
-                var newObj = await updateOrderStatus(order, status, systemObj);
-                return newObj;
+                        var newObj = await updateOrderStatus(order, status, systemObj);
+                    }
+                }
             }
-            else
-            {
-                return NotFound();
-            }
+            return true;
         }
 
         private async Task<Order> updateOrderStatus(Order order, int status, SystemConfiguration systemObj)
