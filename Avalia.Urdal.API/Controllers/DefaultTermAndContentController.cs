@@ -80,13 +80,13 @@ namespace Avalia.Urdal.API.Controllers
             if (existingObj != null)
             {
                 var newObj = await _commonManipulations.Update(obj);
-                await UpdateDefaultListItem(newObj, (int)newObj.ModuleId);
+                await UpdateDefaultListItem(newObj, newObj.ModuleId ?? 0);
                 return newObj;
             }
             else
             {
                 var newObj = await _commonManipulations.Add(obj);
-                await UpdateDefaultListItem(newObj, (int)newObj.ModuleId);
+                await UpdateDefaultListItem(newObj, newObj.ModuleId ?? 0);
                 return newObj;
             }
 
