@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -76,20 +77,18 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<DefaultTermAndContent>> Post(DefaultTermAndContent obj)
         {
-            var existingObj = await _commonManipulations.GetSingle(x => x.Id == obj.Id);
-            if (existingObj != null)
+            var newObj = await _commonManipulations.GetSingle(x => x.Id == obj.Id);
+            if (newObj != null)
             {
-                var newObj = await _commonManipulations.Update(obj);
-                await UpdateDefaultListItem(newObj, (int)newObj.ModuleId);
-                return newObj;
+                newObj = await _commonManipulations.Update(obj);
             }
             else
             {
-                var newObj = await _commonManipulations.Add(obj);
-                await UpdateDefaultListItem(newObj, (int)newObj.ModuleId);
-                return newObj;
+                newObj = await _commonManipulations.Add(obj);
             }
 
+            await UpdateDefaultListItem(newObj, newObj.ModuleId ?? 0);
+            return newObj;
         }
 
         [HttpDelete("{id}")]
@@ -125,7 +124,11 @@ namespace Avalia.Urdal.API.Controllers
 
             if (obj.IsDefault == true)
             {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.IsDefault == true && x.ModuleId == moduleid && x.LocationId != 1 && x.LocationId != 3);
+                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id 
+                                                                            && x.IsDefault == true 
+                                                                            && x.ModuleId == moduleid 
+                                                                            && x.LocationId != 1 
+                                                                            && x.LocationId != 3);
                 foreach (var item in allRecords)
                 {
                     var param = new Dictionary<string, object>();
