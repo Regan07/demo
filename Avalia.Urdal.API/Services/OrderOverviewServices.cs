@@ -234,7 +234,7 @@ namespace Avalia.Urdal.API.Services
                 var departmentObj = await _departmentRepository.GetById(userObj.Employee_DepartmentId ?? 0);
                 if (departmentObj != null)
                 {
-                    userFieldOfExpertiseId = 0;
+                    userFieldOfExpertiseId = departmentObj.FieldOfExpertiseId ?? 0;
                 }
             }
 
