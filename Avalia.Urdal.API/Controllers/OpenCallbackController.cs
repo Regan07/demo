@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -119,6 +120,34 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return false;
             }
+        }
+
+        [HttpPost]
+        [Route("receive_lead_from_mailparser")]
+        public async Task<ActionResult<bool>> ReceiveLeadFromMailParser(
+           Lead model, string domain,
+           [FromServices] IAdminDBRepository<Tenant> adminRepository)
+        {
+            _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
+            _logger.LogInfo("receive_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
+            if (domain == "avalia")
+            {
+                domain = "avalia_no";
+            }
+            if (model != null && !string.IsNullOrEmpty(model.Name) && !string.IsNullOrEmpty(model.Email))
+            {
+                var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
+                if (tenantObj != null)
+                {
+                    IDBRepository<Lead> leadRepository = new DBRepository<Lead>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                    var leadObj = await leadRepository.GetSingle(x => !string.IsNullOrEmpty(x.Email) && x.Email.Trim().ToLower() == model.Email.Trim().ToLower());
+                    if(leadObj == null)
+                    {
+                        await leadRepository.Add(model);
+                    }
+                }
+            }
+            return true;
         }
 
         [HttpPost]
