@@ -146,7 +146,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = new List<TaskAssignee>();
             var taskObj = await _toDoList.GetById(id);
-            if (list != null)
+            if (taskObj != null && list != null && list.Any())
             {
                 var existingAssingees = await _commonManipulations.GetMultiple(x => x.TaskId == id);
                 var existingAssingeeIds = existingAssingees.Select(x => x.UserId).ToList();
