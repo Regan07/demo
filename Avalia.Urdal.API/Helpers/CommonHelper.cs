@@ -129,16 +129,17 @@ namespace Avalia.Urdal.API.Helpers
 
         public static int GetNumberOfMonths(DateTime startDate, DateTime endDate)
         {
+            // Calculate the difference in months between the two dates.
             int monthsBetween = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
 
-            //if the enddate is the last date of the month, add 1 to it, so the that month will be calculated
-            var lastDateOfTheMonth = new DateTime(endDate.Year, endDate.Month, 1).AddMonths(1).AddDays(-1);
-            if (lastDateOfTheMonth == endDate)
-            {
-                endDate = endDate.AddDays(1);
-            }
+            // Check if the endDate is the last day of the month.
+            var lastDayOfEndMonth = new DateTime(endDate.Year, endDate.Month, 1).AddMonths(1).AddDays(-1);
 
-            if (endDate.Day < startDate.Day)
+            // If the endDate is the last day of the month, count it as a full month.
+            bool isEndDateLastDayOfMonth = endDate == lastDayOfEndMonth;
+
+            // If the endDate is not the last day and endDate's day is less than startDate's day, subtract one month.
+            if (!isEndDateLastDayOfMonth && endDate.Day < startDate.Day)
             {
                 monthsBetween--;
             }
