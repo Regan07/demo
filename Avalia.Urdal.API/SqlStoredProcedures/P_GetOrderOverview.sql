@@ -120,6 +120,7 @@ BEGIN
 	OrderOverview.StockNotAdjustedDuringCredit,
 	OrderOverview.CreatedFromOfferOverviewId,
 	OrderOverview.EmployeeKickback,
+	OrderOverview.FieldOfExpertiseId,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,

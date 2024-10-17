@@ -31,6 +31,7 @@ using System.Collections;
 using OfficeOpenXml.Drawing;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -74,6 +75,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -119,6 +121,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
+            IDBRepository<Department> departmentRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IWarehouseServices warehouseServices)
@@ -165,6 +168,7 @@ namespace Avalia.Urdal.API.Services
             _productSupplierRepository = productSupplierRepository;
             _hourCostMatrixRepository = hourCostMatrixRepository;
             _drainFillRepository = drainFillRepository;
+            _departmentRepository = departmentRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
         }
 
@@ -211,6 +215,7 @@ namespace Avalia.Urdal.API.Services
             _orderHourPricingRepository = new DBRepository<OrderHourPricing>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productPackagesRepository = new DBRepository<ProductPackage>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _departmentRepository = new DBRepository<Department>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -219,11 +224,30 @@ namespace Avalia.Urdal.API.Services
             return orderOverviewsAsync.OrderBy(x => x.Order_Index);
         }
 
+        private async Task<int> getCurrentUserFieldOfExpertiseId()
+        {
+            int userFieldOfExpertiseId = 0;
+            var userId = _authServices != null ? _authServices.GetUserId() : -1;
+            var userObj = await _usersRepository.GetById(userId);
+            if (userObj != null && userObj.Employee_DepartmentId != null && userObj.Employee_DepartmentId > 0)
+            {
+                var departmentObj = await _departmentRepository.GetById(userObj.Employee_DepartmentId ?? 0);
+                if (departmentObj != null)
+                {
+                    userFieldOfExpertiseId = 0;
+                }
+            }
+
+            return userFieldOfExpertiseId;
+        }
+
         public async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, bool fromVismaLakksSync = false)
         {
             List<OrderOverview> results = new List<OrderOverview>();
-            if (orderProducts != null && orderProducts.Count > 0)
+            if (orderProducts != null && orderProducts.Any())
             {
+                int userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
                 int orderId = orderProducts.FirstOrDefault().OrderId;
                 var orderObj = await _ordersRepository.GetById(orderId);
                 CustomerSaleType customerSaleTypeObj = null;
@@ -283,7 +307,7 @@ namespace Avalia.Urdal.API.Services
                                 orderIndexObj.order_index = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
                                 orderIndexObj.order_index++;
                                 await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
-                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndexObj);
+                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndexObj, userFieldOfExpertiseId);
 
                                 // Update parent package prices
                                 currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
@@ -315,7 +339,7 @@ namespace Avalia.Urdal.API.Services
                             OrderIndexReference orderIndexObj = new OrderIndexReference();
                             // adding a package!
                             await insertAllPackageContentIntoOrderOverview(orderProduct, null, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
-                                 allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, 0, orderIndexObj);
+                                 allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, 0, orderIndexObj, userFieldOfExpertiseId);
                         }
                     }
                     else
@@ -335,7 +359,7 @@ namespace Avalia.Urdal.API.Services
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
                             var newProduct = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
-                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false);
+                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false, userFieldOfExpertiseId);
                             if (newProduct != null)
                             {
                                 currentPackageChildren.Add(newProduct);
@@ -366,7 +390,7 @@ namespace Avalia.Urdal.API.Services
                         else
                         {
                             await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
-                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false);
+                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, false, userFieldOfExpertiseId);
                         }
                     }
                 }
@@ -582,7 +606,10 @@ namespace Avalia.Urdal.API.Services
                                                                         IEnumerable<Warehouse> allWarehouses,
                                                                         IEnumerable<WarehouseLocation> allWarehouseLocations,
                                                                         decimal exchangeRate, bool fromVismaLakksSync,
-                                                                        List<OrderOverview> recentlyAdded, int paddingIndex, OrderIndexReference orderIndexObj)
+                                                                        List<OrderOverview> recentlyAdded, 
+                                                                        int paddingIndex, 
+                                                                        OrderIndexReference orderIndexObj, 
+                                                                        int userFieldOfExpertiseId)
         {
             if (orderProduct.IsPackage)
             {
@@ -616,12 +643,12 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     // if it is a package then again, add it's contents!
                                     await insertAllPackageContentIntoOrderOverview(contentProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleType, fixesSalePriceItems,
-                                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, paddingIndex, orderIndexObj);
+                                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, paddingIndex, orderIndexObj, userFieldOfExpertiseId);
                                 }
                                 else
                                 {
                                     var addedContent = await constructProductFromOrderOverview(orderOverviews, contentProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleType, fixesSalePriceItems,
-                                                                                                allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, true);
+                                                                                                allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, true, userFieldOfExpertiseId);
                                     if (!orderOverviews.Exists(x => x.Id == addedContent.Id))
                                     {
                                         orderOverviews.Add(addedContent);
@@ -648,7 +675,7 @@ namespace Avalia.Urdal.API.Services
                         orderIndexObj.order_index = (orderProduct.OrderIndex ?? 0);
                     }
                     var addedContent = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleType, fixesSalePriceItems,
-                                                                                 allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, true);
+                                                                                 allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, true, userFieldOfExpertiseId);
                     addedContent.IsPackage = true;
                     paddingIndex = paddingIndex + 1;
                     if (parentRow != null)
@@ -701,12 +728,12 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     // if it is a package then again, add it's contents!
                                     await insertAllPackageContentIntoOrderOverview(contentProduct, addedContent, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleType, fixesSalePriceItems,
-                                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, paddingIndex, orderIndexObj);
+                                                                                    allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, paddingIndex, orderIndexObj, userFieldOfExpertiseId);
                                 }
                                 else
                                 {
                                     var addedChildContent = await constructProductFromOrderOverview(orderOverviews, contentProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleType, fixesSalePriceItems,
-                                                                                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, true);
+                                                                                                     allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, recentlyAdded, true, userFieldOfExpertiseId);
                                     addedChildContent.PaddingIndex = paddingIndex;
                                     addedChildContent.PackageId = addedContent.Id;
 
@@ -816,7 +843,8 @@ namespace Avalia.Urdal.API.Services
             decimal exchangeRate,
             bool fromVismaLakksSync,
             List<OrderOverview> recentlyAddedRows,
-            bool skipOrderProduct)
+            bool skipOrderProduct,
+            int userFieldOfExpertiseId)
         {
             OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
@@ -1141,6 +1169,8 @@ namespace Avalia.Urdal.API.Services
 
             if (orderOverview.Id == 0)
             {
+                orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+
                 orderOverview.Order_Index = Int32.MaxValue;
                 if (orderProduct.OrderIndex != null && orderProduct.OrderIndex != 0)
                 {
@@ -1187,6 +1217,7 @@ namespace Avalia.Urdal.API.Services
             List<OrderOverview> results = new List<OrderOverview>();
             if (filledQty > 0)
             {
+                var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
 
                 CustomerSaleType customerSaleTypeObj = null;
 
@@ -1365,6 +1396,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderOverview.Id == 0)
                     {
                         orderOverview.Order_Index = Int32.MaxValue;
+                        orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
 
                         if (orderHasFixedPriceRowsEnabled(orderObj))
                         {
@@ -1413,6 +1445,8 @@ namespace Avalia.Urdal.API.Services
             var taxProductObj = await _productsRepository.GetById(taxRateProductId);
             if (taxProductObj != null)
             {
+                var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
                 OrderOverview orderOverview = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == parentOrderOverview.Id);
                 if (orderOverview == null)
                 {
@@ -1540,6 +1574,8 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.Is_Excluded = true;
                     }
 
+                    orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+
                     //check and add the line under fixed price row
                     await checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(orderObj, orderOverview);
 
@@ -1579,6 +1615,7 @@ namespace Avalia.Urdal.API.Services
                 var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
                 var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
                 List<OrderProduct> orderProducts = new List<OrderProduct>();
+
                 foreach (var item in productsCanBeAutoAdded)
                 {
                     var autoAddOrderTypes = new List<int>();
@@ -2026,6 +2063,8 @@ namespace Avalia.Urdal.API.Services
                 var invoiceItemIds = invoiceItems.Select(x => x.Id).ToList();
                 var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Item_Id != null && invoiceItemIds.Contains(x.Invoice_Item_Id ?? 0));
 
+                var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
                 foreach (var invoiceitem in invoiceItems)
                 {
 
@@ -2074,6 +2113,9 @@ namespace Avalia.Urdal.API.Services
 
                     orderOverview.Tripletex_Id = String.Empty;
                     orderOverview.Tripletex_Url = String.Empty;
+
+                    orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+
                     orderOverview = await _orderOverviewRepository.Add(orderOverview);
                 }
 
@@ -2096,6 +2138,8 @@ namespace Avalia.Urdal.API.Services
             {
                 int orderId = (int)deviationObj.ProjectId;
                 var userId = _authServices != null ? _authServices.GetUserId() : -1;
+
+                var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
 
                 var orderObj = await _ordersRepository.GetById(orderId);
 
@@ -2170,6 +2214,7 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.Created_On = DateTime.Now;
                         orderOverview.Created_By = userId;
                         orderOverview.Order_Index = Int32.MaxValue;
+                        orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
 
                         if (orderHasFixedPriceRowsEnabled(orderObj))
                         {
@@ -2591,6 +2636,8 @@ namespace Avalia.Urdal.API.Services
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
             bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
 
+            var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
             int? defaultGroupId = null;
 
             var productGroupObj = await _productGroupsRepository.GetSingle(x => x.IsDefaultForApprovedHours != null && (bool)x.IsDefaultForApprovedHours);
@@ -2875,6 +2922,7 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Modified_By = hour.User_Id;
                                 orderOverview.Order_Index = Int32.MaxValue;
 
+                                orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
 
                                 if (defaultGroupId != null && defaultGroupId != 0)
                                 {
@@ -2987,6 +3035,8 @@ namespace Avalia.Urdal.API.Services
             {
                 invoiceItems = invoiceItems.Where(x => x.Is_Akonto == true).ToList();
 
+                var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
                 if (invoiceItems.Any()
                     && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE
                     && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED
@@ -3052,6 +3102,9 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Created_By = invoiceObj.Modified_By;
                             orderOverview.Modified_On = DateTime.Now;
                             orderOverview.Modified_By = invoiceObj.Modified_By;
+
+                            orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+
                             orderOverview = await _orderOverviewRepository.Add(orderOverview);
                             orderOverviews.Add(orderOverview);
 
@@ -3615,6 +3668,8 @@ namespace Avalia.Urdal.API.Services
                         exchangeRate = currencyExchangeRateObj.ExchangeRate;
                     }
 
+                    var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
                     List<int> contentIds = new List<int>();
                     foreach (var model in models)
                     {
@@ -3702,6 +3757,8 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     newOrderOverview.Is_Excluded = true;
                                 }
+
+                                newOrderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
 
                                 await _orderOverviewRepository.Add(newOrderOverview);
 
@@ -3891,8 +3948,10 @@ namespace Avalia.Urdal.API.Services
         {
             var orderProducts = await _orderProductsRepository.GetMultiple(x => x.OrderId == parentOrder.Id);
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == parentOrder.Id);
-            if (orderOverviews != null && orderOverviews.Count() > 0)
+            if (orderOverviews != null && orderOverviews.Any())
             {
+                var userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
                 foreach (var orderProduct in orderProducts)
                 {
                     var newOrderProduct = CommonHelper.Clone(orderProduct);
@@ -3931,6 +3990,8 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.PcKasse_Id = null;
                         newOrderLine.Cordel_Id = null;
                         newOrderLine.VismaBusiness_Id = null;
+
+                        newOrderLine.FieldOfExpertiseId = userFieldOfExpertiseId;
 
                         if (orderHasFixedPriceRowsEnabled(newOrder))
                         {
