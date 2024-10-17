@@ -158,7 +158,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             obj = await _commonManipulations.Update(list[i]);
                             var exitData = await _commonManipulations.GetById(list[i].Id);
-                            if (obj.UserId != 0 && obj.UserId != exitData.UserId) ;
+                            if (exitData != null && obj != null && obj.UserId != 0 && obj.UserId != exitData.UserId)
                             {
                                 //add notification
                                 await addNotification($"You are assigned to task '{taskObj.Title}'", list[i].Id, list[i].UserId);
