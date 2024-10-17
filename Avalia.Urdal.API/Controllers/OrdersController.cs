@@ -1648,6 +1648,43 @@ namespace Avalia.Urdal.API.Controllers
             var order = await _dBRepository.GetById(id);
             if (order != null)
             {
+
+                var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+                var newObj = await updateOrderStatus(order, status, systemObj);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("bulk_update_status")]
+        public async Task<ActionResult<bool>> BulkUpdateStatus(
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
+            [FromBody] List<int> ids, int status)
+        {
+            if(ids != null && ids.Count > 0)
+            {
+                var orders = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                if (orders != null && orders.Any())
+                {
+                    var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+                    foreach (var order in orders)
+                    {
+
+                        var newObj = await updateOrderStatus(order, status, systemObj);
+                    }
+                }
+            }
+            return true;
+        }
+
+        private async Task<Order> updateOrderStatus(Order order, int status, SystemConfiguration systemObj)
+        {
+            if (order != null)
+            {
                 order.Status = status;
 
                 order = _orderServices.validateOrderParticipantAndResponsible(order);
@@ -1756,7 +1793,6 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (statusChanged)
                     {
-                        var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
                         if (systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true)
                         {
                             newObj.Status = responsibleStatus.state;
@@ -1783,10 +1819,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 return newObj;
             }
-            else
-            {
-                return NotFound();
-            }
+
+            return order;
         }
 
         [HttpPost]
