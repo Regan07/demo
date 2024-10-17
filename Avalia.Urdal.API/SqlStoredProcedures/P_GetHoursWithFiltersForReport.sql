@@ -108,6 +108,7 @@ BEGIN
 	Department.Id AS Employee_DepartmentId,
 	Department.Name as Employee_Department_Name,
 	Department.Number as Employee_Department_Number,
+	FieldOfExpertise.Name as Employee_FieldOfExpertise_Name,
 	Records.InvoiceSetAt,
 	Records.InvoiceSetBy,
 	InvoiceUser.Name as InvoiceSetByName,
@@ -133,6 +134,7 @@ BEGIN
     LEFT JOIN WorkType ON Records.Work_Id = WorkType.Id
     LEFT JOIN [dbo].[User] ON Records.User_Id = [dbo].[User].Id
 	LEFT JOIN Department On Department.Id = [User].Employee_DepartmentId
+	LEFT JOIN FieldOfExpertise On FieldOfExpertise.Id = Department.FieldOfExpertiseId
 	LEFT JOIN [User] InvoiceUser ON Records.InvoiceSetBy = InvoiceUser.Id
 	LEFT JOIN [User] CreatedByUser ON Records.CreatedBy = CreatedByUser.Id
 	LEFT JOIN [User] UpdatedByUser On Records.Updated_By = UpdatedByUser.Id

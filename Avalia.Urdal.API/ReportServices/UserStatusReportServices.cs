@@ -24,6 +24,8 @@ namespace Avalia.Urdal.API.ReportServices
         private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<AbsenceType> _absenceTypesRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<FieldOfExpertise> _fieldOfExpertiseRepository;
 
         private readonly IConfiguration _configuration;
 
@@ -33,6 +35,8 @@ namespace Avalia.Urdal.API.ReportServices
             IDBRepository<OrderOverview> orderOverviewsRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<AbsenceType> absenceTypesRepository,
+            IDBRepository<Department> departmentRepository,
+            IDBRepository<FieldOfExpertise> fieldOfExpertiseRepository,
             IConfiguration configuration)
         {
             _dBProcedureRepository = dBProcedureRepository;
@@ -41,7 +45,24 @@ namespace Avalia.Urdal.API.ReportServices
             _orderOverviewsRepository = orderOverviewsRepository;
             _workTypesRepository = workTypesRepository;
             _absenceTypesRepository = absenceTypesRepository;
+            _departmentRepository = departmentRepository;
+            _fieldOfExpertiseRepository = fieldOfExpertiseRepository;
             _configuration = configuration;
+        }
+
+        private FieldOfExpertise getCurrentUserFieldOfExpertiseId(DTO_UserSimplifiedModelWithDepartment userObj, IEnumerable<Department> departments, IEnumerable<FieldOfExpertise> fieldOfExpertises)
+        {
+            FieldOfExpertise userFieldOfExpertise = null;
+            if (userObj != null && userObj.Employee_DepartmentId != null && userObj.Employee_DepartmentId > 0)
+            {
+                var departmentObj = departments.FirstOrDefault(x => x.Id == (userObj.Employee_DepartmentId ?? 0));
+                if (departmentObj != null && departmentObj.FieldOfExpertiseId != null && departmentObj.FieldOfExpertiseId > 0)
+                {
+                    userFieldOfExpertise = fieldOfExpertises.FirstOrDefault(x => x.Id == (departmentObj.FieldOfExpertiseId ?? 0));
+                }
+            }
+
+            return userFieldOfExpertise;
         }
 
         public async Task<IEnumerable<EmployeeStatusReportResult>> GetReport(EmployeeStatusReportFilter filter)
@@ -83,14 +104,22 @@ namespace Avalia.Urdal.API.ReportServices
             var rates = await _orderOverviewsRepository.GetMultiple(x => x.Product_Id != null && x.Is_Rate != null && (bool)x.Is_Rate
                                             && x.Created_On >= filter.StartDate && x.Created_On <= filter.TillDate);
 
-            var users = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var users = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithDepartment>();
             if (filter.Employees != null && filter.Employees.Count > 0)
             {
                 users = users.Where(x => filter.Employees.Contains(x.Id)).ToList();
             }
 
+
+            var allDepartments = await _departmentRepository.GetAll();
+            var allFieldOfExpetise = await _fieldOfExpertiseRepository.GetAll();
+
+
             foreach (var user in users)
             {
+
+                var userFieldOfExpertise = getCurrentUserFieldOfExpertiseId(user, allDepartments, allFieldOfExpetise);
+
                 var employeeHours = hours.Where(x => x.User_Id == user.Id).ToList();
                 EmployeeStatusReportResult employeeStatus = new EmployeeStatusReportResult();
                 employeeStatus.DateRun = DateTime.Now;
@@ -99,6 +128,12 @@ namespace Avalia.Urdal.API.ReportServices
                 employeeStatus.TotalWorkingDays = totalWorkingDays;
                 employeeStatus.UserId = user.Id;
                 employeeStatus.EmployeeName = user.Name;
+
+                if (userFieldOfExpertise != null)
+                {
+                    employeeStatus.Employee_FieldofExpertise_Name = userFieldOfExpertise.Name;
+                }
+
                 decimal normalWorkingHours = _configuration.GetValue<decimal>("NormalWorkingHours");
                 employeeStatus.TotalWorkingHours = totalWorkingDays * normalWorkingHours;
 
@@ -108,7 +143,7 @@ namespace Avalia.Urdal.API.ReportServices
                 employeeStatus.TimeOffs = new List<EmployeeStatusReportPerEntry>();
                 employeeStatus.Rates = new List<EmployeeStatusReportPerEntry>();
 
-                if (employeeHours != null && employeeHours.Count > 0)
+                if (employeeHours != null && employeeHours.Any())
                 {
                     {
                         var workingHours = employeeHours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING && x.Work_Id != null && !nonBillableWorkTypesIds.Contains((int)x.Work_Id))
