@@ -2,6 +2,7 @@
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -17,5 +18,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
+        Task<DateTime> CalculateNextInspectionDate(Equipment equipment, InspectionControlType inspectionControlType, DateTime inspectionDate);
     }
 }
