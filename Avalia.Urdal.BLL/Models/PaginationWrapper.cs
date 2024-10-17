@@ -75,6 +75,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Ids { get; set; }
         public bool? FromPwa { get; internal set; }
         public List<int> LatestBookingStatus { get; set; }
+        public int? BookingSentConfirmation { get; set; }
 
         //
         public string OrderListType { get; set; }

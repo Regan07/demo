@@ -28,6 +28,7 @@
 	@canSeeUnAssigned int,
 	
 	@havingSupplierInvoicesOnly int,
+	@bookingsentconfirmation int,
 	@latestbookingstatus varchar(MAX)
 AS
 BEGIN
@@ -97,6 +98,7 @@ BEGIN
 					AND (@status = '''' OR ([Order].Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
 					AND ([Order].PcKasse_Id is null or [Order].PcKasse_Id = 0)
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
+					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 					AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
@@ -205,6 +207,12 @@ BEGIN
 					ORDER BY [CustomerBooking].Id DESC
 				)
 				LEFT JOIN Booking ON Booking.Id = LastCustomerBooking.MainBookingId
+				LEFT JOIN OrderHistory as OrderHistoryConfirmation ON OrderHistoryConfirmation.Id = (
+					SELECT TOP(1) [OrderHistory].Id
+					FROM  [OrderHistory]
+					WHERE Comments = ''SentConfirmation''
+						AND [OrderHistory].OrderId = LastCustomerBooking.RecordId
+				)
 				'+ @CommonSearchQuery_1 + N'
 			
 			) AS OrderRecords --just adding some content here
@@ -216,11 +224,11 @@ BEGIN
         N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @departmentIds NVARCHAR(max), 
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
-		@projectaddressid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @latestbookingstatus varchar(MAX)',
+		@projectaddressid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @bookingsentconfirmation int, @latestbookingstatus varchar(MAX)',
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, 
-		@projectaddressid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @latestbookingstatus;
+		@projectaddressid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @bookingsentconfirmation, @latestbookingstatus;
 	
 
 	EXEC sp_recompile P_PaginateOrdersForPWA

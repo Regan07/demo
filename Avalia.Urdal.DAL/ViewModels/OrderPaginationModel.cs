@@ -62,6 +62,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? BookingId { get; set; }
         public int? CustomerBookingId { get; set; }
         public int? LatestBookingStatus { get; set; }
+        public int? BookingSentConfirmation { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel
