@@ -231,6 +231,8 @@ namespace Avalia.Urdal.API.Controllers
 
             var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
 
+
+
             if (filter.Orders == null || filter.Orders.Count == 0)
             {
                 filter.Orders = orders.Select(x => x.Id).ToList();
@@ -583,6 +585,7 @@ namespace Avalia.Urdal.API.Controllers
                             resultPerEmployeeDepartment.WorkType_Ext_Salary_Code = firstRecord.AbsenceType_Ext_Salary_Code;
 
                             resultPerEmployeeDepartment.Employee_Department_Name = firstRecord.Employee_Department_Name;
+                            resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
                             resultPerEmployeeDepartment.Employee_Department_Number = firstRecord.Employee_Department_Number;
 
                             var groupedByOrderList = groupedByEmployee.GroupBy(x => x.Order_Department_Name);

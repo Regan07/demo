@@ -49,6 +49,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public virtual decimal? ProductCostPrice { get; set; }
         public string CurrencyName { get; set; }
         public decimal? PackedQty { get; set; }
+        public string FieldOfExpertise_Name { get; set; }
     }
 
     public class OrderOverviewViewModelForRentalApprovalPage : OrderOverviewViewModel

@@ -3066,3 +3066,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'overdueAbbr', N'O', N'IK', N'O', N'O')
 END;
+
+------------------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'fieldOfExpertise')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'fieldOfExpertise', N'Field of expertise', N'Fag', N'Field of expertise', N'Field of expertise')
+END;
+
+
+----------------

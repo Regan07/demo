@@ -140,6 +140,8 @@ namespace Avalia.Urdal.BLL.Models
         public string EquipmentFabricateName { get; set; }
         public string EquipmentModelName { get; set; }
         public string EquipmentCategoryName { get; set; }
+        public string Department_Name { get; set; }
+        public string FieldofExpertise_Name { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
 

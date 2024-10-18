@@ -358,7 +358,8 @@ namespace Avalia.Urdal.API.HoursReport
                     var employee_number_transText = TranslationHelper.GetTextByTranslationKey("message.unimicro.employeeNumber", lang, translations);
                     var employeename_transText = TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, translations);
                     var employee_department_name_transText = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
-                    
+                    var employee_fieldofexpertise_name_transText = TranslationHelper.GetTextByTranslationKey("message.common.fieldOfExpertise", lang, translations);
+
                     var worktypename_transText = TranslationHelper.GetTextByTranslationKey("message.timer.workType", lang, translations);
                     var worktype_ext_salary_code_transText = TranslationHelper.GetTextByTranslationKey("message.worktype.extSalaryCode", lang, translations);
 
@@ -393,6 +394,9 @@ namespace Avalia.Urdal.API.HoursReport
                                 break;
                             case "employee_department_name":
                                 title = employee_department_name_transText;
+                                break;
+                            case "employee_fieldofexpertise_name":
+                                title = employee_fieldofexpertise_name_transText;
                                 break;
                             case "start_date":
                                 title = start_date_transText;
@@ -457,6 +461,9 @@ namespace Avalia.Urdal.API.HoursReport
                                     break;
                                 case "employee_department_name":
                                     value = string.IsNullOrEmpty(hour.Employee_Department_Name) ? string.Empty : hour.Employee_Department_Name;
+                                    break;
+                                case "employee_fieldofexpertise_name":
+                                    value = hour.Employee_FieldOfExpertise_Name;
                                     break;
                                 case "employeename":
                                     value = string.IsNullOrEmpty(hour.EmployeeName) ? string.Empty : hour.EmployeeName; // string.IsNullOrEmpty(item.CustomerName) ? string.Empty : item.CustomerName;

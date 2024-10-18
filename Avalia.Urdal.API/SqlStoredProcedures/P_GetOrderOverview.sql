@@ -120,6 +120,7 @@ BEGIN
 	OrderOverview.StockNotAdjustedDuringCredit,
 	OrderOverview.CreatedFromOfferOverviewId,
 	OrderOverview.EmployeeKickback,
+	OrderOverview.FieldOfExpertiseId,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
@@ -153,6 +154,7 @@ BEGIN
     Product.StockItem as StockItem,
 	Product.OpenStructure as IsOpenStructure,
 	Product.CostPrice as ProductCostPrice,
+	FieldOfExpertise.Name as FieldOfExpertise_Name,
 	CurrencyList.Name as CurrencyName,
     IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)), 
                     (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview Where 
@@ -197,6 +199,7 @@ BEGIN
     LEFT JOIN ProductWorkFlow ON ProductWorkFlow.Id = Product.Workflow_Id
 	LEFT JOIN [Order] OriginalOrder ON OriginalOrder.Id = OrderOverview.Order_Id
 	LEFT JOIN CurrencyList ON CurrencyList.Id = OriginalOrder.InvoiceCurrencyId
+	LEFT JOIN FieldOfExpertise ON FieldOfExpertise.Id = OrderOverview.FieldOfExpertiseId
     LEFT JOIN SystemConfiguration AS sc ON 1 = 1
     WHERE 
 	OrderOverview.Order_Id = @order_id
