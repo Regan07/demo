@@ -22,6 +22,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
+using RtfPipe.Tokens;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -918,8 +919,14 @@ namespace Avalia.Urdal.API.Services
                             case "number":
                                 title = TranslationHelper.GetTextByTranslationKey("message.common.order", lang, translations);
                                 break;
+                            case "department_name":
+                                title = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                                break;
+                            case "fieldofexpertise_name":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.fieldOfExpertise", lang, translations);
+                                break;
                             case "customer_name":
-                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                                 break;
                             case "startdate":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.startDate", lang, translations);
@@ -999,6 +1006,12 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "customer_name":
                                     value = item.Customer_Name;
+                                    break;
+                                case "department_name":
+                                    value = item.Department_Name;
+                                    break;
+                                case "fieldofexpertise_name":
+                                    value = item.FieldofExpertise_Name;
                                     break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
