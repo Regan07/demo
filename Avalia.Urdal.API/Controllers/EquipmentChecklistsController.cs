@@ -204,6 +204,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.Checklist_Template_Id = item.Checklist_Template_Id;
                 checklist.MachineServiceRadioStatus = item.MachineServiceRadioStatus;
+                checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
 
                 /* Set template obj */
                 var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
