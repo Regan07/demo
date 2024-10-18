@@ -2922,7 +2922,7 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.Modified_By = hour.User_Id;
                                 orderOverview.Order_Index = Int32.MaxValue;
 
-                                orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+                                orderOverview.FieldOfExpertiseId = hour.FieldOfExpertiseId;
 
                                 if (defaultGroupId != null && defaultGroupId != 0)
                                 {
@@ -3236,121 +3236,6 @@ namespace Avalia.Urdal.API.Services
                 record.Order_Index = orderIndex;
                 await _orderOverviewRepository.Update(record);
                 orderIndex++;
-            }
-        }
-
-        private async Task reOrderHoursAndRates(List<OrderOverview> records, int lastIndex)
-        {
-            //hours & rate products
-            var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
-                                       && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
-                                       || (x.Is_Rate != null && (bool)x.Is_Rate)).OrderBy(x => x.Created_By).ThenBy(x => x.Order_Index).ToList();
-
-            int orderIndex = lastIndex++;
-            var hoursRows = rows.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
-            var rateRows = rows.Where(x => x.Is_Rate != null && (bool)x.Is_Rate).ToList();
-            var combinedRows = hoursRows;
-            combinedRows.AddRange(rateRows);
-            combinedRows = combinedRows.OrderBy(x => x.Created_By).ThenBy(x => x.Order_Index).ToList();
-            foreach (var item in combinedRows)
-            {
-                item.Order_Index = orderIndex;
-                await _orderOverviewRepository.Update(item);
-                orderIndex++;
-            }
-            await reOrderProducts(records, orderIndex);
-        }
-
-        private async Task reOrderProducts(List<OrderOverview> records, int lastIndex)
-        {
-            var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
-                                            && (x.Is_Rate == null || !(bool)x.Is_Rate)
-                                            && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
-                                            || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
-                                            || x.Entry_Type == 0).OrderBy(x => x.Created_By).ThenBy(x => x.Order_Index).ToList();
-            int orderIndex = lastIndex++;
-            foreach (var item in rows)
-            {
-                item.Order_Index = orderIndex;
-                await _orderOverviewRepository.Update(item);
-                orderIndex++;
-                if (item.Is_Parent_Row != null && (bool)item.Is_Parent_Row)
-                {
-                    var childRows = records.Where(x => x.Parent_Row == item.Id).OrderBy(x => x.Order_Index).ToList();
-                    if (childRows != null)
-                    {
-                        foreach (var childItem in childRows)
-                        {
-                            childItem.Order_Index = orderIndex;
-                            await _orderOverviewRepository.Update(childItem);
-                            orderIndex++;
-                        }
-                    }
-                }
-            }
-        }
-
-        public async Task SetOrderIndex(List<OrderOverview> records)
-        {
-            if (records != null)
-            {
-                int orderIndex = 1;
-                {
-                    var rows = records.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE).OrderBy(x => x.Order_Index).ToList();
-                    foreach (var item in rows)
-                    {
-                        item.Order_Index = orderIndex;
-                        await _orderOverviewRepository.Update(item);
-                        orderIndex++;
-                    }
-                }
-
-                {
-                    //hours & rate products
-                    var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
-                                               && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
-                                               || (x.Is_Rate != null && (bool)x.Is_Rate)).OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On).ToList();
-
-                    var hoursRows = rows.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).ToList();
-                    var rateRows = rows.Where(x => x.Is_Rate != null && (bool)x.Is_Rate).ToList();
-                    var combinedRows = hoursRows;
-                    combinedRows.AddRange(rateRows);
-                    combinedRows = combinedRows.OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On).ToList();
-                    foreach (var item in combinedRows)
-                    {
-                        item.Order_Index = orderIndex;
-                        await _orderOverviewRepository.Update(item);
-                        orderIndex++;
-                    }
-                }
-
-                {
-                    //products
-                    var rows = records.Where(x => (x.Parent_Row == null || x.Parent_Row == 0)
-                                                    && (x.Is_Rate == null || !(bool)x.Is_Rate)
-                                                    && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
-                                                    || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
-                                                    || x.Entry_Type == 0).OrderBy(x => x.Order_Index).ThenBy(x => x.Created_On).ToList();
-                    foreach (var item in rows)
-                    {
-                        item.Order_Index = orderIndex;
-                        await _orderOverviewRepository.Update(item);
-                        orderIndex++;
-                        if (item.Is_Parent_Row != null && (bool)item.Is_Parent_Row)
-                        {
-                            var childRows = records.Where(x => x.Parent_Row == item.Id).OrderBy(x => x.Order_Index).ToList();
-                            if (childRows != null)
-                            {
-                                foreach (var childItem in childRows)
-                                {
-                                    childItem.Order_Index = orderIndex;
-                                    await _orderOverviewRepository.Update(childItem);
-                                    orderIndex++;
-                                }
-                            }
-                        }
-                    }
-                }
             }
         }
 
