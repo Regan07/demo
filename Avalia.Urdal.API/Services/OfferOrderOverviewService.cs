@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -114,6 +115,45 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+        }
+        public async Task<bool> UpdateCommentFromPackageContents(int materialId, int count)
+        {
+            List<OfferOrderOverview> childRecords = new List<OfferOrderOverview>();
+            var materialObj = await _offerOrderOverviewRepository.GetById(materialId);
+            var units = await _unitsRepository.GetAll();
+            if (materialObj != null && materialObj.IsPackage == true)
+            {
+                var orderMaterials = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == materialObj.Offer_Id);
+                allChildrenForParent(orderMaterials.ToList(), materialObj, childRecords);
+
+                string contentComments = string.Empty;
+                var contents = childRecords.Take(count).ToList();
+                if (contents.Any())
+                {
+                    for (int i = 0; i < contents.Count; i++)
+                    {
+                        var item = contents[i];
+                        var unitObj = units.FirstOrDefault(x => x.Id == item.Unit_Id);
+                        string unitName = string.Empty;
+                        if (unitObj != null)
+                        {
+                            unitName = unitObj.Name;
+                        }
+
+                        contentComments += $"{CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0)} {unitObj?.Name} {item.Description}";
+
+                        if (i < contents.Count - 1)
+                        {
+                            contentComments += "\n";
+                        }
+                    }
+
+                    materialObj.Comments += string.IsNullOrEmpty(materialObj.Comments) ? contentComments : $"\n{contentComments}";
+                    await _offerOrderOverviewRepository.Update(materialObj);
+                    return true;
+                }
+            }
+            return false;
         }
 
         public async Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, bool fromVismaLakksSync = false)

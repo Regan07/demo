@@ -59,5 +59,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews);
         Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview);
         Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview);
+        Task<bool> UpdateCommentFromPackageContents(int materialId, int count);
     }
 }

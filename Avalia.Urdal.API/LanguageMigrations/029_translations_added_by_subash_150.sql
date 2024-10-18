@@ -1858,3 +1858,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overv
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'lineNo', N'Line no', N'Line no', N'Line no', N'Line no')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'copyPackageContent')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'copyPackageContent', N'Copy contents of the package to the package comment (Max: 20 contents)', N'Hent pakkeinnhold info til kommentar (Maks: 20 innhold)', N'Copy contents of the package to the package comment (Max: 20 contents)', N'Copy contents of the package to the package comment (Max: 20 contents)')
+END;
