@@ -194,6 +194,7 @@ namespace Avalia.Urdal.BLL.Models
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
                                                             "moses@processdrive.com",
+                                                            "gopinath@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
                                                             "vitali@avalia.no",
