@@ -85,6 +85,7 @@ BEGIN
 				When LastCustomerBooking.Accepted is null Then 1
 				When LastCustomerBooking.Accepted = 1 Then 2
 				When LastCustomerBooking.Accepted = 0 Then 3
+				When LastCustomerBooking.Accepted = 2 Then 4
 			End
 		), 0) As LatestBookingStatus
 		FROM [Order]

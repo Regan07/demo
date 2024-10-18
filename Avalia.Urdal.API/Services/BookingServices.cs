@@ -335,7 +335,7 @@ namespace Avalia.Urdal.API.Services
             if (customerBookings != null) {
                 foreach (var item in customerBookings)
                 {
-                    if (item.Accepted == true && item.AcceptedStartTime != null)
+                    if (item.Accepted == 1 && item.AcceptedStartTime != null)
                     {
                         availableSlots.Remove((DateTime) item.AcceptedStartTime);
                     }
@@ -411,7 +411,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     foreach (var item in customerBookings)
                     {
-                        if (item.Accepted == true)
+                        if (item.Accepted == 1)
                         {
                             result = false;
                         }
@@ -452,7 +452,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     foreach (var item in customerBookings)
                     {
-                        if (item.Accepted == true)
+                        if (item.Accepted == 1)
                         {
                             result = false;
                         }
@@ -484,16 +484,23 @@ namespace Avalia.Urdal.API.Services
             {
                 var booking = await bookingRepository.GetSingle(x => x.UniqueId != null && x.UniqueId == model.UUID && x.Id == customerBooking.MainBookingId);
                 var canrespond = CanRespond(customerBooking);
-                if (canrespond)
+                if (canrespond || model.Accepted == 2)
                 {
                     customerBooking.Accepted = model.Accepted;
                     customerBooking.CustomerComment = model.Comment;
-                    customerBooking.RespondedOn = DateTime.Now;
-                    customerBooking.AcceptedStartTime = model.DateTime;
+                    if (model.Accepted == 1)
+                    {
+                        customerBooking.AcceptedStartTime = model.DateTime;
+                        customerBooking.RespondedOn = DateTime.Now;
+                    }
+                    if (model.Accepted == 2)
+                    {
+                        customerBooking.CancelledOn = DateTime.Now;
+                    }
                     await customerBookingRepository.Update(customerBooking);
 
                     // Create order
-                    if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == true && customerBooking.GeneratedOrderId == null)
+                    if (booking != null && booking.AutoCreateOrders == true && customerBooking.Accepted == 1 && customerBooking.GeneratedOrderId == null)
                     {
                         var order = await GenerateOrder(booking, customerBooking, orderRepository, orderEquipmentsRepository, orderHistoriesRepository, customerBookingRepository);
                         if (order != null)
