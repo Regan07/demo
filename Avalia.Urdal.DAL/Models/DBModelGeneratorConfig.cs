@@ -7764,10 +7764,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? NotificationId { get; set; }
         public virtual string BookingLink { get; set; }
         public virtual DateTime? BookingLinkViewed { get; set; }
-        public virtual bool? Accepted { get; set; }
+        public virtual int? Accepted { get; set; }
         public virtual DateTime? AcceptedStartTime { get; set; }
         public virtual string CustomerComment { get; set; }
         public virtual DateTime? RespondedOn { get; set; }
+        public virtual DateTime? CancelledOn { get; set; }
         public virtual int? GeneratedOrderId { get; set; }
     }
 
