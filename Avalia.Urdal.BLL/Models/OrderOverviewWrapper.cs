@@ -24,4 +24,10 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? CreatedDate_Till { get; set; }
     }
 
+    public class OrderOverviewPackageContent
+    {
+        public decimal? Qty { get; set; }
+        public string UnitName { get; set; }
+        public string Description { get; set; }
+    }
 }

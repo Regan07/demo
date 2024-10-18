@@ -292,6 +292,13 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPut]
+        [Route("update_package_contents_as_comments/{materialId}/{count}")]
+        public async Task<ActionResult<bool>> UpdatePackageCommentsFromContents(int materialId, int count)
+        {
+            return await _orderOverviewServices.UpdateCommentFromPackageContents(materialId, count);
+        }
+
         private async Task copyNestedContentToOffer(IEnumerable<OrderOverview> overviewPackageContents, OrderOverview orderOverViewClone, int actualId, int userId, OrderIndexReference orderIndexObj)
         {
             orderOverViewClone.Order_Index = orderIndexObj.order_index;
