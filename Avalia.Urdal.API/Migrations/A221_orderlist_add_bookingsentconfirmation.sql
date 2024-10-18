@@ -1,0 +1,1 @@
+﻿UPDATE [ListConfiguration] SET VisibleColumns = JSON_MODIFY(VisibleColumns, 'append $', 'bookingsentconfirmation') WHERE Module = 'order_filter_list'
