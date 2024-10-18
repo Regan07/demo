@@ -203,6 +203,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Equipment_Id = item.Equipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.Checklist_Template_Id = item.Checklist_Template_Id;
+                checklist.MachineServiceRadioStatus = item.MachineServiceRadioStatus;
 
                 /* Set template obj */
                 var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
