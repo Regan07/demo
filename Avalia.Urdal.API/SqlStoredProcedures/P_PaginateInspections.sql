@@ -15,6 +15,7 @@
 	@orderDepartmentIds varchar(255),
 	@orderId int,
 	@withoutOrderOnly int,
+	@inspectedBy int,
 	@typeId int
 AS  
 BEGIN  
@@ -66,6 +67,7 @@ BEGIN
 		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
 		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
 		AND (@typeId = 0 OR @typeId = [Inspection].TypeId)
+		AND (@inspectedBy = 0 OR @inspectedBy = [Inspection].InspectedBy)
 		AND (@orderDepartmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@orderDepartmentIds))))
 		
     )  
