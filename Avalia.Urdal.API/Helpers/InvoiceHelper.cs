@@ -114,6 +114,10 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return create10KIDNumberWithFixedNumberAsSuffix(invoiceNumber, customerAccNo);
                 }
+                else if(systemConfiguration.KidNumberTemplate == Constants.KID_16DIGIT_7CUSTOMERNR_8INVOICEDIGITS_CHECKDIGIT)
+                {
+                    return createKid_CustomerNum7_InvoiceNum8_CheckDigit_16Digits(invoiceNumber, customerAccNo);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
@@ -262,6 +266,38 @@ namespace Avalia.Urdal.API.Helpers
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
         }
+
+
+        private static string createKid_CustomerNum7_InvoiceNum8_CheckDigit_16Digits(string invoiceNumber, string customerAccNo)//sample : 0010836000179676
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            if (customerAccNo == null)
+            {
+                customerAccNo = string.Empty;
+            }
+
+            int customerAccLength = 7;
+            customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
+            if (customerAccNo.Length > customerAccLength)
+            {
+                customerAccNo = customerAccNo.Substring(0, customerAccLength);
+            }
+            int invoiceNumLength = 8;
+
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
+            if (invoiceNumber.Length > invoiceNumLength)
+            {
+                invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
+            }
+            invoiceNumber = $"{customerAccNo}{invoiceNumber}";//as informed by Kent in #23903
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
+
 
         private static string createKid_CustomerNum5_InvoiceNum5_CheckDigit_11Digits(string invoiceNumber, string customerAccNo)
         {
