@@ -14,5 +14,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public string SourceTenantDomain { get; set; }
         public string SourceBackupPath { get; set; }
+
+        public bool CloneChecklistAsWell { get; set; }
     }
 }

@@ -181,7 +181,30 @@ namespace Avalia.Urdal.API.Services
             using (SqlConnection connection = new SqlConnection(connectionString))
             {
                 connection.Open();
-                ServerConnection serverConnection = new ServerConnection("RUBAN\\SQLEXPRESS");
+
+                var builder = new SqlConnectionStringBuilder(connectionString);
+
+                // Extract the server instance name, username, and password
+                string serverInstanceName = builder.DataSource;
+                string username = builder.IntegratedSecurity ? null : builder.UserID;  // Null if using Integrated Security
+                string password = builder.IntegratedSecurity ? null : builder.Password;
+
+                // Initialize SqlConnectionInfo
+                SqlConnectionInfo connectionInfo;
+
+                if (builder.IntegratedSecurity)
+                {
+                    // Use Windows Authentication (Integrated Security)
+                    connectionInfo = new SqlConnectionInfo(serverInstanceName);
+                    connectionInfo.UseIntegratedSecurity = true;
+                }
+                else
+                {
+                    // Use SQL Server Authentication
+                    connectionInfo = new SqlConnectionInfo(serverInstanceName, username, password);
+                }
+
+                ServerConnection serverConnection = new ServerConnection(connectionInfo);
                 Server server = new Server(serverConnection);
                 SqlHelper.RestoreDatabase(server, tenant.DBName, model.SourceBackupPath);
             }

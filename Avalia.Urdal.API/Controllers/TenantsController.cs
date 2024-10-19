@@ -209,7 +209,11 @@ namespace Avalia.Urdal.API.Controllers
             CopyModelFromTenantToTenant copyModelFromTenantToTenant = new CopyModelFromTenantToTenant();
             copyModelFromTenantToTenant.FromTenantDomain = model.SourceTenantDomain;
             copyModelFromTenantToTenant.ToTenantDomain = newTenant.Domain;
-            await checklistApiServices.CopyChecklistsToAnotherTenant(copyModelFromTenantToTenant);
+
+            if (model.CloneChecklistAsWell)
+            {
+                await checklistApiServices.CopyChecklistsToAnotherTenant(copyModelFromTenantToTenant);
+            }
             return true;
         }
 
