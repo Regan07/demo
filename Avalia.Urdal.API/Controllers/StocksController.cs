@@ -151,23 +151,21 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IWarehouseServices warehousServices,
-            StockListFilter paginationRequest)
+             [FromServices] IDBProcedureRepository dBProcedureRepository,
+             [FromServices] IWarehouseServices warehousServices,
+             StockListFilter paginationRequest)
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
             var myWarehouses = await warehousServices.GetMyWarehouses();
+
             var allWarehouseLocations = new List<WarehouseLocation>();
             if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
             {
-                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.Contains(paginationRequest.LocationSearchTerm));
+                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Contains(paginationRequest.LocationSearchTerm.ToLower()));
                 allWarehouseLocations = locations.ToList();
             }
-
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
-                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
-
                 if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
                 {
                     var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
@@ -181,10 +179,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
-                var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
-                var stocks = stocksPagination.ToList();
-                var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
-                return results.Count();
+                return await dBProcedureRepository.GetPaginateStocksCount(parameters);
             }
             else return 0;
         }
