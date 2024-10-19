@@ -401,7 +401,7 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.ApprovedBy", lang, translations);  // "Approved by";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.internalequipment.checkedOutBy", lang, translations);  // "Checked out by";
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.internalequipment.checkoutby", lang, translations);  // "Checked out by";
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
 
