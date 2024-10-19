@@ -1,4 +1,4 @@
-﻿ALTER PROCEDURE [dbo].[P_GetStocksPagination]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetStocksPagination]
 	@searchterm varchar(max),
 	@warehouseIds varchar(max),
 	@locationIds varchar(max),
