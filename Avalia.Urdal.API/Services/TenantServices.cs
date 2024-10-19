@@ -123,10 +123,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Tenant> CloneNewTenant(CloneNewTenantModel model)
         {
-            if(!File.Exists(model.SourceBackupPath))
-            {
-                throw new Exception("The source backup is not found!");
-            }
+            //if(!File.Exists(model.SourceBackupPath))
+            //{
+            //    throw new Exception("The source backup is not found!");
+            //}
 
             Tenant tenant = new Tenant();
             tenant.Name = model.Name;
