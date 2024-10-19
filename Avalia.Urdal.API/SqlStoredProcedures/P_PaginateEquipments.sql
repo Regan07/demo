@@ -153,20 +153,6 @@ BEGIN
 			    When LastCustomerBooking.Accepted = 0 Then 3
 		    End
 	    ), 0) As LatestBookingStatus
-		-- Last Visit
-		--Case 
-		--	When sysConfig.InspectionBy = ''inspection_by_order''
-		--		Then 
-		--			EquipmentId.CalculatedLastVisitDate /* last visit (last completed visit) - will get updated from Trigger */
-		--	When sysConfig.InspectionBy = ''default_inspection''
-		--	Then IIF(LastInspection.[Date] is not null, LastInspection.[Date], EquipmentId.CalculatedLastVisitDate)  /* implement trigger as we did for order */
-		--	Else (Null)
-		--END AS Last_Visit,
-		-- null as Last_Visit
-		-- Next Visit
-
-		-- InspectionForStatus.Status As EquipmentInspectionStatus,
-		-- NextInspection.[Date] As ScheduledDate
 
     FROM EquipmentPaginationView
     
@@ -185,37 +171,6 @@ BEGIN
 	    ORDER BY [CustomerBooking].Id DESC
     )
     LEFT JOIN Booking ON Booking.Id = LastCustomerBooking.MainBookingId 
-    
-    --LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
- --   LEFT JOIN Inspection as LastInspection ON LastInspection.Id = (
-	--	Select TOP(1) [Inspection].Id FROM [Inspection] WHERE
-	--		([Inspection].Status = ''approved'' OR [Inspection].[Status] = ''not_approved'' OR [Inspection].Status = ''repaired_approved'')
-	--		AND [Inspection].EquipmentId = EquipmentPaginationView.EquipmentId
-	--		Order By [Inspection].[Date] DESC
-	--)
-	--LEFT JOIN Inspection as NextInspection ON NextInspection.Id = (
-	--	Select TOP(1) [Inspection].Id FROM [Inspection] WHERE ([Inspection].Status = ''not_controlled'')
-	--		AND [Inspection].EquipmentId = EquipmentPaginationView.EquipmentId
-	--		Order By [Inspection].[Date] ASC
-	--)
-  --  LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
-  --      SELECT TOP 1 Inspection.Id
-  --      FROM Inspection
-		--LEFT JOIN InspectionControlType ON Inspection.TypeId = InspectionControlType.Id
-  --      Where EquipmentId = EquipmentPaginationView.EquipmentId
-		--AND InspectionControlType.IsDefault = 1
-  --      ORDER BY
-  --          CASE 
-  --              WHEN Inspection.Status = ''not_approved'' THEN 1
-  --              WHEN Inspection.Status = ''not_controlled'' THEN 2
-  --              ELSE 3
-  --          END,
-  --          CASE 
-  --              WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
-  --              ELSE 1
-  --          END,
-  --          Inspection.Date DESC
-  --      )
 	LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = EquipmentPaginationView.EquipmentId AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
 	LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
 	LEFT JOIN [Customer] ON [Customer].Id = EquipmentPaginationView.Customer_Id -- its added only for customfiedlId
@@ -306,17 +261,6 @@ BEGIN
         Customer_District_Address,
         Responsible_Id,
 		Responsible_Name,
-        --IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', EquipmentInspectionStatus) AS EquipmentInspectionStatus,
-        -- ScheduledDate,
-
-        -- IIF(Last_Visit IS NULL, LastService, Last_Visit) As Last_Visit,
-        
-        -- IIF(Next_Visit IS NULL, IIF(Last_Visit IS NOT NULL, DATEADD(MONTH, IIF(EquipmentRecords.ServiceInterval IS NULL, 0, EquipmentRecords.ServiceInterval), Last_Visit), NextService), Next_Visit) As Next_Visit,
-        
-        --IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id) > 0, 0,
-        --        IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id 
-        --                        AND [Order].StartDate > DATEADD(month, (12 / (select Building.Visits_Qty_Year FROM Building Where Building.Id = Building_Id)), IIF(Next_Visit = CONVERT(DATETIME, ''1950-01-01 00:00:00''), null, Next_Visit)))
-        --> 0, 0, 1)) AS UnplannedCount,
 
         IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
         IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderBuilding.Order_Id FROM OrderBuilding Where OrderBuilding.Building_Id = Building_Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
@@ -372,15 +316,15 @@ BEGIN
 			Where EquipmentId = eit.EquipmentId
 			AND eit.ControlTypeId = Inspection.TypeId
 			ORDER BY
-				CASE 
-					WHEN Inspection.Status = ''not_approved'' THEN 1
-					WHEN Inspection.Status = ''not_controlled'' THEN 2
-					ELSE 3
-				END,
-				CASE 
-					WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
-					ELSE 1
-				END,
+				--CASE 
+				--	WHEN Inspection.Status = ''not_approved'' THEN 1
+				--	WHEN Inspection.Status = ''not_controlled'' THEN 2
+				--	ELSE 3
+				--END,
+				--CASE 
+				--	WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
+				--	ELSE 1
+				--END,
 				Inspection.Date DESC
 			)
 		WHERE 
@@ -419,10 +363,6 @@ BEGIN
                 Customer_Phone,
                 Customer_Email,
                 Customer_Zip,
-                -- Last_Visit,
-                -- Next_Visit,
-                --UnplannedCount,
-                --PlannedIn3MonthsCount,
                 IsServiceAgreement,
                 Building_Name,
                 Building_Zip,
@@ -458,12 +398,8 @@ BEGIN
                 BookingId,
                 CustomerBookingId,
                 LatestBookingStatus
-                --EquipmentInspectionStatus,
-				--ScheduledDate
             FROM Records
             WHERE
-            -- ((@fromdate = ''1950-01-01 00:00:00'' AND  @tilldate = ''9999-01-01 00:00:00'') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
-           -- AND ((@lastVisitFromDate = ''1950-01-01 00:00:00'' AND  @lastVisitToDate = ''9999-01-01 00:00:00'') OR (Last_Visit >= CONVERT(DATETIME, @lastVisitFromDate, 102) AND Last_Visit <= CONVERT(DATETIME, @lastVisitToDate, 102)))
             ((@followupFrom = ''1950-01-01 00:00:00'' AND @followupTo = ''9999-01-01 00:00:00'') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
             AND ((@zipfrom = 0 AND @zipto = 0) OR
                     (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR
@@ -503,13 +439,6 @@ BEGIN
 				OR RentedOrderYourReference LIKE ''%''+@search+''%''
                 OR (Records.Id IN (Select EquipmentPart.EquipmentId FROM EquipmentPart WHERE EquipmentPart.SerialNumber LIKE ''%''+@search+''%''))
                 )
-            --AND (
-            --    @plannedfilter = CASE WHEN @plannedfilter = 0 THEN 0
-            --                          WHEN @plannedfilter = 1 THEN UnplannedCount
-            --                          WHEN @plannedfilter = 2 THEN PlannedIn3MonthsCount
-            --                          END
-            --    )
-			-- AND (@inspectionStatuses = '''' OR (Records.EquipmentInspectionStatus IN (SELECT value FROM OPENJSON(@inspectionStatuses)))) -- inspection status filter
             ) AS EquipmentResultRecords 
      ) AS EquipmentResultRecords2 
 	 LEFT JOIN (
