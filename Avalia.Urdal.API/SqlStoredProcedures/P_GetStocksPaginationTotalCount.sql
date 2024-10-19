@@ -22,6 +22,14 @@ BEGIN
 								Product.StockItem,
 								ProductSupplier.ArticleNumber as SupplierArticleNumber,
 								Supplier.Name as SupplierName,
+								(Select 
+											SUM(Stock.OnStock) 
+										From 
+											Stock 
+										where 
+											Stock.ProductId = Product.Id
+											AND (@warehouseIds = '' OR Stock.WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)))
+									) as OnStock,
 								(Select Count(Stock.Id) From Stock where Stock.ProductId = Product.Id) as StockRecordsCount
 								from Product
 								LEFT JOIN  [dbo].ProductSupplier 
