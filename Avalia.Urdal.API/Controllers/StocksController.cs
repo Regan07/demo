@@ -157,15 +157,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
             var myWarehouses = await warehousServices.GetMyWarehouses();
-
             var allWarehouseLocations = new List<WarehouseLocation>();
             if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
             {
-                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower().Contains(paginationRequest.LocationSearchTerm.ToLower()));
+                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.Contains(paginationRequest.LocationSearchTerm));
                 allWarehouseLocations = locations.ToList();
             }
+
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
+                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+
                 if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
                 {
                     var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
@@ -179,7 +181,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
-                return await dBProcedureRepository.GetPaginateStocksCount(parameters);
+                var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
+                var stocks = stocksPagination.ToList();
+                var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
+                return results.Count();
             }
             else return 0;
         }
@@ -192,6 +197,8 @@ namespace Avalia.Urdal.API.Controllers
            
             int page = paginationRequest.page;
             int rowsPerPage = paginationRequest.rowsPerPage;
+
+            bool isExclusiveSearchByWarehouse = false;
 
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
@@ -207,6 +214,7 @@ namespace Avalia.Urdal.API.Controllers
             List<int> listOfWarehouseIds = new List<int>();
             if (paginationRequest.Warehouse > 0)
             {
+                isExclusiveSearchByWarehouse = true;
                 listOfWarehouseIds = new List<int>() { (int)paginationRequest.Warehouse };
             } else
             {
@@ -232,6 +240,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy ?? "productnumber");
 
             parameters.Add("@sortOrder", sortOrder);
+            parameters.Add("@exclusiveSearch", isExclusiveSearchByWarehouse);
 
             return parameters;
         }
