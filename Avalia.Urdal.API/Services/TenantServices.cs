@@ -15,6 +15,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Microsoft.SqlServer.Management.Common;
+using Microsoft.SqlServer.Management.Smo;
+using System.Data.SqlClient;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -109,6 +112,117 @@ namespace Avalia.Urdal.API.Services
                 {
                     record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
                     await enabledIntegrationRepo.Update(record);
+                }
+            }
+
+            // Create checklist api tenant for this tenant
+            await CreateChecklistTenant(newObj);
+
+            return newObj;
+        }
+
+        public async Task<Tenant> CloneNewTenant(CloneNewTenantModel model)
+        {
+            if(!File.Exists(model.SourceBackupPath))
+            {
+                throw new Exception("The source backup is not found!");
+            }
+
+            Tenant tenant = new Tenant();
+            tenant.Name = model.Name;
+            tenant.CustomerDomain = model.CustomerDomain;
+            tenant.CustomerSubDomain = model.CustomerSubDomain;
+            tenant.IsActive = true;
+
+            //set the server , //doing this temporarily, need to change this approach later.
+            tenant.ConnectionString = "server2";
+
+            //construct the dbname
+            string dbNamePrefix = _configuration["DBNamePrefix"];
+            var dbName = $"{dbNamePrefix}{tenant.CustomerSubDomain}";
+            dbName = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(dbName);
+            dbName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(dbName);
+
+            var domain = tenant.CustomerSubDomain;
+            domain = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(domain);
+            domain = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(domain);
+
+            tenant.Domain = domain;
+            tenant.DBName = dbName;
+
+            var existingTenants = await _tenantsRepository.GetAll();
+
+            //make sure the source domain exists
+            if(!existingTenants.Any(x => x.Domain.ToLower().Equals(model.SourceTenantDomain.ToLower())))
+            {
+                throw new Exception("The source domain is not found!");
+            }
+
+            if (existingTenants.Any(x => x.CustomerSubDomain.ToLower() == tenant.CustomerSubDomain.ToLower()))
+            {
+                throw new Exception("Tenant with same domain exist!");
+            }
+
+            if (existingTenants.Any(x => x.Domain.ToLower() == tenant.Domain.ToLower()))
+            {
+                throw new Exception("Tenant with same domain exist!");
+            }
+
+            if (existingTenants.Any(x => x.DBName.ToLower() == tenant.DBName.ToLower()))
+            {
+                throw new Exception("Tenant with same dbname exist!");
+            }
+
+            tenant.IsActive = true;
+
+            //make the backup of the db
+            string connectionString = _connectionStringProvider.GetConnectionString(tenant.ConnectionString);
+            connectionString = String.Format(connectionString, "master");//this must be master database
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            {
+                connection.Open();
+
+                var builder = new SqlConnectionStringBuilder(connectionString);
+
+                // Extract the server instance name, username, and password
+                string serverInstanceName = builder.DataSource;
+                string username = builder.IntegratedSecurity ? null : builder.UserID;  // Null if using Integrated Security
+                string password = builder.IntegratedSecurity ? null : builder.Password;
+
+                // Initialize SqlConnectionInfo
+                SqlConnectionInfo connectionInfo;
+
+                if (builder.IntegratedSecurity)
+                {
+                    // Use Windows Authentication (Integrated Security)
+                    connectionInfo = new SqlConnectionInfo(serverInstanceName);
+                    connectionInfo.UseIntegratedSecurity = true;
+                }
+                else
+                {
+                    // Use SQL Server Authentication
+                    connectionInfo = new SqlConnectionInfo(serverInstanceName, username, password);
+                }
+
+                ServerConnection serverConnection = new ServerConnection(connectionInfo);
+                Server server = new Server(serverConnection);
+                SqlHelper.RestoreDatabase(server, tenant.DBName, model.SourceBackupPath);
+            }
+
+            var newObj = await _tenantsRepository.Add(tenant);
+
+            //run migration
+            await Task.Run(() => ExecuteMigrations(newObj));
+
+            //Cleanup the tables
+            var queryFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "QueriesForCleanupDuringCloningNewTenant.txt");
+            var allQueries = File.ReadAllLines(queryFilePath);
+            DBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, newObj);
+            if(allQueries != null && allQueries.Any())
+            {
+                foreach(var query in allQueries)
+                {
+                    await dBProcedureRepository.ExecuteCustomScript<object>(query, new Dapper.DynamicParameters());
                 }
             }
 
