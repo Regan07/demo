@@ -324,15 +324,15 @@ BEGIN
 			Where EquipmentId = eit.EquipmentId
 			AND eit.ControlTypeId = Inspection.TypeId
 			ORDER BY
-				CASE 
-					WHEN Inspection.Status = ''not_approved'' THEN 1
-					WHEN Inspection.Status = ''not_controlled'' THEN 2
-					ELSE 3
-				END,
-				CASE 
-					WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
-					ELSE 1
-				END,
+				--CASE 
+				--	WHEN Inspection.Status = ''not_approved'' THEN 1
+				--	WHEN Inspection.Status = ''not_controlled'' THEN 2
+				--	ELSE 3
+				--END,
+				--CASE 
+				--	WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
+				--	ELSE 1
+				--END,
 				Inspection.Date DESC
 			)
 		WHERE 
@@ -410,8 +410,6 @@ BEGIN
                 LatestBookingStatus
             FROM Records
             WHERE
-            -- ((@fromdate = ''1950-01-01 00:00:00'' AND  @tilldate = ''9999-01-01 00:00:00'') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
-           -- AND ((@lastVisitFromDate = ''1950-01-01 00:00:00'' AND  @lastVisitToDate = ''9999-01-01 00:00:00'') OR (Last_Visit >= CONVERT(DATETIME, @lastVisitFromDate, 102) AND Last_Visit <= CONVERT(DATETIME, @lastVisitToDate, 102)))
             ((@followupFrom = ''1950-01-01 00:00:00'' AND @followupTo = ''9999-01-01 00:00:00'') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
             AND ((@zipfrom = 0 AND @zipto = 0) OR
                     (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR

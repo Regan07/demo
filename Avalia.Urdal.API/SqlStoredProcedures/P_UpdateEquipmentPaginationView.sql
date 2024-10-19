@@ -176,21 +176,18 @@ BEGIN
 			FROM Inspection
 			Where EquipmentId = Equipment.Id
 			ORDER BY
-				CASE 
-					WHEN Inspection.Status = 'not_approved' THEN 1
-					WHEN Inspection.Status = 'not_controlled' THEN 2
-					ELSE 3
-				END,
-				CASE 
-					WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
-					ELSE 1
-				END,
+				--CASE 
+				--	WHEN Inspection.Status = 'not_approved' THEN 1
+				--	WHEN Inspection.Status = 'not_controlled' THEN 2
+				--	ELSE 3
+				--END,
+				--CASE 
+				--	WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
+				--	ELSE 1
+				--END,
 				Inspection.Date DESC
 			)
-		-- LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = Equipment.Id AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
-		-- LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
-		-- LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
-		-- LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON Equipment.Id = EC.Equipment_Id
+		
 		LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON Equipment.Id = EquipmentLastNote.EquipmentId
 		
 		LEFT JOIN (

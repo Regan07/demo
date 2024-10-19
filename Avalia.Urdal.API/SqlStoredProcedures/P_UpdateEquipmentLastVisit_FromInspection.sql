@@ -15,20 +15,12 @@ BEGIN
 						SET CalculatedLastVisitDate = (Select TOP(1) [Inspection].[Date] FROM [Inspection] 
 														WHERE
 															[Inspection].TypeId = EquipmentInspectionDetail.ControlTypeId
-															AND ([Inspection].Status = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].Status = 'repaired_approved')
+															AND ([Inspection].Status = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].Status = 'repaired_approved' OR [Inspection].Status = 'repaired_approved_with_remarks')
 															AND [Inspection].EquipmentId = @EquipmentId
 																	Order By [Inspection].[Date] DESC
 														)
 						WHERE 
 							EquipmentId = @EquipmentId;
-		
-		--SET @lastVisitDate = (Select TOP(1) [Inspection].[Date] FROM [Inspection] 
-		--		WHERE
-		--			([Inspection].Status = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].Status = 'repaired_approved')
-		--			AND [Inspection].EquipmentId = @EquipmentId
-		--					Order By [Inspection].[Date] DESC);
-
-		--Update dbo.[Equipment] SET CalculatedLastVisitDate = @lastVisitDate WHERE [Equipment].Id = @EquipmentId;
 	END
 
 	EXEC sp_recompile P_UpdateEquipmentLastVisit_FromInspection
