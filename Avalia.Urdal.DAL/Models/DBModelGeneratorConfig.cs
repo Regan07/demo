@@ -888,6 +888,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ChangelogMD5 { get; set; }
         public virtual bool? ReceiveSystemNotification { get; set; }
         public virtual bool? CanSetAsProjectLead { get; set; }
+        public virtual string? EquipmentCategoryIds { get; set; }
     }
 
     /// <summary>
