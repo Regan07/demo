@@ -19,7 +19,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
         Task<DateTime> CalculateNextInspectionDate(Equipment equipment, InspectionControlType inspectionControlType, DateTime inspectionDate);
-        Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders);
         Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist);
     }
 }
