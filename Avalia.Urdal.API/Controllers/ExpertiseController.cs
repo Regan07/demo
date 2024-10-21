@@ -305,6 +305,34 @@ namespace Avalia.Urdal.API.Controllers
             return isExists;
         }
 
+        [HttpGet]
+        [Route("get_certificate_no/{userId}")]
+        public async Task<string> GetCertificateNumberForUser(int userId)
+        {
+            if (userId != 0)
+            {
+                return await getUserCertificateNumber(userId);
+            }
+            else return string.Empty;
+        }
+
+        private async Task<string> getUserCertificateNumber(int userId)
+        {
+            var protocolTypes = await _expertiseTypeRepository.GetMultiple(x => x.IsDefaultInProtocol == true);
+            if (protocolTypes != null)
+            {
+                var protocolList = protocolTypes.Select(x => x.Id).ToList();
+                if (protocolList != null && protocolList.Count > 0)
+                {
+                    var obj = await _dBRepository.GetSingle(x => x.UserId == userId && protocolList.Contains(x.ExpertiseType ?? 0));
+                    if (obj != null)
+                    {
+                        return obj.CertificateNumber;
+                    }
+                }
+            }
+            return string.Empty;
+        }
 
         private async Task<string> ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
         {

@@ -177,11 +177,15 @@ namespace Avalia.Urdal.API.Controllers
                 var allDrainAndFills = await _dBRepository.GetMultiple(x => allRelatedChecklistsIds.Contains(x.ChecklistId) && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
                 var allLeakageOrDisposals = await _leakageOrDisposalRepository.GetMultiple(x => allRelatedChecklistsIds.Contains(x.ChecklistId) && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
 
-                var expertiseTypesForProtocol = await _expertiseTypesRepository.GetSingle(x => x.IsDefaultInProtocol != null && (bool)x.IsDefaultInProtocol);
+                var expertiseTypesForProtocol = await _expertiseTypesRepository.GetMultiple(x => x.IsDefaultInProtocol != null && (bool)x.IsDefaultInProtocol);
                 IEnumerable<DTO_ExpertiseSimplifiedModelWithCertNumber> allExpertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
                 if (expertiseTypesForProtocol != null)
                 {
-                    allExpertises = await _expertisesRepository.GetMultipleWithProjection<DTO_ExpertiseSimplifiedModelWithCertNumber>(x => x.ExpertiseType != null && x.ExpertiseType == expertiseTypesForProtocol.Id);
+                    var listOfIds = expertiseTypesForProtocol.Select(x => x.Id).ToList();
+                    if (listOfIds != null && listOfIds.Any())
+                    {
+                        allExpertises = await _expertisesRepository.GetMultipleWithProjection<DTO_ExpertiseSimplifiedModelWithCertNumber>(x => x.ExpertiseType != null && x.ExpertiseType != 0 && listOfIds.Contains(x.ExpertiseType ?? 0));
+                    }
                 }
 
                 foreach (var equipment_id in equipmentIds)
@@ -230,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
                     result.DrainFills = new List<DrainFillViewModel>();
                     
                     List<DTO_ExpertiseSimplifiedModelWithCertNumber> expertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
-                    if (expertiseTypesForProtocol != null)
+                    if (expertiseTypesForProtocol != null && allExpertises != null)
                     {
                         expertises = allExpertises.ToList();
                     }
@@ -291,6 +295,10 @@ namespace Avalia.Urdal.API.Controllers
                                 result.EquipmentRefrigerant.Add(viewModel);
                             }
                         }
+                    }
+                    if (result.DrainFills != null)
+                    {
+                        result.DrainFills = result.DrainFills.OrderByDescending(x => x.DateOn).ToList();
                     }
                     drainFillReportResults.Add(result);
                 }
