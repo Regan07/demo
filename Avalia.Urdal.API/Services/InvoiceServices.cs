@@ -1212,17 +1212,24 @@ namespace Avalia.Urdal.API.Services
             }
 
             //upload the invoice pdf to sharepoint 
-            var docUploadResult = await UploadInvoicePdfToDMS(invoiceObj, pdfName);
-            if (docUploadResult != null)
+            try
             {
-                if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                var docUploadResult = await UploadInvoicePdfToDMS(invoiceObj, pdfName);
+                if (docUploadResult != null)
                 {
-                    invoiceActivity.SharePointId = docUploadResult.SharePointId;
+                    if (!string.IsNullOrEmpty(docUploadResult.SharePointId))
+                    {
+                        invoiceActivity.SharePointId = docUploadResult.SharePointId;
+                    }
+                    else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
+                    {
+                        invoiceActivity.AzurePath = docUploadResult.AzurePath;
+                    }
                 }
-                else if (!string.IsNullOrEmpty(docUploadResult.AzurePath))
-                {
-                    invoiceActivity.AzurePath = docUploadResult.AzurePath;
-                }
+            }
+            catch(Exception ex)
+            {
+                invoiceActivity.ErrorMessage = ex.Message;
             }
 
             await _invoiceActivitiesRepository.Add(invoiceActivity);

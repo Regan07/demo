@@ -252,6 +252,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             Inspection obj)
         {
+
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedAt = DateTime.Now;
             obj.ModifiedBy = obj.CreatedBy;
@@ -265,6 +266,17 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
+
+            //do inspection number unique validation
+            if (!string.IsNullOrEmpty(obj.ControlNumber))
+            {
+                var existingObj = await _dbRepository.GetSingle(x => x.ControlNumber == obj.ControlNumber);
+                if (existingObj != null)
+                {
+                    throw new Exception("Controlnumber has been used. Please change it.");
+                }
+            }
+
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
             var newObj = await _dbRepository.Add(obj);
