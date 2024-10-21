@@ -257,6 +257,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> ContactTypes { get; set; } // -1 - All, 1 - Enterprice customer, 2 - Supplier, 3- Private customer
         public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
         public List<int> ResponsibleIds { get; set; }
+        public List<int> Ids { get; set; }
         public int CustomerPriority { get; set; }
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }
