@@ -4652,6 +4652,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AirVolume_Supply { get; set; }
         public virtual long? PowerOffice_Dimension_Id { get; set; }
         public virtual bool? HermeticallySealed { get; set; }
+        public virtual int? EquipmentAreaId{ get; set; }
     }
 
     /// <summary>
@@ -7964,5 +7965,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal Quantity { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual decimal QuantityValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentArea table.
+    /// </summary>
+    [Table("EquipmentArea", Schema = "dbo")]
+    public partial class EquipmentArea
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 }

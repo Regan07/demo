@@ -39,7 +39,8 @@
     @responsibleIds varchar(max),
 	@detailFilterApplied int,
 	@inspectionFilterApplied int,
-    @latestbookingstatus varchar(MAX)
+    @latestbookingstatus varchar(MAX),
+    @equipmentareaid int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -110,6 +111,9 @@ BEGIN
         
 		EquipmentPaginationView.Responsible_Name, -- Responsible.Name As Responsible_Name,
 
+		EquipmentPaginationView.EquipmentAreaId,
+		EquipmentPaginationView.EquipmentAreaName,
+
 		Refrigerant.Name as Refrigerant_Name,
 		IIF(OrderRentalEquipment.OrderId is null, 0, 1) as RentedOut,
 		
@@ -173,6 +177,7 @@ BEGIN
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
+		AND (@equipmentareaid = 0 OR @equipmentareaid = EquipmentPaginationView.EquipmentAreaId) -- customer filter
 		AND (@customer_customfieldid = 0 OR @customer_customfieldid = Customer.CustomFieldId) -- customer custom field filter
         AND (@responsibleIds = '' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
         AND (@customer_ids_for_cp = '' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)

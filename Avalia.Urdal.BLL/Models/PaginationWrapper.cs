@@ -182,6 +182,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? Followup_To { get; set; }
         public string DistrictSearchTerm { get; set; }
         public bool AvailableForRental { get; set; }
+        public int? EquipmentAreaId { get; set; }
         public int? Status { get; set; } // 1 : active, 0 : in active, -1 : all
         public List<int> Ids { get; set; }
         public List<string> InspectionStatuses { get; set; }
