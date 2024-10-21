@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Services
 
             //construct the dbname
             string dbNamePrefix = _configuration["DBNamePrefix"];
-            var dbName = $"{dbNamePrefix}{tenant.CustomerSubDomain}_{tenant.Name}";
+            var dbName = $"{dbNamePrefix}{tenant.CustomerSubDomain}";
             dbName = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(dbName);
             dbName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(dbName);
 
