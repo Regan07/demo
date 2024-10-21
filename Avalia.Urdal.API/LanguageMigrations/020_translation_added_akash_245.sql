@@ -2980,10 +2980,13 @@ END;
 
  
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'equipmentarea')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentarea', N'Equipment area', N'Equipment area', N'Equipment area', N'Equipment area')
-END;
-
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentarea', N'Equipment area', N'Equipment area', N'Equipment area', N'Equipment area')
+    END
+ELSE
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Utstyrsområde' where [SectionKey] = 'equipment' AND [Key] = 'equipmentarea'
+    END;
 -------------
 
  
@@ -2993,7 +2996,13 @@ BEGIN
 END;
 
  
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'createEquipmentArea')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'createFieldofExpertise')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'createEquipmentArea', N'Create equipment area', N'Create equipment area', N'Create equipment area', N'Create equipment area')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'createFieldofExpertise', N'Create field of expertise', N'Create field of expertise', N'Create field of expertise', N'Create field of expertise')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'updateFieldofExpertise')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'updateFieldofExpertise', N'Update field of expertise', N'Update field of expertise', N'Update field of expertise', N'Update field of expertise')
+END;
+
