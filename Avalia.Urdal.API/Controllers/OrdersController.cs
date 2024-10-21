@@ -340,6 +340,16 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
 
+            parameters.Add("@bookingsentconfirmation", paginationRequest.BookingSentConfirmation ?? 0);
+
+            // LatestBookingStatus
+            string latestBookingStatusIds = string.Empty;
+            if (paginationRequest.LatestBookingStatus != null && paginationRequest.LatestBookingStatus.Count > 0)
+            {
+                latestBookingStatusIds = JsonConvert.SerializeObject(paginationRequest.LatestBookingStatus);
+            }
+            parameters.Add("@latestbookingstatus", latestBookingStatusIds);
+
             return parameters;
         }
 
