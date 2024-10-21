@@ -401,7 +401,14 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(saveAdjustmentOrderModel.CCSheetId);
             if (obj != null)
             {
+                var orderExistsAlready = await _orderManipulations.GetSingle(x => x.CCSheet_Id != null && x.CCSheet_Id == obj.Id);
+                if (orderExistsAlready != null)
+                {
+                    throw new Exception("Adjustment order is already created for this CCSheet!");
+                }
+
                 saveAdjustmentOrderModel.Order.Number = await GetOrderNumber();
+                saveAdjustmentOrderModel.Order.CCSheet_Id = obj.Id;
                 var orderObj = await _orderManipulations.Add(saveAdjustmentOrderModel.Order);
                 if (orderObj != null)
                 {
