@@ -64,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
         private readonly IInspectionServices _inspectionServices;
+
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IConnectionStringProvider connectionStringProvider,
             IAuthServices authServices,
@@ -363,6 +364,40 @@ namespace Avalia.Urdal.API.Controllers
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
+
+                model.UserCanCreateInspection = false;
+                if (obj.CategoryId != null && obj.CategoryId > 0)
+                {
+                    var currentUser = _authServices.GetUserId();
+                    var userObj = await userRepository.GetById(currentUser);
+                    if (userObj != null)
+                    {
+                        List<int> categoryIdsList = new List<int>();
+                        if (!string.IsNullOrEmpty(userObj.EquipmentCategoryIds))
+                        {
+                            try
+                            {
+                                categoryIdsList = JsonConvert.DeserializeObject<List<int>>(userObj.EquipmentCategoryIds);
+                            }
+                            catch
+                            {
+                                categoryIdsList = new List<int>();
+                            }
+                        }
+
+                        if (categoryIdsList.Any())
+                        {
+                            if (categoryIdsList.Contains(obj.CategoryId ?? 0))
+                            {
+                                model.UserCanCreateInspection = true;
+                            }
+                        }
+                        else
+                        {
+                            model.UserCanCreateInspection = true;
+                        }
+                    }
+                }
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
