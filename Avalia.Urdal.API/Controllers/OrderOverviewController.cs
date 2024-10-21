@@ -852,6 +852,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("set_saleprice_for_fixedprice/{orderId}")]
+        public async Task CalculateSalePriceForFixedPriceRow(int orderId)
+        {
+            var allOrderOverviews = await _dBRepository.GetMultiple(x => x.Order_Id == orderId);
+
+            var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
+
+            if (fixedPriceRow != null)
+            {
+                await _orderOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
+            }
+        }
+
+        [HttpPost]
         [Route("create_orderoverview_from_rental")]
         public async Task<ActionResult<bool>> CreateOrderOverviewRecordsForRental(
             [FromServices] IDBRepository<Product> productsRepository,
