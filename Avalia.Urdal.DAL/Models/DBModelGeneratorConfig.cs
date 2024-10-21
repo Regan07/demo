@@ -7535,6 +7535,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TimeInterval { get; set; }
         public virtual int? OrderId { get; set; }
         public virtual int? CustomerId { get; set; }
+        public virtual int? ContactId { get; set; }
         public virtual string Status { get; set; }
         public virtual string CustomerSignature { get; set; }
         public virtual int? EquipmentId { get; set; }
