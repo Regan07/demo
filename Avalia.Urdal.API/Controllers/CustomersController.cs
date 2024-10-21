@@ -281,7 +281,7 @@ namespace Avalia.Urdal.API.Controllers
                     var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
                     if (contacts != null && contacts.Any())
                     {
-                        foreach (var contact in contacts)
+                        foreach(var contact in contacts)
                         {
                             if (!string.IsNullOrEmpty(contact.MobilePhone))
                             {
@@ -363,7 +363,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE) && obj.IsSupplier.GetValueOrDefault() && obj.IsCustomer.GetValueOrDefault())
+            if(enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE) && obj.IsSupplier.GetValueOrDefault() && obj.IsCustomer.GetValueOrDefault())
             {
                 var sObj = CommonHelper.Clone(obj);
                 sObj.IsSupplier = true;
@@ -444,7 +444,7 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.UpdatedAt = DateTime.Now;
                 newObj.UpdatedBy = _authServices.GetUserId();
 
-                if (newObj.IsPrivateCustomer != null && newObj.IsPrivateCustomer == true)
+                if(newObj.IsPrivateCustomer != null && newObj.IsPrivateCustomer == true)
                 {
                     //set those hidden fields to empty, so to avoid issues
                     newObj.Invoice_Email = null;
@@ -469,7 +469,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
 
-                if (newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
+                if(newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
                 {
                     //if the setting is changed then copy the discount and margin from setting and update
                     await customerServices.ClearCustomerEarningAndMarginAndCopyFromGlobal(newObj);
@@ -502,21 +502,12 @@ namespace Avalia.Urdal.API.Controllers
                     var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
                     if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
                     {
-                        foreach (var matchobj in responseObj.matches)
-                        {
-                            if (matchobj.docTypes != null && matchobj.docTypes.Count > 0)
-                            {
-                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
-                                {
-                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
-                                                x.participantID.value.Contains(':') &&
-                                                x.participantID.value.Split(':').Length == 2 &&
-                                                x.participantID.value.Split(':')[1] == orgNumber);
-
-                                    return match;
-                                }
-                            }
-                        }
+                        var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+                            x.participantID.value.Contains(':') &&
+                            x.participantID.value.Split(':').Length == 2 &&
+                            x.participantID.value.Split(':')[1] == orgNumber);
+                        
+                        return match;
                     }
                 }
             }
@@ -859,7 +850,7 @@ namespace Avalia.Urdal.API.Controllers
             if (fixedPrices.Any())
             {
                 var destCustomerFixedPrices = await customerFixedPricingRepo.GetMultiple(x => x.CustomerId == dest_customer_id);
-                if (destCustomerFixedPrices.Any())
+                if(destCustomerFixedPrices.Any())
                 {
                     //remove the old records
                     foreach (var item in destCustomerFixedPrices)
@@ -889,7 +880,7 @@ namespace Avalia.Urdal.API.Controllers
             if (discountAndEarnings.Any())
             {
                 var destCustomerEarningAndDiscounts = await customerEarningAndDiscountRepo.GetMultiple(x => x.CustomerId == dest_customer_id);
-                if (destCustomerEarningAndDiscounts.Any())
+                if(destCustomerEarningAndDiscounts.Any())
                 {
                     //remove the old records
                     foreach (var item in destCustomerEarningAndDiscounts)
@@ -914,7 +905,7 @@ namespace Avalia.Urdal.API.Controllers
                     updateCustomer = true;
                 }
             }
-            if (updateCustomer)
+            if(updateCustomer)
             {
                 await _dBRepository.Update(destCustomer);
             }
