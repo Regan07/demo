@@ -2977,3 +2977,8 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'due', N'Due', N'due', N'Due', N'Due')
 END;
  -----------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'controlNumberExistsWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'controlNumberExistsWarning', N'Controlnumber has been used. Please change it.', N'Kontrollnummer er allerede i bruk.', N'Controlnumber has been used. Please change it.', N'Controlnumber has been used. Please change it.')
+END;
