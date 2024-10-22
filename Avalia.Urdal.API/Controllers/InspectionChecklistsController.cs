@@ -10,6 +10,7 @@ using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -84,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By;
+                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
@@ -187,30 +189,43 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_checklists_ids_for_archive/{inspection_id}")]
-        public async Task<IEnumerable<DTO_InspectionChecklistSimplifiedModel>> GetChecklistsIdsForArchive(int inspection_id,
+        public async Task<IEnumerable<InspectionChecklistView>> GetChecklistsIdsForArchive(int inspection_id,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
         {
+            List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
+
             var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
             foreach (var checklist in inspectionChecklists)
             {
+                var checklistObj = JsonConvert.SerializeObject(checklist);
+
+                var checklistWrapper = JsonConvert.DeserializeObject<InspectionChecklistView>(checklistObj);
+
                 var checklistTemplate = await checklistTemplatesRepository.GetById(checklist.Checklist_Template_Id);
                 if (checklistTemplate != null)
                 {
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                    checklistWrapper.ChecklistHeader = checklistTemplate.ChecklistHeader;
+
+                    checklistWrapper.HeaderId = checklistTemplate.HeaderId;
+                    checklistWrapper.FooterId = checklistTemplate.FooterId;
+                    checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
                 }
+
+                inspectionChecklistViews.Add(checklistWrapper);
             }
-            return inspectionChecklists;
+            return inspectionChecklistViews;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<InspectionChecklist>> Put(
             [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IInspectionServices inspectionServices,
             int id, ChecklistSaveModel<InspectionChecklist> checklistSaveModel)
         {
             var obj = await _dBRepository.GetById(id);
@@ -235,14 +250,21 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
-                    //upload to sharepoint
                     var inspectionObj = await inspectionRepository.GetById(obj.Inspection_Id);
+                    var userObj = await userRepository.GetById(obj.Updated_By);
+                    if (userObj == null)
+                    {
+                        userObj = new User();
+                    }
 
+                    // add to orderoverview
+                    await inspectionServices.AddProductsToOverviewWhenChecklistCompleted(inspectionObj, newObj);
+
+                    //upload to sharepoint
                     if (inspectionObj != null && !string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                     {
                         string filename = $"{inspectionObj.ControlNumber}-{DateTime.Now.ToString("dd.MM.yyyyHH:mm")}";
 
-                        var userObj = await userRepository.GetById(obj.Updated_By);
                         if (userObj != null)
                         {
                             filename = filename + "-" + userObj.Initial ?? string.Empty;
