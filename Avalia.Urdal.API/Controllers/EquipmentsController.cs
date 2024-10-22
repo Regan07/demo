@@ -410,31 +410,40 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<Inspection> GetOpenInspection(
             [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
-            int equipment_id)
+            int equipment_id, int typeId)
         {
-            Inspection openInspection = new Inspection();
-            if (equipment_id > 0) 
+            Inspection openInspection = null;
+            if (equipment_id > 0 && typeId > 0)
             {
-                var defaultType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
-                if (defaultType != null)
+                var inspectionControlType = await inspectionControlTypeRepository.GetById(typeId);
+                if (inspectionControlType != null)
                 {
                     // Get Equipment inspection status
-                    var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipment_id && x.Date != null && x.TypeId == defaultType.Id);
-                    if (allInspections != null && allInspections.Any())
+                    var notControlledInspection = await inspectionRepository.GetSingle(x => x.EquipmentId == equipment_id 
+                                                                                        && x.TypeId == inspectionControlType.Id
+                                                                                        && x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED
+                                                                                        && x.Date != null);
+
+                    if (notControlledInspection != null)
                     {
-                        var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
-                        if (notApprovedInspection != null) openInspection = notApprovedInspection;
-                        else
-                        {
-                            var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED);
-                            if (notControlledInspection != null) openInspection = notControlledInspection;
-                            else // Find last completed inspection status and set, it can be either approved or repaired_approved
-                            {
-                                var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                if (lastCompletedInspection != null) openInspection = lastCompletedInspection;
-                            }
-                        }
+                        openInspection = notControlledInspection;
                     }
+
+                    //if (allInspections != null && allInspections.Any())
+                    //{
+                    //    var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
+                    //    if (notApprovedInspection != null) openInspection = notApprovedInspection;
+                    //    else
+                    //    {
+                    //        var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED);
+                    //        if (notControlledInspection != null) openInspection = notControlledInspection;
+                    //        else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                    //        {
+                    //            var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                    //            if (lastCompletedInspection != null) openInspection = lastCompletedInspection;
+                    //        }
+                    //    }
+                    //}
                 }
             }
             return openInspection;
