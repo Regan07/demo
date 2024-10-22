@@ -828,15 +828,15 @@ namespace Avalia.Urdal.DAL
 					                FROM Inspection
 					                Where EquipmentId = EID.EquipmentId and TypeId = EID.ControlTypeId
 					                ORDER BY
-						                CASE 
-							                WHEN Inspection.Status = 'not_approved' THEN 1
-							                WHEN Inspection.Status = 'not_controlled' THEN 2
-							                ELSE 3
-						                END,
-						                CASE 
-							                WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
-							                ELSE 1
-						                END,
+						                --CASE 
+				                        --	WHEN Inspection.Status = 'not_approved' THEN 1
+				                        --	WHEN Inspection.Status = 'not_controlled' THEN 2
+				                        --	ELSE 3
+				                        --END,
+				                        --CASE 
+				                        --	WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
+				                        --	ELSE 1
+				                        --END,
 						                Inspection.Date DESC)
 
                             Where @equipmentId = 0 OR @equipmentId = EID.EquipmentId";
