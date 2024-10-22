@@ -28,9 +28,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailRepository;
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<UserSignature> _userSignatureRepo;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
+        private readonly IDBRepository<User> _usersRepository;
 
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IChecklistApiServices _checklistApiServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
@@ -45,12 +50,17 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<UserSignature> userSignatureRepo,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<DrainFill> drainFillRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
+            IDBRepository<User> usersRepository,
 
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
             IModuleFolderServices sharePointFolderServices,
             IDocumentManagementServices documentManagementServices,
-            IDBProcedureRepository dBProcedureRepository
+            IDBProcedureRepository dBProcedureRepository,
+            IOrderOverviewServices orderOverviewServices
             )
         {
             _userId = authServices.GetUserId();
@@ -61,12 +71,18 @@ namespace Avalia.Urdal.API.Services
             _userSignatureRepo = userSignatureRepo;
             _inspectionControlTypeRepository = inspectionControlTypeRepository;
             _equipmentInspectionDetailRepository = equipmentInspectionDetailRepository;
+            _orderRepository = orderRepository;
+            _drainFillRepository = drainFillRepository;
+            _orderHourPricingRepository = orderHourPricingRepository;
+            _usersRepository = usersRepository;
 
             _sharePointFolderServices = sharePointFolderServices;
             _inspectionRepository = inspectionRepository;
             _checklistApiServices = checklistApiServices;
             _documentManagementServices = documentManagementServices;
             _dBProcedureRepository = dBProcedureRepository;
+
+            _orderOverviewServices = orderOverviewServices;
         }
 
         public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
@@ -257,6 +273,7 @@ namespace Avalia.Urdal.API.Services
                                 Name = inspectionChecklistForm?.Name,
                                 Checklist_Id = checklist._id,
                                 Checklist_Template_Id = inspectionChecklistForm.Id,
+                                IncludeFillAndDrain = inspectionChecklistForm.IncludeFillAndDrain,
                                 Inspection_Id = inspection.Id,
                                 Created_On = DateTime.Now,
                                 Created_By = _userId,
@@ -323,5 +340,41 @@ namespace Avalia.Urdal.API.Services
             return nextInspectionDate;
         }
 
+        public async Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist)
+        {
+            if (inspectionObj != null && inspectionChecklist != null && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
+            {
+                var userObj = await _usersRepository.GetById(inspectionChecklist.Updated_By);
+                if (userObj == null)
+                {
+                    userObj = new User();
+                }
+
+                var orderObj = await _orderRepository.GetById(inspectionObj.OrderId ?? 0);
+                if (orderObj != null)
+                {
+                    var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
+                    if (equipmentObj != null)
+                    {
+                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == inspectionChecklist.Id);
+                        if (drainFillObjs != null && drainFillObjs.Any())
+                        {
+                            foreach (var drainFillObj in drainFillObjs)
+                            {
+                                if (drainFillObj != null && orderObj.Id != 0)
+                                {
+                                    // Drain and fill!
+                                    var drainFillObjForQty = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                    decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+
+                                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
+                                    await _orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

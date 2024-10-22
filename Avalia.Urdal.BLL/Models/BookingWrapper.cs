@@ -32,7 +32,7 @@ namespace Avalia.Urdal.BLL.Models
         public string CustomerEmail { get; set; }
         public string BookingLink { get; set; }
         public DateTime? BookingLinkViewed { get; set; }
-        public bool? Accepted { get; set; }
+        public int? Accepted { get; set; }
         public DateTime? AcceptedStartTime { get; set; }
         public string? CustomerComment { get; set; }
         public int? GeneratedOrderId { get; set; }
@@ -96,7 +96,7 @@ namespace Avalia.Urdal.BLL.Models
         public string UUID { get; set; }
         public string LinkUUID { get; set; }
         public int CustomerBookingId { get; set; }
-        public bool Accepted { get; set; }
+        public int Accepted { get; set; }
         public DateTime? DateTime { get; set; }
         public string? Comment { get; set; }
     }
@@ -106,7 +106,7 @@ namespace Avalia.Urdal.BLL.Models
         public string UniqueId { get; set; }
         public int CustomerBookingId { get; set; }
         public string Status { get; set; }
-        public bool Accepted { get; set; }
+        public int Accepted { get; set; }
     }
 
     public class BookingValidateModel

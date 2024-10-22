@@ -1631,6 +1631,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetOrderNrOnInvoiceReference { get; set; }
         public virtual bool? ShowEmployeeKickback { get; set; }
         public virtual bool? EnableLoggedHours { get; set; }
+        public virtual bool? UseOfferSenderSystemEmail { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SystemConfiguration table.
+    /// </summary>
+    [Table("SystemConfiguration_V2", Schema = "dbo")]
+    public partial class SystemConfiguration_V2
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string KeyName { get; set; }
+        public virtual string Value { get; set; }
     }
 
     /// <summary>
@@ -4651,6 +4665,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AirVolume_Supply { get; set; }
         public virtual long? PowerOffice_Dimension_Id { get; set; }
         public virtual bool? HermeticallySealed { get; set; }
+        public virtual int? EquipmentAreaId{ get; set; }
     }
 
     /// <summary>
@@ -6071,6 +6086,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceOrder { get; set; }
         public virtual int? DepartmentId { get; set; }
         public virtual bool? IsDeletedOnOutlook { get; set; }
+        public virtual string EquipmentSerialNumber { get; set; }
     }
 
     /// <summary>
@@ -7589,6 +7605,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DefectCounts { get; set; } // Defects3TotalCount
         public virtual int? DefectsApproved { get; set; }
         public virtual bool? Is_Approved { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionHistory table.
@@ -7719,10 +7736,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? NotificationId { get; set; }
         public virtual string BookingLink { get; set; }
         public virtual DateTime? BookingLinkViewed { get; set; }
-        public virtual bool? Accepted { get; set; }
+        public virtual int? Accepted { get; set; }
         public virtual DateTime? AcceptedStartTime { get; set; }
         public virtual string CustomerComment { get; set; }
         public virtual DateTime? RespondedOn { get; set; }
+        public virtual DateTime? CancelledOn { get; set; }
         public virtual int? GeneratedOrderId { get; set; }
     }
 
@@ -7961,5 +7979,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal Quantity { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual decimal QuantityValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentArea table.
+    /// </summary>
+    [Table("EquipmentArea", Schema = "dbo")]
+    public partial class EquipmentArea
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 }

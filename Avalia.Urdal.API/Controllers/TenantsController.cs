@@ -99,6 +99,23 @@ namespace Avalia.Urdal.API.Controllers
                     systemConfig = new SystemConfiguration();
                 }
                 result.SystemConfiguration = systemConfig;
+                IDBRepository<SystemConfiguration_V2> systemConfig_V2repo = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var systemConfig_V2 = await systemConfig_V2repo.GetAll();
+
+                result.SystemConfiguration_V2 = new Dictionary<string, string>();
+                if (systemConfig_V2 != null && systemConfig_V2.Any())
+                {
+                    foreach(var item in systemConfig_V2)
+                    {
+                        if (result.SystemConfiguration_V2.ContainsKey(item.KeyName))
+                        {
+                            //
+                        } else
+                        {
+                            result.SystemConfiguration_V2.Add(item.KeyName, item.Value);
+                        }
+                    }
+                }
 
                 return result;
             }
@@ -135,6 +152,20 @@ namespace Avalia.Urdal.API.Controllers
                 obj.NotUsingSharePoint = tenant.NotUsingSharePoint;
                 obj.HaveOutlookEventSync = tenant.HaveOutlookEventSync;
                 var newObj = await _dBRepository.Update(obj);
+                if (model.SystemConfiguration_V2 != null)
+                {
+                    IDBRepository<SystemConfiguration_V2> systemConfigRepo = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    var existingObjs = await systemConfigRepo.GetAll();
+                    foreach (var item in existingObjs)
+                    {
+                        if (model.SystemConfiguration_V2.ContainsKey(item.KeyName.ToLower()))
+                        {
+                            var newValue = model.SystemConfiguration_V2[item.KeyName.ToLower()];
+                            item.Value = newValue;
+                            await systemConfigRepo.Update(item);
+                        }
+                    }
+                }
 
                 await updateSystemConfigurationAndIntegrations(model, newObj);
 

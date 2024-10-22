@@ -2977,3 +2977,51 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'due', N'Due', N'due', N'Due', N'Due')
 END;
  -----------------
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'equipmentarea')
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentarea', N'Equipment area', N'Equipment area', N'Equipment area', N'Equipment area')
+    END
+ELSE
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Utstyrsområde' where [SectionKey] = 'equipment' AND [Key] = 'equipmentarea'
+    END;
+-------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'createEquipmentArea')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'createEquipmentArea', N'Create equipment area', N'Create equipment area', N'Create equipment area', N'Create equipment area')
+END;
+ 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'updateEquipmentArea')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'updateEquipmentArea', N'Update equipment area', N'Update equipment area', N'Update equipment area', N'Update equipment area')
+END;
+
+ 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'createFieldofExpertise')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'createFieldofExpertise', N'Create field of expertise', N'Create field of expertise', N'Create field of expertise', N'Create field of expertise')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'updateFieldofExpertise')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'updateFieldofExpertise', N'Update field of expertise', N'Update field of expertise', N'Update field of expertise', N'Update field of expertise')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'allowToSetOwnControlNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'allowToSetOwnControlNumber', N'Allow own controll number for inspections', N'Tillatt eget kontrollnummer ved inspeksjoner', N'Allow own controll number for inspections', N'Allow own controll number for inspections')
+END;
+
+
+ 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'generate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'generate', N'Generate', N'Generate', N'Generate', N'Generate')
+END;
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'controlNumberExistsWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'controlNumberExistsWarning', N'Controlnumber has been used. Please change it.', N'Kontrollnummer er allerede i bruk.', N'Controlnumber has been used. Please change it.', N'Controlnumber has been used. Please change it.')
+END;

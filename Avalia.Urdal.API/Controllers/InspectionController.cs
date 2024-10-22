@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
@@ -243,9 +244,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Inspection>> Post(
-            [FromServices] IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
+            [FromServices] IDBRepository<Translation> translationRepo,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             Inspection obj)
         {
@@ -270,7 +271,16 @@ namespace Avalia.Urdal.API.Controllers
                 var existingObj = await _dbRepository.GetSingle(x => x.ControlNumber == obj.ControlNumber);
                 if (existingObj != null)
                 {
-                    throw new Exception("Controlnumber has been used. Please change it.");
+                    var translationObj = await translationRepo.GetSingle(x => x.SectionKey == "" && x.Key == "");
+                    var warningMsg = "Controlnumber has been used. Please change it.";
+
+                    if (translationObj != null)
+                    {
+                        var lang = _authServices.GetSystemLang();
+                        warningMsg = TranslationHelper.GetTextByTranslationKey("message.inspection.controlNumberExistsWarning", lang, new List<Translation>() { translationObj });
+                    }
+
+                    throw new Exception(warningMsg);
                 }
             }
 
@@ -395,7 +405,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost("finalize_inspection/{id}")]
         public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id,
-            [FromServices] IDBProcedureRepository dBProcedureRepository)
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IInspectionServices inspectionServices)
         {
             var existingObj = await _dbRepository.GetById(id);
             if (existingObj != null)
@@ -411,7 +422,15 @@ namespace Avalia.Urdal.API.Controllers
                     var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.Status != 2).ToList(); // x.MachineServiceRadioStatus == "Ja" && 
                     Dictionary<string, object> updateProperty = new Dictionary<string, object>();
                     updateProperty.Add("status", 2);
-                    await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklistsToUpdateStatus, updateProperty);
+                    var updatedChecklists = await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklistsToUpdateStatus, updateProperty);
+
+                    if (updatedChecklists != null)
+                    {
+                        foreach (var inspectionChecklist in updatedChecklists)
+                        {
+                            await inspectionServices.AddProductsToOverviewWhenChecklistCompleted(existingObj, inspectionChecklist);
+                        }
+                    }
 
                     var userId = _authServices.GetUserId();
                     existingObj.isFinalized = true;

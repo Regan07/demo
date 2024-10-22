@@ -27,7 +27,9 @@
 	@canSeeOthersOrder int,
 	@canSeeUnAssigned int,
 	
-	@havingSupplierInvoicesOnly int
+	@havingSupplierInvoicesOnly int,
+	@bookingsentconfirmation int,
+	@latestbookingstatus NVARCHAR(MAX)
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -77,7 +79,15 @@ BEGIN
 		(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
 		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
 		IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
-							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder
+							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+		IIF(Booking.Id is not null and LastCustomerBooking.Id is not null, (
+			Case
+				When LastCustomerBooking.Accepted is null Then 1
+				When LastCustomerBooking.Accepted = 1 Then 2
+				When LastCustomerBooking.Accepted = 0 Then 3
+				When LastCustomerBooking.Accepted = 2 Then 4
+			End
+		), 0) As LatestBookingStatus
 		FROM [Order]
 			LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
 			LEFT JOIN [dbo].[Customer] ON [Customer].Id = CustomerId
@@ -88,6 +98,23 @@ BEGIN
 			LEFT JOIN [dbo].Project ON Project.Id = [Order].Project_Id
 			LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = [Order].Id
 			LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = [Order].Id
+			LEFT JOIN CustomerBooking as LastCustomerBooking ON LastCustomerBooking.Id = (
+				Select TOP(1) [CustomerBooking].Id 
+				FROM [CustomerBooking]
+				JOIN [Booking] ON [Booking].Id = [CustomerBooking].MainBookingId
+				WHERE [CustomerBooking].RecordId = [Order].Id
+					AND [Booking].ModuleId = 1 -- 1 = Order
+					AND [Booking].BookingStatus = 1 -- 1 = Open
+					AND (CAST([Booking].BookingEnd AS DATETIME) + CAST([Booking].WorkHoursEnd AS DATETIME)) > GETDATE()
+				ORDER BY [CustomerBooking].Id DESC
+			)
+			LEFT JOIN Booking ON Booking.Id = LastCustomerBooking.MainBookingId
+			LEFT JOIN OrderHistory as OrderHistoryConfirmation ON OrderHistoryConfirmation.Id = (
+				SELECT TOP(1) [OrderHistory].Id
+				FROM  [OrderHistory]
+				WHERE Comments = 'SentConfirmation'
+					AND [OrderHistory].OrderId = LastCustomerBooking.RecordId
+			)
 			WHERE
 			-- (@equipmentid = 0 OR @equipmentid = Equipment.Id) -- equipment filter
 				(([Order].Id = (Select IIF(@zipfrom = 0 AND @zipto = 0, [Order].Id,
@@ -119,6 +146,7 @@ BEGIN
 				AND (@typeIds = '' OR ([Order].Type_Id IN (SELECT value FROM OPENJSON(@typeIds)))) -- type filter
 				AND (@standardIds = '' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
                 AND (@projectIds = '' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
+				AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
 				AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
 				AND
 				(
@@ -153,6 +181,7 @@ BEGIN
 		-- new filter approach
 		AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
 		AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
+		AND (@latestbookingstatus = '' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 		AND (
 			@orderlistType != 'all'
 			OR  (@orderlistType != 'all'
