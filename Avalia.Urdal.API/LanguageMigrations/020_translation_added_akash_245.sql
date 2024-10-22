@@ -2988,6 +2988,11 @@ ELSE
     END;
 -------------
 
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'createEquipmentArea')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'createEquipmentArea', N'Create equipment area', N'Create equipment area', N'Create equipment area', N'Create equipment area')
+END;
  
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'updateEquipmentArea')
 BEGIN
