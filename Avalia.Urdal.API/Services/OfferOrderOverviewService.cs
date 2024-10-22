@@ -397,6 +397,22 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task CalculateTotalSalePriceForFixedPriceRow(List<OfferOrderOverview> allOrderOverviews, int fixedRowId)
+        {
+            var fixedRowObj = allOrderOverviews.Find(x => x.Id == fixedRowId);
+            if (fixedRowObj != null)
+            {
+                decimal? totalSalePrice = allOrderOverviews.Where(x => x.Id != fixedRowId && (x.PackageId != null && x.PackageId == fixedRowId) || (x.MainPackageId != null && x.MainPackageId == fixedRowId)).Sum(x => x.Sum_Ex_Vat);
+                if (totalSalePrice != null)
+                {
+                    fixedRowObj.Base_Price = totalSalePrice;
+                    fixedRowObj = DoAllSummingForOrderOverview(fixedRowObj);
+                    fixedRowObj.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(fixedRowObj);
+                    await _offerOrderOverviewRepository.Update(fixedRowObj);
+                }
+            }
+        }
+
         private async Task<OfferOrderOverview> checkIfOrderOverviewNeedTobeAddedUnderFixedPriceRowAndDoIt(Offer offerObj, OfferOrderOverview orderOverview)
         {
             if (offerObj.IsFixedPriceOffer != null && (bool)offerObj.IsFixedPriceOffer && orderOverview.AddToFixedPriceRow != null && (bool)orderOverview.AddToFixedPriceRow)

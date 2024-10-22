@@ -21,5 +21,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddAllRowsToFixedPriceRow(List<OfferOrderOverview> allOfferOverviews);
         Task UpdateCalculationOnRelatedParentData(Offer offerObj, OfferOrderOverview offerOrderOverview);
         Task UpdateDataOnChildrenAndNestedChildren(Offer offerObj, OfferOrderOverview offerOrderOverview);
+        Task CalculateTotalSalePriceForFixedPriceRow(List<OfferOrderOverview> allOrderOverviews, int fixedRowId);
     }
 }

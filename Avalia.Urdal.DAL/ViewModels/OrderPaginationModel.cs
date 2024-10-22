@@ -59,6 +59,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? UpcomoingTaskDueDate { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
+        public int? BookingId { get; set; }
+        public int? CustomerBookingId { get; set; }
+        public int? LatestBookingStatus { get; set; }
+        public int? BookingSentConfirmation { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel

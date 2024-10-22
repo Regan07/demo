@@ -104,6 +104,9 @@ BEGIN
 			Equipment.Fabricate_Id,
 			Equipment.Status_Id,
 			
+			Equipment.EquipmentAreaId,
+			EquipmentArea.Name As EquipmentAreaName,
+
 			Refrigerant.Name as Refrigerant_Name,
 
 			Building.Zip As Building_Zip,
@@ -149,6 +152,7 @@ BEGIN
 		LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
 		LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
 		LEFT JOIN Building ON Equipment.Building_Id = Building.Id
+		LEFT JOIN EquipmentArea ON Equipment.EquipmentAreaId = EquipmentArea.Id
 		LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
 		LEFT JOIN Refrigerant ON Refrigerant.Id = (
 			Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
@@ -172,21 +176,18 @@ BEGIN
 			FROM Inspection
 			Where EquipmentId = Equipment.Id
 			ORDER BY
-				CASE 
-					WHEN Inspection.Status = 'not_approved' THEN 1
-					WHEN Inspection.Status = 'not_controlled' THEN 2
-					ELSE 3
-				END,
-				CASE 
-					WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
-					ELSE 1
-				END,
+				--CASE 
+				--	WHEN Inspection.Status = 'not_approved' THEN 1
+				--	WHEN Inspection.Status = 'not_controlled' THEN 2
+				--	ELSE 3
+				--END,
+				--CASE 
+				--	WHEN Inspection.Status IN ('repaired_approved', 'approved') THEN 0
+				--	ELSE 1
+				--END,
 				Inspection.Date DESC
 			)
-		-- LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = Equipment.Id AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
-		-- LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
-		-- LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
-		-- LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON Equipment.Id = EC.Equipment_Id
+		
 		LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON Equipment.Id = EquipmentLastNote.EquipmentId
 		
 		LEFT JOIN (
@@ -286,6 +287,9 @@ BEGIN
 			Target.Type_Name = Source.Type_Name,
 			Target.Status_Name = Source.Status_Name,
 
+			Target.EquipmentAreaId = Source.EquipmentAreaId,
+			Target.EquipmentAreaName = Source.EquipmentAreaName,
+
 			Target.LastNoteAddedAt = Source.LastNoteAddedAt,
 			Target.Customer_District_Address = Source.Customer_District_Address,
 			--Target.Next_Visit = Source.Next_Visit,
@@ -312,7 +316,7 @@ BEGIN
 			Pnr, RentalPercentage, AnsweredMessage, 
 			Model_Id, Fabricate_Id, Status_Id, 
 
-			Refrigerant_Name,
+			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName,
 			
 			Building_Zip, Building_City, Building_Name,
 			
@@ -338,7 +342,7 @@ BEGIN
 			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
 			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id,
 
-			Source.Refrigerant_Name, 
+			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName,
 
 			Source.Building_Zip,  Source.Building_City, Source.Building_Name, 
 
@@ -362,6 +366,26 @@ BEGIN
 	ON Target.EquipmentId = Source.EquipmentId
 	WHEN MATCHED AND Source.OperationType = 'D'
 		THEN DELETE;
+
+
+	-- Update the materialized view based on the changes in 'EquipmentFabricate'
+   UPDATE target
+			SET target.EquipmentAreaName = CASE 
+										   -- Set the new EquipmentAreaName when OperationType is 'U' or 'I'
+										   WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentAreaName
+										   -- Reset EquipmentAreaName to an empty string when OperationType is 'D'
+										   ELSE ''
+										END
+			FROM EquipmentPaginationView AS target
+			JOIN (
+				SELECT 
+					ea.Id AS EquipmentAreaId,
+					ea.Name AS EquipmentAreaName,
+					cl.OperationType
+				FROM EquipmentArea ea
+				JOIN @Changes cl ON ea.Id = cl.PrimaryKeyValue
+				WHERE cl.TableName = 'EquipmentArea'
+			) AS source ON target.EquipmentAreaId = source.EquipmentAreaId;
         
 	-- Update the materialized view based on the changes in 'EquipmentFabricate'
    UPDATE target

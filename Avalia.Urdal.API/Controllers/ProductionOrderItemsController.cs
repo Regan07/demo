@@ -404,11 +404,7 @@ namespace Avalia.Urdal.API.Controllers
 
                                         var newState = workFlowStateObj.Id;    
 
-                                        if (oldState == lastStatus || newState == oldState)
-                                        {
-                                            // status is not changed or if the item is already completed, then don't do anythuing
-                                        } 
-                                        else
+                                        if (orderItem.Produced == null || orderItem.Produced == 0)
                                         {
                                             orderItem.Status = newState;
                                             if (!string.IsNullOrEmpty(model.Comments))
