@@ -406,41 +406,6 @@ namespace Avalia.Urdal.API.Services
             return nextInspectionDate;
         }
 
-        public async Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist)
-        {
-            if (inspectionObj != null && inspectionChecklist != null && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
-            {
-                var userObj = await _usersRepository.GetById(inspectionChecklist.Updated_By);
-                if (userObj == null)
-                {
-                    userObj = new User();
-                }
-
-                var orderObj = await _orderRepository.GetById(inspectionObj.OrderId ?? 0);
-                if (orderObj != null)
-                {
-                    var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
-                    if (equipmentObj != null)
-                    {
-                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == inspectionChecklist.Id);
-                        if (drainFillObjs != null && drainFillObjs.Any())
-                        {
-                            foreach (var drainFillObj in drainFillObjs)
-                            {
-                                if (drainFillObj != null && orderObj.Id != 0)
-                                {
-                                    // Drain and fill!
-                                    var drainFillObjForQty = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                    decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
-
-                                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
-                                    await _orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        
     }
 }
