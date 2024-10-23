@@ -308,8 +308,6 @@ BEGIN
 			it.Name AS InspectionTypeName,
 			IIF(eit.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), ''overdue'', InspectionForStatus.Status) AS Status,
 			eit.CalculatedLastVisitDate,
-			-- eit.CalculatedNextVisitDate
-			-- 
 			IIF(eit.CalculatedNextVisitDate IS NULL AND eit.CalculatedLastVisitDate IS NOT NULL, 
 					IIF(it.SetDueDateToEndOfMonth = 1, EOMONTH(DATEADD(MONTH, IIF(eit.ServiceInterval IS NULL, 0, eit.ServiceInterval), eit.CalculatedLastVisitDate)), DATEADD(MONTH, IIF(eit.ServiceInterval IS NULL, 0, eit.ServiceInterval), eit.CalculatedLastVisitDate)), 
 					eit.CalculatedNextVisitDate) 
@@ -324,15 +322,6 @@ BEGIN
 			Where EquipmentId = eit.EquipmentId
 			AND eit.ControlTypeId = Inspection.TypeId
 			ORDER BY
-				--CASE 
-				--	WHEN Inspection.Status = ''not_approved'' THEN 1
-				--	WHEN Inspection.Status = ''not_controlled'' THEN 2
-				--	ELSE 3
-				--END,
-				--CASE 
-				--	WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
-				--	ELSE 1
-				--END,
 				Inspection.Date DESC
 			)
 		WHERE 
