@@ -1867,9 +1867,21 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packedQtyWarning')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packedQtyWarning', N'Products that are partially picked will be split in muliple rows.', N'Products that are partially picked will be split in muliple rows.', N'Products that are partially picked will be split in muliple rows.', N'Products that are partially picked will be split in muliple rows.')
-END;
+END
+ELSE 
+    UPDATE [dbo].[Translation] set 
+    [En_Value] = 'Partially picked orderlines will be split. Only picked rows can be invoiced. Would you like to continue?',
+    [No_Value] = 'Delvis plukkede ordrelinjer vil bli splittet og kun plukkede linjene vil bli fakturert. Vil du fortsette?',
+    [Po_Value] = 'Partially picked orderlines will be split. Only picked rows can be invoiced. Would you like to continue?',
+    [Sw_Value] = 'Partially picked orderlines will be split. Only picked rows can be invoiced. Would you like to continue?'
+    WHERE [SectionKey] = 'overview' AND [Key] = 'packedQtyWarning';
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packageContentNotPacked')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'overview')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packageContentNotPacked', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'productReturn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'productReturn', N'Product returns', N'Vare retur', N'Product returns', N'Product returns')
 END;

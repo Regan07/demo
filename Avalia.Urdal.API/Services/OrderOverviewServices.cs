@@ -3598,7 +3598,7 @@ namespace Avalia.Urdal.API.Services
 
         #region PackingList
 
-        public async Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models)
+        public async Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models, bool fromInvoiceSave = false)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             if (orderObj != null)
@@ -3725,7 +3725,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                            materials = materials.Where(x => x.Invoice_Id == null).ToList();
+                            if (!fromInvoiceSave) materials = materials.Where(x => x.Invoice_Id == null).ToList(); // skipping this, if it is called from Invoice Update!
 
                             // Allow only STOCKITEM products for Stock reduction!
                             var productIds = materials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
