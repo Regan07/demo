@@ -42,6 +42,8 @@ BEGIN
 			Inspection.ModifiedBy,
 			Inspection.CreatedAt,
 			Inspection.ModifiedAt,
+			Equipment.Number as Equipment_Number,
+			Equipment.Serial_Number as Equipment_Serial_Number,
 			Equipment.Machine as Equipment_Name,
 			EquipmentFabricate.Name as EquipmentFabricate_Name,
 			EquipmentModel.Name as EquipmentModel_Name,
@@ -71,7 +73,15 @@ BEGIN
 		AND (@orderDepartmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@orderDepartmentIds))))
 		
     )  
-    SELECT  
+	Select 
+		Results2.*,
+		MailSentHistory.SentOn As LastMailSentAt,
+		MailSentHistory.SentBy As LastMailSentBy,
+		MailSentHistory.MailStatus As LastMailSentStatus,
+		MailSentHistory.Smtp2GoMessage As LastMailSentSmtp2GoMessage,
+		LastMailSentBy.Initial As LastMailSentByInitial
+		from
+    (SELECT  
         Id,  
         [Name],
 		[Date],
@@ -90,6 +100,8 @@ BEGIN
 		CreatedAt,
 		ModifiedAt,
 		Equipment_Name,
+		Equipment_Number,
+		Equipment_Serial_Number,
 		InspectedBy_Name,
 		Customer_Name,
 		EquipmentFabricate_Name,
@@ -115,6 +127,8 @@ BEGIN
 		[ControlNumber] LIKE '%'+@search+'%'
         OR [Name] LIKE '%'+@search+'%'
         OR Equipment_Name LIKE '%'+@search+'%'
+        OR Equipment_Number LIKE '%'+@search+'%'
+        OR Equipment_Serial_Number LIKE '%'+@search+'%'
         OR InspectedBy_Name LIKE '%'+@search+'%'
         OR [Date] LIKE '%'+@search+'%'
         OR TimeInterval LIKE '%'+@search+'%'
@@ -138,6 +152,10 @@ BEGIN
     CASE WHEN @sortcolumn = 'timeinterval' AND @order = 1 THEN TimeInterval END DESC,
 	CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 0 THEN Order_DepartmentName END ASC,
     CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 1 THEN Order_DepartmentName END DESC,
+	CASE WHEN @sortcolumn = 'equipment_number' AND @order = 0 THEN Equipment_Number END ASC,
+    CASE WHEN @sortcolumn = 'equipment_number' AND @order = 1 THEN Equipment_Number END DESC,
+	CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 0 THEN Equipment_Serial_Number END ASC,
+    CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 1 THEN Equipment_Serial_Number END DESC,
 	CASE WHEN @sortcolumn = 'equipment_name' AND @order = 0 THEN Equipment_Name END ASC,
     CASE WHEN @sortcolumn = 'equipment_name' AND @order = 1 THEN Equipment_Name END DESC,
 	CASE WHEN @sortcolumn = 'customer_name' AND @order = 0 THEN Customer_Name END ASC,
@@ -153,9 +171,21 @@ BEGIN
 	CASE WHEN @sortcolumn = 'typename' AND @order = 0 THEN InspectedBy_Name END ASC,
     CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN InspectedBy_Name END DESC
     offset @offset rows  
-    FETCH NEXT @limit rows only  
+    FETCH NEXT @limit rows only) As Results2
+
+	LEFT JOIN (
+			SELECT RecordId, MAX(Id) AS MaxId
+			FROM MailSentHistory
+			WHERE ModuleId = 20
+			GROUP BY RecordId
+	) AS LastMailSentActivity ON Results2.Id = LastMailSentActivity.RecordId
+	LEFT JOIN MailSentHistory ON LastMailSentActivity.MaxId = MailSentHistory.Id
+
+	LEFT JOIN [User] As LastMailSentBy ON LastMailSentBy.Id = MailSentHistory.SentBy
 
 
 	EXEC sp_recompile P_PaginateInspections
 
 END
+
+Select * from MailSentHistory

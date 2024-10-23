@@ -14,6 +14,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using System.Web;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -94,7 +95,9 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("share")]
-        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+        public async Task<ActionResult<bool>> Share(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMail
             [FromServices] IChecklistApiServices checklistApiServices,
             ShareAttachment share)
         {
@@ -131,8 +134,15 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            var result = MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            return result;
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+
+            if (share.ModuleId != null && share.ModuleId > 0)
+            {
+
+                //log the mail sent history
+                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
+            }
+            return true;
         }
 
         private string GeneratePdfReport(HtmlContentModel contentModel)
