@@ -124,6 +124,7 @@ BEGIN
 			EquipmentCategory.Name AS Category_Name,
 			EquipmentType.Name AS Type_Name,
 			EquipmentOwnStatusList.Name AS Status_Name,
+			EquipmentOwnStatusList.Color AS EquipmentOwnStatus_Color,
 			
 			-- done
 
@@ -286,6 +287,7 @@ BEGIN
 			Target.Category_Name = Source.Category_Name,
 			Target.Type_Name = Source.Type_Name,
 			Target.Status_Name = Source.Status_Name,
+			Target.EquipmentOwnStatus_Color = Source.EquipmentOwnStatus_Color,
 
 			Target.EquipmentAreaId = Source.EquipmentAreaId,
 			Target.EquipmentAreaName = Source.EquipmentAreaName,
@@ -324,7 +326,8 @@ BEGIN
 			Customer_Email, Customer_Zip, Fabricate_Name, 
 			
 			Model_Name, Category_Name, Type_Name, 
-			Status_Name, LastNoteAddedAt, Customer_District_Address, 
+			Status_Name, EquipmentOwnStatus_Color, 
+			LastNoteAddedAt, Customer_District_Address, 
 
 			LastSmsSent, LastMailSent, OffersCount
 		)
@@ -350,7 +353,8 @@ BEGIN
 			Source.Customer_Email, Source.Customer_Zip, Source.Fabricate_Name, 
 
 			Source.Model_Name, Source.Category_Name, Source.Type_Name, 
-			Source.Status_Name, Source.LastNoteAddedAt, Source.Customer_District_Address, 
+			Source.Status_Name, Source.EquipmentOwnStatus_Color, 
+			Source.LastNoteAddedAt, Source.Customer_District_Address, 
 
 			Source.LastSmsSent, Source.LastMailSent, Source.OffersCount
 		);
@@ -449,11 +453,16 @@ BEGIN
 			SET target.Status_Name = CASE 
 										WHEN source.OperationType IN ('U', 'I') THEN source.Status_Name 
 										ELSE ''
+									 END,
+			target.EquipmentOwnStatus_Color = CASE 
+										WHEN source.OperationType IN ('U', 'I') THEN source.EquipmentOwnStatus_Color 
+										ELSE ''
 									 END
 			FROM EquipmentPaginationView AS target
 			JOIN (
 				SELECT 
 					eos.Id AS EquipmentOwnStatusListId,
+					eos.Color AS EquipmentOwnStatus_Color,
 					eos.Name AS Status_Name,
 					cl.OperationType
 				FROM EquipmentOwnStatusList eos
