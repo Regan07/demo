@@ -105,11 +105,12 @@ BEGIN
 		EquipmentPaginationView.Customer_Email, -- Customer.Email As Customer_Email,
 		EquipmentPaginationView.Customer_Zip, -- Customer.PostCode As Customer_Zip,
 
-        EquipmentPaginationView.Fabricate_Name, -- EquipmentFabricate.Name As Fabricate_Name,
-		EquipmentPaginationView.Model_Name, -- EquipmentModel.Name AS Model_Name,
-		EquipmentPaginationView.Category_Name, -- EquipmentCategory.Name AS Category_Name,
-		EquipmentPaginationView.Type_Name, -- EquipmentType.Name AS Type_Name,
-		EquipmentPaginationView.Status_Name, -- EquipmentOwnStatusList.Name AS Status_Name,
+        EquipmentPaginationView.Fabricate_Name,
+		EquipmentPaginationView.Model_Name,
+		EquipmentPaginationView.Category_Name,
+		EquipmentPaginationView.Type_Name,
+		EquipmentPaginationView.Status_Name,
+		EquipmentPaginationView.EquipmentOwnStatus_Color,
 
         EquipmentPaginationView.Building_Name, -- IIF(Building.Short_Name is not null AND Building.Short_Name != '''', CONCAT(Building.Short_Name, '', '', Building.Address), Building.Address) AS Building_Name,
 		EquipmentPaginationView.Building_Zip, -- Building.Zip As Building_Zip,
@@ -262,6 +263,7 @@ BEGIN
         Type_Id,
         Type_Name,
 		Status_Name,
+		EquipmentOwnStatus_Color,
         FollowUp,
 		LastNoteAddedAt,
         Customer_District_Address,
@@ -324,15 +326,6 @@ BEGIN
 			Where EquipmentId = eit.EquipmentId
 			AND eit.ControlTypeId = Inspection.TypeId
 			ORDER BY
-				--CASE 
-				--	WHEN Inspection.Status = ''not_approved'' THEN 1
-				--	WHEN Inspection.Status = ''not_controlled'' THEN 2
-				--	ELSE 3
-				--END,
-				--CASE 
-				--	WHEN Inspection.Status IN (''repaired_approved'', ''approved'') THEN 0
-				--	ELSE 1
-				--END,
 				Inspection.Date DESC
 			)
 		WHERE 
@@ -397,6 +390,7 @@ BEGIN
                 Year,
                 Type_Name,
 				Status_Name,
+				EquipmentOwnStatus_Color,
                 Customer_District_Address,
                 Building_City,
                 FollowUp,
