@@ -187,5 +187,3 @@ BEGIN
 	EXEC sp_recompile P_PaginateInspections
 
 END
-
-Select * from MailSentHistory

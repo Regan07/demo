@@ -15,6 +15,7 @@ using System.Threading.Tasks;
 using System.Web;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -97,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share")]
         public async Task<ActionResult<bool>> Share(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IMail
+            [FromServices] IMailHistoryTrackingServices mailHistorTrackingServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             ShareAttachment share)
         {
@@ -136,11 +137,10 @@ namespace Avalia.Urdal.API.Controllers
 
             var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
 
-            if (share.ModuleId != null && share.ModuleId > 0)
+            if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
-
                 //log the mail sent history
-                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
+                await mailHistorTrackingServices.LogTracking(share.ModuleId ?? 0, share.RecordId ?? 0, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, mailId, 0);
             }
             return true;
         }
