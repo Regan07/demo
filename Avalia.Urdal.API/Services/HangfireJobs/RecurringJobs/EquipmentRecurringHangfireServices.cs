@@ -64,8 +64,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             if (defaultControlType != null)
                             {
                                 DBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo = new DBRepository<EquipmentInspectionDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                var equipmentInspectionDetails = await equipmentInspectionDetailRepo.GetMultiple(x => x.ControlTypeId == defaultControlType.Id && x.CalculatedLastVisitDate != null
-                                                                                                                                    && x.CalculatedNextVisitDate.Value.Date < DateTime.Now.Date);
+                                
+                                var equipmentInspectionDetails = await equipmentInspectionDetailRepo.GetMultiple(x => x.ControlTypeId == defaultControlType.Id 
+                                                                                                                && x.CalculatedNextVisitDate != null
+                                                                                                                && x.CalculatedNextVisitDate.Value.Date < DateTime.Now.Date);
 
                                 var pastDateEquipmentIds = new List<int>();
 
