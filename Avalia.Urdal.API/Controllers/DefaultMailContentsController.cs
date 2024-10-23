@@ -145,6 +145,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 result.PlaceHoldersReplacedContent = await _defaultMailContentServices.GetBodyContent(model);
 
+                result.PlaceHoldersReplacedSubject = await _defaultMailContentServices.GetMailSubjectContent(model);
+
                 return result;
             }
             else
