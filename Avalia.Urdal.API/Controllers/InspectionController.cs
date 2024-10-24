@@ -271,7 +271,7 @@ namespace Avalia.Urdal.API.Controllers
                 var existingObj = await _dbRepository.GetSingle(x => x.ControlNumber == obj.ControlNumber);
                 if (existingObj != null)
                 {
-                    var translationObj = await translationRepo.GetSingle(x => x.SectionKey == "" && x.Key == "");
+                    var translationObj = await translationRepo.GetSingle(x => x.SectionKey == "inspection" && x.Key == "controlNumberExistsWarning");
                     var warningMsg = "Controlnumber has been used. Please change it.";
 
                     if (translationObj != null)
