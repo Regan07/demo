@@ -1822,18 +1822,15 @@ namespace Avalia.Urdal.API.Services
                             if (equipmentDetails != null && equipmentDetails.Any())
                             {
                                 var currentEquipmentDetailTypes = equipmentDetailTypes.Where(x => x.EquipmentId == equipmentObj.Id);
-                                if (currentEquipmentDetailTypes != null && currentEquipmentDetailTypes.Any())
+                                foreach (var equipmentDetail in equipmentDetails)
                                 {
-                                    foreach (var equipmentDetail in equipmentDetails)
+                                    var currentEquipmentDetailType = currentEquipmentDetailTypes.FirstOrDefault(x => x.EquipmentDetailId == equipmentDetail.Id);
+                                    if (currentEquipmentDetailType != null)
                                     {
-                                        var currentEquipmentDetailType = currentEquipmentDetailTypes.FirstOrDefault(x => x.EquipmentDetailId == equipmentDetail.Id);
-                                        if (currentEquipmentDetailType != null)
-                                        {
-                                            var currentEquipmentDetailTypeValue = getEquipmentDetailValue(equipmentDetail, currentEquipmentDetailType);
-                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentDetailTypeValue;
-                                        }
-                                        columnIndex++;
+                                        var currentEquipmentDetailTypeValue = getEquipmentDetailValue(equipmentDetail, currentEquipmentDetailType);
+                                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentDetailTypeValue;
                                     }
+                                    columnIndex++;
                                 }
                             }
 
