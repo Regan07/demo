@@ -150,6 +150,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         project.Tripletex_Url = item.url;
 
                         project.Status = 2;
+                        if(item.isClosed)
+                        {
+                            project.Status = 3;
+                        }
                         project.Description = item.description;
 
                         if (item.contact != null)
