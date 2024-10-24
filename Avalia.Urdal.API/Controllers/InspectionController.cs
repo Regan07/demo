@@ -247,6 +247,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBRepository<Translation> translationRepo,
+            [FromServices] IDBRepository<Contact> contactRepo,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             Inspection obj)
         {
@@ -264,6 +265,23 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
+
+            // sync to sharepoint
+            obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
+
+            if (obj.CustomerId != null && obj.CustomerId > 0)
+            {
+                var customerContacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.CustomerId);
+                if (customerContacts != null && customerContacts.Any())
+                {
+                    var customerContact = customerContacts.OrderByDescending(x => x.IsMain).FirstOrDefault();
+
+                    if (customerContact != null)
+                    {
+                        obj.ContactId = customerContact.Id;
+                    }
+                }
+            }
 
             //do inspection number unique validation
             if (!string.IsNullOrEmpty(obj.ControlNumber))
@@ -284,8 +302,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            // sync to sharepoint
-            obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
             var newObj = await _dbRepository.Add(obj);
 
             // create checklist if selected
