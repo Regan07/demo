@@ -836,13 +836,14 @@ namespace Avalia.Urdal.API.Controllers
             var myWarehouses = await warehousServices.GetMyWarehouses();
 
             var allWarehouseLocations = new List<WarehouseLocation>();
-
+            bool isExclusiveSearchByWarehouse = false;
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
                 List<int> listOfWarehouseIds = new List<int>();
                 List<int> listOfLocationIds = new List<int>();
                 if (filter.Warehouse > 0)
                 {
+                    isExclusiveSearchByWarehouse = true;
                     listOfWarehouseIds = new List<int>() { (int)filter.Warehouse };
                 }
                 else
@@ -889,6 +890,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@productid", filter.ProductId ?? 0);
                 parameters.Add("@sortcolumn", "productnumber");
                 parameters.Add("@sortOrder", "ASC");
+                parameters.Add("@exclusiveSearch", isExclusiveSearchByWarehouse);
 
                 var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
                 var stocks = stocksResponse.ToList();
