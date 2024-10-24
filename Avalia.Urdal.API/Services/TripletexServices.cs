@@ -59,6 +59,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+       // private readonly IOrderServices _orderServices;
 
         // private readonly IAdminDBRepository<Tenant> _adminTenantRepository;
 
@@ -102,6 +103,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Department> departmentRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<Currency> currencyRepository,
+       //     IOrderServices orderServices,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger)
         {
@@ -136,6 +138,7 @@ namespace Avalia.Urdal.API.Services
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
+         //   _orderServices = orderServices;
             _logger = logger;
 
         }
@@ -983,6 +986,13 @@ namespace Avalia.Urdal.API.Services
             var allContacts = await _contactRepository.GetAllWithProjection<DTO_ContactSimplifiedModelWithTripletexIdOnly>();
             var allDBProjects = await _projectsRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithTripletexId>();
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            bool canCreateOrderAutomatically = false;
+            if(systemConfig != null && systemConfig.Make_Create_Order_Option_Enabled != null && systemConfig.Make_Create_Order_Option_Enabled == true)
+            {
+                canCreateOrderAutomatically = (bool)systemConfig.Make_Create_Order_Option_Enabled;
+            }
 
             foreach (var item in projects)
             {
@@ -1022,6 +1032,11 @@ namespace Avalia.Urdal.API.Services
                     project.Tripletex_Url = item.url;
 
                     project.Status = 2;
+
+                    if (item.isClosed)
+                    {
+                        project.Status = 3;
+                    }
                     project.Description = item.description;
 
                     if (item.contact != null)
@@ -1035,18 +1050,34 @@ namespace Avalia.Urdal.API.Services
 
                     project.Created_On = DateTime.Now;
                     project.Updated_On = DateTime.Now;
-                    await _projectsRepository.Add(project);
+
+                    project = await _projectsRepository.Add(project);
+
+                    if(canCreateOrderAutomatically)
+                    {
+                       // await _orderServices.CreateOrderFromProject(project);
+                    }
                 }
-                else if (existingObj.ProjectLead_Id == null || existingObj.ProjectLead_Id == 0)
+                else 
                 {
-                    if (item.projectManager != null)
+                    if (item.isClosed)
+                    {
+                        existingObj.Status = 3;
+                    }
+
+                    if ((existingObj.ProjectLead_Id == null || existingObj.ProjectLead_Id == 0) && item.projectManager != null)
                     {
                         var userObj = allUsers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.projectManager.id.ToString());
                         if (userObj != null)
                         {
                             existingObj.ProjectLead_Id = userObj.Id;
-                            await _projectsRepository.Update(existingObj);
                         }
+                    }
+                    await _projectsRepository.Update(existingObj);
+
+                    if (canCreateOrderAutomatically)
+                    {
+                     //   await _orderServices.CreateOrderFromProject(existingObj);
                     }
                 }
             }
