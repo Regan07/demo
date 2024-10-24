@@ -1531,6 +1531,8 @@ namespace Avalia.Urdal.API.Controllers
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
                 }
 
+                await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE, oldObjClone);
+
                 // sync order in outlook calendar
                 await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
 
@@ -1846,7 +1848,7 @@ namespace Avalia.Urdal.API.Controllers
             //add history
             await _orderServices.AddHistory(newObj, "Created from offer");
 
-            await Task.Run(() => _orderServices.SendOrderNotificationFromSmsSetting(newObj));
+            await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
 
             // sync order in outlook calendar
             await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));

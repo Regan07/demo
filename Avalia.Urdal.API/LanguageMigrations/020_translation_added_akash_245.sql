@@ -3108,7 +3108,30 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' 
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'updateFieldofExpertise', N'Update field of expertise', N'Update field of expertise', N'Update field of expertise', N'Update field of expertise')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'allowToSetOwnControlNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'allowToSetOwnControlNumber', N'Allow own controll number for inspections', N'Tillatt eget kontrollnummer ved inspeksjoner', N'Allow own controll number for inspections', N'Allow own controll number for inspections')
+END;
+
+
+ 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'generate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'generate', N'Generate', N'Generate', N'Generate', N'Generate')
+END;
+
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'controlNumberExistsWarning')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'controlNumberExistsWarning', N'Controlnumber has been used. Please change it.', N'Kontrollnummer er allerede i bruk.', N'Controlnumber has been used. Please change it.', N'Controlnumber has been used. Please change it.')
+END;
+
+
+-----------------
+
+ 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'atOrderDateOrTimeChange')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'notification', N'atOrderDateOrTimeChange', N'Order date/time change', N'Order date/time change', N'Order date/time change', N'Order date/time change')
 END;

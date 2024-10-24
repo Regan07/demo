@@ -367,7 +367,7 @@ namespace Avalia.Urdal.API.Services
 
             order = await _ordersRepository.Add(order);
 
-            await _orderServices.SendOrderNotificationFromSmsSetting(order);
+            await _orderServices.SendOrderNotificationFromSmsSetting(order, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
 
             if (copySubModuleRecordsSelect.copy_images)
             {
