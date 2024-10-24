@@ -241,6 +241,25 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpPost]
+        [Route("create_orders_from_all_projects")]
+        public async Task<ActionResult<bool>> CreateOrdersFromAllProjects(
+            [FromServices] IOrderServices orderServices, [FromBody] List<int> specific_project_ids)
+        {
+            var allProjects = await _dBRepository.GetAll();
+
+            if(specific_project_ids != null && specific_project_ids.Count > 0)
+            {
+                allProjects = allProjects.Where(x => specific_project_ids.Contains(x.Id));
+            }
+
+            foreach (var item in allProjects)
+            {
+                await orderServices.CreateOrderFromProject(item);
+            }
+            return true;
+        }
+
         private async void cloneEarningAndDiscountsFromCustomer(int projectId, int customerId)
         {
             if (customerId > 0)
