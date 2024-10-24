@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
-        private readonly IOrderServices _orderServices;
+       // private readonly IOrderServices _orderServices;
 
         // private readonly IAdminDBRepository<Tenant> _adminTenantRepository;
 
@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Department> departmentRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<Currency> currencyRepository,
-            IOrderServices orderServices,
+       //     IOrderServices orderServices,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger)
         {
@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Services
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
-            _orderServices = orderServices;
+         //   _orderServices = orderServices;
             _logger = logger;
 
         }
@@ -1055,7 +1055,7 @@ namespace Avalia.Urdal.API.Services
 
                     if(canCreateOrderAutomatically)
                     {
-                        await _orderServices.CreateOrderFromProject(project);
+                       // await _orderServices.CreateOrderFromProject(project);
                     }
                 }
                 else 
@@ -1077,7 +1077,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (canCreateOrderAutomatically)
                     {
-                        await _orderServices.CreateOrderFromProject(existingObj);
+                     //   await _orderServices.CreateOrderFromProject(existingObj);
                     }
                 }
             }
