@@ -140,25 +140,38 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_gastype_products")]
         public async Task<IEnumerable<ProductWithDefaultWarehouseAndLocationId>> GetGasTypeProducts(
-            /*[FromServices] IDBRepository<ProductType> productTypesRepository*/
             [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             [FromServices] IMapper mapper
             )
         {
-            /* var productTypes = await productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
-            var typeIds = productTypes.Select(x => x.Id).ToList(); */
             var products = await _dBRepository.GetMultiple(x => x.Type == Constants.PRODUCT_TYPE_GAS);
-            var productsList = mapper.Map<List<ProductWithDefaultWarehouseAndLocationId>>(products);
-            foreach (var product in productsList)
+            if (products == null)
             {
-                var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product.Id);
-                if (defaultWarehouse != null)
-                {
-                    product.DefaultWarehouseId = defaultWarehouse.WarehouseId;
-                    product.DefaultLocationId = defaultWarehouse.LocationId;
-                }
+                products = new List<ProductWithDefaultWarehouseAndLocationId>();
             }
-            return productsList;
+            var productIds = products.Select(x => x.Id).ToList();
+
+            // Get saleunit products!
+            var saleProductWithUnits = await _unitMatrixRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0) && x.IsSaleUnit == true);
+            if (saleProductWithUnits.Any())
+            {
+                var saleProductIds = saleProductWithUnits.Select(x => x.ProductId).ToList();
+
+                products = products.Where(x => saleProductIds.Contains(x.Id)).ToList();
+
+                var productsList = mapper.Map<List<ProductWithDefaultWarehouseAndLocationId>>(products);
+                foreach (var product in productsList)
+                {
+                    var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product.Id);
+                    if (defaultWarehouse != null)
+                    {
+                        product.DefaultWarehouseId = defaultWarehouse.WarehouseId;
+                        product.DefaultLocationId = defaultWarehouse.LocationId;
+                    }
+                }
+                return productsList;
+            }
+            return new List<ProductWithDefaultWarehouseAndLocationId>();
         }
 
         [HttpPost]
