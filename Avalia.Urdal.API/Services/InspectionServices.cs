@@ -38,8 +38,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
-
-
         private readonly int _userId = -1;
         public InspectionServices(
             IDBRepository<Equipment> equipmentRepository,
@@ -251,9 +249,34 @@ namespace Avalia.Urdal.API.Services
         {
             if (inspection != null && checklistTemplateId > 0)
             {
+
                 var inspectionChecklistForm = await _checklistRepository.GetById(checklistTemplateId);
                 if (inspectionChecklistForm != null)
                 {
+                    //
+                    string controlNumber = string.Empty;
+                    string checklistFormName = string.Empty;
+                    string userInitial = string.Empty;
+
+                    var userObj = await _usersRepository.GetById(_userId);
+                    if (userObj != null && !string.IsNullOrEmpty(userObj.Initial))
+                    {
+                        userInitial = userObj.Initial;
+                    }
+                
+                    controlNumber = inspection.ControlNumber;
+                    checklistFormName = inspectionChecklistForm?.Name;
+
+                    string checklistName = inspectionChecklistForm?.Name;
+
+                    var nameProps = new List<string>() { controlNumber, userInitial, checklistFormName };
+                    var name = string.Join("-", nameProps.Where(x => !string.IsNullOrEmpty(x)));
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        checklistName = name;
+                    }
+
+                    //
                     var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
                     checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
                     {
@@ -270,7 +293,7 @@ namespace Avalia.Urdal.API.Services
                             InspectionChecklist inspectionChecklistObj = new InspectionChecklist()
                             {
                                 Form_Id = checklist.Form_Id,
-                                Name = inspectionChecklistForm?.Name,
+                                Name = checklistName,
                                 Checklist_Id = checklist._id,
                                 Checklist_Template_Id = inspectionChecklistForm.Id,
                                 IncludeFillAndDrain = inspectionChecklistForm.IncludeFillAndDrain,
