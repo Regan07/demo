@@ -2016,9 +2016,11 @@ namespace Avalia.Urdal.API.Services
             return list.OrderByDescending(x => x.ValidUntil).FirstOrDefault();
         }
 
-        public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
+        public async Task<Order> CreateOrder(CreateOrderModel model, int equipment_id, int building_id, string from_module,
                                                     bool isfromequipmentrental, bool isfrompartialcredit = false)
         {
+            Order obj = JsonConvert.DeserializeObject<Order>(JsonConvert.SerializeObject(model));
+
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
             if (nokCurrency == null) nokCurrency = new CurrencyList();
@@ -2029,6 +2031,7 @@ namespace Avalia.Urdal.API.Services
             obj.AzureSharePath = null;
             obj.SharePoint_Id = null;
             obj.SharePoint_Link = null;
+
             obj = validateResponsibleStatus(obj);
 
             if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
@@ -2309,17 +2312,32 @@ namespace Avalia.Urdal.API.Services
 
                 await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
             }
+
+            var equipmentIds = new List<int>();
             if (equipment_id > 0)
             {
-                //add orderequipment relation
-                OrderEquipment orderEquipment = new OrderEquipment();
-                orderEquipment.Order_Id = newObj.Id;
-                orderEquipment.Equipment_Id = equipment_id;
-                orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+                equipmentIds.Add(equipment_id);
+            }
 
-                //include the equipment products to orderoverview
-                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+            if (model.EquipmentIds != null && model.EquipmentIds.Any())
+            {
+                equipmentIds.AddRange(model.EquipmentIds);
+            }
+
+            if (equipmentIds != null && equipmentIds.Any())
+            {
+                foreach (var equipmentId in equipmentIds)
+                {
+                    //add orderequipment relation
+                    OrderEquipment orderEquipment = new OrderEquipment();
+                    orderEquipment.Order_Id = newObj.Id;
+                    orderEquipment.Equipment_Id = equipmentId;
+                    orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+
+                    //include the equipment products to orderoverview
+                    var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                    await _orderOverviewServices.AddProductsToOrderFromEquipment(equipmentId, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                }
             }
 
             if (building_id > 0)
@@ -2538,7 +2556,9 @@ namespace Avalia.Urdal.API.Services
 
                 orderObj.Category_Id = projectObj.Category_Id;
 
-                orderObj = await CreateOrder(orderObj, 0, 0, "projects", false);
+                var orderSaveModel = JsonConvert.DeserializeObject<CreateOrderModel>(JsonConvert.SerializeObject(orderObj));
+
+                orderObj = await CreateOrder(orderSaveModel, 0, 0, "projects", false);
 
                 return orderObj;
             } 
