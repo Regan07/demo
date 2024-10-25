@@ -3031,7 +3031,7 @@ END;
 --------------------
 
  
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'generate')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'showPromptEquipmentSelectionWhenOrderCreate')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'generate', N'Generate', N'Generate', N'Generate', N'Generate')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'showPromptEquipmentSelectionWhenOrderCreate', N'Prompt equipment when creating', N'Prompt equipment when creating', N'Prompt equipment when creating', N'Prompt equipment when creating')
 END;
