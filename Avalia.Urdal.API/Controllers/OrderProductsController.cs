@@ -249,14 +249,6 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         isRecordFound = packedItem.RestQty > 0;
                     }
-                    else
-                    {
-                        var productObj = products.FirstOrDefault(x => x.Id == item.Product_Id);
-                        if (productObj != null && productObj.StockItem == true)
-                        {
-                            isRecordFound = true; // since no packing must have happened!
-                        }
-                    }
                 }
             }
 

@@ -30,7 +30,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials, bool isPartialCredit, bool isReverse);
         Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<DTO_ProductSimplifiedModelWithPriceAndSupplierId> allProducts, int userId, bool isFromEquipmentRental = false);
 
-        Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
+        Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models, bool fromInvoiceSave = false);
 
         DynamicParameters GetOrderOverviewProcedureParams(int order_id, OrderOverviewGetViewFilter filter);
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);

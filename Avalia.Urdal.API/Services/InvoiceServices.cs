@@ -1622,13 +1622,10 @@ namespace Avalia.Urdal.API.Services
         // PACKING PROCESS method: SavePackingList in OrderOverviewSerives.cs
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
         {
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0
-                                                                                && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-            records = records.Where(x => x.IsPackedAndStockAdjusted != true); // If it is packed then stock would have been reduced!
-
-            // exclude the package content as well!
-            records = records.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
+            // exclude the package content!
+            // records = records.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
 
             var productIds = records.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
             if (productIds == null) productIds = new List<int?>();
@@ -1650,7 +1647,19 @@ namespace Avalia.Urdal.API.Services
                 item.QtyAlias = item.Qty ?? 0;
             }
 
-            await _orderOverviewServices.CalculateTotalStockOfProduct(recordClone);
+            var packedRows = records;
+            // Do it if only full credit!
+            if (packedRows != null && packedRows.Any())
+            {
+                // call reverse packinglist to put back the stock!
+                List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
+                foreach (var item in packedRows)
+                {
+                    packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
+                }
+                int orderId = packedRows.FirstOrDefault().Order_Id;
+                await _orderOverviewServices.SavePackingList(orderId, packedProducts, true);
+            }
 
             // Stock handling for Drain & Fill!
             var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
@@ -2287,7 +2296,7 @@ namespace Avalia.Urdal.API.Services
                                         products.Any(product => product.Id == line.Product_Id &&
                                             (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
-                        var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                        var batchProducts = products.Where(x => x.BatchRequired && x.IsPackage != true).ToList();
                         if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingBatch = orderOverviews.Any(line =>
