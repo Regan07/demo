@@ -73,7 +73,7 @@ BEGIN
 		LEFT JOIN [Order] AS ORD ON @orderId IS NOT NULL AND ORD.Id = @orderId
 		LEFT JOIN [Offer] AS OFR ON @offerId IS NOT NULL AND OFR.Id = @offerId
 		LEFT JOIN [ProductAdditionalPrice] AS PAP ON (ORD.Id IS NOT NULL OR OFR.Id IS NOT NULL) AND PAP.ProductId = Product.Id AND PAP.CurrencyId = IIF(@InvoiceCurrencyId > 0, @InvoiceCurrencyId, 0)
-		WHERE Product.Id IN (Select ProductSupplier.ProductId FROm ProductSupplier WHERE ProductSupplier.SupplierId = @supplierId) 
+		WHERE Product.Id IN (Select ProductSupplier.ProductId FROm ProductSupplier WHERE ProductSupplier.SupplierId = @supplierId AND ProductSupplier.Active = 1) 
 		AND Product.IsActive = 1 AND Product.Is_Rate = 0
 		AND (@productId = 0 OR @productId = Product.Id)
 	)
@@ -99,6 +99,7 @@ BEGIN
 	  ProductSupplier.ArticleNumber as SupplierArticleNumber,
 	  ProductSupplier.ArticleName as SupplierArticleName,
 	  ProductSupplier.IsMain,
+	  ProductSupplier.Active as ProductSupplierActive,
 	  Group_Id
 	FROM Records
 	LEFT JOIN ProductSupplier ON ProductSupplier.Id = Records.ProductSupplierId
