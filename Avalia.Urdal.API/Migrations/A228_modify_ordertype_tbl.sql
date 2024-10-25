@@ -1,0 +1,3 @@
+﻿Alter table OrderType
+Add
+	Prompt_Equipment_On_Order_Creation bit

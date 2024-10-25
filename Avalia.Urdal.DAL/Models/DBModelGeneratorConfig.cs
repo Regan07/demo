@@ -6599,6 +6599,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ChecklistDefaultId { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
         public virtual int? InspectionControlTypeId { get; set; }
+        public virtual bool? Prompt_Equipment_On_Order_Creation { get; set; }
 
     }
 
