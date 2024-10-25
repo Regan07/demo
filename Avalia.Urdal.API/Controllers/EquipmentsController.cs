@@ -243,7 +243,9 @@ namespace Avalia.Urdal.API.Controllers
                     ongoingOrder.Type_Id = defaultOrderType.Id;
                 }
 
-                ongoingOrder = await orderServices.CreateOrder(ongoingOrder, equipmentObj.Id, 0, null, false);
+                var orderSaveModel = JsonConvert.DeserializeObject<CreateOrderModel>(JsonConvert.SerializeObject(ongoingOrder));
+
+                ongoingOrder = await orderServices.CreateOrder(orderSaveModel, equipmentObj.Id, 0, null, false);
                 
                 var equipmentSosLog = new EquipmentSosLog()
                 {

@@ -641,7 +641,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module,
+        public async Task<ActionResult<Order>> Post(CreateOrderModel obj, int equipment_id, int building_id, string from_module,
                                                     bool isfromequipmentrental, bool isfrompartialcredit = false)
         {
             var newObj = await _orderServices.CreateOrder(obj, equipment_id, building_id, from_module, isfromequipmentrental, isfrompartialcredit);
@@ -1196,59 +1196,6 @@ namespace Avalia.Urdal.API.Controllers
             }
 
         }
-
-        //[HttpPost]
-        //[Route("create_partial_credit_order_from_invoice/{invoice_id}")]
-        //public async Task<ActionResult<Order>> CreatePartialCreditOrder([FromServices] IDBRepository<InvoiceItem> invoiceItemRepository, int invoice_id)
-        //{
-        //    var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
-        //    if (invoiceItems != null && invoiceItems.Count() > 0)
-        //    {
-        //        var invoiceObj = await _invoicesRepository.GetById(invoice_id);
-        //        if (invoiceObj != null)
-        //        {
-        //            var orderObj = await _dBRepository.GetById(invoiceObj.Order_Id);
-
-        //            if (orderObj != null)
-        //            {
-        //                var item = CommonHelper.Clone(orderObj);
-        //                item.SharePoint_Id = null;
-        //                item.SharePoint_Link = null;
-        //                item.CoBuilder_Folder_SharePoint_Id = string.Empty;
-        //                item.CoBuilder_Folder_SharePoint_Link = string.Empty;
-        //                item.UniMicro_Id = 0;
-        //                item.Cordel_Id = null;
-        //                item.PowerOfficeId = null;
-        //                item.PcKasse_Id = null;
-        //                item.Ordrestyring_Id = null;
-        //                item.Tripletex_Id = null;
-        //                item.Tripletex_Url = null;
-        //                item.VismaBusiness_Id = null;
-        //                item.BankGuaranteeReminderJobId = null;
-        //                item.Number = null;
-        //                item.ParentOfferId = null;
-        //                item.ChildOfferId = null;
-        //                item.Id = 0;
-        //                item.AzureSharePath = null;
-
-        //                //
-        //                item.Parent_Invoice_Id = invoice_id;
-
-        //                var newOrder = await _orderServices.CreateOrder(item, 0, 0, null, false, true);
-
-        //                if (newOrder != null)
-        //                {
-        //                    await _orderOverviewServices.CreateOrderOverviewsFromInvoiceItems(newOrder, invoiceItems);
-
-        //                    return newOrder;
-        //                }
-        //            }
-
-        //        }
-        //    }
-
-        //    return null;
-        //}
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Order>> Put(
