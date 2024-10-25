@@ -3623,7 +3623,7 @@ namespace Avalia.Urdal.API.Services
                                         products.Any(product => product.Id == line.Product_Id &&
                                             (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
-                        var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                        var batchProducts = products.Where(x => x.BatchRequired && x.IsPackage != true).ToList();
                         if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingBatch = validationOnWarehouseLines.Any(line =>
@@ -3662,27 +3662,42 @@ namespace Avalia.Urdal.API.Services
                         var orderLine = allOrderLines.FirstOrDefault(x => x.Id == model.OrderLineId);
                         if (orderLine != null)
                         {
-                            orderLine.Qty = model.Qty;
-                            orderLine.Comments = model.Comments;
-                            decimal actualQty = orderLine.Qty ?? 0;
-                            decimal restQty = 0;
-                            if (orderLine.Qty != model.PackQty)
+                            if (orderLine.IsPackage != true)
                             {
-                                restQty = (orderLine.Qty ?? 0) - model.PackQty;
+                                orderLine.Qty = model.Qty;
+                                orderLine.Comments = model.Comments;
+                                decimal actualQty = orderLine.Qty ?? 0;
+                                decimal restQty = 0;
+                                if (orderLine.Qty != model.PackQty)
+                                {
+                                    restQty = (orderLine.Qty ?? 0) - model.PackQty;
 
+                                }
+                                orderLine.To_Invoice = orderLine.Qty;
+                                orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
+                                orderLine.IsPacked = true;
+                                orderLine = await _orderOverviewRepository.Update(orderLine);
+
+                                //add packinglist item
+                                PackingListItem packingListItem = new PackingListItem();
+                                packingListItem.PackingListId = packingList.Id;
+                                packingListItem.OrderOverviewId = orderLine.Id;
+                                packingListItem.PackedQty = model.PackQty;
+                                packingListItem.Qty = actualQty;
+                                packingListItem.RestQty = restQty;
+                                var addedRecord = await _packingListItemsRepository.Add(packingListItem);
+                                packedItems.Add(addedRecord);
                             }
-                            orderLine.To_Invoice = orderLine.Qty;
-                            orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
-                            orderLine.IsPacked = true;
-                            orderLine = await _orderOverviewRepository.Update(orderLine);
 
                             if (orderLine.IsPackage == true)
                             {
                                 List<OrderOverview> childRecords = new List<OrderOverview>();
                                 AllChildrenForParent(allOrderLines.ToList(), orderLine, childRecords);
 
-                                var childrenIds = childRecords.Select(x => x.Id).Distinct().ToList();
+                                var childrenIds = childRecords.Where(x => x.MainPackageId == null || x.MainPackageId == 0).Select(x => x.Id).Distinct().ToList(); // exclude sub package here!
                                 contentIds = childrenIds;
+
+                                var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithUnit>(x => contentIds.Contains(x.Id) && x.StockItem == true) ?? new List<DTO_ProductSimplifiedModelWithUnit>();
 
                                 // Setting it's children as well packed!
                                 if (childrenIds != null && childrenIds.Count() > 0)
@@ -3692,22 +3707,16 @@ namespace Avalia.Urdal.API.Services
                                         var childRecord = allOrderLines.FirstOrDefault(x => x.Id == item);
                                         if (childRecord != null)
                                         {
-                                            childRecord.IsPacked = true;
-                                            childRecord = await _orderOverviewRepository.Update(childRecord);
+                                            var stockableProduct = products.FirstOrDefault(x => x.Id == childRecord.ProductionOrderId);
+                                            if (stockableProduct != null)
+                                            {
+                                                childRecord.IsPacked = true;
+                                                childRecord = await _orderOverviewRepository.Update(childRecord);
+                                            }
                                         }
                                     }
                                 }
                             }
-
-                            //add packinglist item
-                            PackingListItem packingListItem = new PackingListItem();
-                            packingListItem.PackingListId = packingList.Id;
-                            packingListItem.OrderOverviewId = orderLine.Id;
-                            packingListItem.PackedQty = model.PackQty;
-                            packingListItem.Qty = actualQty;
-                            packingListItem.RestQty = restQty;
-                            var addedRecord = await _packingListItemsRepository.Add(packingListItem);
-                            packedItems.Add(addedRecord);
                         }
                     }
 

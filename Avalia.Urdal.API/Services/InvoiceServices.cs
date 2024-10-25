@@ -2266,7 +2266,7 @@ namespace Avalia.Urdal.API.Services
                                         products.Any(product => product.Id == line.Product_Id &&
                                             (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
-                        var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                        var batchProducts = products.Where(x => x.BatchRequired && x.IsPackage != true).ToList();
                         if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingBatch = orderOverviews.Any(line =>

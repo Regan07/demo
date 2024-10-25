@@ -1876,10 +1876,17 @@ ELSE
     [Sw_Value] = 'Partially picked orderlines will be split. Only picked rows can be invoiced. Would you like to continue?'
     WHERE [SectionKey] = 'overview' AND [Key] = 'packedQtyWarning';
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'overview')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packageContentNotPacked')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packageContentNotPacked', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.')
-END;
+END
+ELSE
+    UPDATE [dbo].[Translation] set 
+    [En_Value] = 'Partially picked orderlines under contents found!, pack it fully to proceed!',
+    [No_Value] = 'Partially picked orderlines under contents found!, pack it fully to proceed!',
+    [Po_Value] = 'Partially picked orderlines under contents found!, pack it fully to proceed!',
+    [Sw_Value] = 'Partially picked orderlines under contents found!, pack it fully to proceed!'
+    WHERE [SectionKey] = 'overview' AND [Key] = 'packageContentNotPacked';
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'productReturn')
 BEGIN
