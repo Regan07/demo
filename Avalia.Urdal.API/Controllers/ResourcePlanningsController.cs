@@ -567,6 +567,10 @@ namespace Avalia.Urdal.API.Controllers
             calendarView.TaskView = taskViewModels;
             calendarView.HoursView = hourViewModels;
             calendarView.OrdersView = resourcePlanningViewModels;
+            if(calendarView.OrdersView != null && calendarView.OrdersView.Count > 0)
+            {
+                calendarView.OrdersView = calendarView.OrdersView.OrderBy(x => x.OrderNumber).ToList();
+            }
             calendarView.AppointmentsView = appointmentViewModels;
             return calendarView;
         }

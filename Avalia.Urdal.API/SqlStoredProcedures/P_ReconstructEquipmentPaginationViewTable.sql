@@ -2,10 +2,11 @@
  
 GO
 
+-- clear all the records from EquipmentPagiantionView
 Delete from EquipmentPaginationView;
 
-GO
- 
+
+-- insert all the equipments for view table
 INSERT INTO [ChangeLog] (TableName, OperationType, PrimaryKeyValue, Processed, Purpose, ChangeTimestamp)
 SELECT
     'Equipment' AS TableName,
@@ -16,4 +17,5 @@ SELECT
     '2024-10-07 15:19:23.210'
 FROM Equipment;
  
+--
 EXEC P_UpdateEquipmentPaginationView;
