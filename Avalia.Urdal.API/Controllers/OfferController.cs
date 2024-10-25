@@ -1599,6 +1599,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offerTemplateHeaderFileName = "offerHeader_Andheim.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 9)
+            {
+                offerTemplateHeaderFileName = "offerHeader_Ejwiig.txt";
+            }
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
@@ -1674,6 +1678,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
                 footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
+            }
+
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 9) // Ejwiig template!
+            {
+                footerText = string.Empty;
             }
 
             return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);
