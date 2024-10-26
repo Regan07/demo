@@ -1843,3 +1843,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'proto
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'protocol', N'circle', N'Circle', N'Krets', N'Circle', N'Circle')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'forSaleUnit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'forSaleUnit', N'If unchecked the product will not appear in offers/orders. It will not be for sale.', N'Fjern avkr. for å sperre produktet for salg.', N'If unchecked the product will not appear in offers/orders. It will not be for sale.', N'If unchecked the product will not appear in offers/orders. It will not be for sale.')
+END;
