@@ -108,20 +108,8 @@ namespace Avalia.Urdal.API.Services
                     string respectiveinspectionPath = await _documentManagementServices.FindOrCreateFolder(inspection.SharePoint_Id, inspection.AzureSharePath, Constants.INSPECTION_HISTORY);
                     if (!string.IsNullOrEmpty(respectiveinspectionPath))
                     {
-                        string newPdfPath = Path.Combine(tempDir, $"{Path.GetFileNameWithoutExtension(pdfPath)}-{DateTime.Now.ToString("dd.MM.yyyy HH.mm.ss")}.pdf");
-
-                        if (File.Exists(newPdfPath))
-                        {
-                            File.Delete(newPdfPath);
-                        }
-
-                        File.Copy(pdfPath, newPdfPath, true);
-
-                        if (File.Exists(newPdfPath))
-                        {
-                            var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, newPdfPath, null);
-                            return result;
-                        }
+                        var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, pdfPath, null);
+                        return result;
                     }
                 }
             }
@@ -149,6 +137,47 @@ namespace Avalia.Urdal.API.Services
             }
 
             return createdInspections;
+        }
+
+        public async Task UpdateOrderEquipmentRelation(Inspection newObj, bool isDelete = false)
+        {
+            // #23456:
+            var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Inspection_Id == newObj.Id);
+            if (orderEquipment != null)
+            {
+                if (isDelete)
+                {
+                    await _orderEquipmentRepository.Delete(orderEquipment);
+                }
+                else
+                {
+                    if (newObj.OrderId != null && newObj.OrderId > 0)
+                    {
+                        orderEquipment.Order_Id = newObj.OrderId ?? 0;
+                        orderEquipment = await _orderEquipmentRepository.Update(orderEquipment);
+                    }
+                    else
+                    {
+                        await _orderEquipmentRepository.Delete(orderEquipment);
+                    }
+                }
+            }
+            else
+            {
+                if (newObj.EquipmentId != null && newObj.EquipmentId > 0 && newObj.OrderId != null && newObj.OrderId > 0)
+                {
+                    if (orderEquipment == null)
+                    {
+                        orderEquipment = new OrderEquipment()
+                        {
+                            Order_Id = newObj.OrderId ?? 0,
+                            Equipment_Id = newObj.EquipmentId ?? 0,
+                            Inspection_Id = newObj.Id
+                        };
+                        await _orderEquipmentRepository.Add(orderEquipment);
+                    }
+                }
+            }
         }
 
         public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id)
