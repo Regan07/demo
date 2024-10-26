@@ -1111,6 +1111,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>
@@ -1142,6 +1143,20 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("CustomerCustomField", Schema = "dbo")]
     public partial class CustomerCustomField
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the FieldOfExpertise table.
+    /// </summary>
+    [Table("FieldOfExpertise", Schema = "dbo")]
+    public partial class FieldOfExpertise
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -2318,6 +2333,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? EmployeeKickback { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
 
     }
 
@@ -3300,6 +3316,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceRow { get; set; }
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CreatedFromOrderOverviewId { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
 
     }
 
@@ -5374,6 +5391,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
 
         public virtual bool? AddToFixedPriceRow { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
+
     }
 
     /// <summary>
@@ -6089,6 +6108,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DepartmentId { get; set; }
         public virtual bool? IsDeletedOnOutlook { get; set; }
         public virtual string EquipmentSerialNumber { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>

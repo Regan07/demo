@@ -22,6 +22,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
+using RtfPipe.Tokens;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -75,6 +76,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SmsSetting> _smsSettingRepository;
 
         private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<FieldOfExpertise> _fieldOfExpertiseRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
         private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
@@ -130,7 +133,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerNetPrice> customerNetpricessRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypesRepository,
-            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<Invoice> invoicesRepository, 
+            IDBRepository<Department> departmentRepository,
 
             IDBRepository<OrderStandard> orderStandardRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -164,6 +168,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
+            IDBRepository<FieldOfExpertise> fieldOfExpertiseRepository,
             IChecklistApiServices checklistApiServices,
             IDBRepository<SmsSetting> smsSettingRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
@@ -208,6 +213,7 @@ namespace Avalia.Urdal.API.Services
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
             _orderStatusRepo = orderStatusRepo;
+            _departmentRepository = departmentRepository;
             // _orderStatusNotificationRepository = orderStatusNotificationRepository;
             _customersRepository = customersRepository;
 
@@ -240,6 +246,7 @@ namespace Avalia.Urdal.API.Services
             _buildingHourPricingRepository = buildingHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
             _smsSettingRepository = smsSettingRepository;
+            _fieldOfExpertiseRepository = fieldOfExpertiseRepository;
 
             _hourCostMatrixRepository = hourCostMatrixRepository;
             _textTemplateRepository = textTemplateRepository;
@@ -505,6 +512,8 @@ namespace Avalia.Urdal.API.Services
                 var allProjects = await _projectsRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
 
                 var orderTypes = await _orderTypesRepository.GetAll();
+                var allDepartments = await _departmentRepository.GetAll();
+                var fieldOfExpertises = await _fieldOfExpertiseRepository.GetAll();
 
 
                 var orderIds = getAllOrders.Select(x => x.Id).ToList();
@@ -547,6 +556,18 @@ namespace Avalia.Urdal.API.Services
                     reportItem.SharePoint_Id = order.SharePoint_Id;
                     reportItem.ProjectLead_Id = order.ProjectLead_Id;
                     reportItem.Participant = order.Participant;
+
+                    var departmentObj = allDepartments.FirstOrDefault(x => x.Id == order.DepartmentId);
+                    if (departmentObj != null)
+                    {
+                        reportItem.Department_Name = departmentObj.Name;
+                    }
+
+                    var fieldOfExpertiseObj = fieldOfExpertises.FirstOrDefault(x => x.Id == order.FieldOfExpertiseId);
+                    if (fieldOfExpertiseObj != null)
+                    {
+                        reportItem.FieldofExpertise_Name = fieldOfExpertiseObj.Name;
+                    }
 
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
                     if (customerObj != null)
@@ -901,8 +922,14 @@ namespace Avalia.Urdal.API.Services
                             case "number":
                                 title = TranslationHelper.GetTextByTranslationKey("message.common.order", lang, translations);
                                 break;
+                            case "department_name":
+                                title = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                                break;
+                            case "fieldofexpertise_name":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.fieldOfExpertise", lang, translations);
+                                break;
                             case "customer_name":
-                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                                 break;
                             case "startdate":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.startDate", lang, translations);
@@ -982,6 +1009,12 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "customer_name":
                                     value = item.Customer_Name;
+                                    break;
+                                case "department_name":
+                                    value = item.Department_Name;
+                                    break;
+                                case "fieldofexpertise_name":
+                                    value = item.FieldofExpertise_Name;
                                     break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
