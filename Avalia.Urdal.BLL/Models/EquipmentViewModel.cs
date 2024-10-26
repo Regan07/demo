@@ -66,6 +66,7 @@ namespace Avalia.Urdal.BLL.Models
         public Building Building { get; set; }
         public User UpdatedByUser { get; set; }
         public bool IsDailyChecklistCreated { get; set; }
+        public bool UserCanCreateInspection { get; set; }
         public int? CurrentUserDailyChecklistId { get; set; }
         public int? CurrentUserDailyChecklistStatus { get; set; }
         public string Model_Name { get; set; }
