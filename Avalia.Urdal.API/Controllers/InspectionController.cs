@@ -232,7 +232,7 @@ namespace Avalia.Urdal.API.Controllers
                         Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED
                     };
 
-                    inspection.NextInspection = await _inpspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionControlTypeObj, inspection.Date.Value);
+                    inspection.NextInspection = await _inspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionControlTypeObj, inspection.Date.Value);
 
                     return inspection;
                 }
@@ -294,7 +294,7 @@ namespace Avalia.Urdal.API.Controllers
             // create checklist if selected
             if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
             {
-                await _inpspectionServices.CreateDefaultChecklists(newObj, newObj.ChecklistTemplateId ?? 0);
+                await _inspectionServices.CreateDefaultChecklists(newObj, newObj.ChecklistTemplateId ?? 0);
             }
 
             await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
@@ -371,7 +371,7 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Inspection type is not found!");
             }
 
-            return await _inpspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionType, inspection_date);
+            return await _inspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionType, inspection_date);
         }
         
 

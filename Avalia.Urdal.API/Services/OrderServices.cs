@@ -22,7 +22,6 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
-using RtfPipe.Tokens;
 
 namespace Avalia.Urdal.API.Services
 {
