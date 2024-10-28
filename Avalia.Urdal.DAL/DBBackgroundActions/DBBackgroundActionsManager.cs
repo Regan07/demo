@@ -45,6 +45,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         private async Task DoEquipmentDatesUpdate<T>(string dbName, string connectionStringId, T obj)
         {
             IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
+            IVismaLakksSyncDBActionServices vismaLakksSyncDBActionServices = new VismaLakksSyncDBActionServices(_configuration, _connectionStringProvider);
             IOrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
             IStockTransactionDBActionsServices stockDBActionsServices = new StockTransactionDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
@@ -95,6 +96,31 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         }
                     }
                     break;
+                //case nameof(DAL.Models.OrderOverview)://Order table
+                //    {
+                //        // sync orderlines to visma lakks
+                //        int orderId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderOverview.Order_Id));
+                //        IDatabase cache = _redisConnectionManager.GetDatabase();
+                //        {
+                //            string keyName = $"VismaLakks_Sync_OrderLines_{orderId}";
+                //            keyName = constructKeyName(dbName, keyName);
+                //            var keyExists = await cache.KeyExistsAsync(keyName);
+                            
+                //            if (keyExists)
+                //            {
+                //                // Get the existing job ID
+                //                RedisValue existingJobIdValue = await cache.StringGetAsync(keyName);
+                //                // Convert RedisValue to string
+                //                string existingJobId = existingJobIdValue.ToString();
+                //                // create new job
+                //                Hangfire.BackgroundJob.Delete(existingJobId);
+                //            }
+                            
+                //            var jobId = Hangfire.BackgroundJob.Schedule(() => vismaLakksSyncDBActionServices.SyncOrderLines(dbName, connectionStringId, orderId), TimeSpan.FromMinutes(2));//update next visit
+                //            await cache.StringSetAsync(keyName, jobId, TimeSpan.FromMinutes(2));
+                //        }
+                //    }
+                //    break;
                 case nameof(OrderEquipment):
                     {
                         int equipmentId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderEquipment.Equipment_Id));
