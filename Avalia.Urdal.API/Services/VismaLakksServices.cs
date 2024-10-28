@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Services
                     var responseString = MakeAPIRequest(vismaConfig, method, url, lakksContact).Result;
                     var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksContact>>(responseString);
 
-                    if (response.Item != null && response.Item.Count > 1)
+                    if (response.Item != null && response.Item.Any())
                     {
                         var vismaOrder = response.Item[0];
                         return vismaOrder;
