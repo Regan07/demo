@@ -34,9 +34,10 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetialRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IChecklistApiServices _checklistApiServices;
-        private readonly IInspectionServices _inpspectionServices;
+        private readonly IInspectionServices _inspectionServices;
         IDBRepository<Equipment> _equipmentRepository;
         public InspectionController(
             IDBRepository<Inspection> dbRepository,
@@ -44,20 +45,22 @@ namespace Avalia.Urdal.API.Controllers
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetialRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<Equipment> equipmentRepository,
             IChecklistApiServices checklistApiServices,
-            IInspectionServices inpspectionServices)
+            IInspectionServices inspectionServices)
         {
             _dbRepository = dbRepository;
             _authServices = authServices;
             _sharePointFolderServices = sharePointFolderServices;
             _checklistRepository = checklistRepository;
             _equipmentInspectionDetialRepository = equipmentInspectionDetialRepository;
+            _orderEquipmentRepository = orderEquipmentRepository;
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _equipmentRepository = equipmentRepository;
             _checklistApiServices = checklistApiServices;
-            _inpspectionServices = inpspectionServices;
+            _inspectionServices = inspectionServices;
         }
         [HttpGet]
         public async Task<IEnumerable<Inspection>> Get()
@@ -229,7 +232,7 @@ namespace Avalia.Urdal.API.Controllers
                         Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED
                     };
 
-                    inspection.NextInspection = await _inpspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionControlTypeObj, inspection.Date.Value);
+                    inspection.NextInspection = await _inspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionControlTypeObj, inspection.Date.Value);
 
                     return inspection;
                 }
@@ -247,6 +250,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBRepository<Translation> translationRepo,
+            [FromServices] IDBRepository<Contact> contactRepo,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             Inspection obj)
         {
@@ -264,6 +268,23 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
+
+            // sync to sharepoint
+            obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
+
+            if (obj.CustomerId != null && obj.CustomerId > 0)
+            {
+                var customerContacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.CustomerId);
+                if (customerContacts != null && customerContacts.Any())
+                {
+                    var customerContact = customerContacts.OrderByDescending(x => x.IsMain).FirstOrDefault();
+
+                    if (customerContact != null)
+                    {
+                        obj.ContactId = customerContact.Id;
+                    }
+                }
+            }
 
             //do inspection number unique validation
             if (!string.IsNullOrEmpty(obj.ControlNumber))
@@ -284,30 +305,15 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            // sync to sharepoint
-            obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
             var newObj = await _dbRepository.Add(obj);
 
             // create checklist if selected
             if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
             {
-                await _inpspectionServices.CreateDefaultChecklists(newObj, newObj.ChecklistTemplateId ?? 0);
+                await _inspectionServices.CreateDefaultChecklists(newObj, newObj.ChecklistTemplateId ?? 0);
             }
 
-            if (newObj.EquipmentId != null && newObj.EquipmentId > 0 && newObj.OrderId != null && newObj.OrderId > 0)
-            {
-                var orderEquipment = await orderEquipmentRepo.GetSingle(x => x.Order_Id == newObj.OrderId && x.Equipment_Id == newObj.EquipmentId);
-
-                if (orderEquipment == null)
-                {
-                    orderEquipment = new OrderEquipment()
-                    {
-                        Order_Id = newObj.OrderId  ?? 0,
-                        Equipment_Id = newObj.EquipmentId ?? 0
-                    };
-                    await orderEquipmentRepo.Add(orderEquipment);
-                }
-            }
+            await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
 
             return newObj;
         }
@@ -381,7 +387,7 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Inspection type is not found!");
             }
 
-            return await _inpspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionType, inspection_date);
+            return await _inspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionType, inspection_date);
         }
         
 
@@ -395,7 +401,11 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.ModifiedBy = userId;
                 newObj.ModifiedAt = DateTime.Now;
 
-                return await _dbRepository.Update(newObj);
+                newObj = await _dbRepository.Update(newObj);
+
+                await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
+
+                return newObj;
             }
             else
             {
@@ -506,7 +516,12 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("ModifiedBy", userId);
                 parameters.Add("ModifiedAt", DateTime.Now);
 
-                return await _dbRepository.Update(existingObj, parameters);
+                var newObj = await _dbRepository.Update(existingObj, parameters);
+
+                // #23456:
+                await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
+
+                return newObj;
             }
             else
             {
@@ -520,7 +535,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dbRepository.GetById(id);
             if (obj != null)
             {
-                return await _dbRepository.Delete(obj);
+                await _dbRepository.Delete(obj);
+
+                await _inspectionServices.UpdateOrderEquipmentRelation(obj, true);
+
+                return true;
             }
             else
             {
@@ -543,7 +562,9 @@ namespace Avalia.Urdal.API.Controllers
                         foreach(var inspection in inspections)
                         {
                             inspection.OrderId = order_id;
-                            await _dbRepository.Update(inspection);
+                            var newObj = await _dbRepository.Update(inspection);
+
+                            await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
                         }
                     }
                 }
@@ -562,7 +583,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dbRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var inspections = await _dbRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+
+                if (inspections != null && inspections.Any())
+                {
+                    foreach (var inspection in inspections)
+                    {
+                        await _dbRepository.Delete(inspection);
+
+                        await _inspectionServices.UpdateOrderEquipmentRelation(inspection, true);
+                    }
+                }
+
+                return true;
             }
             else
             {

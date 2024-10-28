@@ -93,14 +93,12 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_OrderSimplifiedModelForOrderReport : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate
     {
         public virtual bool? IsHourlyBased { get; set; }
-
-        // [JsonConverter(typeof(NumericConverter<decimal>))]
-        // public virtual decimal? HourCostPrice { get; set; }
         public virtual string Main_Order_Id { get; set; }
         public virtual int? Standard_Id { get; set; }
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual int? Category_Id { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
 
@@ -113,11 +111,6 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Project_Id { get; set; }
 
-        // [JsonConverter(typeof(NumericConverter<decimal>))]
-        // public virtual decimal? HourCostPrice { get; set; }
-
-        // [JsonConverter(typeof(NumericConverter<decimal>))]
-        // public virtual decimal? HourSalePrice { get; set; }
         public virtual bool? IsHourlyBased { get; set; }
     }
     public class DTO_InvoicePropertiesForBudgetModel : DTO_IdEntity

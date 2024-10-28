@@ -1834,27 +1834,17 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'production', N'copyBatch', N'Copy batch', N'Copy batch', N'Copy batch', N'Copy batch')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'importOrderLines')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'userExpertise' AND [Key] = 'protocolFgas')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'importOrderLines', N'Import lines', N'Import lines', N'Import lines', N'Import lines')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'userExpertise', N'protocolFgas', N'Used in F-Gass protocol', N'Brukes i F-Gass protokoll', N'Used in F-Gass protocol', N'Used in F-Gass protocol')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'downloadTemplate')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'protocol' AND [Key] = 'circle')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'downloadTemplate', N'Download import template', N'Download import template', N'Download import template', N'Download import template')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'protocol', N'circle', N'Circle', N'Krets', N'Circle', N'Circle')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'exception')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'forSaleUnit')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'exception', N'Error occurred', N'Error occurred', N'Error occurred', N'Error occurred')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'errorDetails')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'errorDetails', N'Error', N'Error', N'Error', N'Error')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'lineNo')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'lineNo', N'Line no', N'Line no', N'Line no', N'Line no')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'forSaleUnit', N'If unchecked the product will not appear in offers/orders. It will not be for sale.', N'Fjern avkr. for å sperre produktet for salg.', N'If unchecked the product will not appear in offers/orders. It will not be for sale.', N'If unchecked the product will not appear in offers/orders. It will not be for sale.')
 END;

@@ -78,8 +78,9 @@ namespace Avalia.Urdal.API.Services
                                 from WebPage as wp where (Is_Mobile_Page is null OR Is_Mobile_Page = 0) and wp.IsEnabled = 1";
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
-
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == false).OrderBy(x => x.Order_No))
+                var nonSettingChildMenus = _data.Where(x => x.Parent_Id == 0 && x.isSettings == false).OrderBy(x => x.Order_No);
+                var fieldOfExpertiseSertting = _data.FirstOrDefault(x => x.to == "/field_of_expertises");
+                foreach (var item in nonSettingChildMenus)
                 {
                     bool _hasChildPage = false;
                     List<UserMenus> childPages = new List<UserMenus>();
@@ -105,7 +106,8 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //Settings Menus
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == true).OrderBy(x => x.Order_No))
+                var settingChildMenus = _data.Where(x => x.Parent_Id == 0 && x.isSettings == true).OrderBy(x => x.Order_No);
+                foreach (var item in settingChildMenus)
                 {
                     bool _hasChildPage = false;
                     List<UserMenus> childPages = new List<UserMenus>();

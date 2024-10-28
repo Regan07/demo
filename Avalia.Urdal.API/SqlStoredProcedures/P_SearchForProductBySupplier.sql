@@ -50,7 +50,14 @@ BEGIN
     END
 
     -- Insert statements for procedure here
-	;WITH Records AS (
+	;WITH CTE_UnitMatrix AS (
+		SELECT UN_M.ProductId,
+			   ROW_NUMBER() OVER (PARTITION BY ProductId ORDER BY ProductId) AS unit_rn
+		FROM UnitMatrix AS UN_M
+		WHERE IsSaleUnit = 1
+	),
+
+	Records AS (
 		SELECT Product.Id,
 		Product.Number,
 		Product.Name,
@@ -70,11 +77,13 @@ BEGIN
 		(Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id AND ProductSupplier.SupplierId = @supplierId) as ProductSupplierId
 		From [dbo].Product
 		LEFT JOIN ProductUnit AS P_Unit ON Product.UnitId = P_Unit.Id
+		LEFT JOIN CTE_UnitMatrix ON CTE_UnitMatrix.ProductId = Product.Id AND CTE_UnitMatrix.unit_rn = 1
 		LEFT JOIN [Order] AS ORD ON @orderId IS NOT NULL AND ORD.Id = @orderId
 		LEFT JOIN [Offer] AS OFR ON @offerId IS NOT NULL AND OFR.Id = @offerId
 		LEFT JOIN [ProductAdditionalPrice] AS PAP ON (ORD.Id IS NOT NULL OR OFR.Id IS NOT NULL) AND PAP.ProductId = Product.Id AND PAP.CurrencyId = IIF(@InvoiceCurrencyId > 0, @InvoiceCurrencyId, 0)
-		WHERE Product.Id IN (Select ProductSupplier.ProductId FROm ProductSupplier WHERE ProductSupplier.SupplierId = @supplierId) 
+		WHERE Product.Id IN (Select ProductSupplier.ProductId FROm ProductSupplier WHERE ProductSupplier.SupplierId = @supplierId AND ProductSupplier.Active = 1) 
 		AND Product.IsActive = 1 AND Product.Is_Rate = 0
+		AND CTE_UnitMatrix.ProductId is not null
 		AND (@productId = 0 OR @productId = Product.Id)
 	)
 
@@ -99,6 +108,7 @@ BEGIN
 	  ProductSupplier.ArticleNumber as SupplierArticleNumber,
 	  ProductSupplier.ArticleName as SupplierArticleName,
 	  ProductSupplier.IsMain,
+	  ProductSupplier.Active as ProductSupplierActive,
 	  Group_Id
 	FROM Records
 	LEFT JOIN ProductSupplier ON ProductSupplier.Id = Records.ProductSupplierId

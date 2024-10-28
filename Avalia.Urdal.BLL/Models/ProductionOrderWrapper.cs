@@ -36,4 +36,10 @@ namespace Avalia.Urdal.BLL.Models
         public virtual string ProductName { get; set; }
         public virtual decimal? OnStock { get; set; }
     }
+
+    public class ProductionViaOrderModel
+    {
+        public bool CanCreateProduction { get; set; }
+        public int? ProductionOrderId { get; set; }
+    }
 }

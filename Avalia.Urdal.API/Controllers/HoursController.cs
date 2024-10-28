@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ICommonSettingService _commonSettingService;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
 
 
         private readonly List<string> TimerOthersPermissions = new List<string>
@@ -60,7 +61,9 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<Permission> permissionsRepository,
              IDBRepository<MonthLock> monthLockRepo,
              ISyncForIntegrations syncForIntegrations,
-             ICommonSettingService commonSettingService, IDBRepository<OrderOverview> orderOverviewRepository)
+             ICommonSettingService commonSettingService,
+             IDBRepository<OrderOverview> orderOverviewRepository, 
+             IDBRepository<Department> departmentRepository)
         {
             _dBRepository = commonManipulations;
             _dBProcedureManipulations = dBProcedureManipulations;
@@ -74,6 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonSettingService = commonSettingService;
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewRepository = orderOverviewRepository;
+            _departmentRepository = departmentRepository;
         }
 
         [HttpGet]
@@ -531,6 +535,8 @@ namespace Avalia.Urdal.API.Controllers
                 obj.IsAddedToOverview = true;
             }
 
+            obj.FieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
             var newObj = await _dBRepository.Add(obj);
 
             //notify hr responsible if is a leave
@@ -548,6 +554,23 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return newObj;
+        }
+
+        private async Task<int> getCurrentUserFieldOfExpertiseId()
+        {
+            int userFieldOfExpertiseId = 0;
+            var userId = _authServices != null ? _authServices.GetUserId() : -1;
+            var userObj = await _usersRepository.GetById(userId);
+            if (userObj != null && userObj.Employee_DepartmentId != null && userObj.Employee_DepartmentId > 0)
+            {
+                var departmentObj = await _departmentRepository.GetById(userObj.Employee_DepartmentId ?? 0);
+                if (departmentObj != null)
+                {
+                    userFieldOfExpertiseId = departmentObj.FieldOfExpertiseId ?? 0;
+                }
+            }
+
+            return userFieldOfExpertiseId;
         }
 
         [HttpPut("{id}")]
@@ -712,6 +735,8 @@ namespace Avalia.Urdal.API.Controllers
             var userId = _authServices.GetUserId();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
 
+            var fieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
             foreach (var hour in hours)
             {
                 var obj = CommonHelper.Clone(hour);
@@ -752,6 +777,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.State = Constants.HOUR_STATE_APPROVED;
                 }
 
+                obj.FieldOfExpertiseId = fieldOfExpertiseId;
                 var newObj = await _dBRepository.Add(obj);
 
                 //notify hr responsible if is a leave

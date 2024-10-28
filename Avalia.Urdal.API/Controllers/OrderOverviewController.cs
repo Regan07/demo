@@ -1240,10 +1240,10 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task syncHourEntries(List<OrderOverview> items)
         {
-            if (items != null && items.Count > 0)
+            if (items != null && items.Any())
             {
                 var hourItems = items.FindAll(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
-                if (hourItems.Count > 0)
+                if (hourItems.Any())
                 {
                     int userId = _authServices.GetUserId();
                     var hourEntryIds = hourItems.Select(x => x.Entry_Id).ToList();
@@ -1291,6 +1291,8 @@ namespace Avalia.Urdal.API.Controllers
                             }
                             if (needtoUpdate)
                             {
+                                hourObj.FieldOfExpertiseId = item.FieldOfExpertiseId;
+
                                 hourObj.Updated_By = userId;
                                 hourObj.Updated_At = DateTime.Now;
                                 await _hoursRepository.Update(hourObj);
