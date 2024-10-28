@@ -163,6 +163,9 @@ namespace Avalia.Urdal.API.Services
             }
 
             lakksOrder.YourReference = order.Your_Reference;
+            
+            lakksOrder.Information1 = "12966";
+            lakksOrder.RequisitionNo = order.Number.ToString();
             // lakksOrder.GrandTotal = order.OrderTotalExVat;
             // lakksOrder.TotalVat = (order.OrderTotalIncVat - order.OrderTotalExVat);
 
@@ -220,7 +223,6 @@ namespace Avalia.Urdal.API.Services
 
                         lakksOrderLine.Quantity = orderOverview.To_Invoice ?? 0;
                         lakksOrderLine.PriceInCurrency = orderOverview.Sum_Ex_Vat ?? 0;
-
                         lakksOrderLine.DiscountPercent1 = orderOverview.Discount ?? 0;
 
                         var url = $"api/OrderLine/{vismaOrderNumber}";
@@ -234,11 +236,12 @@ namespace Avalia.Urdal.API.Services
                         var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrderLine).Result;
                         var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrderLine>>(responseString);
 
-                        if (response.Item != null && response.Item.Count > 1 && response.Item.Any())
+                        if (response.Item != null && response.Item.Any())
                         {
                             var vismaOrderLineObj = response.Item.FirstOrDefault();
                             if (vismaOrderLineObj != null)
                             {
+                                orderOverview.Is_Locked = true;
                                 orderOverview.VismaBusiness_Id = vismaOrderLineObj.LineNo.ToString();
                                 await _orderOverviewRepository.Update(orderOverview);
                             }

@@ -1931,8 +1931,11 @@ namespace Avalia.Urdal.API.Services
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
                     order = await _ordersRepository.Update(order);
 
-                    // sync order lines
-                    await _vismaLakksServices.SyncOrderLines(order);
+                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                    {
+                        // sync order lines
+                        await _vismaLakksServices.SyncOrderLines(order);
+                    }
                 }
             }
 
@@ -1990,8 +1993,11 @@ namespace Avalia.Urdal.API.Services
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
                     await _ordersRepository.Update(order);
 
-                    // sync order lines
-                    await _vismaLakksServices.SyncOrderLines(order);
+                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                    {
+                        // sync order lines
+                        await _vismaLakksServices.SyncOrderLines(order);
+                    }
                 }
             }
 

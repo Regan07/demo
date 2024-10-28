@@ -60,6 +60,7 @@ namespace Avalia.Urdal.DAL.Models
         public string OurReference { get; set; }
         public string YourReference { get; set; }
         public int? Group1 { get; set; }
+        public string RequisitionNo { get; set; }
         public string Information1 { get; set; }
         public string Information2 { get; set; }
         public string Information3 { get; set; }
