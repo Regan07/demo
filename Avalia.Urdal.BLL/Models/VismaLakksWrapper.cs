@@ -3,23 +3,23 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
 
-namespace Avalia.Urdal.DAL.Models
+namespace Avalia.Urdal.BLL.Models
 {
     public class VismaLakksWrapper
     {
 
     }
 
-    public class Meta
-    {
-        public int Count { get; set; }
-        public int Total { get; set; }
-        public int Offset { get; set; }
-    }
+    //public class Meta
+    //{
+    //    public int Count { get; set; }
+    //    public int Total { get; set; }
+    //    public int Offset { get; set; }
+    //}
 
     public class VismaLakksPaginationResponse<T>
     {
-        public Meta Meta { get; set; }
+        // public Meta Meta { get; set; }
         public List<T> Item { get; set; }
     }
 
