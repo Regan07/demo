@@ -13,6 +13,7 @@ namespace Avalia.Urdal.BLL.Models
     public class DefaultMailContentViewModel : DefaultMailContent
     {
         public string PlaceHoldersReplacedContent { get; set; }
+        public string PlaceHoldersReplacedSubject { get; set; }
     }
 
     public class BookingMailContentViewModel : MailContentGetModel

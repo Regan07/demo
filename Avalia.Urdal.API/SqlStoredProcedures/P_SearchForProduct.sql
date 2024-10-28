@@ -60,6 +60,12 @@ BEGIN
             ROW_NUMBER() OVER(PARTITION BY ProductId ORDER BY IsMain DESC) AS Rank
         FROM ProductSupplier
     )
+	,CTE_UnitMatrix AS (
+		SELECT UN_M.UnitId, UN_M.ProductId,
+			   ROW_NUMBER() OVER (PARTITION BY ProductId ORDER BY ProductId) AS unit_rn
+		FROM UnitMatrix AS UN_M
+		WHERE IsSaleUnit = 1
+	)
     SELECT TOP (@limit)
         Product.Id,
         Product.Number,
@@ -92,6 +98,7 @@ BEGIN
         RS.IsMain
     FROM Product
     LEFT JOIN ProductUnit AS P_Unit ON Product.UnitId = P_Unit.Id
+	LEFT JOIN CTE_UnitMatrix ON CTE_UnitMatrix.ProductId = Product.Id AND CTE_UnitMatrix.unit_rn = 1
     LEFT JOIN ProductWorkFlow AS P_Workflow ON Product.Workflow_Id = P_Workflow.Id
     LEFT JOIN [Order] AS ORD ON @orderId IS NOT NULL AND ORD.Id = @orderId
     LEFT JOIN [Offer] AS OFR ON @offerId IS NOT NULL AND OFR.Id = @offerId
@@ -101,6 +108,7 @@ BEGIN
     WHERE Product.IsActive = 1 
         AND Product.Is_Rate = 0 
         AND (@id = 0 OR Product.Id = @id)
+		AND CTE_UnitMatrix.ProductId is not null
         AND (@excludeProductId = 0 OR Product.Id != @excludeProductId)
         AND (Product.Number LIKE '%' + @term + '%'
             OR Product.Name LIKE '%' + @term + '%'

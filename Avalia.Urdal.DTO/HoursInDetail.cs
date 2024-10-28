@@ -68,5 +68,6 @@ namespace Avalia.Urdal.DTO
 
         public string Order_Department_Name { get; set; }
         public string Order_Department_Number { get; set;}
+        public string Employee_FieldOfExpertise_Name { get; set; }
     }
 }

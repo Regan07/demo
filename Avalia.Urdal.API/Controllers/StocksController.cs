@@ -151,9 +151,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IWarehouseServices warehousServices,
-            StockListFilter paginationRequest)
+             [FromServices] IDBProcedureRepository dBProcedureRepository,
+             [FromServices] IWarehouseServices warehousServices,
+             StockListFilter paginationRequest)
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
             var myWarehouses = await warehousServices.GetMyWarehouses();
@@ -193,6 +193,8 @@ namespace Avalia.Urdal.API.Controllers
             int page = paginationRequest.page;
             int rowsPerPage = paginationRequest.rowsPerPage;
 
+            bool isExclusiveSearchByWarehouse = false;
+
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
                 searchTerm = paginationRequest.search;
@@ -207,6 +209,7 @@ namespace Avalia.Urdal.API.Controllers
             List<int> listOfWarehouseIds = new List<int>();
             if (paginationRequest.Warehouse > 0)
             {
+                isExclusiveSearchByWarehouse = true;
                 listOfWarehouseIds = new List<int>() { (int)paginationRequest.Warehouse };
             } else
             {
@@ -232,6 +235,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy ?? "productnumber");
 
             parameters.Add("@sortOrder", sortOrder);
+            parameters.Add("@exclusiveSearch", isExclusiveSearchByWarehouse);
 
             return parameters;
         }
@@ -832,13 +836,14 @@ namespace Avalia.Urdal.API.Controllers
             var myWarehouses = await warehousServices.GetMyWarehouses();
 
             var allWarehouseLocations = new List<WarehouseLocation>();
-
+            bool isExclusiveSearchByWarehouse = false;
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
                 List<int> listOfWarehouseIds = new List<int>();
                 List<int> listOfLocationIds = new List<int>();
                 if (filter.Warehouse > 0)
                 {
+                    isExclusiveSearchByWarehouse = true;
                     listOfWarehouseIds = new List<int>() { (int)filter.Warehouse };
                 }
                 else
@@ -885,6 +890,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@productid", filter.ProductId ?? 0);
                 parameters.Add("@sortcolumn", "productnumber");
                 parameters.Add("@sortOrder", "ASC");
+                parameters.Add("@exclusiveSearch", isExclusiveSearchByWarehouse);
 
                 var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
                 var stocks = stocksResponse.ToList();
