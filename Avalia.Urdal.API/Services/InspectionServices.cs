@@ -32,6 +32,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<UserSignature> _userSignatureRepository;
+        private readonly IAzureBlobServices _azureBlobServices;
 
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IChecklistApiServices _checklistApiServices;
@@ -52,7 +54,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<User> usersRepository,
+            IDBRepository<UserSignature> userSignatureRepository,
 
+            IAzureBlobServices azureBlobServices,
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
             IModuleFolderServices sharePointFolderServices,
@@ -73,6 +77,9 @@ namespace Avalia.Urdal.API.Services
             _drainFillRepository = drainFillRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
             _usersRepository = usersRepository;
+            _userSignatureRepository = userSignatureRepository;
+
+            _azureBlobServices = azureBlobServices;
 
             _sharePointFolderServices = sharePointFolderServices;
             _inspectionRepository = inspectionRepository;
@@ -251,6 +258,11 @@ namespace Avalia.Urdal.API.Services
                 var userSignatureObj = await _userSignatureRepo.GetSingle(x => x.UserId == inspection.InspectedBy);
                 if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
                 {
+                    if (string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                    {
+                        userSignatureObj = await SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                    }
+
                     inspection.InspectorSignature = userSignatureObj.SignatureUrl ?? userSignatureObj.Signature;
                 }
 
@@ -428,6 +440,51 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+        }
+
+        public async Task<UserSignature> SyncUserSignature(int userId, string signature)
+        {
+            var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == userId);
+
+            string signatureUrl = null;
+
+            if (!string.IsNullOrEmpty(signature) && !string.IsNullOrWhiteSpace(signature))
+            {
+                string storagePath = CommonHelper.GetTempFolderPath();
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                string newFileName = Guid.NewGuid() + ".png";
+                string fileTempPath = Path.Combine(storagePath, newFileName);
+
+                var base64Data = signature.Contains("base64,") ? signature.Substring(signature.IndexOf("base64,") + 7) : signature;
+                byte[] bytes = Convert.FromBase64String(base64Data);
+
+                await System.IO.File.WriteAllBytesAsync(fileTempPath, bytes);
+                if (ModuleImagesHelper.CheckImageIsNotCorrupted(fileTempPath))
+                {
+                    signatureUrl = await _azureBlobServices.UploadFile(fileTempPath);
+                }
+            }
+
+            if (userSignature != null)
+            {
+                userSignature.Signature = signature;
+                userSignature.SignatureUrl = signatureUrl;
+                userSignature = await _userSignatureRepository.Update(userSignature);
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(signature))
+                {
+                    userSignature = new UserSignature() { UserId = userId, Signature = signature, SignatureUrl = signatureUrl };
+
+                    userSignature = await _userSignatureRepository.Add(userSignature);
+                }
+            }
+
+            return userSignature;
         }
     }
 }
