@@ -5390,7 +5390,7 @@ namespace Avalia.Urdal.API.Services
                                     <div class='col-xs-12' style='margin-top: 5px;margin-bottom: 10px;'>
                                         <h4><b>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</b></h4>
                                         <p style='margin-bottom: 2px;'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @": "+ invoiceDate + @"</p>
-                                        <p style='margin-bottom: 2px;'>" + translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @" Days</p>
+                                        <p style='margin-bottom: 2px;'>" + translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @"</p>
                                         <p style='margin-bottom: 2px;'>Delivery Terms:" + payload.OrderObj.DeliveryTerm + @"</p>
                                         <p style='margin-bottom: 2px;'>Delivery Time:" + payload.OrderObj.DeliveryTime + @"</p>
                                         <p style='margin-bottom: 2px;'>Sales Person:" + payload.ProjectLeadName + @"</p>
