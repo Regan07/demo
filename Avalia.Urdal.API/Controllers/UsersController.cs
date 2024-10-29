@@ -522,7 +522,8 @@ namespace Avalia.Urdal.API.Controllers
                 string newFileName = Guid.NewGuid() + ".png";
                 string fileTempPath = Path.Combine(storagePath, newFileName);
 
-                var bytes = Convert.FromBase64String(signature);
+                var base64Data = signature.Contains("base64,") ? signature.Substring(signature.IndexOf("base64,") + 7) : signature;
+                byte[] bytes = Convert.FromBase64String(base64Data);
 
                 await System.IO.File.WriteAllBytesAsync(fileTempPath, bytes);
                 if (ModuleImagesHelper.CheckImageIsNotCorrupted(fileTempPath))
