@@ -85,12 +85,49 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_view/{id}")]
         public async Task<ActionResult<InspectionDetailViewModel>> GetView(
+             [FromServices] IDBRepository<User> userRepository,
              [FromServices] IDBProcedureRepository dBProcedureRepository,
             int id)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", id);
-            return await dBProcedureRepository.GetInspectionDetailView(parameters);
+            var result = await dBProcedureRepository.GetInspectionDetailView(parameters);
+
+            result.UserHavePermissionOnEquipmentCategory = false;
+            if (result.EquipmentCategoryId != null && result.EquipmentCategoryId > 0)
+            {
+                var currentUser = _authServices.GetUserId();
+                var userObj = await userRepository.GetById(currentUser);
+                if (userObj != null)
+                {
+                    List<int> categoryIdsList = new List<int>();
+                    if (!string.IsNullOrEmpty(userObj.EquipmentCategoryIds))
+                    {
+                        try
+                        {
+                            categoryIdsList = JsonConvert.DeserializeObject<List<int>>(userObj.EquipmentCategoryIds);
+                        }
+                        catch
+                        {
+                            categoryIdsList = new List<int>();
+                        }
+                    }
+
+                    if (categoryIdsList.Any())
+                    {
+                        if (categoryIdsList.Contains(result.EquipmentCategoryId ?? 0))
+                        {
+                            result.UserHavePermissionOnEquipmentCategory = true;
+                        }
+                    }
+                    else
+                    {
+                        result.UserHavePermissionOnEquipmentCategory = true;
+                    }
+                }
+            }
+
+            return result;
         }
 
         [HttpGet("get_next_inspection_number")]
