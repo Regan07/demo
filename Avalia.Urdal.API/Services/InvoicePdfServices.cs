@@ -22,6 +22,7 @@ using Avalia.Urdal.DAL;
 using System.ServiceModel.Channels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using UtfUnknown.Core.Models.SingleByte.Croatian;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -547,6 +548,7 @@ namespace Avalia.Urdal.API.Services
                 //var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
                 if (orderObj != null)
                 {
+                    creationModel.OrderObj = orderObj;
                     creationModel.Order_Number = orderObj.Number.ToString();
                     creationModel.Order_Name = orderObj.Name;
                     creationModel.ProjectNameNumber = creationModel.Order_Number;
@@ -782,13 +784,6 @@ namespace Avalia.Urdal.API.Services
                     dueDate = invoiceObj.Due_Date.Value.ToString("dd.MM.yyyy");
                 }
             }
-
-            if (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Report_Logo))
-            {
-                content = content.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
-            }
-
-            var all = content.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
 
             //
             headerText = headerText.Replace("{{Report_logo}}", commonSettingForInvoiceRendering.Report_Logo);
@@ -5370,8 +5365,8 @@ namespace Avalia.Urdal.API.Services
                                         <h4><b>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</b></h4>
                                         <p>"+ (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @": "+ invoiceDate +@"</p>
                                         <p"+ translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @" Days</p>
-                                        <p>Delivery Terms:</p>
-                                        <p>Delivery Time:</p>
+                                        <p>Delivery Terms:"+ payload.OrderObj.DeliveryTerm + @"</p>
+                                        <p>Delivery Time:"+ payload.OrderObj.DeliveryTime + @"</p>
                                         <p>Sales Person:" + payload.Our_Reference + @"</p>
                                         <p>Inquiry No.:</p>
                                     </div>
@@ -5413,7 +5408,7 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
                                   </tr>
                                   <tr>
-                                    <td>" + translation.sumMva + @"</td>
+                                    <td>Sum VAT</td>
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                   </tr>
                                  </tbody>
@@ -5422,7 +5417,7 @@ namespace Avalia.Urdal.API.Services
                                <table class='table table-borderless table-sm'>
                                 <tbody>
                                   <tr>
-                                    <td><strong>" + translation.amountToPay + @"</strong></td>
+                                    <td><strong>Amount to pay</strong></td>
                                     <td class='text-right'><strong>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
                                   </tr>
                                 </tbody>

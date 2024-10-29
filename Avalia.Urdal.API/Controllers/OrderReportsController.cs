@@ -103,6 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Offer> _offerRepo,
             [FromServices] IMapper mapper)
         {
@@ -194,6 +195,15 @@ namespace Avalia.Urdal.API.Controllers
                         reportInfo.OrderProject = projectObj;
                     }
                 }
+
+                if (orderObj.ParentOfferId != null && orderObj.ParentOfferId > 0)
+                {
+                    var offerObj = await offerRepository.GetById(orderObj.ParentOfferId ?? 0);
+                    if (offerObj != null)
+                    {
+                        reportInfo.ParentOfferName = offerObj.Name ?? string.Empty;
+                    }
+                } 
 
                 if (orderObj.UserWhoChangedToControlled != null)
                 {
