@@ -552,6 +552,18 @@ namespace Avalia.Urdal.API.Services
                     creationModel.Order_Number = orderObj.Number.ToString();
                     creationModel.Order_Name = orderObj.Name;
                     creationModel.ProjectNameNumber = creationModel.Order_Number;
+                    creationModel.ProjectLeadName = string.Empty;
+
+                    if (orderObj.ProjectLead_Id != null && orderObj.ProjectLead_Id > 0)
+                    {
+                        var projectLeadObj = await _usersRepository.GetById(orderObj.ProjectLead_Id ?? 0);
+                        if (projectLeadObj != null)
+                        {
+                            creationModel.ProjectLeadName = projectLeadObj.Name ?? string.Empty;
+                        }
+                    }
+
+
                     if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
                     else creationModel.ProjectNameNumber += creationModel.Order_Name;
                 }
@@ -5367,7 +5379,7 @@ namespace Avalia.Urdal.API.Services
                                         <p"+ translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @" Days</p>
                                         <p>Delivery Terms:"+ payload.OrderObj.DeliveryTerm + @"</p>
                                         <p>Delivery Time:"+ payload.OrderObj.DeliveryTime + @"</p>
-                                        <p>Sales Person:" + payload.Our_Reference + @"</p>
+                                        <p>Sales Person:" + payload.ProjectLeadName + @"</p>
                                         <p>Inquiry No.:</p>
                                     </div>
                                 </div>
@@ -5423,7 +5435,7 @@ namespace Avalia.Urdal.API.Services
                                 </tbody>
                               </table>
                              <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 2px;'>
-                             <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 2px;'>
+                             <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 0px;'>
                             </div>
                           </div>
                         </div>

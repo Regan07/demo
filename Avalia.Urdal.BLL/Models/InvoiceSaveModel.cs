@@ -69,6 +69,7 @@ namespace Avalia.Urdal.BLL.Models
         public InvoiceEquipmentModel InvoiceEquipmentModel { get; set; }
         public bool IsReminderInvoice { get; set; }
         public string ProjectNameNumber { get; set; }
+        public string ProjectLeadName { get; set; }
         public int TT_MvaSats { get; set; }
         public string CurrencyName { get; set; }
         public CustomerAddress ProjectAddressObjData { get; set; }
