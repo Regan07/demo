@@ -22,6 +22,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -237,7 +238,7 @@ namespace Avalia.Urdal.API.Controllers
                             switch (signatureType)
                             {
                                 case SignatureType.customersignature:
-                                    if (!string.IsNullOrEmpty(obj.CustomerSignature))
+                                    if (!string.IsNullOrEmpty(obj.CustomerSignature) && !IsBase64Image(obj.CustomerSignature))
                                     {
                                         await azureBlobServices.DeleteFile(obj.CustomerSignature);
                                     }
@@ -245,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
                                     break;
 
                                 case SignatureType.inspectorsignature:
-                                    if (!string.IsNullOrEmpty(obj.InspectorSignature))
+                                    if (!string.IsNullOrEmpty(obj.InspectorSignature) && !IsBase64Image(obj.InspectorSignature))
                                     {
                                         await azureBlobServices.DeleteFile(obj.InspectorSignature);
                                     }
@@ -253,7 +254,7 @@ namespace Avalia.Urdal.API.Controllers
                                     break;
 
                                 case SignatureType.responsiblesignature:
-                                    if (!string.IsNullOrEmpty(obj.ResponsibleSignature))
+                                    if (!string.IsNullOrEmpty(obj.ResponsibleSignature) && !IsBase64Image(obj.ResponsibleSignature))
                                     {
                                         await azureBlobServices.DeleteFile(obj.ResponsibleSignature);
                                     }
@@ -312,6 +313,7 @@ namespace Avalia.Urdal.API.Controllers
                     default:
                         throw new ArgumentOutOfRangeException();
                 }
+                if (IsBase64Image(signUrl)) return signUrl;
                 using (var httpClient = new HttpClient())
                 {
                     try
@@ -768,6 +770,13 @@ namespace Avalia.Urdal.API.Controllers
                     await _equipmentInspectionDetialRepository.Update(equipmentInspectionDetail);
                 }
             } 
+        }
+
+        private bool IsBase64Image(string str)
+        {
+            var base64ImagePattern = @"^data:image\/[a-zA-Z]+;base64,";
+            var regex = new Regex(base64ImagePattern, RegexOptions.Compiled);
+            return regex.IsMatch(str);
         }
     }
 }
