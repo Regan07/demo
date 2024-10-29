@@ -406,6 +406,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_TERMOTEAM = 8;
         public const int INVOICE_PDF_TEMPLATE_ALPHAMASKIN = 9;
         public const int INVOICE_PDF_TEMPLATE_JAKOBSEN = 10;
+        public const int INVOICE_PDF_TEMPLATE_DF_WIIG = 12;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
