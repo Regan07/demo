@@ -5255,22 +5255,22 @@ namespace Avalia.Urdal.API.Services
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
                 {
-                    dueDate = payload.Due_Date.Value.ToString("yyyy/MM/dd");
+                    dueDate = payload.Due_Date.Value.ToString("dd.MM.yyyy");
                 }
                 string invoiceDate = string.Empty;
                 if (payload.Invoice_Date != null)
                 {
-                    invoiceDate = payload.Invoice_Date.Value.ToString("yyyy/MM/dd");
+                    invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
                 }
                 string reminderDate = string.Empty;
                 if (payload.Reminder_Invoice_Date != null)
                 {
-                    reminderDate = payload.Reminder_Invoice_Date.Value.ToString("yyyy/MM/dd");
+                    reminderDate = payload.Reminder_Invoice_Date.Value.ToString("dd.MM.yyyy");
                 }
                 string reminderDueDate = string.Empty;
                 if (payload.Reminder_Due_Date != null)
                 {
-                    reminderDueDate = payload.Reminder_Due_Date.Value.ToString("yyyy/MM/dd");
+                    reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
                 var deliveryCountry = payload.ProjectAddressObjData?.Country ?? payload.ProjectAddressObjData?.Country;
@@ -5381,20 +5381,20 @@ namespace Avalia.Urdal.API.Services
                                    <div class='row' style='background: #f2f2f2;width: 100%;'>
                                     <div class='col-xs-12' style='margin-top: 10px;'>
                                         <h5><b>"+ payload.CommonSettingObjData.PartyName + @"</b></h5>
-                                        <p>" + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"</p>
-                                        <p>Company Reg.No/Vat NO:</p>
-                                        <p>NO"+ payload.CommonSettingObjData.PartyName + @"</p>
-                                        <p>Phone: "+ payload.CommonSettingObjData.ContactTelephone + @"</p>
-                                        <p>Email: "+ payload.CommonSettingObjData.ContactEmail + @"</p>
+                                        <p> style='margin-bottom: 2px;'" + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"</p>
+                                        <p style='margin-bottom: 2px;'>Company Reg.No/Vat NO:</p>
+                                        <p style='margin-bottom: 2px;'>NO" + payload.CommonSettingObjData.PartyName + @"</p>
+                                        <p style='margin-bottom: 2px;'>Phone: " + payload.CommonSettingObjData.ContactTelephone + @"</p>
+                                        <p style='margin-bottom: 2px;'>Email: " + payload.CommonSettingObjData.ContactEmail + @"</p>
                                     </div>
                                     <div class='col-xs-12' style='margin-top: 5px;margin-bottom: 10px;'>
                                         <h4><b>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</b></h4>
-                                        <p>"+ (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @": "+ invoiceDate +@"</p>
-                                        <p"+ translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @" Days</p>
-                                        <p>Delivery Terms:"+ payload.OrderObj.DeliveryTerm + @"</p>
-                                        <p>Delivery Time:"+ payload.OrderObj.DeliveryTime + @"</p>
-                                        <p>Sales Person:" + payload.ProjectLeadName + @"</p>
-                                        <p>Inquiry No.:"+ payload.ParentOfferName +@"</p>
+                                        <p style='margin-bottom: 2px;'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @": "+ invoiceDate + @"</p>
+                                        <p style='margin-bottom: 2px;'>" + translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @" Days</p>
+                                        <p style='margin-bottom: 2px;'>Delivery Terms:" + payload.OrderObj.DeliveryTerm + @"</p>
+                                        <p style='margin-bottom: 2px;'>Delivery Time:" + payload.OrderObj.DeliveryTime + @"</p>
+                                        <p style='margin-bottom: 2px;'>Sales Person:" + payload.ProjectLeadName + @"</p>
+                                        <p style='margin-bottom: 2px;'>Inquiry No.:" + payload.ParentOfferName +@"</p>
                                     </div>
                                 </div>
                             </div>
