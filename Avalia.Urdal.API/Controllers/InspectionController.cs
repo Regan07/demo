@@ -394,7 +394,7 @@ namespace Avalia.Urdal.API.Controllers
             var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
             if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
             {
-                obj.InspectorSignature = userSignatureObj.Signature;
+                obj.InspectorSignature = userSignatureObj.SignatureUrl ?? userSignatureObj.Signature;
             }
 
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
