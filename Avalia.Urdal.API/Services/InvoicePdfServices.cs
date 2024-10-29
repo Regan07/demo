@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Customer> _companyRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingsRepository;
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> companyRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<User> usersRepository,
+            IDBRepository<Offer> offerRepository,
             IDBRepository<ProductUnit> unitsRepository,
             IDBRepository<CommonSetting> commonSettingsRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
@@ -104,6 +106,7 @@ namespace Avalia.Urdal.API.Services
             _companyRepository = companyRepository;
             _orderRepository = orderRepository;
             _usersRepository = usersRepository;
+            _offerRepository = offerRepository;
             _unitsRepository = unitsRepository;
             _commonSettingsRepository = commonSettingsRepository;
             _translationRepository = translationRepository;
@@ -560,6 +563,17 @@ namespace Avalia.Urdal.API.Services
                         if (projectLeadObj != null)
                         {
                             creationModel.ProjectLeadName = projectLeadObj.Name ?? string.Empty;
+                        }
+                    }
+
+                    creationModel.ParentOfferName = string.Empty;
+
+                    if (orderObj.ParentOfferId != null && orderObj.ParentOfferId > 0)
+                    {
+                        var parentOfferObj = await _offerRepository.GetById(orderObj.ParentOfferId ?? 0);
+                        if (parentOfferObj != null)
+                        {
+                            creationModel.ParentOfferName = parentOfferObj.Name ?? string.Empty;
                         }
                     }
 
@@ -5380,7 +5394,7 @@ namespace Avalia.Urdal.API.Services
                                         <p>Delivery Terms:"+ payload.OrderObj.DeliveryTerm + @"</p>
                                         <p>Delivery Time:"+ payload.OrderObj.DeliveryTime + @"</p>
                                         <p>Sales Person:" + payload.ProjectLeadName + @"</p>
-                                        <p>Inquiry No.:</p>
+                                        <p>Inquiry No.:"+ payload.ParentOfferName +@"</p>
                                     </div>
                                 </div>
                             </div>
