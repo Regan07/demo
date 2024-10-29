@@ -25,6 +25,7 @@ BEGIN
 	[Equipment].Serial_Number as EquipmentSerialNumber,
 	[Equipment].Barcode as Barcode,
 	[Equipment].ServiceInterval as ServiceInterval,
+	[Equipment].CategoryId as EquipmentCategoryId,
 	[EquipmentFabricate].Name as EquipmentFabricate_Name,
 	[EquipmentModel].Name as EquipmentModel_Name,
 	(Select COUNT(*) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id) As InspectionChecklistsCount,

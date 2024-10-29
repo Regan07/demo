@@ -5226,6 +5226,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual string Columns { get; set; }
+        public virtual bool? LockedField { get; set; }
     }
 
     /// <summary>
