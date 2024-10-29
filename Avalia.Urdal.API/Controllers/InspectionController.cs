@@ -380,7 +380,6 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Inspection>> Post(
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBRepository<Translation> translationRepo,
             [FromServices] IDBRepository<Contact> contactRepo,
@@ -397,6 +396,11 @@ namespace Avalia.Urdal.API.Controllers
             var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
             if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
             {
+                if(string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                {
+                    userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                }
+
                 obj.InspectorSignature = userSignatureObj.SignatureUrl ?? userSignatureObj.Signature;
             }
 

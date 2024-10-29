@@ -22,5 +22,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task UpdateOrderEquipmentRelation(Inspection newObj, bool isDelete = false);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
         Task<DateTime> CalculateNextInspectionDate(Equipment equipment, InspectionControlType inspectionControlType, DateTime inspectionDate);
+        Task<UserSignature> SyncUserSignature(int userId, string signature);
     }
 }

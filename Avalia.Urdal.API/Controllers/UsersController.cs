@@ -506,51 +506,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<UserSignature> SyncUserSignature(User user, string signature)
-        {
-            var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == user.Id);
-
-            string signatureUrl = null;
-
-            if(!string.IsNullOrEmpty(signature) && !string.IsNullOrWhiteSpace(signature))
-            {
-                string storagePath = CommonHelper.GetTempFolderPath();
-                if (!Directory.Exists(storagePath))
-                {
-                    Directory.CreateDirectory(storagePath);
-                }
-                string newFileName = Guid.NewGuid() + ".png";
-                string fileTempPath = Path.Combine(storagePath, newFileName);
-
-                var base64Data = signature.Contains("base64,") ? signature.Substring(signature.IndexOf("base64,") + 7) : signature;
-                var bytes = Convert.FromBase64String(base64Data);
-
-                await System.IO.File.WriteAllBytesAsync(fileTempPath, bytes);
-                if (ModuleImagesHelper.CheckImageIsNotCorrupted(fileTempPath))
-                {
-                    signatureUrl = await _azureBlobServices.UploadFile(fileTempPath);
-                }
-            }
-
-            if (userSignature != null)
-            {
-                userSignature.Signature = signature;
-                userSignature.SignatureUrl = signatureUrl;
-                userSignature = await _userSignatureRepository.Update(userSignature);
-            } 
-            else
-            {
-                if (!string.IsNullOrEmpty(signature))
-                {
-                    userSignature = new UserSignature() { UserId = user.Id, Signature = signature, SignatureUrl = signatureUrl };
-
-                    userSignature = await _userSignatureRepository.Add(userSignature);
-                }
-            }
-
-            return userSignature;
-        }
-
         private async Task<User> SyncEmployeeFolder(User userObj)
         {
             if (string.IsNullOrEmpty(userObj.SharePoint_Id))
@@ -583,7 +538,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost("save_signature/{userid}")]
-        public async Task<ActionResult<UserSignature>> SaveSign(int userid, [FromBody] UserSignature model)
+        public async Task<ActionResult<UserSignature>> SaveSign(
+            [FromServices] IInspectionServices inspectionServices,
+            int userid, [FromBody] UserSignature model)
         {
             var obj = await _userServices.GetById(userid);
             if (obj != null)
@@ -591,7 +548,7 @@ namespace Avalia.Urdal.API.Controllers
                 var signature = model.Signature;
                 model.UserId = obj.Id;
 
-                var userSignature = await SyncUserSignature(obj, signature);
+                var userSignature = await inspectionServices.SyncUserSignature(obj.Id, signature);
 
                 return userSignature;
             }
