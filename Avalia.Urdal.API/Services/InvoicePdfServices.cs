@@ -5381,7 +5381,7 @@ namespace Avalia.Urdal.API.Services
                                    <div class='row' style='background: #f2f2f2;width: 100%;'>
                                     <div class='col-xs-12' style='margin-top: 10px;'>
                                         <h5><b>"+ payload.CommonSettingObjData.PartyName + @"</b></h5>
-                                        <p> style='margin-bottom: 2px;'" + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"</p>
+                                        <p style='margin-bottom: 2px;'>" + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"</p>
                                         <p style='margin-bottom: 2px;'>Company Reg.No/Vat NO:</p>
                                         <p style='margin-bottom: 2px;'>NO" + payload.CommonSettingObjData.PartyName + @"</p>
                                         <p style='margin-bottom: 2px;'>Phone: " + payload.CommonSettingObjData.ContactTelephone + @"</p>
