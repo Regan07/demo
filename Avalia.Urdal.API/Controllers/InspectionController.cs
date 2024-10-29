@@ -313,18 +313,21 @@ namespace Avalia.Urdal.API.Controllers
                     default:
                         throw new ArgumentOutOfRangeException();
                 }
-                if (IsBase64Image(signUrl)) return signUrl;
-                using (var httpClient = new HttpClient())
+                if (!string.IsNullOrEmpty(signUrl))
                 {
-                    try
+                    if (IsBase64Image(signUrl)) return signUrl;
+                    using (var httpClient = new HttpClient())
                     {
-                        byte[] imageBytes = await httpClient.GetByteArrayAsync(signUrl);
+                        try
+                        {
+                            byte[] imageBytes = await httpClient.GetByteArrayAsync(signUrl);
 
-                        return $"data:image/png;base64,{Convert.ToBase64String(imageBytes)}";
-                    }
-                    catch (Exception ex)
-                    {
-                        return null;
+                            return $"data:image/png;base64,{Convert.ToBase64String(imageBytes)}";
+                        }
+                        catch (Exception ex)
+                        {
+                            return null;
+                        }
                     }
                 }
             }
