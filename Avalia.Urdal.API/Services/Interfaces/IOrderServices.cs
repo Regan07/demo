@@ -16,7 +16,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task ImportOrders(string filePath, int userId);
         Task<ProductWrapper> GetProductDetails(string barCode);
         Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
-        Task SendOrderNotificationFromSmsSetting(Order order);
+        Task SendOrderNotificationFromSmsSetting(Order order, string action, Order oldOrder = null);
         Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false);
         Task<Order> CreateOrderFromProject(Project project);
 
