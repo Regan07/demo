@@ -5146,16 +5146,18 @@ namespace Avalia.Urdal.API.Services
                 var itemRow = 0;
                 foreach (var item in invoiceItems)
                 {
-                    var vatText = item.Vat != null && item.Vat > 0 ? CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Vat ?? 0, 0, MidpointRounding.AwayFromZero), true) + "%" : "";
+                    var vatText = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Vat ?? 0, 0, MidpointRounding.AwayFromZero), true) + "%";
                     itemRow++;
                     getContent += @"<tr>
                                         <td class='th-fontsize' width='10%'>"+ itemRow + @"</td>
                                         <td class='th-fontsize' width='15%'>"+ item.ProductNumber + @"</td>
                                         <td class='th-fontsize' width='30%'>"+ item.Description + @"</td>
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) + @"</td>
+
                                         <td class='th-fontsize' width='10%'>"+ item.ProductUnitName + @"</td>
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Base_Price ?? 0, true) + @"</td>
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Discount ?? 0, true) + @"</td>
+
                                         <td class='th-fontsize' width='10%'>"+ vatText + @"</td>
                                         <td class='th-fontsize' width='10%'>"+ payload.CurrencyName+ @"</td>
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Price ?? 0, true) + @"</td>
@@ -5408,9 +5410,11 @@ namespace Avalia.Urdal.API.Services
                                     <th class='th-fontsize' width='15%'>ARTICLE NUMBER</th>
                                     <th class='th-fontsize' width='30%'>DESCRIPTION</th>
                                     <th class='th-fontsize' width='10%'>QTY</th>
+
                                     <th class='th-fontsize' width='10%'>UNIT</th>
                                     <th class='th-fontsize' width='10%'>UNIT PRICE</th>
                                     <th class='th-fontsize' width='10%'>DISC</th>
+
                                     <th class='th-fontsize' width='10%'>VAT</th>
                                     <th class='th-fontsize' width='10%'>CURRENCY</th>
                                     <th class='th-fontsize' width='10%'>AMOUNT</th>
