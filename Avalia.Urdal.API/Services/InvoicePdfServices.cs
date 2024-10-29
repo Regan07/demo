@@ -782,7 +782,16 @@ namespace Avalia.Urdal.API.Services
                     dueDate = invoiceObj.Due_Date.Value.ToString("dd.MM.yyyy");
                 }
             }
-            headerText = headerText.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
+
+            if (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Report_Logo))
+            {
+                content = content.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
+            }
+
+            var all = content.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
+
+            //
+            headerText = headerText.Replace("{{Report_logo}}", commonSettingForInvoiceRendering.Report_Logo);
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
 
@@ -5325,7 +5334,7 @@ namespace Avalia.Urdal.API.Services
                                     <div class='row'>
                                     <div class='col-xs-7'>
                                         <br />
-                                        <img class='img-responsive logo_image_size' height='180' width='180' src='{{Report_logo}}' alt='No logo'>
+                                        <img class='img-responsive logo_image_size' height='180' width='180' src='"+ payload.CommonSettingObjData.Report_Logo + @"' alt='No logo'>
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/><br/>
