@@ -3066,6 +3066,28 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'overdueAbbr', N'O', N'IK', N'O', N'O')
 END;
+-----------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'unInvoicedRowExistsWarningMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'unInvoicedRowExistsWarningMsg', N'Uninvoiced amounts!', N'Ufakturerte beløp!', N'Uninvoiced amounts!', N'Uninvoiced amounts!')
+END;
+
+--
+
+-----------
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'duedate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'duedate', N'Due date', N'Due date', N'Due date', N'Due date')
+END;
+---
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'contactPerson')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'contactPerson', N'Contact person', N'Kontaktperson', N'Contact person', N'Contact person')
+END;
+
+---
 
 ------------------------------
 

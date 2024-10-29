@@ -23,6 +23,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Net.Http.Headers;
+using System.Net.Http;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -42,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Permission> _permissionsRepository;
         private readonly IDBRepository<UserSignature> _userSignatureRepository;
         private readonly IUserServices _userServices;
+        private readonly IAzureBlobServices _azureBlobServices;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
         {
@@ -61,7 +65,8 @@ namespace Avalia.Urdal.API.Controllers
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<Permission> permissionsRepository,
             IDBRepository<UserSignature> userSignatureRepository,
-            IUserServices userServices
+            IUserServices userServices,
+            IAzureBlobServices azureBlobServices
             )
         {
             _commonManipulations = commonManipulations;
@@ -74,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             _permissionsRepository = permissionsRepository;
             _userSignatureRepository = userSignatureRepository;
             _userServices = userServices;
+            _azureBlobServices = azureBlobServices;
         }
 
         [HttpGet]
@@ -504,17 +510,39 @@ namespace Avalia.Urdal.API.Controllers
         {
             var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == user.Id);
 
+            string signatureUrl = null;
+
+            if(!string.IsNullOrEmpty(signature) && !string.IsNullOrWhiteSpace(signature))
+            {
+                string storagePath = CommonHelper.GetTempFolderPath();
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                string newFileName = Guid.NewGuid() + ".png";
+                string fileTempPath = Path.Combine(storagePath, newFileName);
+
+                var base64Data = signature.Contains("base64,") ? signature.Substring(signature.IndexOf("base64,") + 7) : signature;
+                var bytes = Convert.FromBase64String(base64Data);
+
+                await System.IO.File.WriteAllBytesAsync(fileTempPath, bytes);
+                if (ModuleImagesHelper.CheckImageIsNotCorrupted(fileTempPath))
+                {
+                    signatureUrl = await _azureBlobServices.UploadFile(fileTempPath);
+                }
+            }
+
             if (userSignature != null)
             {
                 userSignature.Signature = signature;
-
+                userSignature.SignatureUrl = signatureUrl;
                 userSignature = await _userSignatureRepository.Update(userSignature);
-
-            } else
+            } 
+            else
             {
                 if (!string.IsNullOrEmpty(signature))
                 {
-                    userSignature = new UserSignature() { UserId = user.Id, Signature = signature };
+                    userSignature = new UserSignature() { UserId = user.Id, Signature = signature, SignatureUrl = signatureUrl };
 
                     userSignature = await _userSignatureRepository.Add(userSignature);
                 }

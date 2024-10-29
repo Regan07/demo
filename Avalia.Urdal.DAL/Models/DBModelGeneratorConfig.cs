@@ -907,6 +907,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int UserId { get; set; }
         public virtual string Signature { get; set; }
+        public virtual string SignatureUrl { get; set; }
     }
 
 
@@ -3910,6 +3911,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool? Dont_Sync_To_Erp { get; set; }
     }
 
     /// <summary>

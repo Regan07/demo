@@ -7,5 +7,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IVismaLakksServices
     {
         Task<VismaLakksOrder> SyncOrder(Order order);
+
+        Task<bool> SyncOrderLines(Order order);
+
+        Task<VismaLakksContact> SyncContact(Contact contact);
     }
 }
