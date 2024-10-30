@@ -1,0 +1,57 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <style>
+            html {
+              font-family: 'Roboto', sans-serif;
+              font-size: 14px;
+            }
+            .text-center {
+            	text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <form id="firstPage">
+            <div class="text-center">
+                Please visit our website www.powermec.no, for our General purchasing conditions.
+            </div>
+            <hr />
+            <table align="center" border="0" cellpadding="4" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" height="20px" width="100%">
+                <tbody>
+                  <tr width="100%">
+                    <td width="25%">Powermec AS</td>
+                    <td width="25%">Org.nr: 994390546</td>
+                    <td width="25%">Tlf: +4769398000</td>
+                    <td width="25%">Kontonr. 9483 0611 244</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="25%">Øraveien 2 </td>
+                    <td width="25%">VAT-No.: NO 994 390 546 MVA</td>
+                    <td width="25%">Mail: info@powermec.no</td>
+                    <td width="25%">SWIFT/BIC: HANDNOKKXXX</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="25%">1630 Gamle Fredrikstad, Norge</td>
+                    <td width="25%">Org.nr: 502069-8527</td>
+                    <td width="25%">Mail: info@powermec.no</td>
+                    <td width="25%">Web: powermec.no</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="25%"></td>
+                    <td width="25%">VAT-No.: SE502069852701</td>
+                    <td width="25%"></td>
+                    <td width="25%">IBAN EUR: NO42 8396 0716 860</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="25%"></td>
+                    <td width="25%">VAT-No.: SE502069852701</td>
+                    <td width="25%"></td>
+                    <td width="25%">IBAN USD: NO14 8396 0716 879</td>
+                  </tr>
+              </tbody>
+            </table>      
+         </form>
+    </body>
+</html>

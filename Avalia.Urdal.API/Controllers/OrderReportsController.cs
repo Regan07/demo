@@ -322,6 +322,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
         int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
+        [FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
         [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices)
         {
@@ -347,7 +348,20 @@ namespace Avalia.Urdal.API.Controllers
                 generalSetting = new CommonSetting();
             }
 
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
+            var systemConfigurationObj = await systemCofigRepo.GetSingle(x => x.Id != 0);
+            if (systemConfigurationObj == null)
+            {
+                systemConfigurationObj = new SystemConfiguration();
+            }
+
+            var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
+
+            if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 11)
+            {
+                orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            }
+
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + $"/OrderPDFTemplates/{orderConfirmationFooterFileName}";
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
