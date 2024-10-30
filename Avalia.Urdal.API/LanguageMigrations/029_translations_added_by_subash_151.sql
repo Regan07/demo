@@ -1891,4 +1891,11 @@ ELSE
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'productReturn')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'productReturn', N'Product returns', N'Vare retur', N'Product returns', N'Product returns')
-END;
+END
+ELSE
+    UPDATE [dbo].[Translation] set 
+    [En_Value] = 'Product packing/return',
+    [No_Value] = 'Vare pakking/retur',
+    [Po_Value] = 'Product packing/return',
+    [Sw_Value] = 'Product packing/return'
+    WHERE [SectionKey] = 'overview' AND [Key] = 'productReturn';

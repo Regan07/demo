@@ -3083,7 +3083,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public List<OrderProduct> AddPartialInvoiceItemsToOverview(Order order, List<InvoiceItem> invoiceItems)
+        public async Task<List<OrderProduct>> AddPartialInvoiceItemsToOverview(Order order, List<InvoiceItem> invoiceItems)
         {
             List<OrderProduct> orderProducts = new List<OrderProduct>();
             foreach (var item in invoiceItems)
@@ -3108,6 +3108,18 @@ namespace Avalia.Urdal.API.Services
                 orderProduct.Comments = item.Comments;
                 orderProduct.RelatedInvoice_OrderOverviewId = item.OrderOverviewId;
                 orderProducts.Add(orderProduct);
+
+                // Remove this Qty if it is packed!
+                if (item.OrderOverviewId != null)
+                {
+                    var packedItem = await _packingListItemsRepository.GetSingle(x => x.OrderOverviewId == item.OrderOverviewId);
+                    if (packedItem != null)
+                    {
+                        packedItem.PackedQty = packedItem.PackedQty + item.Qty; // reduce packedqty since, we are creating creditnote!
+                        packedItem.RestQty = packedItem.RestQty + item.Qty;
+                        await _packingListItemsRepository.Update(packedItem);
+                    }
+                }
             }
             return orderProducts;
         }
@@ -3724,75 +3736,71 @@ namespace Avalia.Urdal.API.Services
                     // STOCK PICKING DURING INVOICING PROCESS method: takeOutWarehouseQtiesOnInvoicing in InvoiceServices.cs
 
                     var domain = _authServices.GetDomain();
-                    var _enabledIntegrations = _configuration.GetSection("LogisticsEnabledDomains").Get<List<string>>();
-                    if (_enabledIntegrations != null && _enabledIntegrations.Contains(domain))
+                    // Reduce the stock for packed products!
+                    var overviewIds = models.Select(x => x.OrderLineId).ToList();
+                    overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
+                    if (overviewIds.Any())
                     {
-                        // Reduce the stock for packed products!
-                        var overviewIds = models.Select(x => x.OrderLineId).ToList();
-                        overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
-                        if (overviewIds.Any())
+                        var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+                        if (!fromInvoiceSave) materials = materials.Where(x => x.Invoice_Id == null).ToList(); // skipping this, if it is called from Invoice Update!
+
+                        // Allow only STOCKITEM products for Stock reduction!
+                        var productIds = materials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
+                        if (productIds == null) productIds = new List<int?>();
+
+                        var stockAbleProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+                        var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+                        if (stockProductIds != null)
                         {
-                            var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                            materials = materials.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
+                        }
 
-                            if (!fromInvoiceSave) materials = materials.Where(x => x.Invoice_Id == null).ToList(); // skipping this, if it is called from Invoice Update!
-
-                            // Allow only STOCKITEM products for Stock reduction!
-                            var productIds = materials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
-                            if (productIds == null) productIds = new List<int?>();
-
-                            var stockAbleProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
-
-                            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
-                            if (stockProductIds != null)
+                        // to set the actual packed qty!
+                        List<OrderOverviewStockWrapper> materialAlias = new List<OrderOverviewStockWrapper>();
+                        var cloneItems = JsonConvert.SerializeObject(materials);
+                        materialAlias = JsonConvert.DeserializeObject<List<OrderOverviewStockWrapper>>(cloneItems);
+                        foreach (var item in materialAlias)
+                        {
+                            var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
+                            if (getPackedItem != null)
                             {
-                                materials = materials.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
+                                item.QtyAlias = getPackedItem.PackedQty ?? 0;
+                            }
+                        }
+
+                        // Reduce the stock for packed products
+                        await CalculateTotalStockOfProduct(materialAlias);
+
+                        foreach (var materialItem in materials)
+                        {
+                            materialItem.IsPackedAndStockAdjusted = true;
+                            await _orderOverviewRepository.Update(materialItem);
+                        }
+
+                        // Reduce the stock for drain and fill type products!
+                        var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+
+                        var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
+                        var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+
+                        orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
+
+                        foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
+                        {
+                            var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
+                            if (drainFillObj != null)
+                            {
+                                var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                await DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
+
+                                //drainFillObj.IsInvoiced = true;
+                                await _drainFillRepository.Update(drainFillObj);
                             }
 
-                            // to set the actual packed qty!
-                            List<OrderOverviewStockWrapper> materialAlias = new List<OrderOverviewStockWrapper>();
-                            var cloneItems = JsonConvert.SerializeObject(materials);
-                            materialAlias = JsonConvert.DeserializeObject<List<OrderOverviewStockWrapper>>(cloneItems);
-                            foreach (var item in materialAlias)
-                            {
-                                var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
-                                if (getPackedItem != null)
-                                {
-                                    item.QtyAlias = getPackedItem.PackedQty ?? 0;
-                                }
-                            }
-
-                            // Reduce the stock for packed products
-                            await CalculateTotalStockOfProduct(materialAlias);
-
-                            foreach (var materialItem in materials)
-                            {
-                                materialItem.IsPackedAndStockAdjusted = true;
-                                await _orderOverviewRepository.Update(materialItem);
-                            }
-
-                            // Reduce the stock for drain and fill type products!
-                            var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-
-                            var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
-                            var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
-
-                            orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
-
-                            foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
-                            {
-                                var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
-                                if (drainFillObj != null)
-                                {
-                                    var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                    await DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
-
-                                    //drainFillObj.IsInvoiced = true;
-                                    await _drainFillRepository.Update(drainFillObj);
-                                }
-
-                                overviewDrainAndFill.IsPackedAndStockAdjusted = true;
-                                await _orderOverviewRepository.Update(overviewDrainAndFill);
-                            }
+                            overviewDrainAndFill.IsPackedAndStockAdjusted = true;
+                            await _orderOverviewRepository.Update(overviewDrainAndFill);
                         }
                     }
                     return packingList;
