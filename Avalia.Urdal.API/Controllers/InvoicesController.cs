@@ -64,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ILoggerManager _logger;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
+        private readonly IStralforsServices _stralforsServices;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -86,7 +87,8 @@ namespace Avalia.Urdal.API.Controllers
             IOrderOverviewServices orderOverviewServices,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
-            IMapper mapper)
+            IMapper mapper,
+            IStralforsServices stralforsServices)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -110,6 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
             _mapper = mapper;
+            _stralforsServices = stralforsServices; 
         }
 
         [HttpGet]
@@ -131,6 +134,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("stralfors/channels")]
+        public async Task<List<string>> Stralfors([FromServices] IDBProcedureRepository procedureRepo)
+        {
+            var response = await _stralforsServices.GetInvoiceChannels();
+            return response;
         }
 
         [HttpPost]
@@ -944,7 +955,8 @@ namespace Avalia.Urdal.API.Controllers
 
             if (recordsCount != null)
             {
-                var ehfResult = await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                // var ehfResult1 = await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                var ehfResult = await _stralforsServices.GenerateInvoiceDTO(recordsCount, invoiceParams);
                 if (ehfResult)
                 {
                     result.Status = 200;
@@ -960,7 +972,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
+                    // AEVIN await _invoiceServices.AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
                 }
 
                 if (invoiceObj != null)
