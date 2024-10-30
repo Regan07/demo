@@ -21,5 +21,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<DateTime> CalculateNextInspectionDate(Equipment equipment, InspectionControlType inspectionControlType, DateTime inspectionDate);
         Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist);
         Task UpdateOrderEquipmentRelation(Inspection newObj, bool isDelete = false);
+        Task<UserSignature> SyncUserSignature(int userId, string signature);
     }
 }

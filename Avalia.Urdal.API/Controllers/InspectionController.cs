@@ -18,7 +18,11 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -237,6 +241,135 @@ namespace Avalia.Urdal.API.Controllers
             return items;
         }
 
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_signatures/{inspection_id}/{signatureType}")]
+        public async Task<ActionResult<string>> UploadProfile([FromServices] IAzureBlobServices azureBlobServices, int inspection_id, SignatureType signatureType)
+        {
+            var obj = await _dbRepository.GetById(inspection_id);
+            if (obj != null)
+            {
+                var files = Request.Form.Files;
+                if (files != null && files.Any())
+                {
+                    var file = files[0];
+                    if (file.Length > 0)
+                    {
+                        string storagePath = CommonHelper.GetTempFolderPath();
+                        if (!Directory.Exists(storagePath))
+                        {
+                            Directory.CreateDirectory(storagePath);
+                        }
+
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath))
+                        {
+                            // Handle deletion and update based on signatureType enum
+                            switch (signatureType)
+                            {
+                                case SignatureType.customersignature:
+                                    //if (!string.IsNullOrEmpty(obj.CustomerSignature) && !IsBase64Image(obj.CustomerSignature))
+                                    //{
+                                    //    await azureBlobServices.DeleteFile(obj.CustomerSignature);
+                                    //}
+                                    obj.CustomerSignature = await azureBlobServices.UploadFile(fullPath);
+                                    break;
+
+                                case SignatureType.inspectorsignature:
+                                    //if (!string.IsNullOrEmpty(obj.InspectorSignature) && !IsBase64Image(obj.InspectorSignature))
+                                    //{
+                                    //    await azureBlobServices.DeleteFile(obj.InspectorSignature);
+                                    //}
+                                    obj.InspectorSignature = await azureBlobServices.UploadFile(fullPath);
+                                    break;
+
+                                case SignatureType.responsiblesignature:
+                                    //if (!string.IsNullOrEmpty(obj.ResponsibleSignature) && !IsBase64Image(obj.ResponsibleSignature))
+                                    //{
+                                    //    await azureBlobServices.DeleteFile(obj.ResponsibleSignature);
+                                    //}
+                                    obj.ResponsibleSignature = await azureBlobServices.UploadFile(fullPath);
+                                    break;
+
+                                default:
+                                    throw new ArgumentOutOfRangeException();
+                            }
+
+                            await _dbRepository.Update(obj);
+
+                            return signatureType switch
+                            {
+                                SignatureType.customersignature => obj.CustomerSignature,
+                                SignatureType.inspectorsignature => obj.InspectorSignature,
+                                SignatureType.responsiblesignature => obj.ResponsibleSignature,
+                                _ => null
+                            };
+                        }
+                        else
+                        {
+                            throw new Exception("Uploaded image is corrupted.");
+                        }
+                    }
+                }
+                else
+                {
+                    throw new Exception("No file provided.");
+                }
+            }
+            return NotFound();
+        }
+
+        [HttpGet("get_sign_base64/{inspection_id}/{signatureType}")]
+        public async Task<ActionResult<string>> GetBase64ContentForSign(int inspection_id, SignatureType signatureType)
+        {
+            var obj = await _dbRepository.GetById(inspection_id);
+            if (obj != null)
+            {
+                string signUrl = string.Empty;
+                switch (signatureType)
+                {
+                    case SignatureType.customersignature:
+                        signUrl = obj.CustomerSignature;
+                        break;
+
+                    case SignatureType.inspectorsignature:
+                        signUrl = obj.InspectorSignature;
+                        break;
+
+                    case SignatureType.responsiblesignature:
+                        signUrl = obj.ResponsibleSignature;
+                        break;
+
+                    default:
+                        throw new ArgumentOutOfRangeException();
+                }
+                if (!string.IsNullOrEmpty(signUrl))
+                {
+                    if (IsBase64Image(signUrl)) return signUrl;
+                    using (var httpClient = new HttpClient())
+                    {
+                        try
+                        {
+                            byte[] imageBytes = await httpClient.GetByteArrayAsync(signUrl);
+
+                            return $"data:image/png;base64,{Convert.ToBase64String(imageBytes)}";
+                        }
+                        catch (Exception ex)
+                        {
+                            return null;
+                        }
+                    }
+                }
+            }
+            return string.Empty;
+        }
 
 
         [HttpGet]
@@ -284,7 +417,6 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Inspection>> Post(
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBRepository<Translation> translationRepo,
             [FromServices] IDBRepository<Contact> contactRepo,
@@ -301,7 +433,12 @@ namespace Avalia.Urdal.API.Controllers
             var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
             if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
             {
-                obj.InspectorSignature = userSignatureObj.Signature;
+                if(string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                {
+                    userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                }
+
+                obj.InspectorSignature = userSignatureObj.SignatureUrl ?? userSignatureObj.Signature;
             }
 
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
@@ -677,6 +814,13 @@ namespace Avalia.Urdal.API.Controllers
                     await _equipmentInspectionDetialRepository.Update(equipmentInspectionDetail);
                 }
             } 
+        }
+
+        private bool IsBase64Image(string str)
+        {
+            var base64ImagePattern = @"^data:image\/[a-zA-Z]+;base64,";
+            var regex = new Regex(base64ImagePattern, RegexOptions.Compiled);
+            return regex.IsMatch(str);
         }
     }
 }
