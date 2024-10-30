@@ -238,26 +238,26 @@ namespace Avalia.Urdal.API.Controllers
                             switch (signatureType)
                             {
                                 case SignatureType.customersignature:
-                                    if (!string.IsNullOrEmpty(obj.CustomerSignature) && !IsBase64Image(obj.CustomerSignature))
-                                    {
-                                        await azureBlobServices.DeleteFile(obj.CustomerSignature);
-                                    }
+                                    //if (!string.IsNullOrEmpty(obj.CustomerSignature) && !IsBase64Image(obj.CustomerSignature))
+                                    //{
+                                    //    await azureBlobServices.DeleteFile(obj.CustomerSignature);
+                                    //}
                                     obj.CustomerSignature = await azureBlobServices.UploadFile(fullPath);
                                     break;
 
                                 case SignatureType.inspectorsignature:
-                                    if (!string.IsNullOrEmpty(obj.InspectorSignature) && !IsBase64Image(obj.InspectorSignature))
-                                    {
-                                        await azureBlobServices.DeleteFile(obj.InspectorSignature);
-                                    }
+                                    //if (!string.IsNullOrEmpty(obj.InspectorSignature) && !IsBase64Image(obj.InspectorSignature))
+                                    //{
+                                    //    await azureBlobServices.DeleteFile(obj.InspectorSignature);
+                                    //}
                                     obj.InspectorSignature = await azureBlobServices.UploadFile(fullPath);
                                     break;
 
                                 case SignatureType.responsiblesignature:
-                                    if (!string.IsNullOrEmpty(obj.ResponsibleSignature) && !IsBase64Image(obj.ResponsibleSignature))
-                                    {
-                                        await azureBlobServices.DeleteFile(obj.ResponsibleSignature);
-                                    }
+                                    //if (!string.IsNullOrEmpty(obj.ResponsibleSignature) && !IsBase64Image(obj.ResponsibleSignature))
+                                    //{
+                                    //    await azureBlobServices.DeleteFile(obj.ResponsibleSignature);
+                                    //}
                                     obj.ResponsibleSignature = await azureBlobServices.UploadFile(fullPath);
                                     break;
 
