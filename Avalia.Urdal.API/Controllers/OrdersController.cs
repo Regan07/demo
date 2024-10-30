@@ -2474,7 +2474,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<List<ModuleAttachments>> GetModuleAttachments(int recordId)
         {
             List<ModuleAttachments> moduleAttachments = new List<ModuleAttachments>();
-            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId && x.Module_Id == (int)ModuleIdConstants.ORDER);
+            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId);
             var _data = _datas.OrderBy(x => x.Position);
             foreach (var item in _data)
             {
@@ -2639,10 +2639,13 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                if (model.WithInspectionChecklist)
+                /*if (model.WithInspectionChecklist)
                 {
                     var equipment = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == model.OfferId);
-                }
+                    var inspection = await _inspectionRepository.GetSingle(x => x.EquipmentId == equipment.Id);
+                    var checklist = await _inspectionChecklistRepository.GetSingle(x => x.Inspection_Id == inspection.Id);
+
+                }*/
 
                 var fromUser = model.FromMailAddress;
                 if (string.IsNullOrEmpty(fromUser))
