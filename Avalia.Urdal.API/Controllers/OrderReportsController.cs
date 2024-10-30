@@ -322,9 +322,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
         int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
-        [FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
-        [FromServices] IAuthServices authServices,
-        [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] IDBRepository<Translation> translationRepo,
+            [FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -374,12 +375,12 @@ namespace Avalia.Urdal.API.Controllers
             //{
             //    orderText = "Takker for bestilling, oversender fakturagrunnlag for utført arbeid og materiell. \n Invent AS har salgspant i leverte varer til de er fullt utbetalt.";
 
+            var translations = await translationRepo.GetAll();
             //}
             // footerText = footerText.Replace("{{order_text}}", orderText);
             var lang = authServices.GetSystemLang();
-            string powerMecFooterInfo = "Please visit our website www.powermec.no, for our General purchasing conditions.";
-            if (lang == "no") powerMecFooterInfo = "Vennligst besøk våre nettsider, www.powermec.no, for våre generelle innkjøpsbetingelser.";
-            else if (lang == "sw") powerMecFooterInfo = "Besök våran hemsida www.powermec.no, för våra allmänna köpvillkor.";
+            string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
+            string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
 
             footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
             footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
