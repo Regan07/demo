@@ -902,6 +902,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int UserId { get; set; }
         public virtual string Signature { get; set; }
+        public virtual string SignatureUrl { get; set; }
     }
 
 
