@@ -332,7 +332,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
         int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
-        [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] IDBRepository<Translation> translationRepo,
+            [FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -357,7 +360,20 @@ namespace Avalia.Urdal.API.Controllers
                 generalSetting = new CommonSetting();
             }
 
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
+            var systemConfigurationObj = await systemCofigRepo.GetSingle(x => x.Id != 0);
+            if (systemConfigurationObj == null)
+            {
+                systemConfigurationObj = new SystemConfiguration();
+            }
+
+            var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
+
+            if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 11)
+            {
+                orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            }
+
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + $"/OrderPDFTemplates/{orderConfirmationFooterFileName}";
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
@@ -369,8 +385,15 @@ namespace Avalia.Urdal.API.Controllers
             //{
             //    orderText = "Takker for bestilling, oversender fakturagrunnlag for utført arbeid og materiell. \n Invent AS har salgspant i leverte varer til de er fullt utbetalt.";
 
+            var translations = await translationRepo.GetAll();
             //}
             // footerText = footerText.Replace("{{order_text}}", orderText);
+            var lang = authServices.GetSystemLang();
+            string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
+            string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
+
+            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
+            footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
             footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
             footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
