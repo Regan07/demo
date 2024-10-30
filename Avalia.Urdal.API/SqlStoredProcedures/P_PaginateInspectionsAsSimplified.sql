@@ -15,6 +15,7 @@ BEGIN
             Inspection.[ControlNumber],
             Inspection.[Status],
             Equipment.Machine AS Equipment_Name,
+			Equipment.Id AS Equipment_Id,
             Inspection.ModifiedAt,
             COUNT(*) OVER() AS Total
         FROM [Inspection]
@@ -39,6 +40,7 @@ BEGIN
         Inspection.[ControlNumber],
         Inspection.[Status],
         Equipment.Machine AS Equipment_Name,
+		Equipment.Id AS Equipment_Id,
         Inspection.ModifiedAt,
         0 as Total
     FROM [Inspection]
