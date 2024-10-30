@@ -323,6 +323,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
         int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
         [FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
+        [FromServices] IAuthServices authServices,
         [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices)
         {
@@ -375,6 +376,13 @@ namespace Avalia.Urdal.API.Controllers
 
             //}
             // footerText = footerText.Replace("{{order_text}}", orderText);
+            var lang = authServices.GetSystemLang();
+            string powerMecFooterInfo = "Please visit our website www.powermec.no, for our General purchasing conditions.";
+            if (lang == "no") powerMecFooterInfo = "Vennligst besøk våre nettsider, www.powermec.no, for våre generelle innkjøpsbetingelser.";
+            else if (lang == "sw") powerMecFooterInfo = "Besök våran hemsida www.powermec.no, för våra allmänna köpvillkor.";
+
+            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
+            footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
             footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
             footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);

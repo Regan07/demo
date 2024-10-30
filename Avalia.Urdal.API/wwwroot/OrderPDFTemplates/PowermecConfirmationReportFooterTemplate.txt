@@ -15,40 +15,40 @@
     <body>
         <form id="firstPage">
             <div class="text-center">
-                Please visit our website www.powermec.no, for our General purchasing conditions.
+                {{powermec_footer_website_info}}
             </div>
             <hr />
             <table align="center" border="0" cellpadding="4" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" height="20px" width="100%">
                 <tbody>
                   <tr width="100%">
-                    <td width="25%">Powermec AS</td>
-                    <td width="25%">Org.nr: 994390546</td>
-                    <td width="25%">Tlf: +4769398000</td>
-                    <td width="25%">Kontonr. 9483 0611 244</td>
+                    <td width="25%">{{party_name}}</td>
+                    <td width="25%"><b>Org.nr:</b> {{organization_number}}</td>
+                    <td width="25%"><b>Tlf:</b> {{phone}}</td>
+                    <td width="25%"><b>Kontonr.</b> 9483 0611 244</td>
                   </tr>
                   <tr width="100%">
                     <td width="25%">Øraveien 2 </td>
-                    <td width="25%">VAT-No.: NO 994 390 546 MVA</td>
-                    <td width="25%">Mail: info@powermec.no</td>
-                    <td width="25%">SWIFT/BIC: HANDNOKKXXX</td>
+                    <td width="25%"><b>MVA-No.:</b> NO 994 390 546 MVA</td>
+                    <td width="25%"><b>Mail:</b> {{email}}</td>
+                    <td width="25%"><b>SWIFT/BIC:</b> HANDNOKKXXX</td>
                   </tr>
                   <tr width="100%">
                     <td width="25%">1630 Gamle Fredrikstad, Norge</td>
-                    <td width="25%">Org.nr: 502069-8527</td>
-                    <td width="25%">Mail: info@powermec.no</td>
-                    <td width="25%">Web: powermec.no</td>
+                    <td width="25%"><b>Org.nr:</b> 502069-8527</td>
+                    <td width="25%"><b>Web:</b> powermec.no</td>
+                    <td width="25%"><b>IBAN NOK:</b> NO59 9483 0611 244</td>
                   </tr>
                   <tr width="100%">
                     <td width="25%"></td>
-                    <td width="25%">VAT-No.: SE502069852701</td>
+                    <td width="25%"><b>MVA-No.:</b> SE502069852701</td>
                     <td width="25%"></td>
-                    <td width="25%">IBAN EUR: NO42 8396 0716 860</td>
+                    <td width="25%"><b>IBAN EUR:</b> NO42 8396 0716 860</td>
                   </tr>
                   <tr width="100%">
                     <td width="25%"></td>
-                    <td width="25%">VAT-No.: SE502069852701</td>
                     <td width="25%"></td>
-                    <td width="25%">IBAN USD: NO14 8396 0716 879</td>
+                    <td width="25%"></td>
+                    <td width="25%"><b>IBAN USD:</b> NO14 8396 0716 879</td>
                   </tr>
               </tbody>
             </table>      
