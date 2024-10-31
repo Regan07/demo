@@ -19,6 +19,9 @@ BEGIN
 							Where [Order].Id = @OrderId 
 							AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1);
 
+		SET @equipmentId = (SELECT TOP(1) OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id IN (Select OrderEquipment.Equipment_Id FROm OrderEquipment WHERE OrderEquipment.Order_Id = @OrderId));
+			
+
 		SET @controlTypeId = (Select TOP(1) InspectionControlTypeId From OrderType Where Id = @orderTypeId);
 
 		SET @lastVisitDate = (Select TOP(1) [Order].StartDate FROM [Order] 
