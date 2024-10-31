@@ -275,26 +275,26 @@ namespace Avalia.Urdal.API.Controllers
                             switch (signatureType)
                             {
                                 case SignatureType.customersignature:
-                                    if (!string.IsNullOrEmpty(obj.CustomerSignature) && !IsBase64Image(obj.CustomerSignature))
-                                    {
-                                        await azureBlobServices.DeleteFile(obj.CustomerSignature);
-                                    }
+                                    //if (!string.IsNullOrEmpty(obj.CustomerSignature) && !IsBase64Image(obj.CustomerSignature))
+                                    //{
+                                    //    await azureBlobServices.DeleteFile(obj.CustomerSignature);
+                                    //}
                                     obj.CustomerSignature = await azureBlobServices.UploadFile(fullPath);
                                     break;
 
                                 case SignatureType.inspectorsignature:
-                                    if (!string.IsNullOrEmpty(obj.InspectorSignature) && !IsBase64Image(obj.InspectorSignature))
-                                    {
-                                        await azureBlobServices.DeleteFile(obj.InspectorSignature);
-                                    }
+                                    //if (!string.IsNullOrEmpty(obj.InspectorSignature) && !IsBase64Image(obj.InspectorSignature))
+                                    //{
+                                    //    await azureBlobServices.DeleteFile(obj.InspectorSignature);
+                                    //}
                                     obj.InspectorSignature = await azureBlobServices.UploadFile(fullPath);
                                     break;
 
                                 case SignatureType.responsiblesignature:
-                                    if (!string.IsNullOrEmpty(obj.ResponsibleSignature) && !IsBase64Image(obj.ResponsibleSignature))
-                                    {
-                                        await azureBlobServices.DeleteFile(obj.ResponsibleSignature);
-                                    }
+                                    //if (!string.IsNullOrEmpty(obj.ResponsibleSignature) && !IsBase64Image(obj.ResponsibleSignature))
+                                    //{
+                                    //    await azureBlobServices.DeleteFile(obj.ResponsibleSignature);
+                                    //}
                                     obj.ResponsibleSignature = await azureBlobServices.UploadFile(fullPath);
                                     break;
 
@@ -603,9 +603,10 @@ namespace Avalia.Urdal.API.Controllers
                     if (notCompletedChecklists.Count() > 0) return StatusCode(205);*/
 
                     /* Updated status to completed to unlocked checklists */
-                    var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.Status != 2).ToList(); // x.MachineServiceRadioStatus == "Ja" && 
+                    var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.Status != 2 || x.Is_Approved != true).ToList(); // x.MachineServiceRadioStatus == "Ja" && 
                     Dictionary<string, object> updateProperty = new Dictionary<string, object>();
                     updateProperty.Add("status", 2);
+                    updateProperty.Add("is_approved", 1);
                     var updatedChecklists = await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklistsToUpdateStatus, updateProperty);
 
                     if (updatedChecklists != null)
