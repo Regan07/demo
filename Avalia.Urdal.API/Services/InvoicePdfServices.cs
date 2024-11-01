@@ -5344,31 +5344,34 @@ namespace Avalia.Urdal.API.Services
                                         <p style='margin-bottom: 2px;'>" + translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @"</p>
                                         <p style='margin-bottom: 2px;'>Delivery Terms:" + payload.OrderObj.DeliveryTerm + @"</p>
                                         <p style='margin-bottom: 2px;'>Sales Person:" + payload.ProjectLeadName + @"</p>
-                                         <h4><b>PAYMENT DETAILS</b></h4>
+                                        <h4><b>PAYMENT DETAILS</b></h4>
                                         <p style='margin-bottom: 2px;'>Due Date:"+ dueDate + @"</p>
                                         <p style='margin-bottom: 2px;'>BankAccount: 6087 04 41862</p>
                                         <p style='margin-bottom: 2px;'>IBAN: NO32 6087 0441 862</p>
-                                        <p style='margin-bottom: 2px;'>BIc/Swift: NDEANOKK</p>
+                                        <p style='margin-bottom: 2px;'>Bic/Swift: NDEANOKK</p>
                                     </div>
                                 </div>
                             </div>
                         </div>
                           <div class='row'>
                             <div class='col-xs-12'>
-                              <table class='table table-borderless table-sm products_list'>
+                              <table class='table table-borderless table-sm products_list' style='margin-bottom: 2px;'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
                                     <th class='th-fontsize' width='10%'>ITEM</th>
                                     <th class='th-fontsize' width='30%'>Description</th>
-                                    <th class='th-fontsize' width='10%'>Quantity</th>
+                                    <th class='th-fontsize text-right' width='10%'>Quantity</th>
 
-                                    <th class='th-fontsize' width='10%'>Unit Price</th>
+                                    <th class='th-fontsize text-right' width='10%'>Unit Price</th>
                                     <th class='th-fontsize' width='10%'>Taxes</th>
 
                                     <th class='th-fontsize' width='10%'>Currency</th>
-                                    <th class='th-fontsize' width='10%'>Amount</th>
+                                    <th class='th-fontsize text-right' width='10%'>Amount</th>
                                   </tr>
                                 </thead>
+                              </table>
+                              <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 0px; margin-bottom: 0px;'>
+                              <table class='table table-borderless table-sm products_list'>
                                 <tbody>
                                   " + getContent + @"
                                 </tbody>
@@ -5392,7 +5395,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                  </tbody>
                                 </table>
-                               <hr style='height:1px;border:none;color:#333;background-color:#333;'>
+                               <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 2px; margin-bottom: 2px;'>
                                <table class='table table-borderless table-sm'>
                                 <tbody>
                                   <tr>
@@ -5401,12 +5404,12 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                             <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 2px;'>
-                             <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 0px;'>
+                             <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 3px; margin-bottom: 3px;'>
+                             <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 0px; margin-bottom: 3px;'>
                             </div>
                           </div>
                         </div>
-                        <p>Please use the following communication for your payment:"+ (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</p>
+                        <p style='margin-top: 10px;'>Please use the following communication for your payment: <b>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</b></p>
                       </body>
                     </html>";
 
