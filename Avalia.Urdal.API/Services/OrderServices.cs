@@ -2879,7 +2879,15 @@ namespace Avalia.Urdal.API.Services
 
         public async Task CopyOrder(CopyOrderModel model)
         {
-            var allOrders = await _ordersRepository.GetMultiple(x => model.order_ids.Contains(x.Id));
+            IEnumerable<Order> allOrders = new List<Order>();
+            if (model.OrderObj != null)
+            {
+                allOrders = new List<Order> { model.OrderObj };
+            }
+            else
+            {
+                allOrders = await _ordersRepository.GetMultiple(x => model.order_ids.Contains(x.Id));
+            }
             var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
             var allOrderBuildings = await _orderBuildingsRepository.GetMultiple(x => model.order_ids.Contains(x.Order_Id));
             var allOrderHourPricings = await _orderHourPricingRepository.GetMultiple(x => model.order_ids.Contains(x.OrderId));

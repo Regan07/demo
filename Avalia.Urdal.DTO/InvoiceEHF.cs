@@ -97,6 +97,7 @@ namespace Avalia.Urdal.DTO
     }
     public class ModuleAttachmentsRequest
     {
+        public int Module_Id { get; set; }
         public int RecordId { get; set; }
         public List<ModuleAttachments> Attachments { get; set; }
     }
