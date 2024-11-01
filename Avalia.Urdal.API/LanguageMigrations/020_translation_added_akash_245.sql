@@ -3196,3 +3196,30 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'powermecShippingInfo', N'Shipping and/or packaging cost may apply. Shipping Date implies delivery from us.', N'Frakt- og/eller emballasjekostnader kan påløpe. Leveringsdatoen refererer til levering fra oss.', N'Frakt- och/eller emballagekostnad kan tillkomma. Leveransdatumet avser leverans från oss.', N'Shipping and/or packaging cost may apply. Shipping Date implies delivery from us.')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'gross')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'gross', N'Gross', N'Å betale', N'Brutto', N'Gross')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'currencyCode')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'currencyCode', N'Currency Code', N'Valutakode', N'Valutakod', N'Currency Code')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'net')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'net', N'Net', N'Ex mva', N'Netto', N'Net')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'productItemRefNo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'productItemRefNo', N'Product No / Item.Ref.No', N'Produktnr / Art.Ref.Nr', N'Produktnr / Art.Ref.Nr', N'Product No / Item.Ref.No')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'shipDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'shipDate', N'Ship.Date', N'Lev.dato', N'Lev.datum', N'Ship.Date')
+END;
