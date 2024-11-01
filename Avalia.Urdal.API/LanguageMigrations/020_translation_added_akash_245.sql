@@ -3034,11 +3034,84 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'hideResponsibleSignatureFromInspection')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'hideResponsibleSignatureFromInspection', N'Hide responsible signature on inspection form', N'Ikke vis signaturen i inspeksjonsvindu', N'Hide responsible signature on inspection form', N'Hide responsible signature on inspection form')
-
+END;
 -----------------
 
  
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notification' AND [Key] = 'atOrderDateOrTimeChange')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'notification', N'atOrderDateOrTimeChange', N'Order date/time change', N'Order date/time change', N'Order date/time change', N'Order date/time change')
+END;
+
+----------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'shipmentTag')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'shipmentTag', N'Shipment Tag', N'Godsmerking', N'Godsmärke', N'Shipment Tag')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'shipmentTerms')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'shipmentTerms', N'Shipment Terms', N'Lev. betingelser', N'Leveransvillkor', N'Shipment Terms')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'shipmentMethod')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'shipmentMethod', N'Shipment Method', N'Levereringsform', N'Leveranssätt', N'Shipment Method')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'shipToAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'shipToAddress', N'Ship-to Address', N'Leveringsadresse', N'Leveransadress', N'Ship-to Address')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'billToAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'billToAddress', N'Bill-to Address', N'Fakturaadresse', N'Fakturaadress', N'Bill-to Address')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'powermecFooterWebsiteInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'powermecFooterWebsiteInfo', N'Please visit our website www.powermec.no, for our General purchasing conditions.', N'Vennligst besøk våre nettsider, www.powermec.no, for våre generelle innkjøpsbetingelser.', N'Besök våran hemsida www.powermec.no, för våra allmänna köpvillkor.', N'Please visit our website www.powermec.no, for our General purchasing conditions.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'powermecShippingInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'powermecShippingInfo', N'Shipping and/or packaging cost may apply. Shipping Date implies delivery from us.', N'Frakt- og/eller emballasjekostnader kan påløpe. Leveringsdatoen refererer til levering fra oss.', N'Frakt- och/eller emballagekostnad kan tillkomma. Leveransdatumet avser leverans från oss.', N'Shipping and/or packaging cost may apply. Shipping Date implies delivery from us.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'gross')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'gross', N'Gross', N'Å betale', N'Brutto', N'Gross')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'currencyCode')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'currencyCode', N'Currency Code', N'Valutakode', N'Valutakod', N'Currency Code')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'net')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'net', N'Net', N'Ex mva', N'Netto', N'Net')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'productItemRefNo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'productItemRefNo', N'Product No / Item.Ref.No', N'Produktnr / Art.Ref.Nr', N'Produktnr / Art.Ref.Nr', N'Product No / Item.Ref.No')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'shipDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'shipDate', N'Ship.Date', N'Lev.dato', N'Lev.datum', N'Ship.Date')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'daysNet')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'daysNet', N'days net', N'dagar netto', N'dagar netto', N'days net')
 END;
