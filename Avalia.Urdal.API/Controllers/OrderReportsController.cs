@@ -379,6 +379,17 @@ namespace Avalia.Urdal.API.Controllers
             //}
             // footerText = footerText.Replace("{{order_text}}", orderText);
             var lang = authServices.GetSystemLang();
+
+            var orderObj = await _ordersRepository.GetById(id);
+            if (orderObj != null && orderObj.CustomerId > 0)
+            {
+                var customerbj = await _customersRepository.GetById(orderObj.CustomerId);
+                if (customerbj != null && !string.IsNullOrEmpty(customerbj.Language))
+                {
+                    lang = customerbj.Language;
+                }
+            }
+
             string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
             string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
 
@@ -398,7 +409,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 headerString = System.IO.File.ReadAllText(headerTemplatepath);
             }
-            var orderObj = await _ordersRepository.GetById(id);
             if (!string.IsNullOrEmpty(headerString))
             {
                 if (orderObj != null)
