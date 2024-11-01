@@ -5132,17 +5132,17 @@ namespace Avalia.Urdal.API.Services
                 string getHeaders = string.Empty;
                 string getContent = string.Empty;
                 string vatContent = string.Empty;
-                foreach (var head in headers)
-                {
-                    if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat" || head.Value == "Vat")
-                    {
-                        getHeaders += $"<th class='th-fontsize text-right' width='{head.ReportWidth}'>{head.Text}</th>";
-                    }
-                    else
-                    {
-                        getHeaders += $"<th class='th-fontsize' width='{head.ReportWidth}'>{head.Text}</th>";
-                    }
-                }
+                //foreach (var head in headers)
+                //{
+                //    if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat" || head.Value == "Vat")
+                //    {
+                //        getHeaders += $"<th class='th-fontsize text-right' width='{head.ReportWidth}'>{head.Text}</th>";
+                //    }
+                //    else
+                //    {
+                //        getHeaders += $"<th class='th-fontsize' width='{head.ReportWidth}'>{head.Text}</th>";
+                //    }
+                //}
                 var itemRow = 0;
                 foreach (var item in invoiceItems)
                 {
@@ -5150,67 +5150,15 @@ namespace Avalia.Urdal.API.Services
                     itemRow++;
                     getContent += @"<tr>
                                         <td class='th-fontsize' width='10%'>"+ itemRow + @"</td>
-                                        <td class='th-fontsize' width='15%'>"+ item.ProductNumber + @"</td>
                                         <td class='th-fontsize' width='30%'>"+ item.Description + @"</td>
-                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) + @"</td>
+                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + item.ProductUnitName + @"</td>
 
-                                        <td class='th-fontsize' width='10%'>"+ item.ProductUnitName + @"</td>
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Base_Price ?? 0, true) + @"</td>
-                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Discount ?? 0, true) + @"</td>
 
                                         <td class='th-fontsize' width='10%'>"+ vatText + @"</td>
                                         <td class='th-fontsize' width='10%'>"+ payload.CurrencyName+ @"</td>
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Price ?? 0, true) + @"</td>
                                 </tr>";
-                    //foreach (var head in headers)
-                    //{
-                    //    string propertyName = head.Value;
-                    //    PropertyInfo propertyInfo = item.GetType().GetProperty(propertyName);
-
-                    //    if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
-                    //    {
-                    //        object propertyValue = propertyInfo.GetValue(item);
-                    //        double propVal = 0;
-                    //        if (propertyValue != null)
-                    //        {
-                    //            propVal = decimal.ToDouble((decimal)propertyValue);
-                    //        }
-
-                    //        getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
-                    //    }
-                    //    else if (head.Value == "Vat")
-                    //    {
-                    //        object propertyValue = propertyInfo.GetValue(item);
-                    //        decimal propVal = 0;
-                    //        if (propertyValue != null)
-                    //        {
-                    //            propVal = (decimal)propertyValue;
-                    //        }
-                    //        propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                    //        getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
-                    //    }
-                    //    else
-                    //    {
-                    //        object propertyValue = propertyInfo.GetValue(item);
-                    //        string propVal = string.Empty;
-                    //        if (propertyValue != null)
-                    //        {
-                    //            propVal = (string)propertyValue;
-                    //        }
-
-                    //        getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
-                    //    }
-                    //}
-                    //getContent += "</tr>";
-                    //if (!string.IsNullOrEmpty(item.Comments))
-                    //{
-                    //    getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='{headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
-                    //}
-                    //// find mva-sats - if atleast one has 25% then 25% or 0%
-                    //if (invoiceItems.Any(x => x.Vat >= 25))
-                    //{
-                    //    payload.TT_MvaSats = 25;
-                    //}
                 }
 
                 var invoiceItemsGroupedByVat = invoiceItems.GroupBy(x => x.Vat).ToList();
@@ -5392,11 +5340,15 @@ namespace Avalia.Urdal.API.Services
                                     <div class='col-xs-12' style='margin-top: 5px;margin-bottom: 10px;'>
                                         <h4><b>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</b></h4>
                                         <p style='margin-bottom: 2px;'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @": "+ invoiceDate + @"</p>
+                                        <p style='margin-bottom: 2px;'>Sales Order:"+ payload.Order_Number + @"</p>
                                         <p style='margin-bottom: 2px;'>" + translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @"</p>
                                         <p style='margin-bottom: 2px;'>Delivery Terms:" + payload.OrderObj.DeliveryTerm + @"</p>
-                                        <p style='margin-bottom: 2px;'>Delivery Time:" + payload.OrderObj.DeliveryTime + @"</p>
                                         <p style='margin-bottom: 2px;'>Sales Person:" + payload.ProjectLeadName + @"</p>
-                                        <p style='margin-bottom: 2px;'>Inquiry No.:" + payload.ParentOfferName +@"</p>
+                                         <h4><b>PAYMENT DETAILS</b></h4>
+                                        <p style='margin-bottom: 2px;'>Due Date:"+ dueDate + @"</p>
+                                        <p style='margin-bottom: 2px;'>BankAccount: 6087 04 41862</p>
+                                        <p style='margin-bottom: 2px;'>IBAN: NO32 6087 0441 862</p>
+                                        <p style='margin-bottom: 2px;'>BIc/Swift: NDEANOKK</p>
                                     </div>
                                 </div>
                             </div>
@@ -5407,17 +5359,14 @@ namespace Avalia.Urdal.API.Services
                                 <thead class='table-custom-grey1'>
                                   <tr>
                                     <th class='th-fontsize' width='10%'>ITEM</th>
-                                    <th class='th-fontsize' width='15%'>ARTICLE NUMBER</th>
-                                    <th class='th-fontsize' width='30%'>DESCRIPTION</th>
-                                    <th class='th-fontsize' width='10%'>QTY</th>
+                                    <th class='th-fontsize' width='30%'>Description</th>
+                                    <th class='th-fontsize' width='10%'>Quantity</th>
 
-                                    <th class='th-fontsize' width='10%'>UNIT</th>
-                                    <th class='th-fontsize' width='10%'>UNIT PRICE</th>
-                                    <th class='th-fontsize' width='10%'>DISC</th>
+                                    <th class='th-fontsize' width='10%'>Unit Price</th>
+                                    <th class='th-fontsize' width='10%'>Taxes</th>
 
-                                    <th class='th-fontsize' width='10%'>VAT</th>
-                                    <th class='th-fontsize' width='10%'>CURRENCY</th>
-                                    <th class='th-fontsize' width='10%'>AMOUNT</th>
+                                    <th class='th-fontsize' width='10%'>Currency</th>
+                                    <th class='th-fontsize' width='10%'>Amount</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -5457,6 +5406,7 @@ namespace Avalia.Urdal.API.Services
                             </div>
                           </div>
                         </div>
+                        <p>Please use the following communication for your payment:"+ (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</p>
                       </body>
                     </html>";
 
