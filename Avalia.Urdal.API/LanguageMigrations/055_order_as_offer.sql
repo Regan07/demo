@@ -14,3 +14,7 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'addProductAttachmentWithOffer', N'Add product attachment with offer', N'Add product attachment with offer', N'Add product attachment with offer', N'Add product attachment with offer')
 END;
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'cloneAndAssignOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'cloneAndAssignOrder', N'Clone and assign order', N'Clone and assign order', N'Clone and assign order', N'Clone and assign order')
+END;
