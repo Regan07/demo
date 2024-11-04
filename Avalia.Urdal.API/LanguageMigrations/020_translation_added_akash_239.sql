@@ -2864,8 +2864,11 @@ BEGIN
 END;
 -------------
 
-
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'saveAndCreateFacilityAddress')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'saveAndCreateFacilityAddress', N'Save and Create facility address', N'Save and Create facility address', N'Save and Create facility address', N'Save and Create facility address')
-END;
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'saveAndCreateFacilityAddress', N'Save and Create facility address', N'Save and Create facility address', N'Save and Create facility address', N'Save and Create facility address')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Lagre og opprett anleggsadresse' where [SectionKey] = 'customer' AND [Key] = 'saveAndCreateFacilityAddress'
+    END;

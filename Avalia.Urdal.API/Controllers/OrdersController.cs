@@ -776,24 +776,31 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("can_create_new_production_order/{order_id}")]
-        public async Task<ActionResult<bool>> IsNewPackageAddedToOrder(int order_id)
+        public async Task<ActionResult<ProductionViaOrderModel>> IsNewPackageAddedToOrder(int order_id)
         {
+            ProductionViaOrderModel orderModel = new ProductionViaOrderModel();
             var allOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
-            var involvedProducts = allOverviewList.Select(x => x.Product_Id).ToList();
-            var productIdsList = await _productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
-            var orderOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
-                && (x.ProductionOrderId == null || x.ProductionOrderId == 0) && (x.ProductionProductId == null || x.ProductionProductId == 0));
-
-            foreach (var item in orderOverviewList)
+            if (allOverviewList.Any())
             {
-                var isProductionPack = isProductionPackage(item.Product_Id, productIdsList.ToList());
-                if (isProductionPack)
+                orderModel.ProductionOrderId = allOverviewList.Max(x => x.ProductionOrderId);
+
+                var involvedProducts = allOverviewList.Select(x => x.Product_Id).ToList();
+                var productIdsList = await _productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
+                var orderOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
+                    && (x.ProductionOrderId == null || x.ProductionOrderId == 0) && (x.ProductionProductId == null || x.ProductionProductId == 0));
+
+                foreach (var item in orderOverviewList)
                 {
-                    return true;
+                    var isProductionPack = isProductionPackage(item.Product_Id, productIdsList.ToList());
+                    if (isProductionPack)
+                    {
+                        orderModel.CanCreateProduction = true;
+                        return orderModel;
+                    }
                 }
             }
 
-            return false;
+            return orderModel;
         }
 
         [HttpPost]
@@ -826,9 +833,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("create_production_order_from_sales/{order_id}")]
-        public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int order_id,
-            [FromServices] IProductionOrderServices productionOrderServices)
+        [Route("create_production_order_from_sales/{order_id}/{addToExisting}/{productionId}")]
+        public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int order_id, bool addToExisting, int productionId)
         {
             var orderObj = await _dBRepository.GetById(order_id);
             if (orderObj == null)
@@ -856,18 +862,33 @@ namespace Avalia.Urdal.API.Controllers
 
             if (productionPackExists && orderOverviewList.Count() > 0)
             {
-                ProductionOrder productionOrder = new ProductionOrder();
-                productionOrder.Number = $"P{orderObj.Number}";// await productionOrderServices.GetOrderNumber();
-                productionOrder.Status = BLL.Models.Constants.ORDER_STATE_DRAFT;
-                productionOrder.Order_Date = orderObj.StartDate;
-                productionOrder.Start_Date = orderObj.StartDate;
-                productionOrder.End_Date = orderObj.EndDate;
-                productionOrder.Priority = BLL.Models.Constants.ORDER_PRIORITY_MEDIUM;
-                productionOrder.SaleOrderId = orderObj.Id;
-                productionOrder.IsCreatedFromSaleOrder = true;
-                //sync to sharepoint
-                productionOrder = await _moduleFolderServices.SyncProductionOrder(productionOrder);
-                var newObj = await _productionOrderRepository.Add(productionOrder);
+                var newObj = new ProductionOrder();
+                if (addToExisting && productionId != 0)
+                {
+                    newObj = await _productionOrderRepository.GetById(productionId);
+                }
+                else
+                {
+                    string productionNumber = $"P{orderObj.Number}";
+                    var sameOrders = await _productionOrderRepository.GetMultiple(x => x.Number.Contains(productionNumber));
+                    if (sameOrders.Any() && sameOrders.Count() > 0)
+                    {
+                        int count = sameOrders.Count();
+                        productionNumber = $"{productionNumber}_{count}";
+                    }
+                    ProductionOrder productionOrder = new ProductionOrder();
+                    productionOrder.Number = productionNumber;
+                    productionOrder.Status = Constants.ORDER_STATE_DRAFT;
+                    productionOrder.Order_Date = orderObj.StartDate;
+                    productionOrder.Start_Date = orderObj.StartDate;
+                    productionOrder.End_Date = orderObj.EndDate;
+                    productionOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+                    productionOrder.SaleOrderId = orderObj.Id;
+                    productionOrder.IsCreatedFromSaleOrder = true;
+                    //sync to sharepoint
+                    productionOrder = await _moduleFolderServices.SyncProductionOrder(productionOrder);
+                    newObj = await _productionOrderRepository.Add(productionOrder);
+                }
                 // create productionproducts from sales order materials                       
                 foreach (var material in orderOverviewList)
                 {
@@ -1510,6 +1531,8 @@ namespace Avalia.Urdal.API.Controllers
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
                 }
 
+                await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE, oldObjClone);
+
                 // sync order in outlook calendar
                 await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
 
@@ -1825,7 +1848,7 @@ namespace Avalia.Urdal.API.Controllers
             //add history
             await _orderServices.AddHistory(newObj, "Created from offer");
 
-            await Task.Run(() => _orderServices.SendOrderNotificationFromSmsSetting(newObj));
+            await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
 
             // sync order in outlook calendar
             await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));

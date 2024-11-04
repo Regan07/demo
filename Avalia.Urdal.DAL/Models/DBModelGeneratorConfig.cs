@@ -888,6 +888,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ChangelogMD5 { get; set; }
         public virtual bool? ReceiveSystemNotification { get; set; }
         public virtual bool? CanSetAsProjectLead { get; set; }
+        public virtual string? EquipmentCategoryIds { get; set; }
     }
 
     /// <summary>
@@ -901,6 +902,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int UserId { get; set; }
         public virtual string Signature { get; set; }
+        public virtual string SignatureUrl { get; set; }
     }
 
 
@@ -1110,6 +1112,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>
@@ -1141,6 +1144,20 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("CustomerCustomField", Schema = "dbo")]
     public partial class CustomerCustomField
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the FieldOfExpertise table.
+    /// </summary>
+    [Table("FieldOfExpertise", Schema = "dbo")]
+    public partial class FieldOfExpertise
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
@@ -2154,17 +2171,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Products_Earning_Percentage { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? Products_Earning_Percentage { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Hours_Earning_Percentage { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? Hours_Earning_Percentage { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Hours_Discount { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? Hours_Discount { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Products_Discount { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? Products_Discount { get; set; }
         public virtual bool IsHourlyBased { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -2176,6 +2193,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual string ProductGroupIds { get; set; }
         public virtual bool? HasFixedPrice { get; set; }
+        public virtual int? CustomerAddressId { get; set; }
     }
 
     /// <summary>
@@ -2318,6 +2336,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? EmployeeKickback { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
 
     }
 
@@ -2787,6 +2806,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Mininum_Hours_To_Break { get; set; }
         public virtual bool? AutoStartChecklist_WhenInspectionOpen { get; set; }
+        public virtual bool? Hide_Resposible_Sign_From_Inspection { get; set; }
         public virtual bool? UseOrderStartAndEndTime { get; set; }
 
 
@@ -3300,6 +3320,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceRow { get; set; }
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CreatedFromOrderOverviewId { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
 
     }
 
@@ -3589,6 +3610,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UnitId { get; set; }
         public virtual string AlternativeProductNumber_1 { get; set; }
         public virtual string AlternativeProductNumber_2 { get; set; }
+        public virtual bool? Active { get; set; }
     }
 
     /// <summary>
@@ -3868,6 +3890,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool? Dont_Sync_To_Erp { get; set; }
     }
 
     /// <summary>
@@ -5206,6 +5229,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual string Columns { get; set; }
+        public virtual bool? LockedField { get; set; }
     }
 
     /// <summary>
@@ -5373,6 +5397,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
 
         public virtual bool? AddToFixedPriceRow { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
+
     }
 
     /// <summary>
@@ -6088,6 +6114,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DepartmentId { get; set; }
         public virtual bool? IsDeletedOnOutlook { get; set; }
         public virtual string EquipmentSerialNumber { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>
@@ -6328,6 +6355,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Order_Id { get; set; }
         public virtual int Equipment_Id { get; set; }
         public virtual int? StatusId { get; set; }
+        public virtual int? Inspection_Id { get; set; }
     }
 
     /// <summary>
@@ -7552,6 +7580,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TimeInterval { get; set; }
         public virtual int? OrderId { get; set; }
         public virtual int? CustomerId { get; set; }
+        public virtual int? ContactId { get; set; }
         public virtual string Status { get; set; }
         public virtual string CustomerSignature { get; set; }
         public virtual int? EquipmentId { get; set; }

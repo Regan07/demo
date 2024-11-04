@@ -128,6 +128,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string Equipment_Machine { get; set; }
         public string Equipment_Number { get; set; }
+        public string EquipmentModelName { get; set; }
     }
 
     public class InvoiceReportTranslatons

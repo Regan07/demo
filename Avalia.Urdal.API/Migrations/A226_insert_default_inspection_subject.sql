@@ -1,0 +1,1 @@
+﻿Update DefaultMailContent Set Subject = 'Kontrollrapport {ControlNumber} for {EquipmentSerialNumber} {EquipmentNumber}'  Where Action = 'inspection_send'

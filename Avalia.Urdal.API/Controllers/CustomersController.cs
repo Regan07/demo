@@ -347,7 +347,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Customer>> Post(
             [FromServices] ICustomerService customerServices,
-            Customer obj)
+            [FromBody] Customer obj, bool createBuiliding = false)
         {
 
             if (obj.IsPrivateCustomer != null && obj.IsPrivateCustomer == true)
@@ -366,59 +366,59 @@ namespace Avalia.Urdal.API.Controllers
                 sObj.IsSupplier = true;
                 sObj.IsCustomer = false;
 
-                var supplierObj = await customerServices.CreateAsync(sObj);
+                var supplierObj = await customerServices.CreateAsync(sObj, createBuiliding);
                 await AddCustomerHistory(supplierObj.Id, Constants.CUSTOMER_CREATED);
 
                 obj.IsSupplier = false;
                 obj.IsCustomer = true;
             }
 
-            var customerObj = await customerServices.CreateAsync(obj);
+            var customerObj = await customerServices.CreateAsync(obj, createBuiliding);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
         }
 
-        [HttpPost]
-        [Route("bulksave_for_1881lookup")]
-        public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
-            [FromServices] ICustomerService customerServices,
-            [FromServices] ISyncForIntegrations syncForIntegrations,
-            [FromBody] List<CustomerWithAddress> contactWithAddresses,
-            [FromServices] ILeadService leadService
-            )
-        {
-            List<CustomerWithAddress> result = new List<CustomerWithAddress>();
-            if (contactWithAddresses != null && contactWithAddresses.Count > 0)
-            {
-                foreach (var item in contactWithAddresses)
-                {
-                    bool isCustomerExists = await leadService.IsCustomerNameExists(0, item.Customer.Name);
-                    if (isCustomerExists) throw new Exception($"{item.Customer.Name} already exists!");
+        //[HttpPost]
+        //[Route("bulksave_for_1881lookup")]
+        //public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
+        //    [FromServices] ICustomerService customerServices,
+        //    [FromServices] ISyncForIntegrations syncForIntegrations,
+        //    [FromBody] List<CustomerWithAddress> contactWithAddresses,
+        //    [FromServices] ILeadService leadService
+        //    )
+        //{
+        //    List<CustomerWithAddress> result = new List<CustomerWithAddress>();
+        //    if (contactWithAddresses != null && contactWithAddresses.Count > 0)
+        //    {
+        //        foreach (var item in contactWithAddresses)
+        //        {
+        //            bool isCustomerExists = await leadService.IsCustomerNameExists(0, item.Customer.Name);
+        //            if (isCustomerExists) throw new Exception($"{item.Customer.Name} already exists!");
 
-                    var customerObj = await customerServices.CreateAsync(item.Customer);
+        //            var customerObj = await customerServices.CreateAsync(item.Customer);
 
-                    CustomerWithAddress contactWithAddress = new CustomerWithAddress
-                    {
-                        Customer = customerObj,
-                        CustomerAddresses = new List<CustomerAddress>()
-                    };
-                    if (item.CustomerAddresses != null && item.CustomerAddresses.Any())
-                    {
-                        foreach (var address in item.CustomerAddresses)
-                        {
-                            address.Customer_Id = customerObj.Id;
-                            var newAddress = await _customerAddressRepository.Add(address);
-                            // sync customer address to integrations
-                            await syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
-                            contactWithAddress.CustomerAddresses.Add(newAddress);
-                        }
-                    }
+        //            CustomerWithAddress contactWithAddress = new CustomerWithAddress
+        //            {
+        //                Customer = customerObj,
+        //                CustomerAddresses = new List<CustomerAddress>()
+        //            };
+        //            if (item.CustomerAddresses != null && item.CustomerAddresses.Any())
+        //            {
+        //                foreach (var address in item.CustomerAddresses)
+        //                {
+        //                    address.Customer_Id = customerObj.Id;
+        //                    var newAddress = await _customerAddressRepository.Add(address);
+        //                    // sync customer address to integrations
+        //                    await syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
+        //                    contactWithAddress.CustomerAddresses.Add(newAddress);
+        //                }
+        //            }
 
-                    result.Add(contactWithAddress);
-                }
-            }
-            return result;
-        }
+        //            result.Add(contactWithAddress);
+        //        }
+        //    }
+        //    return result;
+        //}
 
 
         [PublicEndpoint]

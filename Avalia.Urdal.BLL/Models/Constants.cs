@@ -162,6 +162,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string SMS_SETTING_NOTIFY_ON_HOUR = "hour";
         public const string SMS_SETTING_NOTIFY_ON_TIME = "time";
         public const string SMS_SETTING_NOTIFY_AT_ORDER_CREATION = "at_order_creation";
+        public const string SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE = "at_order_date_time_change";
 
         public const string SMS_SETTING_NOTIFY_BY_SMS = "sms";
         public const string SMS_SETTING_NOTIFY_BY_EMAIL = "email";

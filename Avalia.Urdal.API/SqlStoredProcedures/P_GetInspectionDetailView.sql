@@ -25,6 +25,9 @@ BEGIN
 	[Equipment].Serial_Number as EquipmentSerialNumber,
 	[Equipment].Barcode as Barcode,
 	[Equipment].ServiceInterval as ServiceInterval,
+	[Equipment].CategoryId as EquipmentCategoryId,
+	[EquipmentFabricate].Name as EquipmentFabricate_Name,
+	[EquipmentModel].Name as EquipmentModel_Name,
 	(Select COUNT(*) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id) As InspectionChecklistsCount,
 	(Select COUNT(*) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id AND InspectionChecklist.Status != 2) As NotCompletedChecklistsCount,
 	(Select SUM(DefectCounts) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id) As ChecklistsDefectCount,
@@ -46,6 +49,8 @@ BEGIN
 	LEFT JOIN [User] ModifiedBy on ModifiedBy.Id = Inspection.ModifiedBy
 	LEFT JOIN [User] InspectedBy on InspectedBy.Id = Inspection.InspectedBy
 	LEFT JOIN [Equipment] ON Equipment.Id = Inspection.EquipmentId
+	LEFT JOIN [EquipmentFabricate] ON EquipmentFabricate.Id = Equipment.Fabricate_Id
+	LEFT JOIN [EquipmentModel] ON EquipmentModel.Id = Equipment.Model_Id
 	LEFT JOIN [Order] ON [Order].Id = Inspection.OrderId
 
 	WHERE Inspection.Id = @id

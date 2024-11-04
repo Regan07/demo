@@ -123,32 +123,86 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer)
         {
-            var tenantDomain = _authServices.GetDomain();
-            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no") && customer.IsSupplier == true)
+            try
             {
-                return null;
+                var tenantDomain = _authServices.GetDomain();
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no") && customer.IsSupplier == true)
+                {
+                    return null;
+                }
+                return await createOrUpdateCustomerOnPo(customer);
             }
-            return await createOrUpdateCustomerOnPo(customer);
+            catch (GoApi.Core.ApiException exception)
+            {
+                if (!string.IsNullOrEmpty(exception.Message) && exception.Message.ToLower().Contains("no data"))
+                {
+                    throw new Exception("The record is not found on PowerOffice. It could be it is converted to other type or deleted.");
+                }
+                else
+                {
+                    throw;
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
         }
 
         public async Task<PowerOfficeCustomerSaveResponse> UpdateCustomer(DAL.Models.Customer customer)
         {
-            var tenantDomain = _authServices.GetDomain();
-            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no") && customer.IsSupplier == true)
+            try
             {
-                return null;
+                var tenantDomain = _authServices.GetDomain();
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no") && customer.IsSupplier == true)
+                {
+                    return null;
+                }
+                return await createOrUpdateCustomerOnPo(customer);
             }
-            return await createOrUpdateCustomerOnPo(customer);
+            catch (GoApi.Core.ApiException exception)
+            {
+                if (!string.IsNullOrEmpty(exception.Message) && exception.Message.ToLower().Contains("no data"))
+                {
+                    throw new Exception("The record is not found on PowerOffice. It could be it is converted to other type or deleted.");
+                }
+                else
+                {
+                    throw;
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
         }
 
         public async Task<bool> DeleteCustomer(DAL.Models.Customer customer)
         {
-            var tenantDomain = _authServices.GetDomain();
-            if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no") && customer.IsSupplier == true)
+            try
             {
-                return true;
+                var tenantDomain = _authServices.GetDomain();
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no") && customer.IsSupplier == true)
+                {
+                    return true;
+                }
+                return await deleteCustomerOnPo(customer);
             }
-            return await deleteCustomerOnPo(customer);
+            catch (GoApi.Core.ApiException exception)
+            {
+                if (!string.IsNullOrEmpty(exception.Message) && exception.Message.ToLower().Contains("no data"))
+                {
+                    throw new Exception("The record is not found on PowerOffice. It could be it is converted to other type or deleted.");
+                }
+                else
+                {
+                    throw;
+                }
+            }
+            catch (Exception)
+            {
+                throw;
+            }
         }
 
         public async Task<bool> DeleteCustomers(List<DAL.Models.Customer> customers)
@@ -1000,7 +1054,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> MakSureCustomDimensionExists(Equipment equipment)
         {
             var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
-            if(_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension && !string.IsNullOrEmpty(equipment.Number))
+            if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension && !string.IsNullOrEmpty(equipment.Number))
             {
                 var api = await Authenticate();
 
@@ -1103,7 +1157,7 @@ namespace Avalia.Urdal.API.Services
             int customerNumber = 0;
 
             //set equipment references
-            if(_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
+            if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
             {
                 var orderEquipmentObj = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == invoiceObj.Order_Id);
                 if (orderEquipmentObj != null)
@@ -1204,10 +1258,10 @@ namespace Avalia.Urdal.API.Services
 
             double currencyExchangeRate = 1;
 
-            if(orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId != 0)
+            if (orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId != 0)
             {
                 var currencyListObj = await _currencyListRepository.GetById((int)orderObj.InvoiceCurrencyId);
-                if(currencyListObj != null)
+                if (currencyListObj != null)
                 {
                     currencyCode = currencyListObj.Name ?? currencyCode;
 
@@ -1233,7 +1287,7 @@ namespace Avalia.Urdal.API.Services
             if (orderObj != null && orderObj.PowerOfficeDepartmentCodeId != null && orderObj.PowerOfficeDepartmentCodeId != 0)
             {
                 var powerOfficeDepartmentCodeObj = await _powerOfficeDepartmentCodeRepository.GetById((int)orderObj.PowerOfficeDepartmentCodeId);
-                if(powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
                 {
                     departmentCode = powerOfficeDepartmentCodeObj.Code;
                 }
