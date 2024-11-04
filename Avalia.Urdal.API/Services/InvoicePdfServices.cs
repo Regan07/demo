@@ -5228,6 +5228,15 @@ namespace Avalia.Urdal.API.Services
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
                 var deliveryCountry = payload.ProjectAddressObjData?.Country ?? payload.ProjectAddressObjData?.Country;
 
+                var ourReference = string.Empty;
+                if (payload.Our_Reference != null && payload.Our_Reference > 0)
+                {
+                    var ourReferenceObj = await _usersRepository.GetById(payload.Our_Reference ?? 0);
+                    if (ourReferenceObj != null)
+                    {
+                        ourReference = ourReferenceObj.Name;
+                    }
+                }
                 string content = @"<!DOCTYPE html><html>
                       <head>
                         <meta charset='utf-8'>
@@ -5345,7 +5354,7 @@ namespace Avalia.Urdal.API.Services
                                         <p style='margin-bottom: 2px;'>Sales Order:"+ payload.Order_Number + @"</p>
                                         <p style='margin-bottom: 2px;'>" + translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @"</p>
                                         <p style='margin-bottom: 2px;'>Delivery Terms:" + payload.OrderObj.DeliveryTerm + @"</p>
-                                        <p style='margin-bottom: 2px;'>Sales Person:" + payload.Your_Reference + @"</p>
+                                        <p style='margin-bottom: 2px;'>Sales Person:" + ourReference + @"</p>
                                         <h4><b>PAYMENT DETAILS</b></h4>
                                         <p style='margin-bottom: 2px;'>Due Date:"+ dueDate + @"</p>
                                         <p style='margin-bottom: 2px;'>BankAccount: 6087 04 41862</p>
