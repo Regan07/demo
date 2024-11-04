@@ -33,6 +33,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Interfaces;
 using AutoMapper;
 using Avalia.Urdal.BLL.Interfaces;
+using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -64,6 +65,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ILoggerManager _logger;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -86,7 +89,9 @@ namespace Avalia.Urdal.API.Controllers
             IOrderOverviewServices orderOverviewServices,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
-            IMapper mapper)
+            IMapper mapper,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<Equipment> equipmentRepository)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -110,6 +115,8 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
             _mapper = mapper;
+            _orderEquipmentRepository = orderEquipmentRepository;
+            _equipmentRepository = equipmentRepository;
         }
 
         [HttpGet]
@@ -294,6 +301,33 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = await constructPaginationParams(paginationRequest);
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
 
+            var orderEquipments = await _orderEquipmentRepository.GetAll();
+            var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+
+            if (results != null && results.Any())
+            {
+
+                foreach (var result in results)
+                {
+                    var serialNumbers = new HashSet<string>(); // Use HashSet to avoid duplicates
+                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == result.Order_Id);
+
+                    if (orderEquipmentDetails.Any())
+                    {
+                        foreach (var orderequipment in orderEquipmentDetails)
+                        {
+                            var equipmentDetail = equipments.FirstOrDefault(x => x.Id == orderequipment.Equipment_Id);
+
+                            if (equipmentDetail != null && !string.IsNullOrEmpty(equipmentDetail.Serial_Number))
+                            {
+                                serialNumbers.Add(equipmentDetail.Serial_Number); // Add to HashSet, avoiding duplicates
+                            }
+                        }
+                    }
+                    result.EquipmentSerialNumbers = string.Join(", ", serialNumbers);
+                }
+            }
+
             return results;
         }
 
@@ -309,7 +343,31 @@ namespace Avalia.Urdal.API.Controllers
             List<InvoiceReportModelPerInvoiceRow> resultSet = new List<InvoiceReportModelPerInvoiceRow>();
             var parameters = await constructPaginationParams(paginationRequest);
             var invoices = await _dBProcedureRepository.PaginateInvoices(parameters);
+            var orderEquipments = await _orderEquipmentRepository.GetAll();
+            var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+            if (invoices != null && invoices.Any())
+            {
 
+                foreach (var invoice in invoices)
+                {
+                    var serialNumbers = new HashSet<string>(); // Use HashSet to avoid duplicates
+                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == invoice.Order_Id);
+
+                    if (orderEquipmentDetails.Any())
+                    {
+                        foreach (var orderequipment in orderEquipmentDetails)
+                        {
+                            var equipmentDetail = equipments.FirstOrDefault(x => x.Id == orderequipment.Equipment_Id);
+
+                            if (equipmentDetail != null && !string.IsNullOrEmpty(equipmentDetail.Serial_Number))
+                            {
+                                serialNumbers.Add(equipmentDetail.Serial_Number); // Add to HashSet, avoiding duplicates
+                            }
+                        }
+                    }
+                    invoice.EquipmentSerialNumbers = string.Join(", ", serialNumbers);
+                }
+            }
             if (invoices != null && invoices.Any())
             {
                 var allSaleAccounts = await _salesAccountRepository.GetAll();
@@ -356,6 +414,32 @@ namespace Avalia.Urdal.API.Controllers
         {
             var parameters = await constructPaginationParams(paginationRequest);
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
+            var orderEquipments = await _orderEquipmentRepository.GetAll();
+            var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+
+            if (results != null && results.Any())
+            {
+
+                foreach (var result in results)
+                {
+                    var serialNumbers = new HashSet<string>(); // Use HashSet to avoid duplicates
+                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == result.Order_Id);
+
+                    if (orderEquipmentDetails.Any())
+                    {
+                        foreach (var orderequipment in orderEquipmentDetails)
+                        {
+                            var equipmentDetail = equipments.FirstOrDefault(x => x.Id == orderequipment.Equipment_Id);
+
+                            if (equipmentDetail != null && !string.IsNullOrEmpty(equipmentDetail.Serial_Number))
+                            {
+                                serialNumbers.Add(equipmentDetail.Serial_Number); // Add to HashSet, avoiding duplicates
+                            }
+                        }
+                    }
+                    result.EquipmentSerialNumbers = string.Join(", ", serialNumbers);
+                }
+            }
             var allUsers = await userServices.GetAll();
             return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results, allUsers));
         }
@@ -476,8 +560,7 @@ namespace Avalia.Urdal.API.Controllers
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
-
-        private async Task<DynamicParameters> constructPaginationParams(InvoicePaginationRequest paginationRequest)
+         private async Task<DynamicParameters> constructPaginationParams(InvoicePaginationRequest paginationRequest)
         {
             string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 

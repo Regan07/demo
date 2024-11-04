@@ -131,28 +131,54 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         if (equipmentId != 0)
                         {
 
-                            IDatabase cache = _redisConnectionManager.GetDatabase();
+                            int orderId = GetIntPropertyValue(obj, nameof(DAL.Models.OrderEquipment.Order_Id));
+                            if (orderId > 0)
                             {
-                                string keyName = $"UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate_{equipmentId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
+                                IDatabase cache = _redisConnectionManager.GetDatabase();
                                 {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(dbName, connectionStringId, equipmentId), TimeSpan.FromSeconds(7));//update next visit
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                                    string keyName = $"UpdateEquipmentNextServiceDate_OnOrderUpdate_{orderId}";
+                                    keyName = constructKeyName(dbName, keyName);
+                                    var keyExists = await cache.KeyExistsAsync(keyName);
+                                    if (!keyExists)
+                                    {
+                                        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));//update next visit
+                                        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                                    }
                                 }
-                            }
 
-                            {
-                                string keyName = $"UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate_{equipmentId}";
-                                keyName = constructKeyName(dbName, keyName);
-                                var keyExists = await cache.KeyExistsAsync(keyName);
-                                if (!keyExists)
                                 {
-                                    Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(dbName, connectionStringId, equipmentId), TimeSpan.FromSeconds(7));//update next visit
-                                    await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                                    string keyName = $"UpdateEquipmentLastVisitDate_OnOrderUpdate_{orderId}";
+                                    keyName = constructKeyName(dbName, keyName);
+                                    var keyExists = await cache.KeyExistsAsync(keyName);
+                                    if (!keyExists)
+                                    {
+                                        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastVisitDate_OnOrderUpdate(dbName, connectionStringId, orderId), TimeSpan.FromSeconds(7));//update next visit
+                                        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                                    }
                                 }
                             }
+                            //IDatabase cache = _redisConnectionManager.GetDatabase();
+                            //{
+                            //    string keyName = $"UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate_{equipmentId}";
+                            //    keyName = constructKeyName(dbName, keyName);
+                            //    var keyExists = await cache.KeyExistsAsync(keyName);
+                            //    if (!keyExists)
+                            //    {
+                            //        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentNextServiceDate_OnOrderEquipmentUpdate(dbName, connectionStringId, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                            //        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            //    }
+                            //}
+
+                            //{
+                            //    string keyName = $"UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate_{equipmentId}";
+                            //    keyName = constructKeyName(dbName, keyName);
+                            //    var keyExists = await cache.KeyExistsAsync(keyName);
+                            //    if (!keyExists)
+                            //    {
+                            //        Hangfire.BackgroundJob.Schedule(() => equipmentDBActionsServices.UpdateEquipmentLastServiceDate_OnOrderEquipmentUpdate(dbName, connectionStringId, equipmentId), TimeSpan.FromSeconds(7));//update next visit
+                            //        await cache.StringSetAsync(keyName, true, TimeSpan.FromSeconds(7));
+                            //    }
+                            //}
                         }
 
                     }
