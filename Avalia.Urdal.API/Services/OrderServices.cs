@@ -405,6 +405,7 @@ namespace Avalia.Urdal.API.Services
             List<OrderReportResult> results = new List<OrderReportResult>();
 
             var getAllOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelForOrderReport>();
+            var currencyList = await _currencyListRepository.GetAll();
 
             if (request != null)
             {
@@ -525,6 +526,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     OrderReportResult reportItem = new OrderReportResult();
                     reportItem.Id = order.Id;
+
+                    var currency = currencyList.FirstOrDefault(x => x.Id == order.InvoiceCurrencyId);
+                    if (currency != null)
+                    {
+                        reportItem.Currency = currency.Name;
+                    }
 
                     reportItem.CreatedBy = order.Created_By ?? 0;
                     var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
@@ -978,6 +985,9 @@ namespace Avalia.Urdal.API.Services
                             case "total_db":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.totalDB", lang, translations);
                                 break;
+                            case "currency":
+                                title = TranslationHelper.GetTextByTranslationKey("message.product.currency", lang, translations);
+                                break;
                             case "createdbyinitial":
                                 title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
                                 break;
@@ -1156,6 +1166,9 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     break;
+                                case "currency":
+                                    value = item.Currency;
+                                    break;
                                 case "createdbyinitial":
                                     value = item.CreatedByInitial;
                                     break;
@@ -1221,6 +1234,8 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "currency":
                                 break;
                             case "createdbyinitial":
                                 break;
