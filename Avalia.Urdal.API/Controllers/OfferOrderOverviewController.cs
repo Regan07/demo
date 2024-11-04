@@ -233,6 +233,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
         [Route("update_costprices_to_saleprices/{offer_id}")]
         public async Task<bool> UpdateCostPriceToSalePrices(int offer_id, [FromBody] List<int> ids)
         {
