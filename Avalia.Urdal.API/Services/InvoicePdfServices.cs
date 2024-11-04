@@ -5202,6 +5202,9 @@ namespace Avalia.Urdal.API.Services
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
+                string orgNr = !string.IsNullOrEmpty(payload.CommonSettingObjData.OrganizationNumber) ? "NO" + payload.CommonSettingObjData.OrganizationNumber : "";
+
+
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
                 {
@@ -5332,8 +5335,7 @@ namespace Avalia.Urdal.API.Services
                                     <div class='col-xs-12' style='margin-top: 10px;'>
                                         <h5><b>"+ payload.CommonSettingObjData.PartyName + @"</b></h5>
                                         <p style='margin-bottom: 2px;'>" + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"</p>
-                                        <p style='margin-bottom: 2px;'>Company Reg.No/Vat NO:</p>
-                                        <p style='margin-bottom: 2px;'>NO" + payload.CommonSettingObjData.PartyName + @"</p>
+                                        <p style='margin-bottom: 2px;'>Orgnr:" + orgNr + @"</p>
                                         <p style='margin-bottom: 2px;'>Phone: " + payload.CommonSettingObjData.ContactTelephone + @"</p>
                                         <p style='margin-bottom: 2px;'>Email: " + payload.CommonSettingObjData.ContactEmail + @"</p>
                                     </div>
@@ -5343,7 +5345,7 @@ namespace Avalia.Urdal.API.Services
                                         <p style='margin-bottom: 2px;'>Sales Order:"+ payload.Order_Number + @"</p>
                                         <p style='margin-bottom: 2px;'>" + translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @"</p>
                                         <p style='margin-bottom: 2px;'>Delivery Terms:" + payload.OrderObj.DeliveryTerm + @"</p>
-                                        <p style='margin-bottom: 2px;'>Sales Person:" + payload.ProjectLeadName + @"</p>
+                                        <p style='margin-bottom: 2px;'>Sales Person:" + payload.Your_Reference + @"</p>
                                         <h4><b>PAYMENT DETAILS</b></h4>
                                         <p style='margin-bottom: 2px;'>Due Date:"+ dueDate + @"</p>
                                         <p style='margin-bottom: 2px;'>BankAccount: 6087 04 41862</p>
