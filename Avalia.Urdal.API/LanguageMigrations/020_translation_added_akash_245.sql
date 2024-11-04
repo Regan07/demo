@@ -3127,7 +3127,13 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'controlNumberExistsWarning', N'Controlnumber has been used. Please change it.', N'Kontrollnummer er allerede i bruk.', N'Controlnumber has been used. Please change it.', N'Controlnumber has been used. Please change it.')
 END;
 
+--------------------------------
 
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'hideResponsibleSignatureFromInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'hideResponsibleSignatureFromInspection', N'Hide responsible signature on inspection form', N'Ikke vis signaturen i inspeksjonsvindu', N'Hide responsible signature on inspection form', N'Hide responsible signature on inspection form')
+END;
 -----------------
 
  
@@ -3222,4 +3228,9 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'shipDate')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'shipDate', N'Ship.Date', N'Lev.dato', N'Lev.datum', N'Ship.Date')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'daysNet')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'daysNet', N'days net', N'dagar netto', N'dagar netto', N'days net')
 END;

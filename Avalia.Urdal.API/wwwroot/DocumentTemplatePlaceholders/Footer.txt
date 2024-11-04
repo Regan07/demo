@@ -1,0 +1,5 @@
+﻿[
+{"title":"Sender name","name":"SenderName"},
+{"title":"Sender email","name":"SenderEmail"},
+{"title":"Organization name","name":"OrganizationName"}
+]
