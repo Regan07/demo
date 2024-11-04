@@ -202,6 +202,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProjectName { get; set; }
         public int? ProjectNumber { get; set; }
         public int? Project_Id { get; set; }
+        public string Currency {  get; set; }
     }
 
     public class OrderProductRequest
