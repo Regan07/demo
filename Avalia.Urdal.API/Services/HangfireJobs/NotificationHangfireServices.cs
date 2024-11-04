@@ -34,12 +34,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public NotificationHangfireServices(IConfiguration configuration,
                                             IConnectionStringProvider connectionStringProvider,
                                             IDBBackgroundActionsManager backgroundActionsManager,
-                                            ISmtpConfiguration smtpConfiguration)
+                                            ISmtpConfiguration smtpConfiguration,
+                                            ILoggerManager loggerManager)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _smtpConfiguration = smtpConfiguration;
+            _loggerManager = loggerManager;
         }
 
         public async Task CreateJobToExpertiseExpiredReminder(string dbName, int id)
