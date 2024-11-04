@@ -3115,3 +3115,20 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'daysNet', N'days net', N'dagar netto', N'dagar netto', N'days net')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'deliveryNote')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'deliveryNote', N'Delivery note', N'Pakkseddel', N'Packsedel', N'Delivery note')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'shipping')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'shipping', N'Shipping', N'Leveranse', N'Leverans', N'Shipping')
+END;
+
+
+    IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'powermecShipingslipInfo')
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'powermecShipingslipInfo', N'Shipping and/or packaging costs may apply.', N'Leveringsdatoen refererer til levering fra oss.', N'Eventuell frakt- och/eller emballagekostnad kan tillkomma.', N'Shipping and/or packaging costs may apply.')
+    END;

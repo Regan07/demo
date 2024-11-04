@@ -5213,17 +5213,17 @@ namespace Avalia.Urdal.API.Services
                 string invoiceDate = string.Empty;
                 if (payload.Invoice_Date != null)
                 {
-                    invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
+                    invoiceDate = $"{payload.Invoice_Date.Value.ToString("yyyy")}-{payload.Invoice_Date.Value.ToString("MM")}-{payload.Invoice_Date.Value.ToString("dd")}";
                 }
                 string reminderDate = string.Empty;
                 if (payload.Reminder_Invoice_Date != null)
                 {
-                    reminderDate = payload.Reminder_Invoice_Date.Value.ToString("dd.MM.yyyy");
+                    reminderDate = $"{payload.Reminder_Invoice_Date.Value.ToString("yyyy")}-{payload.Reminder_Invoice_Date.Value.ToString("MM")}-{payload.Reminder_Invoice_Date.Value.ToString("dd")}";
                 }
                 string reminderDueDate = string.Empty;
                 if (payload.Reminder_Due_Date != null)
                 {
-                    reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
+                    reminderDueDate = $"{payload.Reminder_Due_Date.Value.ToString("yyyy")}-{payload.Reminder_Due_Date.Value.ToString("MM")}-{payload.Reminder_Due_Date.Value.ToString("dd")}";
                 }
                 var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
                 var deliveryCountry = payload.ProjectAddressObjData?.Country ?? payload.ProjectAddressObjData?.Country;
