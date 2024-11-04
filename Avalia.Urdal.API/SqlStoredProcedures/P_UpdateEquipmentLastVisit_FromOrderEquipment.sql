@@ -11,7 +11,7 @@ BEGIN
 	IF EXISTS (Select * From SystemConfiguration where SystemConfiguration.Id != 0 AND SystemConfiguration.InspectionBy = 'inspection_by_order')
 	BEGIN
 
-		--SET @orderId = (SELECT TOP(1) OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = @EquipmentId);
+		-- SET @orderId = (SELECT TOP(1) OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = @EquipmentId);
 
 		--SET @lastVisitDate = (Select TOP(1) [Order].StartDate FROM [Order] 
 		--			WHERE
@@ -27,8 +27,8 @@ BEGIN
 														FROM [Order] 
 														LEFT JOIN OrderType ON OrderType.Id = [Order].Type_Id
 														WHERE
-														OrderType.InspectionControlTypeId = EquipmentInspectionDetail.ControlTypeId
-														AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1
+														-- OrderType.InspectionControlTypeId = EquipmentInspectionDetail.ControlTypeId
+														OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1
 														AND ([Order].Status = 3 OR [Order].Status = 4 OR [Order].Status = 5)
 														AND [Order].Id IN (SELECT OrderEquipment.Order_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id = @EquipmentId)
 														-- AND [Order].Type_Id IN (SELECT OrderType.Id FROM OrderType WHERE OrderType.Id = [Order].Type_Id AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1)
