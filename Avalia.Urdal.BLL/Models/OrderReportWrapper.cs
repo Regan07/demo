@@ -30,6 +30,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<OrderRentalEquipmentView> OrderRentalEquipments { get; set; }
         public CommonSetting CommonSetting { get; set; }
         public string CurrencyName { get; set; }
+        public string ParentOfferName { get; set; }
+        public string ParentOfferNumber { get; set; }
     }
 
     public class OrderRentalEquipmentView : OrderRentalEquipment

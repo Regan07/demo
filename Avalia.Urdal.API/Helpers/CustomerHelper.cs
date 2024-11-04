@@ -22,6 +22,11 @@ namespace Avalia.Urdal.API.Helpers
                 numStarts = 16000;
             }
 
+            if(tenantDomain == "powermec_no")
+            {
+                numStarts = 31000;
+            }
+
             if(tenantDomain == "tpn_as")
             {
                 numStarts = 50000;
