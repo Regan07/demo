@@ -2419,6 +2419,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipment", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2486,6 +2490,9 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderCustomerName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentSerialNumbers;
 
                     string typeText = string.Empty;
                     if (item.Type == 1) typeText = invoiceTranslationText;
@@ -2669,6 +2676,10 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipment", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -2756,6 +2767,9 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderCustomerName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentSerialNumbers;
 
                     string typeText = string.Empty;
                     if (item.Type == 1) typeText = invoiceTranslationText;
