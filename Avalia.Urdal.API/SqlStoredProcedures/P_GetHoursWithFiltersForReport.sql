@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetHoursWithFiltersForReport]
+﻿CREATE OR ALTER  PROCEDURE [dbo].[P_GetHoursWithFiltersForReport]
     -- Add the parameters for the stored procedure here
     @type varchar(15),
     @state varchar(MAX),
@@ -12,6 +12,10 @@
 AS
 BEGIN
     SET NOCOUNT ON;
+ 
+	DECLARE @fromdateDT DATETIME = CONVERT(DATETIME, @fromdate, 102);
+    DECLARE @tilldateDT DATETIME = CONVERT(DATETIME, @tilldate, 102);
+ 
     WITH Records AS
     (
         SELECT 
@@ -21,9 +25,47 @@ BEGIN
         Hour.Work_Id,
         Hour.State,
         Hour.Comments,
-        Hour.Start_Date,
-        Hour.End_Date,
-       (Hour.Amount- IIF(Hour.Break_Hr is null, 0, Hour.Break_Hr)) as Amount, 
+        -- Adjust Start_Date and End_Date based on @fromdateDT and @tilldateDT
+            CASE 
+                WHEN Hour.Type = 'working' THEN Hour.Start_Date
+                WHEN Hour.Type = 'non_working' AND Hour.Start_Date < @fromdateDT THEN @fromdateDT
+                ELSE Hour.Start_Date 
+            END AS Start_Date,
+ 
+            CASE 
+                WHEN Hour.Type = 'working' THEN Hour.End_Date
+                WHEN Hour.Type = 'non_working' AND Hour.End_Date > @tilldateDT THEN @tilldateDT
+                ELSE Hour.End_Date
+            END AS End_Date,
+	   -- Total Working Days between original Start_Date and End_Date from DB (excluding weekends)
+            (SELECT COUNT(*)
+                FROM (
+                    SELECT DATEADD(DAY, n.number, Hour.Start_Date) AS Date
+                    FROM master.dbo.spt_values n
+                    WHERE n.type = 'P' 
+                      AND DATEADD(DAY, n.number, Hour.Start_Date) <= Hour.End_Date
+                      AND DATENAME(WEEKDAY, DATEADD(DAY, n.number, Hour.Start_Date)) NOT IN ('Saturday', 'Sunday')
+                ) AS OriginalWorkingDays
+            ) AS Total_Working_Days,
+ 
+            -- Filtered Working Days between Adjusted Start_Date and End_Date (excluding weekends)
+            (SELECT COUNT(*)
+                FROM (
+                    SELECT DATEADD(DAY, n.number, 
+                        CASE WHEN Hour.Start_Date < @fromdateDT THEN @fromdateDT ELSE Hour.Start_Date END
+                    ) AS Date
+                    FROM master.dbo.spt_values n
+                    WHERE n.type = 'P' 
+                      AND DATEADD(DAY, n.number, 
+                        CASE WHEN Hour.Start_Date < @fromdateDT THEN @fromdateDT ELSE Hour.Start_Date END
+                      ) <= CASE WHEN Hour.End_Date > @tilldateDT THEN @tilldateDT ELSE Hour.End_Date END
+                      AND DATENAME(WEEKDAY, DATEADD(DAY, n.number, 
+                        CASE WHEN Hour.Start_Date < @fromdateDT THEN @fromdateDT ELSE Hour.Start_Date END
+                      )) NOT IN ('Saturday', 'Sunday')
+                ) AS FilteredWorkingDays
+            ) AS Filtered_Working_Days,
+ 
+            Hour.Amount,
         Hour.Break_Hr,
         Hour.Created_At,
         Hour.Updated_At,
@@ -62,10 +104,15 @@ BEGIN
 		AND (@employees = '' OR (Hour.User_Id IN (SELECT value FROM OPENJSON(@employees))))
 		AND (@customers = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customers))))
 		AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds))))
-        AND (Hour.Start_Date >= CONVERT(DATETIME, @fromdate, 102)
-        AND Hour.End_Date <= CONVERT(DATETIME, @tilldate, 102))
+        AND (
+                (Hour.Type = 'working' AND Hour.Start_Date >= @fromdateDT AND Hour.End_Date <= @tilldateDT)
+                OR
+                (Hour.Type != 'working' AND (
+                    (Hour.Start_Date <= @tilldateDT AND Hour.End_Date >= @fromdateDT)
+                ))
+            )
     )
-
+ 
     SELECT 
     Records.Id,
     Records.Type,
@@ -76,7 +123,14 @@ BEGIN
 	Records.StartDateWeekNr,
     Records.Start_Date,
     Records.End_Date,
-    Amount,
+    -- Calculate the prorated Amount correctly
+        CASE 
+            WHEN Records.Type = 'working' THEN (Records.Amount - ISNULL(Records.Break_Hr, 0))
+            ELSE 
+                -- Prorate the amount based on the filtered and total working days
+                (Records.Amount - ISNULL(Records.Break_Hr, 0)) 
+                * (CAST(Records.Filtered_Working_Days AS FLOAT) / NULLIF(CAST(Records.Total_Working_Days AS FLOAT), 0))
+        END AS Amount,
     Break_Hr,
 	HourAdditions,
 	Records.FieldOfExpertiseId,
@@ -141,7 +195,7 @@ BEGIN
 	LEFT JOIN [User] CreatedByUser ON Records.CreatedBy = CreatedByUser.Id
 	LEFT JOIN [User] UpdatedByUser On Records.Updated_By = UpdatedByUser.Id
 	Order by Records.Start_Date
-
+ 
 EXEC sp_recompile P_GetHoursWithFiltersForReport
-
+ 
 END

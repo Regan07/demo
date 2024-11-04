@@ -1629,6 +1629,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsSupplierSyncFromExternal { get; set; }
         public virtual bool HideProductionOrderTabs { get; set; }
         public virtual int? Order_Service_Report_Pdf_Template_Id { get; set; }
+        public virtual int? Order_Packing_Slip_Pdf_Template_Id { get; set; }
         public virtual int? Order_Rental_Confirmation_Pdf_Template_Id { get; set; }
         public virtual bool? ShowAvaliaPrintService { get; set; }
         public virtual bool? DisableEquipmentSerialNumber { get; set; }
