@@ -5326,7 +5326,7 @@ namespace Avalia.Urdal.API.Services
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
-                                        <p>"+ translation.your_ref +": "+ payload.Your_Reference + @" </p>
+                                        <p>"+ translation.your_ref +": "+ payload.ReferenceComment + @" </p>
                                     </div>
                                     </div>
                                 </div>
