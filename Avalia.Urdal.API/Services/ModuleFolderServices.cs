@@ -18,6 +18,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Reflection;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -27,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAzureFolderServices _azureFolderServices;
         private readonly IAuthServices _authServices;
         
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
@@ -88,6 +90,7 @@ namespace Avalia.Urdal.API.Services
         public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
             IAzureFolderServices azureFolderServices,
             IAuthServices authServices,
+            IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -139,6 +142,7 @@ namespace Avalia.Urdal.API.Services
             _azureFolderServices = azureFolderServices;
             _authServices = authServices;
 
+            _userRepository = userRepository;
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
             _internalEquipmentRepository = internalEquipmentRepository;
@@ -1653,11 +1657,15 @@ namespace Avalia.Urdal.API.Services
 	                                        Equipment.Serial_Number As EquipmentSerialNumber,
 	                                        Equipment.Machine As EquipmentName,
 	                                        Equipment.Number As EquipmentNumber,
+	                                        Equipment.Location As EquipmentLocation,
+	                                        Building.Short_Name As EquipmentBuildingShortName,
+	                                        Building.Address As EquipmentBuildingAddress,
 	                                        EquipmentCustomer.Name As EquipmentCustomerName
 
-                                        from  Inspection 
+                                        From  Inspection 
 
                                         LEFT JOIN Equipment On Equipment.Id = Inspection.EquipmentId
+                                        LEFT JOIN Building On Building.Id = Equipment.Building_Id
                                         LEFT JOIN Customer On Customer.Id = Inspection.CustomerId
                                         LEFT JOIN Customer As EquipmentCustomer On EquipmentCustomer.Id = Equipment.Customer_Id
                                         LEFT JOIN [User] As InspectedBy On InspectedBy.Id = Inspection.InspectedBy
@@ -1752,13 +1760,30 @@ namespace Avalia.Urdal.API.Services
 
             var commonSettings = await _commonSettinRepository.GetSingle(x => x.Id != 0);
             string commonSetting_machinechecklistfooter_description = string.Empty;
-
-            if (commonSettings != null && !string.IsNullOrEmpty(commonSettings.MachineChecklistFooter_Description))
+            string partyName = string.Empty;
+            if (commonSettings != null)
             {
-                commonSetting_machinechecklistfooter_description = commonSettings.MachineChecklistFooter_Description;
+                if (!string.IsNullOrEmpty(commonSettings.PartyName)) partyName = commonSettings.PartyName;
+                if (!string.IsNullOrEmpty(commonSettings.MachineChecklistFooter_Description)) commonSetting_machinechecklistfooter_description = commonSettings.MachineChecklistFooter_Description;
             }
 
             moduleFieldValues["commonsetting_machinechecklistfooter_description"] = commonSetting_machinechecklistfooter_description;
+            moduleFieldValues["OrganizationName"] = partyName;
+
+
+            //sender info
+            var senderName = string.Empty;
+            var senderEmail = string.Empty;
+            var userObj = await _userRepository.GetById(_authServices.GetUserId());
+            if (userObj != null)
+            {
+                if (!string.IsNullOrEmpty(userObj.Name)) senderName = userObj.Name;
+                if (!string.IsNullOrEmpty(userObj.Email)) senderEmail = userObj.Email;
+            }
+
+            moduleFieldValues["SenderEmail"] = senderEmail;
+            moduleFieldValues["SenderName"] = senderName;
+
 
             // do the template filling action here
             foreach (var item in properties)
@@ -2413,6 +2438,9 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.BOOKING:
                     moduleName = nameof(Booking);
+                    break;
+                case (int)ModuleIdConstants.FOOTER:
+                    moduleName = "Footer";
                     break;
             }
 
