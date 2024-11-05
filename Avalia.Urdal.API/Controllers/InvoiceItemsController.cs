@@ -138,6 +138,9 @@ namespace Avalia.Urdal.API.Controllers
                 List<int> creditedInvoiceItems = new List<int>();
                 if (allInvoiceItems != null)
                 {
+                    var selectAllRelatedParentIds = parentInvoiceItems.Select(x => x.Id).ToList();
+                    if (selectAllRelatedParentIds == null) selectAllRelatedParentIds = new List<int>();
+                    var relatedParentRecords = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Item_Id != null && selectAllRelatedParentIds.Contains(x.Invoice_Item_Id ?? 0));
                     foreach (var item in allInvoiceItems)
                     {
                         var parentInvoiceItemObj = parentInvoiceItems.FirstOrDefault(x => x.Id == item.Id);
@@ -149,7 +152,7 @@ namespace Avalia.Urdal.API.Controllers
                         var parentOverview = new OrderOverview();
                         if (parentInvoiceItemObj != null)
                         {
-                            parentOverview = await _orderOverviewRepository.GetSingle(x => x.Invoice_Item_Id != null && x.Invoice_Item_Id == parentInvoiceItemObj.Id);
+                            parentOverview = relatedParentRecords.FirstOrDefault(x => x.Invoice_Item_Id == parentInvoiceItemObj.Id);
 
                             parentInvoiceItemObj.IsCredited = true;
                             await _dBRepository.Update(parentInvoiceItemObj);

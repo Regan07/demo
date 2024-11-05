@@ -517,7 +517,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
-        public void AllChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords)
+        public void GetAllChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords)
         {
             var directChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id));
             foreach (var child in directChildren)
@@ -525,7 +525,7 @@ namespace Avalia.Urdal.API.Services
                 childRecords.Add(child);
                 if (child.MainPackageId != null)
                 {
-                    AllChildrenForParent(orderOverviews, child, childRecords);
+                    GetAllChildrenForParent(orderOverviews, child, childRecords);
                 }
             }
             if (!childRecords.Exists(x => x.Id == parentRow.Id))
@@ -536,7 +536,7 @@ namespace Avalia.Urdal.API.Services
                     if (subParent != null)
                     {
                         childRecords.Add(subParent);
-                        AllChildrenForParent(orderOverviews, subParent, childRecords);
+                        GetAllChildrenForParent(orderOverviews, subParent, childRecords);
                     }
                 }
             }
@@ -549,7 +549,7 @@ namespace Avalia.Urdal.API.Services
                 orderOverviews = new List<OrderOverview>();
             }
             List<OrderOverview> getChildRecords = new List<OrderOverview>();
-            AllChildrenForParent(orderOverviews, parentRow, getChildRecords);
+            GetAllChildrenForParent(orderOverviews, parentRow, getChildRecords);
 
             if(getChildRecords != null && getChildRecords.Count > 0)
             {
@@ -3115,18 +3115,6 @@ namespace Avalia.Urdal.API.Services
                     orderProduct.IsFixedPriceRowForCredit = orderOverviewRecord.IsFixedPriceRow;
                 }
                 orderProducts.Add(orderProduct);
-
-                // Remove this Qty if it is packed!
-                //if (item.OrderOverviewId != null)
-                //{
-                //    var packedItem = await _packingListItemsRepository.GetSingle(x => x.OrderOverviewId == item.OrderOverviewId);
-                //    if (packedItem != null)
-                //    {
-                //        packedItem.PackedQty = packedItem.PackedQty + item.Qty; // reduce packedqty since, we are creating creditnote!
-                //        packedItem.RestQty = (packedItem.Qty - packedItem.PackedQty);
-                //        await _packingListItemsRepository.Update(packedItem);
-                //    }
-                //}
             }
             return orderProducts;
         }
@@ -3733,7 +3721,7 @@ namespace Avalia.Urdal.API.Services
                             if (orderLine.IsPackage == true)
                             {
                                 List<OrderOverview> childRecords = new List<OrderOverview>();
-                                AllChildrenForParent(allOrderLines.ToList(), orderLine, childRecords);
+                                GetAllChildrenForParent(allOrderLines.ToList(), orderLine, childRecords);
 
                                 var childrenIds = childRecords.Where(x => x.MainPackageId == null || x.MainPackageId == 0).Select(x => x.Id).Distinct().ToList(); // exclude sub package here!
                                 contentIds = childrenIds;
@@ -3772,7 +3760,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                        if (!fromInvoiceSave) materials = materials.Where(x => x.Invoice_Id == null).ToList(); // skipping this, if it is called from Invoice Update!
+                        // if (!fromInvoiceSave) materials = materials.Where(x => x.Invoice_Id == null).ToList(); // skipping this, if it is called from Invoice Update!
 
                         materials = materials.Where(x => x.IsPackedAndStockAdjusted != true);
 
@@ -3806,8 +3794,13 @@ namespace Avalia.Urdal.API.Services
 
                         foreach (var materialItem in materials)
                         {
-                            materialItem.IsPackedAndStockAdjusted = true;
-                            await _orderOverviewRepository.Update(materialItem);
+                            var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == materialItem.Id);
+                            if (getPackedItem != null)
+                            {
+                                bool isFullyPacked = checkIfFullyPacked(getPackedItem);
+                                materialItem.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
+                                await _orderOverviewRepository.Update(materialItem);
+                            }
                         }
 
                         // Reduce the stock for drain and fill type products!
@@ -3830,11 +3823,16 @@ namespace Avalia.Urdal.API.Services
                                 await _drainFillRepository.Update(drainFillObj);
                             }
 
-                            overviewDrainAndFill.IsPackedAndStockAdjusted = true;
+                            var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == overviewDrainAndFill.Id);
+                            if (getPackedItem != null)
+                            {
+                                bool isFullyPacked = checkIfFullyPacked(getPackedItem);
+                                overviewDrainAndFill.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
+                                await _orderOverviewRepository.Update(overviewDrainAndFill);
+                            }
                             await _orderOverviewRepository.Update(overviewDrainAndFill);
                         }
                     }
-
                 }
 
                 // Register only return items!
@@ -3891,10 +3889,16 @@ namespace Avalia.Urdal.API.Services
                                 await _orderOverviewRepository.Update(orderMaterial);
                             }
 
+                            if (packedItem != null && packedItem.RestQty > 0 && orderMaterial.IsPackedAndStockAdjusted == true)
+                            {
+                                orderMaterial.IsPackedAndStockAdjusted = null;
+                                await _orderOverviewRepository.Update(orderMaterial);
+                            }
+
                             if (orderMaterial.IsPackage == true)
                             {
                                 List<OrderOverview> childRecords = new List<OrderOverview>();
-                                AllChildrenForParent(orderMaterials.ToList(), orderMaterial, childRecords);
+                                GetAllChildrenForParent(orderMaterials.ToList(), orderMaterial, childRecords);
 
                                 var childrenIds = childRecords.Select(x => x.Id).Distinct().ToList();
                                 contentIds = childrenIds;
@@ -3907,10 +3911,18 @@ namespace Avalia.Urdal.API.Services
                                         var childRecord = orderMaterials.FirstOrDefault(x => x.Id == child);
                                         if (childRecord != null)
                                         {
-                                            if (isFullyReturned)
+                                            var childPackedItem = packingItems.FirstOrDefault(x => x.OrderOverviewId == childRecord.Id);
+                                            bool isChildFullyReturned = await canResetPackedProperty(item, childPackedItem);
+                                            if (isChildFullyReturned)
                                             {
                                                 childRecord.IsPacked = false;
                                                 childRecord = await _orderOverviewRepository.Update(childRecord);
+                                            }
+
+                                            if (childPackedItem != null && childPackedItem.RestQty > 0 && childRecord.IsPackedAndStockAdjusted == true)
+                                            {
+                                                childRecord.IsPackedAndStockAdjusted = null;
+                                                await _orderOverviewRepository.Update(childRecord);
                                             }
                                         }
                                     }
@@ -3941,10 +3953,10 @@ namespace Avalia.Urdal.API.Services
                         {
                             var productMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                            if (!fromCreditNote)
-                            {
-                                productMaterials = productMaterials.Where(x => x.Invoice_Id == null);
-                            }
+                            //if (!fromCreditNote)
+                            //{
+                            //    productMaterials = productMaterials.Where(x => x.Invoice_Id == null);
+                            //}
 
                             var productIds = productMaterials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
                             if (productIds == null) productIds = new List<int?>();
@@ -4032,6 +4044,15 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return isFullyReturned;
+        }
+
+        private bool checkIfFullyPacked(PackingListItem packedItem)
+        {
+            if (packedItem != null)
+            {
+                return (packedItem.RestQty == 0 || packedItem.RestQty == null);
+            }
+            return false;
         }
 
         #endregion
