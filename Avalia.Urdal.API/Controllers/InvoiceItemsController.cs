@@ -170,8 +170,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (orderObj != null)
                     {
                         //if it is a partial credit, then create new orderlines
-                        var orderProducts = _overviewServices.AddPartialInvoiceItemsToOverview(orderObj, result);
-                        if (orderProducts != null && orderProducts.Count > 0)
+                        var orderProducts = await _overviewServices.AddPartialInvoiceItemsToOverview(orderObj, result);
+                        if (orderProducts.Any())
                         {
                             await _orderProductServices.BulkAddProductsToOrderOverview(orderObj.Id, orderProducts, false, false);
                         }
