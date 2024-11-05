@@ -204,7 +204,9 @@ namespace Avalia.Urdal.API.Controllers
                         reportInfo.ParentOfferName = offerObj.Name ?? string.Empty;
                         reportInfo.ParentOfferNumber = offerObj.Number != null && offerObj.Number > 0 ? offerObj.Number.ToString() : string.Empty;
                     }
-                } 
+                }
+
+                reportInfo.ShipmentMethodName = "";
 
                 if (orderObj.UserWhoChangedToControlled != null)
                 {
