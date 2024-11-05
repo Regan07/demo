@@ -1612,7 +1612,7 @@ namespace Avalia.Urdal.API.Services
         // PACKING PROCESS method: SavePackingList in OrderOverviewSerives.cs
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
         {
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.IsPackedAndStockAdjusted != true);
 
             // exclude the package content!
             // records = records.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
@@ -1680,8 +1680,8 @@ namespace Avalia.Urdal.API.Services
             var isPartialCreditNote = invoice.IsPartialCredit ?? false;
             var invoiceId = isPartialCreditNote ? invoice.Id : invoice.Invoice_Ref;
 
-            var allRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == invoice.Order_Id && ((x.Product_Id != null && x.Product_Id != 0) || x.IsFixedPriceRow == true) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-            var invoicedRecords = allRecords.Where(x => x.Invoice_Id == invoiceId && ((x.Product_Id != null && x.Product_Id != 0) || x.IsFixedPriceRow == true) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var allRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == invoice.Order_Id && ((x.Product_Id != null && x.Product_Id != 0) || x.IsFixedPriceRow == true || x.IsFixedPriceRowForCredit == true) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var invoicedRecords = allRecords.Where(x => x.Invoice_Id == invoiceId && ((x.Product_Id != null && x.Product_Id != 0) || x.IsFixedPriceRow == true || x.IsFixedPriceRowForCredit == true) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             var updatedRecords = invoicedRecords.ToList();
             var records = new List<OrderOverview>();
 
@@ -1812,7 +1812,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 else
                                 {
-                                    // If it is not content product!
+                                    // If it is not package content!
                                     var packedItem = packingListItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
                                     if (packedItem != null)
                                     {
@@ -1855,7 +1855,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList(), isPartialCreditNote, false);
+            await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList(), isPartialCreditNote, false, null);
 
             // Drain and fill put back the stock which is taken out
             // Stock handling for Drain & Fill!

@@ -2295,6 +2295,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? EmployeeKickback { get; set; }
+        public virtual bool? IsFixedPriceRowForCredit { get; set; }
 
     }
 
@@ -2440,6 +2441,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SaleAccountId { get; set; }
         public virtual int? CostAccountId { get; set; }
         public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
+        public virtual bool? IsFixedPriceRowForCredit { get; set; }
     }
 
     /// <summary>

@@ -1894,8 +1894,24 @@ BEGIN
 END
 ELSE
     UPDATE [dbo].[Translation] set 
-    [En_Value] = 'Product packing/return',
-    [No_Value] = 'Vare pakking/retur',
-    [Po_Value] = 'Product packing/return',
-    [Sw_Value] = 'Product packing/return'
+    [En_Value] = 'Product return',
+    [No_Value] = 'Vare retur',
+    [Po_Value] = 'Product return',
+    [Sw_Value] = 'Product return'
     WHERE [SectionKey] = 'overview' AND [Key] = 'productReturn';
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'productPackOrReturn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'productPackOrReturn', N'Product packing/return', N'Vare pakking/retur', N'Product packing/return', N'Product packing/return')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'returnQty')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'returnQty', N'Return qty', N'Returneres', N'Return qty', N'Return qty')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'packOrReturnQtyExceedsQtyIssue')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'packOrReturnQtyExceedsQtyIssue', N'Some orderlines pack/return qty exceeds qty', N'Some orderlines pack/return qty exceeds qty', N'Some orderlines pack/return qty exceeds qty', N'Some orderlines pack/return qty exceeds qty')
+END;
