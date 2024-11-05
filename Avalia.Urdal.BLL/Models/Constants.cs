@@ -201,7 +201,8 @@ namespace Avalia.Urdal.BLL.Models
                                                             "timothy@avalia.no",
                                                             "komathi@processdrive.com",
                                                             "pavithra@processdrive.com",
-                                                            "aevin.rabago@gmail.com"
+                                                            "aevin.rabago@gmail.com",
+                                                            "gopinath@processdrive.com"
                                                 };
 
         public const int INVALID_TOKEN_STATUS_CODE = 410;
