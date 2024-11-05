@@ -103,6 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<Shipment> shipmentRepository,
             [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Offer> _offerRepo,
             [FromServices] IMapper mapper)
@@ -207,6 +208,14 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 reportInfo.ShipmentMethodName = "";
+                if (orderObj.ShipmentId != null && orderObj.ShipmentId > 0)
+                {
+                    var shipmentObj = await shipmentRepository.GetById(orderObj.ShipmentId ?? 0);
+                    if (shipmentObj != null)
+                    {
+                        reportInfo.ShipmentMethodName = shipmentObj.Name ?? string.Empty;
+                    }
+                }
 
                 if (orderObj.UserWhoChangedToControlled != null)
                 {
