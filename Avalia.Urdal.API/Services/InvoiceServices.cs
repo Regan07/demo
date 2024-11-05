@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IOrderProductServices _orderProductServices;
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentsRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentsRepository;
 
@@ -109,7 +110,8 @@ namespace Avalia.Urdal.API.Services
             IInvoicePdfServices invoicePdfServices,
             IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentsRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentsRepository,
-            IDBRepository<OrderRentalApproval> orderRentalApprovalRepository
+            IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
+            IOrderProductServices orderProductServices
            )
         {
             _authServices = authServices;
@@ -150,6 +152,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceAttachmentsRepository = invoiceAttachmentsRepository;
             _orderRentalApprovalRepository = orderRentalApprovalRepository;
             _packingListItemsRepository = packingListItemsRepository;
+            _orderProductServices = orderProductServices;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, DateTime? invoiceDate = null)
@@ -352,6 +355,7 @@ namespace Avalia.Urdal.API.Services
 
                             item.Qty = packedObj.PackedQty;
                             item.To_Invoice = packedObj.PackedQty;
+                            item.IsPackedAndStockAdjusted = true; // Setting it to true! because whatever packed will be fully packed now!
                             item = _orderOverviewServices.DoAllSummingForOrderOverview(item, 0, exchangeRate);
                         }
 
@@ -421,7 +425,7 @@ namespace Avalia.Urdal.API.Services
 
                         //update content rows if current row is a package
                         List<OrderOverview> getChildRecords = new List<OrderOverview>();
-                        _orderOverviewServices.AllChildrenForParent(allOrderOverviews.ToList(), item, getChildRecords);
+                        _orderOverviewServices.GetAllChildrenForParent(allOrderOverviews.ToList(), item, getChildRecords);
                         foreach (var packageContent in getChildRecords)
                         {
                             packageContent.Invoice_Id = invoice.Id;
@@ -473,44 +477,33 @@ namespace Avalia.Urdal.API.Services
 
         private async Task splitNewRowFromUnPacked(Order order, OrderOverview orderLine, decimal restQty, decimal exchangeRate)
         {
-            //need to create a new orderoverview record
+
+            List<OrderProduct> orderProducts = new List<OrderProduct>();
+
             var newOrderOverview = CommonHelper.Clone(orderLine);
-            newOrderOverview.Id = 0;
-            newOrderOverview.Qty = restQty;
-            newOrderOverview.To_Invoice = restQty;
-            newOrderOverview.Comments = string.Empty;
-            newOrderOverview.Created_By = _authServices != null ? _authServices.GetUserId() : -1;
-            newOrderOverview.Created_On = DateTime.Now.Date;
-            newOrderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
-            newOrderOverview.Modified_On = DateTime.Now;
-            newOrderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderOverview, 0, exchangeRate);
-            newOrderOverview.Invoice_Id = null;
-            newOrderOverview.Invoice_Item_Id = null;
-            newOrderOverview.IsPacked = null;
-            newOrderOverview.IsPackedAndStockAdjusted = null;
-            newOrderOverview.IsSupplierOrderCreatedByBackOrder = null;
-            newOrderOverview.SupplierOrderId = null;
-            newOrderOverview.SupplierOrderItemId = null;
-            newOrderOverview.Supplier_InvoiceId = null;
-            newOrderOverview.Supplier_InvoiceNumber = null;
-            newOrderOverview.SupplierOrderItemIdRef = null;
-            newOrderOverview.Tripletex_Id = null;
-            newOrderOverview.Tripletex_Url = null;
-            newOrderOverview.PcKasse_Id = null;
-            newOrderOverview.Cordel_Id = null;
-            newOrderOverview.VismaBusiness_Id = null;
-            newOrderOverview.Entry_Id = 0;
+            OrderProduct orderProduct = new OrderProduct();
+            orderProduct.OrderId = order.Id;
+            orderProduct.ProductId = newOrderOverview.Product_Id;
+            orderProduct.Qty = restQty;
+            orderProduct.ProductNumber = newOrderOverview.Number;
+            orderProduct.Product_Text = newOrderOverview.Description;
+            orderProduct.Cost = newOrderOverview.Net_Price;
+            orderProduct.Price = newOrderOverview.Base_Price;
+            orderProduct.Discount = newOrderOverview.Discount;
+            orderProduct.Invoice_Id = null;
+            orderProduct.Invoice_Item_Id = null;
+            orderProduct.AddToFixedPriceRow = false;
+            orderProduct.HasOnlyContent = false;
+            orderProduct.IsPackage = false;
+            orderProduct.Unit_Id = newOrderOverview.Unit_Id;
+            orderProduct.Vat = newOrderOverview.Vat;
+            orderProduct.VatCode = newOrderOverview.VatCode;
+            orderProduct.Comments = string.Empty;
+            orderProduct.RelatedInvoice_OrderOverviewId = null;
 
-            bool orderHasFixedPriceLines = order != null && order.IncludeSelectedAndExcludeNewOrderlines == true;
-            if (orderHasFixedPriceLines)
-            {
-                newOrderOverview.Is_Excluded = true;
-            }
+            orderProducts.Add(orderProduct);
 
-            await _orderOverviewRepository.Add(newOrderOverview);
-
-            //set order
-            await _orderOverviewServices.SetOrderIndexForNewRows(newOrderOverview);
+            await _orderProductServices.BulkAddProductsToOrderOverview(order.Id, orderProducts, false, false);
         }
 
         private async Task autoAddProductAttachmentsAsInvoiceAttachments(int invoiceId, List<int> productIds)
@@ -1715,7 +1708,7 @@ namespace Avalia.Urdal.API.Services
                                 if (getParentObj.IsPackage == true)
                                 {
                                     List<OrderOverview> getChildRecords = new List<OrderOverview>();
-                                    _orderOverviewServices.AllChildrenForParent(allRecords.ToList(), getParentObj, getChildRecords);
+                                    _orderOverviewServices.GetAllChildrenForParent(allRecords.ToList(), getParentObj, getChildRecords);
                                     decimal invoiceQty = (material.Qty ?? 0) * -1;
                                     foreach (var childRecord in getChildRecords)
                                     {
@@ -1745,7 +1738,7 @@ namespace Avalia.Urdal.API.Services
                             if (material.IsPackage == true)
                             {
                                 List<OrderOverview> getChildRecords = new List<OrderOverview>();
-                                _orderOverviewServices.AllChildrenForParent(allRecords.ToList(), material, getChildRecords);
+                                _orderOverviewServices.GetAllChildrenForParent(allRecords.ToList(), material, getChildRecords);
                                 records.AddRange(getChildRecords);
                             }
                             else if (material.Is_Parent_Row == true)
@@ -1932,6 +1925,16 @@ namespace Avalia.Urdal.API.Services
                     await _orderOverviewRepository.Update(packedRow);
                 }
             }
+
+            if (packedItem.RestQty > 0)
+            {
+                var packedRow = await _orderOverviewRepository.GetById(packedItem.OrderOverviewId);
+                if (packedRow != null && packedRow.IsPackedAndStockAdjusted == true)
+                {
+                    packedRow.IsPackedAndStockAdjusted = null;
+                    await _orderOverviewRepository.Update(packedRow);
+                }
+            }
         }
 
         private List<OrderOverview> getContentIdsThatArePackedForPartial(List<OrderOverview> packedItems, List<OrderOverview> allRecords)
@@ -1942,7 +1945,7 @@ namespace Avalia.Urdal.API.Services
                 if (item.IsPackage == true)
                 {
                     List<OrderOverview> getChildRecords = new List<OrderOverview>();
-                    _orderOverviewServices.AllChildrenForParent(allRecords.ToList(), item, getChildRecords);
+                    _orderOverviewServices.GetAllChildrenForParent(allRecords.ToList(), item, getChildRecords);
 
                     contents.AddRange(getChildRecords);
                 }
@@ -1986,7 +1989,7 @@ namespace Avalia.Urdal.API.Services
                 if (item.IsPackage == true)
                 {
                     List<OrderOverview> getChildRecords = new List<OrderOverview>();
-                    _orderOverviewServices.AllChildrenForParent(allRecords.ToList(), item, getChildRecords);
+                    _orderOverviewServices.GetAllChildrenForParent(allRecords.ToList(), item, getChildRecords);
                     if (getChildRecords != null && getChildRecords.Any())
                     {
                         foreach (var child in getChildRecords)
