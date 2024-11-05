@@ -1035,6 +1035,7 @@ namespace Avalia.Urdal.API.Services
                 if (getProductObj != null)
                 {
                     decimal costValue = 0;
+                    decimal positiveStock = 0;
                     decimal productStock = 0;
                     foreach (var currentReceivedItem in item)
                     {
@@ -1044,7 +1045,11 @@ namespace Avalia.Urdal.API.Services
                         if (stock != 0)
                         {
                             decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                            costValue = costValue + (stock * costPrice);
+                            if (stock > 0)
+                            {
+                                costValue = costValue + (stock * costPrice);
+                                positiveStock += stock;
+                            }
                             productStock = productStock + stock;
                         }
                     }
@@ -1068,7 +1073,11 @@ namespace Avalia.Urdal.API.Services
                         sheetItem.Created_By = userId;
                         sheetItem.Created_On = DateTime.Now;
 
-                        sheetItem.CostPrice = Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
+                        sheetItem.CostPrice = Math.Round(costValue / (positiveStock == 0 ? 1 : positiveStock), 2, MidpointRounding.AwayFromZero);
+                        if (sheetItem.CostPrice == 0)
+                        {
+                            sheetItem.CostPrice = getProductObj.CostPrice;
+                        }
                         sheetItem.SalesPrice = getProductObj.SalesPrice;
 
                         if (checkProductGroupCondition)
