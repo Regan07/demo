@@ -97,6 +97,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@id", id);
             var result = await dBProcedureRepository.GetInspectionDetailView(parameters);
 
+            if (result == null)
+            {
+                return NotFound();
+            }
+
             result.UserHavePermissionOnEquipmentCategory = false;
             if (result.EquipmentCategoryId != null && result.EquipmentCategoryId > 0)
             {
