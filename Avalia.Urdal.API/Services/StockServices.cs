@@ -659,10 +659,13 @@ namespace Avalia.Urdal.API.Services
                         decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                         var stock = receivedQties + adjustedQties;
                         decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0;
-                        costValue += stock * costPrice;
-                        productStock = productStock + stock;
+
+                        if (stock > 0)
+                        {
+                            costValue += stock * costPrice;
+                        }
+                        productStock += stock;
                     }
-                    // productStock = item.OnStock;
 
                     if (requestModel.ReportDate != null)
                     {

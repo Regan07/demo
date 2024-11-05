@@ -202,6 +202,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (offerObj != null)
                     {
                         reportInfo.ParentOfferName = offerObj.Name ?? string.Empty;
+                        reportInfo.ParentOfferNumber = offerObj.Number != null && offerObj.Number > 0 ? offerObj.Number.ToString() : string.Empty;
                     }
                 } 
 
