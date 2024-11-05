@@ -428,7 +428,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (existingObj.Id == 0)
                     {
-                        existingObj = await CreateAsync(existingObj, true, false);
+                        existingObj = await CreateAsync(existingObj, false, true);
 
                     }
                     else
