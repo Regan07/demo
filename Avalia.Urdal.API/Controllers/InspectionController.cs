@@ -603,9 +603,10 @@ namespace Avalia.Urdal.API.Controllers
                     if (notCompletedChecklists.Count() > 0) return StatusCode(205);*/
 
                     /* Updated status to completed to unlocked checklists */
-                    var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.Status != 2).ToList(); // x.MachineServiceRadioStatus == "Ja" && 
+                    var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.Status != 2 || x.Is_Approved != true).ToList(); // x.MachineServiceRadioStatus == "Ja" && 
                     Dictionary<string, object> updateProperty = new Dictionary<string, object>();
                     updateProperty.Add("status", 2);
+                    updateProperty.Add("is_approved", 1);
                     var updatedChecklists = await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklistsToUpdateStatus, updateProperty);
 
                     if (updatedChecklists != null)

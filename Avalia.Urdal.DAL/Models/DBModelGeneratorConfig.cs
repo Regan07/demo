@@ -2876,6 +2876,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DeliveryTerm { get; set; }
         public virtual bool? IsFixedPriceOffer { get; set; }
         public virtual DateTime? StatusUpdatedOn { get; set; }
+        public virtual int? ShipmentId { get; set; }
     }
 
     /// <summary>
@@ -6113,6 +6114,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDeletedOnOutlook { get; set; }
         public virtual string EquipmentSerialNumber { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual int? ShipmentId { get; set; }
     }
 
     /// <summary>
@@ -8019,6 +8021,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("Shipment", Schema = "dbo")]
+    public partial class Shipment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
     }
 }

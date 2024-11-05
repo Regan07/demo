@@ -1,0 +1,3 @@
+﻿INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [ModuleId], [Path], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page], [TranslationKey])
+VALUES (N'Shipment', N'Shipment', N'Shipment', N'Shipment', 1, N'shipments', '/shipments' ,N'mdi-package', (Select (Order_No) From WebPage where Path = '/customersaletypes'), 0, (Select (Parent_Id) From WebPage where Path = '/customersaletypes'), 1, 'layout.shipments')
+GO
