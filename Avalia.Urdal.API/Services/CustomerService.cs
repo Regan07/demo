@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Services
             _customerHangfireServices = customerHangfireServices;
         }
 
-        public async Task<Customer> CreateAsync(Customer obj, bool createBuiliding = false, bool isFromImport = false)
+        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false)
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
