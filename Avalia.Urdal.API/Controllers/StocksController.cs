@@ -464,6 +464,13 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+
+            var productObj = new Product();
+            if (product_id > 0)
+            {
+                productObj = await _productsRepository.GetSingle(x => x.Id == product_id);
+            }
+
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var allStocks = _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id).Result.OrderBy(x => x.ReceivedOn);
             if (allStocks != null)
@@ -480,6 +487,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in groupedList)
             {
                 decimal costValue = 0;
+                decimal positiveStock = 0;
                 decimal productStock = 0;
                 foreach (var currentReceivedItem in item)
                 {
@@ -489,7 +497,11 @@ namespace Avalia.Urdal.API.Controllers
                     if (stock != 0)
                     {
                         decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                        costValue = costValue + (stock * costPrice);
+                        if (stock > 0)
+                        {
+                            costValue = costValue + (stock * costPrice);
+                            positiveStock += stock;
+                        }
                         productStock = productStock + stock;
                     }
 
@@ -516,7 +528,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 decimal onStockVal = productInStock.On_Stock ?? 0;
 
-                productInStock.CostPrice = Math.Round(costValue / (onStockVal == 0 ? 1 : onStockVal), 2, MidpointRounding.AwayFromZero);
+                productInStock.CostPrice = Math.Round(costValue / (positiveStock == 0 ? 1 : positiveStock), 2, MidpointRounding.AwayFromZero);
+
+                if (productInStock.CostPrice == 0)
+                {
+                    productInStock.CostPrice = productObj.CostPrice;
+                }
                 productInStockModel.Add(productInStock);
 
             }
@@ -618,6 +635,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in groupedList)
                 {
                     decimal costValue = 0;
+                    decimal positiveStock = 0;
                     decimal productStock = 0;
                     foreach (var currentReceivedItem in item)
                     {
@@ -627,7 +645,11 @@ namespace Avalia.Urdal.API.Controllers
                         if (stock != 0)
                         {
                             decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0;
-                            costValue = costValue + (stock * costPrice);
+                            if (stock > 0)
+                            {
+                                costValue = costValue + (stock * costPrice);
+                                positiveStock += stock;
+                            }
                             productStock = productStock + stock;
                         }
                     }
@@ -656,9 +678,12 @@ namespace Avalia.Urdal.API.Controllers
 
                         productInStock.BatchNumber = item.Key.BatchNumber;
                         decimal onStockVal = productInStock.On_Stock ?? 0;
-                        productInStock.CostPrice = Math.Round(costValue / (onStockVal == 0 ? 1 : onStockVal), 2, MidpointRounding.AwayFromZero);
+                        productInStock.CostPrice = Math.Round(costValue / (positiveStock == 0 ? 1 : positiveStock), 2, MidpointRounding.AwayFromZero);
                     }
-
+                    if (productInStock.CostPrice == 0)
+                    {
+                        productInStock.CostPrice = productObj.CostPrice ?? 0;
+                    }
                     productInStockModel.Add(productInStock);
                 }
             }
