@@ -341,6 +341,7 @@ namespace Avalia.Urdal.API.Services
 
             order.DeliveryTerm = offerObj.DeliveryTerm;
             order.DeliveryTime = offerObj.DeliveryTime;
+            order.ShipmentId = offerObj.ShipmentId;
 
             order.HasFixedPrice = offerObj.HasFixedPrice;
             order.IsHourlyBased = offerObj.IsHourlyBased;
@@ -779,6 +780,7 @@ namespace Avalia.Urdal.API.Services
 
             offer.DeliveryTerm = orderObj.DeliveryTerm;
             offer.DeliveryTime = orderObj.DeliveryTime;
+            offer.ShipmentId = orderObj.ShipmentId;
 
             offer.Payment_Term = orderObj.Payment_Term;
             offer.Our_Reference = userId;
