@@ -1589,8 +1589,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         // add the inspection type at previous row
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row-1}"].Value = inspectionType.Name;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row-1}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}:{Constants.EXCEL_COLUMNS[columnIndex + 2]}{row - 1}"].Merge = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}:{Constants.EXCEL_COLUMNS[columnIndex + (isDefaultInspection ? 1 : 2)]}{row - 1}"].Merge = true;
 
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastVisit", lang, translations);
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
