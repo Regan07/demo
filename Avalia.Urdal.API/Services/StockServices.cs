@@ -652,6 +652,7 @@ namespace Avalia.Urdal.API.Services
                         currentReceivedItems = new List<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice> { };
                     }
                     decimal costValue = 0;
+                    decimal positiveStock = 0;
                     decimal productStock = 0;
                     foreach (var currentReceivedItem in currentReceivedItems)
                     {
@@ -659,10 +660,14 @@ namespace Avalia.Urdal.API.Services
                         decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                         var stock = receivedQties + adjustedQties;
                         decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0;
-                        costValue += stock * costPrice;
-                        productStock = productStock + stock;
+
+                        if (stock > 0)
+                        {
+                            costValue += stock * costPrice;
+                            positiveStock += stock;
+                        }
+                        productStock += stock;
                     }
-                    // productStock = item.OnStock;
 
                     if (requestModel.ReportDate != null)
                     {
@@ -683,7 +688,7 @@ namespace Avalia.Urdal.API.Services
                         inventory.Available = productStock;
                         inventory.TotalInventory = costValue;
 
-                        inventory.CostPrice = Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
+                        inventory.CostPrice = Math.Round(costValue / (positiveStock == 0 ? 1 : positiveStock), 2, MidpointRounding.AwayFromZero);
 
                         //inventory.TotalInventory = inventory.Available * inventory.CostPrice;
                         // Find difference

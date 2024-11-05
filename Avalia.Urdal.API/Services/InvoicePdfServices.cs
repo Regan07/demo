@@ -5208,7 +5208,7 @@ namespace Avalia.Urdal.API.Services
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
                 {
-                    dueDate = payload.Due_Date.Value.ToString("dd.MM.yyyy");
+                    dueDate = $"{payload.Due_Date.Value.ToString("yyyy")}-{payload.Due_Date.Value.ToString("MM")}-{payload.Due_Date.Value.ToString("dd")}";
                 }
                 string invoiceDate = string.Empty;
                 if (payload.Invoice_Date != null)
