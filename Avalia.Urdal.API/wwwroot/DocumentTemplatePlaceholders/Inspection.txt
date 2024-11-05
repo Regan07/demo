@@ -8,5 +8,8 @@
 {"title":"Anlegg nummer","name":"EquipmentNumber"},
 {"title":"Anlegg serienummer","name":"EquipmentSerialNumber"},
 {"title":"Anlegg navn","name":"EquipmentName"},
-{"title":"Anlegg's Kunde navn","name":"EquipmentCustomerName"}
+{"title":"Anlegg's Kunde navn","name":"EquipmentCustomerName"},
+{"title":"Anlegg's location","name":"EquipmentLocation"},
+{"title":"Anlegg's adressegate","name":"EquipmentBuildingAddress"},
+{"title":"Anlegg's adressekortnavn","name":"EquipmentBuildingShortName"}
 ]

@@ -204,7 +204,9 @@ namespace Avalia.Urdal.API.Controllers
                         reportInfo.ParentOfferName = offerObj.Name ?? string.Empty;
                         reportInfo.ParentOfferNumber = offerObj.Number != null && offerObj.Number > 0 ? offerObj.Number.ToString() : string.Empty;
                     }
-                } 
+                }
+
+                reportInfo.ShipmentMethodName = "";
 
                 if (orderObj.UserWhoChangedToControlled != null)
                 {
@@ -369,7 +371,12 @@ namespace Avalia.Urdal.API.Controllers
 
             var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
 
-            if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 11)
+            if (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
+            {
+                orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            }
+
+            if (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
             {
                 orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
             }
