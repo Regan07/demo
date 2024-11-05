@@ -3107,9 +3107,9 @@ namespace Avalia.Urdal.API.Services
                 orderProduct.Vat = item.Vat;
                 orderProduct.VatCode = item.VatCode;
                 orderProduct.Comments = item.Comments;
-                orderProduct.RelatedInvoice_OrderOverviewId = item.OrderOverviewId;
+                orderProduct.RelatedInvoice_OrderOverviewId = item.ParentOrderOverviewId;
 
-                var orderOverviewRecord = await _orderOverviewRepository.GetSingle(x => x.Id == item.OrderOverviewId);
+                var orderOverviewRecord = await _orderOverviewRepository.GetSingle(x => x.Id == item.ParentOrderOverviewId);
                 if (orderOverviewRecord != null)
                 {
                     orderProduct.IsFixedPriceRowForCredit = orderOverviewRecord.IsFixedPriceRow;

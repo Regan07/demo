@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (item.IsPackage == true)
                     {
                         List<OrderOverview> getChildRecords = new List<OrderOverview>();
-                        _orderOverviewServices.AllChildrenForParent(allRecords.ToList(), item, getChildRecords);
+                        _orderOverviewServices.GetAllChildrenForParent(allRecords.ToList(), item, getChildRecords);
                         finalList.AddRange(getChildRecords);
                     }
                 }
