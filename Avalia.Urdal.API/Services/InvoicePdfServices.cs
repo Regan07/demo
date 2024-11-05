@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<OrderBuilding> _orderBuildingRepository;
         private readonly IDBRepository<Building> _buildingRepository;
+        private readonly IDBRepository<Shipment> _shipmentRepository;
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -84,6 +85,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IDBRepository<OrderBuilding> orderBuilding,
             IDBRepository<Building> building,
+            IDBRepository<Shipment> shipmentRepository,
             IPdfMergerServices pdfMergerServices,
             IDocumentManagementServices documentManagementServices,
             IPricesCalculationServices pricesCalculationServices,
@@ -115,6 +117,7 @@ namespace Avalia.Urdal.API.Services
             _rentalAttachmentFileRepository = rentalAttachmentFileRepository;
             _orderBuildingRepository = orderBuilding;
             _buildingRepository = building;
+            _shipmentRepository = shipmentRepository;
 
             _pricesCalculationServices = pricesCalculationServices;
 
@@ -544,6 +547,19 @@ namespace Avalia.Urdal.API.Services
                     creationModel.Order_Number = orderObj.Number.ToString();
                     creationModel.Order_Name = orderObj.Name;
                     creationModel.ProjectNameNumber = creationModel.Order_Number;
+                    creationModel.Order_DeliveryTerm = orderObj.DeliveryTerm;
+
+                    string shipment = string.Empty;
+                    if (orderObj.ShipmentId != null)
+                    {
+                        var shipmentObj = await _shipmentRepository.GetById((int)orderObj.ShipmentId);
+                        if (shipmentObj != null)
+                        {
+                            shipment = shipmentObj.Name;
+                        }
+                    }
+                    creationModel.Order_Shipment = shipment;
+
                     if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
                     else creationModel.ProjectNameNumber += creationModel.Order_Name;
                 }
@@ -5484,13 +5500,13 @@ namespace Avalia.Urdal.API.Services
                                         </tr>
                                         <tr>
                                             <td width='20%'><b>" + translation.liveCondition + @"</b></td>
-                                            <td width='30%'>-</td>
+                                            <td width='30%'>" + payload.Order_DeliveryTerm + @"</td>
                                             <td width='20%' style='padding-left: 7px !important;'><b>" + translation.interestLatePayment + @"</b></td>
                                             <td width='30%'>9.00 %</td>
                                         </tr>
                                         <tr>
                                             <td width='20%'><b>" + translation.formDelivery + @"</b></td>
-                                            <td width='30%'>-</td>
+                                            <td width='30%'>" + payload.Order_Shipment + @"</td>
                                             <td width='20%' style='padding-left: 7px !important;'><b>" + translation.interestLatePayment + @"</b></td>
                                             <td width='30%'>9%</td>
                                         </tr>
@@ -5523,9 +5539,9 @@ namespace Avalia.Urdal.API.Services
                                                         <td class='text-right'><strong>" + translation.toPay + @"</strong></td>
                                                     </tr>
                                                     <tr>
-                                                        <td>NOK</td>
+                                                        <td>" + payload.CurrencyName + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
-                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
+                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(getTotalAmount, true) + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</td>
                                                     </tr>
