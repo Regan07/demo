@@ -1016,13 +1016,17 @@ namespace Avalia.Urdal.API.Controllers
             {
                 // Convert the prices into currency exchange rate!!!
                 decimal activeExchangeRate = 1;
-                var currencies = listOfCurrencies.Where(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
-                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                if (currencyExchangeRate != null)
+                if (offerObj != null && offerObj.InvoiceCurrencyId != null && offerObj.InvoiceCurrencyId > 0)
                 {
-                    activeExchangeRate = currencyExchangeRate.ExchangeRate;
+                    var currencies = listOfCurrencies.Where(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
+                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (currencyExchangeRate != null)
+                    {
+                        activeExchangeRate = currencyExchangeRate.ExchangeRate;
+                    }
                 }
+
                 if (nokCurrency != null)
                 {
                     decimal nokExchangeRate = 1;
