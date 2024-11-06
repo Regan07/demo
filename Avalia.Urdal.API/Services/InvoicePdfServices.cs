@@ -457,6 +457,11 @@ namespace Avalia.Urdal.API.Services
 
                 bool isCreditNote = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE;
 
+                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_WIIG)
+                {
+                    locale = "en";
+                }
+
                 // Add the translation data!!
                 var translationsList = getInvoiceReportTranslationData(systemInfomation, allTranslations.ToList(), locale);
 
@@ -5347,14 +5352,14 @@ namespace Avalia.Urdal.API.Services
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
-                                        <p><b>" + translation.deliveryAdress + @"</b></p>
+                                        <p><b>Delivery Address</b></p>
                                         <span> " + payload.ProjectAddressObjData.Address1 + @"</span><br>
                                         <span>" + payload.ProjectAddressObjData.Address2 + @"</span><br>
                                         <span>" + payload.ProjectAddressObjData.PostCode + " " + payload.ProjectAddressObjData.City + " " + deliveryCountry + @"</span>
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
-                                        <p>"+ translation.your_ref +": "+ payload.ReferenceComment + @" </p>
+                                        <p>Your Reference: "+ payload.ReferenceComment + @" </p>
                                     </div>
                                     </div>
                                 </div>
@@ -5371,7 +5376,7 @@ namespace Avalia.Urdal.API.Services
                                         <h4><b>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</b></h4>
                                         <p style='margin-bottom: 2px;'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @": "+ invoiceDate + @"</p>
                                         <p style='margin-bottom: 2px;'>Sales Order:"+ payload.Order_Number + @"</p>
-                                        <p style='margin-bottom: 2px;'>" + translation.payment_Term + ": "+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @"</p>
+                                        <p style='margin-bottom: 2px;'>Payment Terms:"+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @"</p>
                                         <p style='margin-bottom: 2px;'>Delivery Terms:" + payload.OrderObj.DeliveryTerm + @"</p>
                                         <p style='margin-bottom: 2px;'>Sales Person:" + ourReference + @"</p>
                                         <h4><b>PAYMENT DETAILS</b></h4>
@@ -5416,7 +5421,7 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless table-sm'>
                                 <tbody>
                                   <tr>
-                                    <td>" + translation.sumExclMva + @"</td>
+                                    <td>Total ex. VAT</td>
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
                                   </tr>
                                   <tr>
