@@ -812,7 +812,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //
-            headerText = headerText.Replace("{{Report_logo}}", commonSettingForInvoiceRendering.Report_Logo);
+            headerText = headerText.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
 
