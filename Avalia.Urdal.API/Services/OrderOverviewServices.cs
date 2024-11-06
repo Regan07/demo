@@ -4042,7 +4042,16 @@ namespace Avalia.Urdal.API.Services
                     // it is from return! do subtract the qty!
                     packedItem.PackedQty = packedItem.PackedQty - item.ReturnQty;
                     packedItem.RestQty = (packedItem.Qty - packedItem.PackedQty);
-                    await _packingListItemsRepository.Update(packedItem);
+                    if (packedItem.PackedQty == 0)
+                    {
+                        // If Packed goes 0, then delete the packing!
+                        isFullyReturned = true;
+                        await _packingListItemsRepository.Delete(packedItem);
+                    }
+                    else
+                    {
+                        await _packingListItemsRepository.Update(packedItem);
+                    }
                 }
                 else
                 {
