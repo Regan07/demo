@@ -380,7 +380,7 @@ namespace Avalia.Urdal.API.Controllers
                 customer.IsCustomer = true;
                 customer.CreatedFrom = leadObj.Id.ToString();
 
-                var newCustomer = await customerServices.CreateAsync(customer);
+                var newCustomer = await customerServices.CreateAsync(customer, false, false);
 
                 await _moduleFolderServices.MoveLeadToCustomerBaseFolder(leadObj, customer);
 

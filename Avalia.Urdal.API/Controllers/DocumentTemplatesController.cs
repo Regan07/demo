@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<ModuleWithFieldsList>> GetPlaceholderFieldsByModules(
             List<int> moduleIds)
         {
-            if (moduleIds != null && moduleIds.Count > 0)
+            if (moduleIds != null && moduleIds.Any())
             {
                 List<ModuleWithFieldsList> moduleWithFields = new List<ModuleWithFieldsList>();
                 foreach (int module in moduleIds)
@@ -229,6 +229,7 @@ namespace Avalia.Urdal.API.Controllers
                     moduleWithField.Fields = _moduleFolderServices.GetModuleFieldsByModule(module);
                     moduleWithFields.Add(moduleWithField);
                 }
+
                 return moduleWithFields;
             }
             else

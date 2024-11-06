@@ -32,6 +32,7 @@ namespace Avalia.Urdal.BLL.Models
         public string CurrencyName { get; set; }
         public string ParentOfferName { get; set; }
         public string ParentOfferNumber { get; set; }
+        public string ShipmentMethodName { get; set; }
     }
 
     public class OrderRentalEquipmentView : OrderRentalEquipment

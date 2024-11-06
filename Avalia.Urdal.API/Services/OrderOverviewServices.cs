@@ -3505,10 +3505,6 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview.PackageId = fixedPriceRow.Id;
                     }
-                    if (fixedPriceRow.Invoice_Id != null && fixedPriceRow.Invoice_Id > 0)//as per #22935 if the fixed price row is already invoiced, the set all its children as well as invoiced.
-                    {
-                        orderOverview.Invoice_Id = fixedPriceRow.Invoice_Id;
-                    }
                 }
             }
             return orderOverview;

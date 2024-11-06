@@ -5151,7 +5151,7 @@ namespace Avalia.Urdal.API.Services
                     getContent += @"<tr>
                                         <td class='th-fontsize' width='10%'>"+ itemRow + @"</td>
                                         <td class='th-fontsize' width='30%'>"+ item.Description + @"</td>
-                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + item.ProductUnitName + @"</td>
+                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + "ea" + @"</td>
 
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Base_Price ?? 0, true) + @"</td>
 
@@ -5202,13 +5202,14 @@ namespace Avalia.Urdal.API.Services
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
-                string orgNr = !string.IsNullOrEmpty(payload.CommonSettingObjData.OrganizationNumber) ? "NO" + payload.CommonSettingObjData.OrganizationNumber : "";
+                string orgNrPostFix = string.IsNullOrEmpty(payload.CommonSettingObjData.OrganizationNumberPostFix) ? "" : payload.CommonSettingObjData.OrganizationNumberPostFix;
+                string orgNr = !string.IsNullOrEmpty(payload.CommonSettingObjData.OrganizationNumber) ?  "NO" +  payload.CommonSettingObjData.OrganizationNumber + orgNrPostFix : "";
 
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
                 {
-                    dueDate = payload.Due_Date.Value.ToString("dd.MM.yyyy");
+                    dueDate = $"{payload.Due_Date.Value.ToString("yyyy")}-{payload.Due_Date.Value.ToString("MM")}-{payload.Due_Date.Value.ToString("dd")}";
                 }
                 string invoiceDate = string.Empty;
                 if (payload.Invoice_Date != null)
@@ -5344,7 +5345,7 @@ namespace Avalia.Urdal.API.Services
                                     <div class='col-xs-12' style='margin-top: 10px;'>
                                         <h5><b>"+ payload.CommonSettingObjData.PartyName + @"</b></h5>
                                         <p style='margin-bottom: 2px;'>" + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"</p>
-                                        <p style='margin-bottom: 2px;'>Orgnr:" + orgNr + @"</p>
+                                        <p style='margin-bottom: 2px;'>Company reg. No./ VAT No.:" + orgNr + @"</p>
                                         <p style='margin-bottom: 2px;'>Phone: " + payload.CommonSettingObjData.ContactTelephone + @"</p>
                                         <p style='margin-bottom: 2px;'>Email: " + payload.CommonSettingObjData.ContactEmail + @"</p>
                                     </div>
