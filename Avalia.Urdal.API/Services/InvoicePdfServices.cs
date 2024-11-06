@@ -718,7 +718,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_WIIG)
                 {
-                    base64Content = await dfWiigInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await dfWiigInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale);
                 }
                 return base64Content;
             }
@@ -791,6 +791,11 @@ namespace Avalia.Urdal.API.Services
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_Jakobsen.txt";
             }
+            else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_WIIG)
+            {
+                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_DFWiig.txt";
+            }
+
             var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateHeaderFileName;
             var headerText = string.Empty;
             //Read License template file 
@@ -798,6 +803,10 @@ namespace Avalia.Urdal.API.Services
             {
                 headerText = sr.ReadToEnd();
             }
+
+            //
+            
+
             string invoiceNumber = string.Empty;
             string dueDate = string.Empty;
             string comments = string.Empty;
@@ -5125,7 +5134,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<string> dfWiigInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale)
         {
             try
             {
@@ -5160,6 +5169,13 @@ namespace Avalia.Urdal.API.Services
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Price ?? 0, true) + @"</td>
                                 </tr>";
                 }
+
+                //if (payload.CommonSettingData != null)
+                //{
+                //    payload.CommonSettingObjData = JsonConvert.DeserializeObject<CommonSettingForInvoiceRendering>(payload.CommonSettingData);
+                //    var commonSetting = JsonConvert.DeserializeObject<CommonSetting>(payload.CommonSettingData);
+                //    payload.CommonSettingDataForInvoiceDetails = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(commonSetting, locale);
+                //}
 
                 var invoiceItemsGroupedByVat = invoiceItems.GroupBy(x => x.Vat).ToList();
                 foreach (var i in invoiceItemsGroupedByVat)
@@ -5238,6 +5254,7 @@ namespace Avalia.Urdal.API.Services
                         ourReference = ourReferenceObj.Name;
                     }
                 }
+
                 string content = @"<!DOCTYPE html><html>
                       <head>
                         <meta charset='utf-8'>
@@ -5358,9 +5375,9 @@ namespace Avalia.Urdal.API.Services
                                         <p style='margin-bottom: 2px;'>Sales Person:" + ourReference + @"</p>
                                         <h4><b>PAYMENT DETAILS</b></h4>
                                         <p style='margin-bottom: 2px;'>Due Date:"+ dueDate + @"</p>
-                                        <p style='margin-bottom: 2px;'>BankAccount: 6087 04 41862</p>
-                                        <p style='margin-bottom: 2px;'>IBAN: NO32 6087 0441 862</p>
-                                        <p style='margin-bottom: 2px;'>Bic/Swift: NDEANOKK</p>
+                                        <p style='margin-bottom: 2px;'>BankAccount: "+ (payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier ?? string.Empty) + @"</p>
+                                        <p style='margin-bottom: 2px;'>IBAN: "+ (payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty) + @"</p>
+                                        <p style='margin-bottom: 2px;'>Bic/Swift: "+ (payload.CommonSettingDataForInvoiceDetails.Swift ?? string.Empty) + @"</p>
                                     </div>
                                 </div>
                             </div>
