@@ -67,6 +67,7 @@ BEGIN
 		[Equipment].Number as EquipmentNumber,
 		[Equipment].Serial_Number as EquipmentSerialNumber,
 		[Equipment].Pnr as EquipmentPnr,
+		EquipmentList.EquipmentSerialNumbers as EquipmentSerialNumber,
 		IIF((SELECT TOP(1) Id From FirstPageTemplate WHERE FirstPageTemplate.Can_Download_As_Order_Detail_Report = 1) is not null, 1, 0) As OrderDetailReportExists
 		from 
 	( Select
@@ -97,6 +98,17 @@ BEGIN
 	LEFT JOIN Offer AS ChildOffer ON ChildOffer.Id = OrderResult.ChildOfferId
 	LEFT JOIN Offer AS ParentOffer ON ParentOffer.Id = OrderResult.ParentOfferId
 	LEFT JOIN [Equipment] ON (SELECT TOP(1) Equipment_Id From OrderEquipment WHERE OrderEquipment.Order_Id = OrderResult.Id) = [Equipment].Id
+	LEFT JOIN (
+		SELECT 
+			OrderEquipment.Order_Id, 
+			STRING_AGG(NULLIF(Equipment.Serial_Number, ''), ' - ') AS EquipmentSerialNumbers
+		FROM 
+			OrderEquipment
+		INNER JOIN 
+			Equipment ON OrderEquipment.Equipment_Id = Equipment.Id
+		GROUP BY 
+			OrderEquipment.Order_Id
+	) AS EquipmentList ON EquipmentList.Order_Id = OrderResult.Id;
 
 
 EXEC sp_recompile P_GetOrderDetailView
