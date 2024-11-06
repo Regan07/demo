@@ -408,6 +408,15 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderEquipmentModel.EquipmentModelName = equipmentModelObj.Name;
                             }
+                            else
+                            {
+                                //if model is not found, take the value from model_details field
+                                orderEquipmentModel.EquipmentModelName = equipmentObj.Model_Details;
+                            }
+                        }
+                        else
+                        {//if model is not found, take the value from model_details field
+                            orderEquipmentModel.EquipmentModelName = equipmentObj.Model_Details;
                         }
                     }
                     orderEquipments.Add(orderEquipmentModel);
