@@ -791,6 +791,11 @@ namespace Avalia.Urdal.API.Services
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_Jakobsen.txt";
             }
+            else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_WIIG)
+            {
+                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_DFWiig.txt";
+            }
+
             var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateHeaderFileName;
             var headerText = string.Empty;
             //Read License template file 
@@ -798,6 +803,10 @@ namespace Avalia.Urdal.API.Services
             {
                 headerText = sr.ReadToEnd();
             }
+
+            //
+            
+
             string invoiceNumber = string.Empty;
             string dueDate = string.Empty;
             string comments = string.Empty;
