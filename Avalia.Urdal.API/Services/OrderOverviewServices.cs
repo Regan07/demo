@@ -3113,6 +3113,13 @@ namespace Avalia.Urdal.API.Services
                 if (orderOverviewRecord != null)
                 {
                     orderProduct.IsFixedPriceRowForCredit = orderOverviewRecord.IsFixedPriceRow;
+                    orderProduct.WarehouseId = orderOverviewRecord.WarehouseId;
+                    orderProduct.LocationId = orderOverviewRecord.LocationId;
+                    orderProduct.BatchNumber = orderOverviewRecord.BatchNumber;
+                    orderProduct.CostAccountId = orderOverviewRecord.CostAccountId;
+                    orderProduct.SaleAccountId = orderOverviewRecord.SaleAccountId;
+                    orderProduct.ZoneValue = orderOverviewRecord.ZoneValue;
+                    orderProduct.ProductGroupId = orderOverviewRecord.ProductGroupId;
                 }
                 orderProducts.Add(orderProduct);
             }
