@@ -5151,7 +5151,7 @@ namespace Avalia.Urdal.API.Services
                     getContent += @"<tr>
                                         <td class='th-fontsize' width='10%'>"+ itemRow + @"</td>
                                         <td class='th-fontsize' width='30%'>"+ item.Description + @"</td>
-                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + item.ProductUnitName + @"</td>
+                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + "ea" + @"</td>
 
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Base_Price ?? 0, true) + @"</td>
 
@@ -5202,7 +5202,8 @@ namespace Avalia.Urdal.API.Services
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
-                string orgNr = !string.IsNullOrEmpty(payload.CommonSettingObjData.OrganizationNumber) ? "NO" + payload.CommonSettingObjData.OrganizationNumber : "";
+                string orgNrPostFix = string.IsNullOrEmpty(payload.CommonSettingObjData.OrganizationNumberPostFix) ? "" : payload.CommonSettingObjData.OrganizationNumberPostFix;
+                string orgNr = !string.IsNullOrEmpty(payload.CommonSettingObjData.OrganizationNumber) ?  "NO" +  payload.CommonSettingObjData.OrganizationNumber + orgNrPostFix : "";
 
 
                 string dueDate = string.Empty;
