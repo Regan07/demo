@@ -1090,6 +1090,14 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{lang_telephoneNumber}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.telephoneNumber != null) ? invoicePdfFooterTranslations.telephoneNumber : "Telefonnummer:");
             footerText = footerText.Replace("{{lang_invoiceAmount}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.invoiceAmount != null) ? invoicePdfFooterTranslations.invoiceAmount : "Fakturabeløp:");
             footerText = footerText.Replace("{{lang_mva}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.mva != null) ? invoicePdfFooterTranslations.mva : "MVA");
+            footerText = footerText.Replace("{{lang_phoneShort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.phoneShort != null) ? invoicePdfFooterTranslations.phoneShort : "Tlf");
+            footerText = footerText.Replace("{{lang_mailShort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.mailShort != null) ? invoicePdfFooterTranslations.mailShort : "Mail");
+            footerText = footerText.Replace("{{lang_webShort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.webShort != null) ? invoicePdfFooterTranslations.webShort : "Web");
+            footerText = footerText.Replace("{{lang_swiftbic}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.swiftbic != null) ? invoicePdfFooterTranslations.swiftbic : "SWIFT/BIC");
+            footerText = footerText.Replace("{{lang_ibannok}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.ibannok != null) ? invoicePdfFooterTranslations.ibannok : "IBAN NOK");
+            footerText = footerText.Replace("{{lang_ibaneur}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.ibaneur != null) ? invoicePdfFooterTranslations.ibaneur : "IBAN EUR");
+            footerText = footerText.Replace("{{lang_ibanusd}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.ibanusd != null) ? invoicePdfFooterTranslations.ibanusd : "IBAN USD");
+            footerText = footerText.Replace("{{lang_powermecfootersubtext}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.powermecfootersubtext != null) ? invoicePdfFooterTranslations.powermecfootersubtext : "Please visit our website www.powermec.no, for our General purchasing conditions.");
 
             PdfConvert.Convert(new PdfConversionSettings
             {
@@ -1223,6 +1231,14 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "invoiceAmount" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "customer", Key = "organizationNumberShort" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoice", Key = "mva" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "phoneShort" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "mailShort" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "webShort" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "swiftbic" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "ibannok" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "ibaneur" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "ibanusd" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "powermecfootersubtext" });
 
             return GetTranslationExpandoResult(locale, allTranslations, translations);
         }
@@ -5643,6 +5659,11 @@ namespace Avalia.Urdal.API.Services
             var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
             decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
             decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            var totalAmountMVANOK = totalSumRoundedValue;
+            if (payload.CurrencyRate != null && payload.CurrencyRate > 0)
+            {
+                totalAmountMVANOK = Math.Round(totalSumRoundedValue * (decimal)payload.CurrencyRate, 2, MidpointRounding.AwayFromZero);
+            }
 
             var vatNr = payload.CustomerObjData.OrganizationNumber;
             if (!string.IsNullOrEmpty(vatNr))
@@ -5912,7 +5933,7 @@ namespace Avalia.Urdal.API.Services
                                                     <tr>
                                                         <td>" + payload.CurrencyName + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
-                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(getTotalAmount, true) + @"</td>
+                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</td>
                                                     </tr>
