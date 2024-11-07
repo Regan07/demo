@@ -4014,6 +4014,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Sharepoint_ReceiptName { get; set; }
         public virtual string PaidWith { get; set; }
         public virtual int? ExpensePaymentTypeId { get; set; }
+        public virtual bool? Booked { get; set; }
     }
 
     /// <summary>
