@@ -90,7 +90,7 @@
                         <td width="25%">
                             <div>
                                 <p class="mb-0">Powermec AS</p>
-                                <p class="mb-0">Øraveien 2 <br/> 1630 Gamle Fredrikstad, Norge</p>
+                                <p class="mb-0">Ã˜raveien 2 <br/> 1630 Gamle Fredrikstad, Norge</p>
                             </div>            
                         </td>
                         <td width="25%">
