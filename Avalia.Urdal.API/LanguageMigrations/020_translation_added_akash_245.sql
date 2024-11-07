@@ -3311,3 +3311,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'discountShort', N'Disc.', N'Rab.', N'Disc.', N'Disc.')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'quotationValidUntil')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'quotationValidUntil', N'Quotation Valid Until', N'Tilbud gyldig til', N'Quotation Valid Until', N'Quotation Valid Until')
+END;
