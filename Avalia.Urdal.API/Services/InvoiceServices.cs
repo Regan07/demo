@@ -582,10 +582,13 @@ namespace Avalia.Urdal.API.Services
                 if (currencyExchangeRateList != null && currencyExchangeRateList.Count() > 0)
                 {
                     var currencyObj = currencyExchangeRateList.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
-                    if (currencyObj != null && currencyObj.DontDoRoundingInInvoice != null && currencyObj.DontDoRoundingInInvoice == true)
+                    if (currencyObj != null)
                     {
-                        //should not do any rounding now
-                        invoice.DontDoTotalRounding = true;
+                        invoice.CurrencyRate = currencyObj.ExchangeRate;
+                        if (currencyObj.DontDoRoundingInInvoice != null && currencyObj.DontDoRoundingInInvoice == true)
+                        {
+                            invoice.DontDoTotalRounding = true;
+                        }
                     }
                 }
             }
