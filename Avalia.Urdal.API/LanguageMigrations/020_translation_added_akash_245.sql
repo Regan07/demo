@@ -3247,7 +3247,67 @@ BEGIN
 END;
 
 
-    IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'powermecShipingslipInfo')
-    BEGIN
-        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'powermecShipingslipInfo', N'Shipping and/or packaging costs may apply.', N'Leveringsdatoen refererer til levering fra oss.', N'Eventuell frakt- och/eller emballagekostnad kan tillkomma.', N'Shipping and/or packaging costs may apply.')
-    END;
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'powermecShipingslipInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'powermecShipingslipInfo', N'Shipping and/or packaging costs may apply.', N'Leveringsdatoen refererer til levering fra oss.', N'Eventuell frakt- och/eller emballagekostnad kan tillkomma.', N'Shipping and/or packaging costs may apply.')
+END;
+
+
+---------------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'companyRegVatNo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'companyRegVatNo', N'Company reg. No./ VAT No.', N'Organisasjonsnr./MVA-nr.', N'Company reg. No./ VAT No.', N'Company reg. No./ VAT No.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'deliveryNo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'deliveryNo', N'Delivery No.', N'Leveringsnr.', N'Delivery No.', N'Delivery No.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'shippingDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'shippingDate', N'Shipping date', N'Forsendelsesdato.', N'Shipping date', N'Shipping date')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'shippingDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'shippingDate', N'Shipping date', N'Forsendelsesdato.', N'Shipping date', N'Shipping date')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'item')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'item', N'Item', N'Vare', N'Item', N'Item')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'lotSerialNo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'lotSerialNo', N'Lot/Serial number', N'Serienummer', N'Lot/Serial number', N'Lot/Serial number')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'delivered')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'delivered', N'Delivered', N'Levert', N'Delivered', N'Delivered')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'saleOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'saleOrder', N'Sale Order', N'Salgsordre', N'Sale Order', N'Sale Order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'qtyShort')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'qtyShort', N'Qty.', N'ANT.', N'Qty.', N'Qty.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'discountShort')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'discountShort', N'Disc.', N'Rab.', N'Disc.', N'Disc.')
+END;
