@@ -7748,6 +7748,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NotificationSent { get; set; }
         public virtual int? TotalNotificationEmailCount { get; set; }
         public virtual int? TotalNotificationSMSCount { get; set; }
+        public virtual int? TotalNotificationSMSInvoiced { get; set; }
     }
 
     /// <summary>
