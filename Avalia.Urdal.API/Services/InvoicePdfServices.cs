@@ -460,11 +460,6 @@ namespace Avalia.Urdal.API.Services
 
                 bool isCreditNote = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE;
 
-                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_WIIG)
-                {
-                    locale = "en";
-                }
-
                 // Add the translation data!!
                 var translationsList = getInvoiceReportTranslationData(systemInfomation, allTranslations.ToList(), locale);
 
