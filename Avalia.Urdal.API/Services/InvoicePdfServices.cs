@@ -1341,7 +1341,7 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var transation in translations)
             {
-                var translatedKey = allTranslations.Find(x => x.SectionKey == transation.SectionKey && x.Key == transation.Key);
+                var translatedKey = allTranslations.FirstOrDefault(x => x.SectionKey == transation.SectionKey && x.Key == transation.Key);
                 if (translatedKey != null)
                 {
                     string langText = $"{locale}_Value";
