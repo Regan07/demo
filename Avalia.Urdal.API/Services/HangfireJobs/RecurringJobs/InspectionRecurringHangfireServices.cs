@@ -19,6 +19,7 @@ using NuGet.Packaging.Signing;
 using Avalia.Urdal.DAL.AdminModels;
 using System.CodeDom;
 using Avalia.Urdal.DTO.Projections;
+using Spire.Doc;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -104,7 +105,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         {
                                             var sameControlTypeInspectionDetails = groupedItem.ToList();
 
-                                            sendSummaryMail(sameControlTypeInspectionDetails, equipments, customers, allModels, allFabricates, nextMonthStartDate, nextMonthEndDate);
+                                            sendSummaryMail(controlType, sameControlTypeInspectionDetails, equipments, customers, allModels, allFabricates, nextMonthStartDate, nextMonthEndDate);
                                         }
                                     }
                                 }
@@ -120,19 +121,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             
         }
 
-        private string sendSummaryMail(IEnumerable<EquipmentInspectionDetail> inspectionDetails, 
-                                                        IEnumerable<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId> equipments, 
-                                                        IEnumerable<DTO_CustomerSimplifiedModel> customers, 
-                                                        IEnumerable<EquipmentModel> allModels,
-                                                        IEnumerable<EquipmentFabricate> allFabricates,
-                                                        DateTime nextMonthStartDate,
-                                                        DateTime nextMonthEndDate)
+        private void sendSummaryMail(InspectionControlType controlType,
+                                    IEnumerable<EquipmentInspectionDetail> inspectionDetails, 
+                                    IEnumerable<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId> equipments, 
+                                    IEnumerable<DTO_CustomerSimplifiedModel> customers, 
+                                    IEnumerable<EquipmentModel> allModels,
+                                    IEnumerable<EquipmentFabricate> allFabricates,
+                                    DateTime nextMonthStartDate,
+                                    DateTime nextMonthEndDate)
         {
 
             string subject = $"Utstyr med frist innen {nextMonthEndDate.ToString("dd.MM.yyyy")}";
 
 
-            string content = @"<!DOCTYPE html>
+            string body = @"<!DOCTYPE html>
                         <html>
                             <head>
                                 <style>
@@ -149,7 +151,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             <p>"
                                 + $"Hei,"
                             + "</p>" +
-                            $"<p> Liste over utstyr med frist mellom {nextMonthStartDate.ToString("dd.MM.yyyy")} og {nextMonthEndDate.ToString("dd.MM.yyyy")}</p>"
+                            $"<p> Liste over utstyr med frist mellom {nextMonthStartDate.ToString("dd.MM.yyyy")} og {nextMonthEndDate.ToString("dd.MM.yyyy")}</p><br />" +
+                            $"<p>{controlType.Name}</p>"
                             + @"
                             <table>
                                 <tr>
@@ -196,7 +199,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     string lastVisit = inspectionDetail.CalculatedLastVisitDate != null ? inspectionDetail.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : string.Empty;
 
 
-                    content += $"<tr>" +
+                    body += $"<tr>" +
                                     $"<td>{customerName}</td>" +
                                     $"<td>{equipmentFabricateModel}</td>" +
                                     $"<td><a href='{equipmentUrl}'> {equipmentSerialNumber} </a></td>" +
@@ -207,11 +210,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            content += @"</table>
+            body += @"</table>
                         </body>
-                        </html>";
-
-            return content;
+                        </html>"
+            ;
+            var to = new List<string>() { };
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, new List<AttachmentModel>());
         }
     }
 }
