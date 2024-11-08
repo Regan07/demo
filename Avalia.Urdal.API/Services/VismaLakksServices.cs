@@ -23,6 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<CurrencyList> _currencyRepository;
         private readonly ILoggerManager _logger;
         public VismaLakksServices(
@@ -32,6 +33,7 @@ namespace Avalia.Urdal.API.Services
            IDBRepository<User> userRepository,
            IDBRepository<CurrencyList> currencyRepository,
            IDBRepository<Product> productRepository,
+           IDBRepository<Order> orderRepository,
            IDBRepository<OrderOverview> orderOverviewRepository,
            IAuthServices authServices,
            ILoggerManager logger)
@@ -42,6 +44,7 @@ namespace Avalia.Urdal.API.Services
             _userRepository = userRepository;
             _currencyRepository = currencyRepository;
             _productRepository = productRepository;
+            _orderRepository = orderRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _logger = logger;
         }
@@ -162,10 +165,29 @@ namespace Avalia.Urdal.API.Services
                 lakksOrder.OrderDate = (DateTime)order.StartDate;
             }
 
-            lakksOrder.YourReference = order.Your_Reference;
-            
-            lakksOrder.Information1 = "12966";
-            lakksOrder.RequisitionNo = order.Number.ToString();
+            lakksOrder.YourReference = "12966";
+            lakksOrder.RequisitionNo = order.Number?.ToString();
+
+            if (!string.IsNullOrEmpty(order.Main_Order_Id))
+            {
+                var orderIds = new List<int>();
+                try
+                {
+                    orderIds = JsonConvert.DeserializeObject<List<int>>(order.Main_Order_Id);
+                } catch
+                {
+                    orderIds = new List<int>();
+                }
+                if (orderIds != null && orderIds.Any())
+                {
+                    var mainOrders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => orderIds.Contains(x.Id));
+                    if (mainOrders != null && mainOrders.Any())
+                    {
+                        var firstMainOrder = mainOrders.FirstOrDefault();
+                        lakksOrder.RequisitionNo = firstMainOrder.Number?.ToString();
+                    }
+                }
+            }
             // lakksOrder.GrandTotal = order.OrderTotalExVat;
             // lakksOrder.TotalVat = (order.OrderTotalIncVat - order.OrderTotalExVat);
 
