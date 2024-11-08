@@ -4835,6 +4835,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? TwentyFour7Id { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrencyRate { get; set; }
         public virtual DateTime? PaidOn { get; set; }
         public virtual int? PaidBy { get; set; }
         public virtual bool IsPaid { get; set; }
@@ -7748,6 +7751,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NotificationSent { get; set; }
         public virtual int? TotalNotificationEmailCount { get; set; }
         public virtual int? TotalNotificationSMSCount { get; set; }
+        public virtual int? TotalNotificationSMSInvoiced { get; set; }
     }
 
     /// <summary>

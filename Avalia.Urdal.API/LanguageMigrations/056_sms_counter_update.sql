@@ -1,0 +1,1 @@
+﻿UPDATE [dbo].[Translation] SET [No_Value] = N'Maks {count} SMS' WHERE [SectionKey] = 'common' AND [Key] = 'maxSMSCount';
