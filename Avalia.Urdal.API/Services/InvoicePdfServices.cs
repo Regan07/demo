@@ -64,6 +64,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ICurrencyServices _currencyServices;
         private readonly ILoggerManager _logger;
 
+        private readonly IOrderOverviewServices _orderOverviewServices;
+
         private readonly bool _isAdmin = false;
         private readonly int _userId = -1;
 
@@ -99,7 +101,8 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             IWebHostEnvironment hostingEnvironment,
             ICurrencyServices currencyServices,
-            ILoggerManager logger
+            ILoggerManager logger,
+            IOrderOverviewServices orderOverviewServices
            )
         {
             _authServices = authServices;
@@ -136,6 +139,7 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             _logger = logger;
+            _orderOverviewServices = orderOverviewServices;
 
             _isAdmin = _authServices.IsAdmin();
             _userId = _authServices.GetUserId();
@@ -5518,7 +5522,7 @@ namespace Avalia.Urdal.API.Services
                                         <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.order.deliveryTerm", locale, allTranslations) + @":" + payload.OrderObj.DeliveryTerm + @"</p>
                                         <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.salesPerson", locale, allTranslations) + @":" + ourReference + @"</p>
                                         <h4><b class='text-uppercase'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.paymentDetails", locale, allTranslations) + @"</b></h4>
-                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.duedate", locale, allTranslations) + @":" + dueDate + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.dueDate", locale, allTranslations) + @":" + dueDate + @"</p>
                                         <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.bankAccount", locale, allTranslations) + @": " + (payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier ?? string.Empty) + @"</p>
                                         <p style='margin-bottom: 2px;'>IBAN: "+ (payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty) + @"</p>
                                         <p style='margin-bottom: 2px;'>BIC/SWIFT: " + (payload.CommonSettingDataForInvoiceDetails.Swift ?? string.Empty) + @"</p>
@@ -5659,10 +5663,19 @@ namespace Avalia.Urdal.API.Services
             var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
             decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
             decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
-            var totalAmountMVANOK = totalSumRoundedValue;
+
+            List<InvoiceItem> nokInvoiceItems = CommonHelper.Clone(invoiceItems);
+            nokInvoiceItems = await _orderOverviewServices.calculateInvoiceMVANOK(nokInvoiceItems, (int)payload.InvoiceCurrencyId);
+            decimal totalAmountMVANOK = 0m;
             if (payload.CurrencyRate != null && payload.CurrencyRate > 0)
             {
-                totalAmountMVANOK = Math.Round(totalSumRoundedValue * (decimal)payload.CurrencyRate, 2, MidpointRounding.AwayFromZero);
+                foreach (InvoiceItem nokInvoiceItem in nokInvoiceItems)
+                {
+                    totalAmountMVANOK += Math.Round((decimal)nokInvoiceItem.Price, 2, MidpointRounding.AwayFromZero);
+                }
+            } else
+            {
+                totalAmountMVANOK = getTotalAmount;
             }
 
             var vatNr = payload.CustomerObjData.OrganizationNumber;
