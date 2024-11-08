@@ -5518,7 +5518,7 @@ namespace Avalia.Urdal.API.Services
                                         <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.order.deliveryTerm", locale, allTranslations) + @":" + payload.OrderObj.DeliveryTerm + @"</p>
                                         <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.salesPerson", locale, allTranslations) + @":" + ourReference + @"</p>
                                         <h4><b class='text-uppercase'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.paymentDetails", locale, allTranslations) + @"</b></h4>
-                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.duedate", locale, allTranslations) + @":" + dueDate + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.dueDate", locale, allTranslations) + @":" + dueDate + @"</p>
                                         <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.bankAccount", locale, allTranslations) + @": " + (payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier ?? string.Empty) + @"</p>
                                         <p style='margin-bottom: 2px;'>IBAN: "+ (payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty) + @"</p>
                                         <p style='margin-bottom: 2px;'>BIC/SWIFT: " + (payload.CommonSettingDataForInvoiceDetails.Swift ?? string.Empty) + @"</p>
