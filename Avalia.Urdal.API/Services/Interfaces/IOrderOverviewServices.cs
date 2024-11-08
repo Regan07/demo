@@ -67,5 +67,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<OrderProduct>> AddPartialInvoiceItemsToOverview(Order order, List<InvoiceItem> invoiceItems);
         Task<bool> UpdateCommentFromPackageContents(int materialId, int count);
         void GetAllChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords);
+        Task<List<InvoiceItem>> calculateInvoiceMVANOK(List<InvoiceItem> invoiceItems, int invoiceCurrencyId);
+        InvoiceItem DoAllSummingForInvoiceItem(InvoiceItem invoiceItem, decimal previousCurrencyExchangeRate, decimal activeCurrencyExchangeRate);
     }
 }
