@@ -4,7 +4,8 @@
     @limit int,  
     @search varchar(255),  
     @sortcolumn varchar(50),  
-    @order int 
+    @order int,
+	@syncStatus varchar(20)
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -28,6 +29,7 @@ BEGIN
 			OR Email LIKE '%'+@search+'%'  
 			OR Customer_Name LIKE '%'+@search+'%'
 		)
+		AND (@syncStatus = '' OR @syncStatus = Records.SyncStatus)
 		ORDER BY  
 		CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN FirstName END ASC,  
 		CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN FirstName END DESC,  

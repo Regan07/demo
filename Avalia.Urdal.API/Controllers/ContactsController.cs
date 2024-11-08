@@ -83,17 +83,22 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<PaginationResponse<ContactPaginationModel>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            PaginationRequest paginationRequest)
+            ContactPaginationRequest paginationRequest)
         {
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
 
             if (length <= 0) length = Int32.MaxValue;
-            
+
             int offset = (start * length) - length;
             if (offset < 0)
             {
                 offset = 0;
+            }
+
+            if (paginationRequest.SyncStatus == null)
+            {
+                paginationRequest.SyncStatus = string.Empty;
             }
 
             DynamicParameters parameters = new DynamicParameters();
@@ -103,6 +108,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", paginationRequest.descending);
+            parameters.Add("@syncStatus", paginationRequest.SyncStatus);
 
             PaginationResponse<ContactPaginationModel> contactPaginationResult = new PaginationResponse<ContactPaginationModel>();
             contactPaginationResult.items = await dBProcedureRepository.PaginateContacts(parameters);
@@ -144,7 +150,8 @@ namespace Avalia.Urdal.API.Controllers
                 if ((obj.AllowCustomerPortalAccess != null && (bool)obj.AllowCustomerPortalAccess) && (contactObj.AllowCustomerPortalAccess == null || !(bool)contactObj.AllowCustomerPortalAccess))
                 {
                     await _contactServices.RemoveCustomerPortalAccess(newObj);
-                } else if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
+                }
+                else if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
                 {
                     await _contactServices.CreateOrUpdateCustomerPortalUser(newObj);
                 }
@@ -156,6 +163,41 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("bulk_sync_for_visma_lakks")]
+        public async Task<bool> BulkSyncForVismaLakks(
+            [FromServices] ISyncForIntegrations syncForIntegration,
+            [FromBody] List<int> contact_ids, string status)
+        {
+            if (contact_ids != null && contact_ids.Count > 0)
+            {
+                var _enabledIntegrations = await syncForIntegration.GetEnabledIntegrations();
+                var contacts = await _dBRepository.GetMultiple(x => contact_ids.Contains(x.Id));
+                if(contacts != null && contacts.Count() > 0)
+                {
+                    if (status == Constants.VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED)
+                    {
+                        foreach (var item in contacts)
+                        {
+                            item.SyncStatus = status;
+                            await _dBRepository.Update(item);
+
+
+                            if(_enabledIntegrations != null && _enabledIntegrations.con)
+                        }
+                    }
+                    else
+                    {
+                        foreach (var item in contacts)
+                        {
+                            item.SyncStatus = status;
+                            await _dBRepository.Update(item);
+                        }
+                    }
+                }
+                
+            }
+        }
 
         [PublicEndpoint]
         [HttpDelete("{id}")]
