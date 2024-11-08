@@ -5431,6 +5431,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string VisibleColumns { get; set; }
         public virtual string Module { get; set; }
+        public virtual  int? UserId { get; set; }
     }
 
     /// <summary>
