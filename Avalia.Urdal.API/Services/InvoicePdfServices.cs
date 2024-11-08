@@ -796,7 +796,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_WIIG)
                 {
-                    base64Content = await dfWiigInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale);
+                    base64Content = await dfWiigInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_POWERMEC)
                 {
@@ -1090,6 +1090,14 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{lang_telephoneNumber}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.telephoneNumber != null) ? invoicePdfFooterTranslations.telephoneNumber : "Telefonnummer:");
             footerText = footerText.Replace("{{lang_invoiceAmount}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.invoiceAmount != null) ? invoicePdfFooterTranslations.invoiceAmount : "Fakturabeløp:");
             footerText = footerText.Replace("{{lang_mva}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.mva != null) ? invoicePdfFooterTranslations.mva : "MVA");
+            footerText = footerText.Replace("{{lang_phoneShort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.phoneShort != null) ? invoicePdfFooterTranslations.phoneShort : "Tlf");
+            footerText = footerText.Replace("{{lang_mailShort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.mailShort != null) ? invoicePdfFooterTranslations.mailShort : "Mail");
+            footerText = footerText.Replace("{{lang_webShort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.webShort != null) ? invoicePdfFooterTranslations.webShort : "Web");
+            footerText = footerText.Replace("{{lang_swiftbic}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.swiftbic != null) ? invoicePdfFooterTranslations.swiftbic : "SWIFT/BIC");
+            footerText = footerText.Replace("{{lang_ibannok}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.ibannok != null) ? invoicePdfFooterTranslations.ibannok : "IBAN NOK");
+            footerText = footerText.Replace("{{lang_ibaneur}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.ibaneur != null) ? invoicePdfFooterTranslations.ibaneur : "IBAN EUR");
+            footerText = footerText.Replace("{{lang_ibanusd}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.ibanusd != null) ? invoicePdfFooterTranslations.ibanusd : "IBAN USD");
+            footerText = footerText.Replace("{{lang_powermecfootersubtext}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.powermecfootersubtext != null) ? invoicePdfFooterTranslations.powermecfootersubtext : "Please visit our website www.powermec.no, for our General purchasing conditions.");
 
             PdfConvert.Convert(new PdfConversionSettings
             {
@@ -1223,6 +1231,14 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "invoiceAmount" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "customer", Key = "organizationNumberShort" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoice", Key = "mva" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "phoneShort" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "mailShort" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "webShort" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "swiftbic" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "ibannok" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "ibaneur" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "ibanusd" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "powermecfootersubtext" });
 
             return GetTranslationExpandoResult(locale, allTranslations, translations);
         }
@@ -5262,7 +5278,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<string> dfWiigInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
         {
             try
             {
@@ -5474,14 +5490,14 @@ namespace Avalia.Urdal.API.Services
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
-                                        <p><b>Delivery Address</b></p>
+                                        <p><b>"+TranslationHelper.GetTextByTranslationKey("message.order.deliveryAddress", locale, allTranslations) +@"</b></p>
                                         <span> " + payload.ProjectAddressObjData.Address1 + @"</span><br>
                                         <span>" + payload.ProjectAddressObjData.Address2 + @"</span><br>
                                         <span>" + payload.ProjectAddressObjData.PostCode + " " + payload.ProjectAddressObjData.City + " " + deliveryCountry + @"</span>
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
-                                        <p>Your Reference: "+ payload.ReferenceComment + @" </p>
+                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @": "+ payload.ReferenceComment + @" </p>
                                     </div>
                                     </div>
                                 </div>
@@ -5490,22 +5506,22 @@ namespace Avalia.Urdal.API.Services
                                     <div class='col-xs-12' style='margin-top: 10px;'>
                                         <h5><b>"+ payload.CommonSettingObjData.PartyName + @"</b></h5>
                                         <p style='margin-bottom: 2px;'>" + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"</p>
-                                        <p style='margin-bottom: 2px;'>Company reg. No./ VAT No.:" + orgNr + @"</p>
-                                        <p style='margin-bottom: 2px;'>Phone: " + payload.CommonSettingObjData.ContactTelephone + @"</p>
-                                        <p style='margin-bottom: 2px;'>Email: " + payload.CommonSettingObjData.ContactEmail + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegVatNo", locale, allTranslations) + @":" + orgNr + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.phone", locale, allTranslations) + @": " + payload.CommonSettingObjData.ContactTelephone + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.email", locale, allTranslations) + @": " + payload.CommonSettingObjData.ContactEmail + @"</p>
                                     </div>
                                     <div class='col-xs-12' style='margin-top: 5px;margin-bottom: 10px;'>
                                         <h4><b>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</b></h4>
                                         <p style='margin-bottom: 2px;'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @": "+ invoiceDate + @"</p>
-                                        <p style='margin-bottom: 2px;'>Sales Order:"+ payload.Order_Number + @"</p>
-                                        <p style='margin-bottom: 2px;'>Payment Terms:"+ (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @"</p>
-                                        <p style='margin-bottom: 2px;'>Delivery Terms:" + payload.OrderObj.DeliveryTerm + @"</p>
-                                        <p style='margin-bottom: 2px;'>Sales Person:" + ourReference + @"</p>
-                                        <h4><b>PAYMENT DETAILS</b></h4>
-                                        <p style='margin-bottom: 2px;'>Due Date:"+ dueDate + @"</p>
-                                        <p style='margin-bottom: 2px;'>BankAccount: "+ (payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier ?? string.Empty) + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.saleOrder", locale, allTranslations) + @":" + payload.Order_Number + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.order.paymentTerm", locale, allTranslations) + @":" + (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" " + translation.days + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.order.deliveryTerm", locale, allTranslations) + @":" + payload.OrderObj.DeliveryTerm + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.salesPerson", locale, allTranslations) + @":" + ourReference + @"</p>
+                                        <h4><b class='text-uppercase'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.paymentDetails", locale, allTranslations) + @"</b></h4>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.duedate", locale, allTranslations) + @":" + dueDate + @"</p>
+                                        <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.bankAccount", locale, allTranslations) + @": " + (payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier ?? string.Empty) + @"</p>
                                         <p style='margin-bottom: 2px;'>IBAN: "+ (payload.CommonSettingDataForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty) + @"</p>
-                                        <p style='margin-bottom: 2px;'>Bic/Swift: "+ (payload.CommonSettingDataForInvoiceDetails.Swift ?? string.Empty) + @"</p>
+                                        <p style='margin-bottom: 2px;'>BIC/SWIFT: " + (payload.CommonSettingDataForInvoiceDetails.Swift ?? string.Empty) + @"</p>
                                     </div>
                                 </div>
                             </div>
@@ -5515,15 +5531,15 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless table-sm products_list' style='margin-bottom: 2px;'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
-                                    <th class='th-fontsize' width='10%'>ITEM</th>
-                                    <th class='th-fontsize' width='30%'>Description</th>
-                                    <th class='th-fontsize text-right' width='10%'>Quantity</th>
+                                    <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.item", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize' width='30%'>"+ TranslationHelper.GetTextByTranslationKey("message.customer.description", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.qty", locale, allTranslations) + @"</th>
 
-                                    <th class='th-fontsize text-right' width='10%'>Unit Price</th>
-                                    <th class='th-fontsize' width='10%'>Taxes</th>
+                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.unitPrice", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.taxes", locale, allTranslations) + @"</th>
 
-                                    <th class='th-fontsize' width='10%'>Currency</th>
-                                    <th class='th-fontsize text-right' width='10%'>Amount</th>
+                                    <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.currency", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.amount", locale, allTranslations) + @"</th>
                                   </tr>
                                 </thead>
                               </table>
@@ -5543,11 +5559,11 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless table-sm'>
                                 <tbody>
                                   <tr>
-                                    <td>Total ex. VAT</td>
+                                    <td>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.totalExVat", locale, allTranslations) + @"</td>
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
                                   </tr>
                                   <tr>
-                                    <td>Sum VAT</td>
+                                    <td>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.vat", locale, allTranslations) + @"</td>
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                   </tr>
                                  </tbody>
@@ -5556,7 +5572,7 @@ namespace Avalia.Urdal.API.Services
                                <table class='table table-borderless table-sm'>
                                 <tbody>
                                   <tr>
-                                    <td><strong>Amount to pay</strong></td>
+                                    <td><strong>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.amountToPay", locale, allTranslations) + @"</strong></td>
                                     <td class='text-right'><strong>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
                                   </tr>
                                 </tbody>
@@ -5566,7 +5582,7 @@ namespace Avalia.Urdal.API.Services
                             </div>
                           </div>
                         </div>
-                        <p style='margin-top: 10px;'>Please use the following communication for your payment: <b>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</b></p>
+                        <p style='margin-top: 10px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.paymentFollowingMessage", locale, allTranslations) + @": <b>" + (isCreditNote ? translation.creditNote : (payload.IsReminderInvoice ? translation.reminderInvoiceTitle : translation.invoice)) + " " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</b></p>
                       </body>
                     </html>";
 
@@ -5643,6 +5659,11 @@ namespace Avalia.Urdal.API.Services
             var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
             decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
             decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+            var totalAmountMVANOK = totalSumRoundedValue;
+            if (payload.CurrencyRate != null && payload.CurrencyRate > 0)
+            {
+                totalAmountMVANOK = Math.Round(totalSumRoundedValue * (decimal)payload.CurrencyRate, 2, MidpointRounding.AwayFromZero);
+            }
 
             var vatNr = payload.CustomerObjData.OrganizationNumber;
             if (!string.IsNullOrEmpty(vatNr))
@@ -5912,7 +5933,7 @@ namespace Avalia.Urdal.API.Services
                                                     <tr>
                                                         <td>" + payload.CurrencyName + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
-                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(getTotalAmount, true) + @"</td>
+                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</td>
                                                     </tr>
