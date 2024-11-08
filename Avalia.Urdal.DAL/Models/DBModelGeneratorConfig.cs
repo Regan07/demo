@@ -7951,6 +7951,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceInterval { get; set; }
         public virtual DateTime? CalculatedLastVisitDate { get; set; }
         public virtual DateTime? CalculatedNextVisitDate { get; set; }
+        public virtual DateTime? SummaryMailSentAt { get; set; }
 
     }
 

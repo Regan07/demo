@@ -1,0 +1,217 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Hangfire;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading.Tasks;
+using System.Linq;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using NuGet.Packaging.Signing;
+using Avalia.Urdal.DAL.AdminModels;
+using System.CodeDom;
+using Avalia.Urdal.DTO.Projections;
+
+namespace Avalia.Urdal.API.Services.HangfireJobs
+{
+    public class InspectionRecurringHangfireServices : IInspectionRecurringHangfireServices
+    {
+        private readonly IConfiguration _configuration;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ILoggerManager _loggerManager;
+
+        public InspectionRecurringHangfireServices(IConfiguration configuration,
+                                            IDBBackgroundActionsManager backgroundActionsManager,
+                                            IConnectionStringProvider connectionStringProvider,
+                                            ISmtpConfiguration smtpConfiguration,
+                                            ILoggerManager loggerManager)
+        {
+            _configuration = configuration;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
+            _smtpConfiguration = smtpConfiguration;
+            _loggerManager = loggerManager;
+        }
+
+        [AutomaticRetry(Attempts = 0)]
+
+        public async Task SendInspecitonSummary()
+        {
+            try
+            {
+                IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+                var allTenants = await adminDBRepository.GetAll();
+
+                if (allTenants.Any())
+                {
+                    foreach (var tenant in allTenants)
+                    {
+                        DBRepository<SystemConfiguration_V2> systemConfigRepo = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        var sendEquipmentInspectionSummaryConfig = await systemConfigRepo.GetSingle(x => x.KeyName == "Send_Equipment_Inspection_Summary_On_Every_Month");
+                        if (sendEquipmentInspectionSummaryConfig != null && sendEquipmentInspectionSummaryConfig.Value == "true")
+                        {
+                            DBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo = new DBRepository<EquipmentInspectionDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                            var currentDate = DateTime.Now;
+                            var nextMonthSameDate = DateTime.Now.AddMonths(1);
+                            var nextMonthStartDate = new DateTime(nextMonthSameDate.Year, nextMonthSameDate.Month, 1).Date;
+                            var nextMonthEndDate = new DateTime(nextMonthSameDate.Year, nextMonthSameDate.Month, DateTime.DaysInMonth(nextMonthSameDate.Year, nextMonthSameDate.Month)).Date.AddDays(1).AddMinutes(-1);
+
+
+                            var nextMonthEquipmentInspectionDetails = await equipmentInspectionDetailRepo.GetMultiple(x => x.CalculatedNextVisitDate != null
+                                                                                                            && x.CalculatedNextVisitDate.Value.Date >= nextMonthStartDate
+                                                                                                            && x.CalculatedNextVisitDate.Value.Date <= nextMonthEndDate
+                                                                                                            &&  (x.SummaryMailSentAt == null || (x.SummaryMailSentAt != null && x.SummaryMailSentAt.Value < nextMonthStartDate)));
+
+                            if (nextMonthEquipmentInspectionDetails != null && nextMonthEquipmentInspectionDetails.Any())
+                            {
+                                DBRepository<InspectionControlType> inspectionControlTypesRepo = new DBRepository<InspectionControlType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                var allControlTypes = await inspectionControlTypesRepo.GetAll();
+
+
+                                var equipmentIds = nextMonthEquipmentInspectionDetails.Select(x => x.EquipmentId).Distinct().ToList();
+                                DBRepository<Equipment> equipmentRepo = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                                var equipments = await equipmentRepo.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>(x => equipmentIds.Contains(x.Id));
+                                if (equipments != null && equipments.Any())
+                                {
+
+                                    DBRepository<EquipmentFabricate> equipmentFabricateRepo = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                    DBRepository<EquipmentModel> equipmentModelRepo = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                                    var allFabricates = await equipmentFabricateRepo.GetAll();
+                                    var allModels = await equipmentModelRepo.GetAll();
+
+                                    var customerIds = equipments.Select(x => x.Customer_Id).Distinct().ToList();  
+                                    DBRepository <Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                    var customers = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
+                                    
+                                    var groupedByControlType = nextMonthEquipmentInspectionDetails.GroupBy(x => x.ControlTypeId);
+                                    foreach (var groupedItem in groupedByControlType)
+                                    {
+                                        var controlType = allControlTypes.FirstOrDefault(x => x.Id == groupedItem.Key);
+                                        if (controlType != null)
+                                        {
+                                            var sameControlTypeInspectionDetails = groupedItem.ToList();
+
+                                            sendSummaryMail(sameControlTypeInspectionDetails, equipments, customers, allModels, allFabricates, nextMonthStartDate, nextMonthEndDate);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } 
+            catch (Exception ex)
+            {
+                _loggerManager.LogError($"InspectionRecurringHangfireServices: SendInspecitonSummary() -> Error: {ex.Message}, {ex.ToString()}");
+            }
+            
+        }
+
+        private string sendSummaryMail(IEnumerable<EquipmentInspectionDetail> inspectionDetails, 
+                                                        IEnumerable<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId> equipments, 
+                                                        IEnumerable<DTO_CustomerSimplifiedModel> customers, 
+                                                        IEnumerable<EquipmentModel> allModels,
+                                                        IEnumerable<EquipmentFabricate> allFabricates,
+                                                        DateTime nextMonthStartDate,
+                                                        DateTime nextMonthEndDate)
+        {
+
+            string subject = $"Utstyr med frist innen {nextMonthEndDate.ToString("dd.MM.yyyy")}";
+
+
+            string content = @"<!DOCTYPE html>
+                        <html>
+                            <head>
+                                <style>
+                                    td, th {
+                                      border: 1px solid #dddddd;
+                                      padding: 8px;
+                                    }
+                                    table {
+                                      width: 100%;
+                                    }
+                                </style>
+                            </head>
+                        <body>
+                            <p>"
+                                + $"Hei,"
+                            + "</p>" +
+                            $"<p> Liste over utstyr med frist mellom {nextMonthStartDate.ToString("dd.MM.yyyy")} og {nextMonthEndDate.ToString("dd.MM.yyyy")}</p>"
+                            + @"
+                            <table>
+                                <tr>
+                                    <th width='25%'> Customer name </th>
+                                    <th> Equipment Fabricate Model </th>
+                                    <th> Equipment serial number </th>
+                                    <th> Equipment number </th>
+                                    <th> Inspection due date </th>
+                                    <th> Last control date </th>
+                                </tr>";
+
+            string webUrl = _configuration["WebUrl"];
+
+            if (inspectionDetails != null && inspectionDetails.Any())
+            {
+                inspectionDetails = inspectionDetails.OrderBy(x => x.CalculatedNextVisitDate).ToList();
+
+                foreach (var inspectionDetail in inspectionDetails)
+                {
+                    string equipmentUrl = $"{webUrl}equipments/{inspectionDetail.EquipmentId}/detail";
+
+                    var equipmentObj = equipments.FirstOrDefault(x => x.Id == inspectionDetail.EquipmentId);
+
+                    var customerName = string.Empty;
+                    var equipmentFabricateModel = string.Empty;
+                    var equipmentSerialNumber = string.Empty;
+                    var equipmentNumber = string.Empty;
+                    if (equipmentObj != null)
+                    {
+                        var customerObj = customers.FirstOrDefault(x => x.Id == (equipmentObj.Customer_Id ?? 0));
+                        if (customerObj != null) customerName = customerObj.Name;
+
+                        var modelObj = allModels.FirstOrDefault(x => x.Id == (equipmentObj.Model_Id ?? 0));
+                        var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == (equipmentObj.Fabricate_Id ?? 0));
+
+                        var modelFabricateProp = new List<string>() { modelObj != null ? modelObj.Name : string.Empty, fabricateObj != null ? fabricateObj.Name : string.Empty }.Where(x => !string.IsNullOrEmpty(x));
+                        equipmentFabricateModel = string.Join(" - ", modelFabricateProp);
+
+                        equipmentSerialNumber = equipmentObj.Serial_Number?.ToString();
+                        equipmentNumber = equipmentObj.Number?.ToString();
+                    }
+
+                    string dueDate = inspectionDetail.CalculatedNextVisitDate != null ? inspectionDetail.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    string lastVisit = inspectionDetail.CalculatedLastVisitDate != null ? inspectionDetail.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+
+                    content += $"<tr>" +
+                                    $"<td>{customerName}</td>" +
+                                    $"<td>{equipmentFabricateModel}</td>" +
+                                    $"<td><a href='{equipmentUrl}'> {equipmentSerialNumber} </a></td>" +
+                                    $"<td><a href='{equipmentUrl}'> {equipmentNumber} </a></td>" +
+                                    $"<td>{dueDate}</td>" +
+                                    $"<td>{lastVisit}</td>" +
+                                    $"</tr>";
+                }
+            }
+
+            content += @"</table>
+                        </body>
+                        </html>";
+
+            return content;
+        }
+    }
+}
