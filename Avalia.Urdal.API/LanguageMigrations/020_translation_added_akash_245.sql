@@ -3213,3 +3213,44 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'paymentFollowingMessage', N'Please use the following communication for your payment', N'Vennligst bruk følgende metode ved betaling', N'Please use the following communication for your payment', N'Please use the following communication for your payment')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'syncStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'syncStatus', N'Sync status', N'Sync status', N'Sync status', N'Sync status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'approved')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'approved', N'Approved', N'Approved', N'Approved', N'Approved')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'denied')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'denied', N'Denied', N'Denied', N'Denied', N'Denied')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'failed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'failed', N'Failed', N'Failed', N'Failed', N'Failed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'approve')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'approve', N'Approve', N'Approve', N'Approve', N'Approve')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'deny')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'deny', N'Deny', N'Deny', N'Deny', N'Deny')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'canApprove')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'canApprove', N'Can approve or deny', N'Can approve or deny', N'Can approve or deny', N'Can approve or deny')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'contactSyncingStarted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'contactSyncingStarted', N'Contact syncing started', N'Contact syncing started', N'Contact syncing started', N'Contact syncing started')
+END;
