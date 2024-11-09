@@ -29,7 +29,11 @@ BEGIN
 			OR Email LIKE '%'+@search+'%'  
 			OR Customer_Name LIKE '%'+@search+'%'
 		)
-		AND (@syncStatus = '' OR @syncStatus = Records.SyncStatus)
+		AND (@syncStatus = '' 
+				OR (@syncStatus = 'no_state' AND (Records.SyncStatus is null  or Records.SyncStatus = ''))
+				OR (@syncStatus = 'approved' AND @syncStatus = Records.SyncStatus)
+				OR (@syncStatus = 'denied' AND @syncStatus = Records.SyncStatus)
+				)
 		ORDER BY  
 		CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN FirstName END ASC,  
 		CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN FirstName END DESC,  
