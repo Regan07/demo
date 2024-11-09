@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -165,10 +166,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_sync_for_visma_lakks")]
-        public async Task<bool> BulkSyncForVismaLakks(
+        public async Task<VismaContactSyncStatus> BulkSyncForVismaLakks(
             [FromServices] ISyncForIntegrations syncForIntegration,
+            [FromServices] IVismaLakksServices vismaLakksServices,
+            [FromServices] IVismaLakksHangfireServices vismaLakksHangfireServices,
+            [FromServices] IAuthServices authServices,
             [FromBody] List<int> contact_ids, string status)
         {
+            VismaContactSyncStatus vismaContactSyncStatus = new VismaContactSyncStatus();
             if (contact_ids != null && contact_ids.Count > 0)
             {
                 var _enabledIntegrations = await syncForIntegration.GetEnabledIntegrations();
@@ -177,17 +182,22 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (status == Constants.VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED)
                     {
-                        foreach (var item in contacts)
+                        if(contacts.Count() <= 10)
+                        {   
+                            //if only <= 10 records were selected, then sync them directly
+                            vismaContactSyncStatus = await vismaLakksServices.SyncContacts(contacts.ToList());
+                            vismaContactSyncStatus.Status = "ok";
+                        }
+                        else
                         {
-                            item.SyncStatus = status;
-                            await _dBRepository.Update(item);
-
-
-                            if(_enabledIntegrations != null && _enabledIntegrations.con)
+                            //if more than 10 records were selected then process the sync in background
+                            vismaContactSyncStatus.Status = "inprogress";
+                            Hangfire.BackgroundJob.Enqueue(() => vismaLakksHangfireServices.SyncContactsFromHangfire(authServices.GetDomain(), authServices.GetUserId(), contact_ids));
                         }
                     }
                     else
                     {
+                        vismaContactSyncStatus.Status = "ok";
                         foreach (var item in contacts)
                         {
                             item.SyncStatus = status;
@@ -197,6 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 
             }
+            return vismaContactSyncStatus;
         }
 
         [PublicEndpoint]

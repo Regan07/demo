@@ -2940,6 +2940,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsMain { get; set; }
         public virtual bool? AllowCustomerPortalAccess { get; set; }
         public virtual string SyncStatus { get; set; }
+        public virtual string ErrorMessage { get; set; }
     }
 
     /// <summary>
