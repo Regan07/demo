@@ -6119,6 +6119,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDeletedOnOutlook { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual int? ShipmentId { get; set; }
+        public virtual string EquipmentSerialNumber { get; set; }
     }
 
     /// <summary>
