@@ -1945,3 +1945,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'packOrReturnQtyExceedsQtyIssue', N'Some orderlines pack/return qty exceeds qty', N'Some orderlines pack/return qty exceeds qty', N'Some orderlines pack/return qty exceeds qty', N'Some orderlines pack/return qty exceeds qty')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'mailSend' AND [Key] = 'sending')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'mailSend', N'sending', N'Sending...', N'Sending...', N'Sending...', N'Sending...')
+END;
