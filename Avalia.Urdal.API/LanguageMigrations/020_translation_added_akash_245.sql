@@ -2212,7 +2212,7 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveryTerm')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'deliveryTerm', N'Delivery term', N'Delivery term', N'Delivery term', N'Delivery term')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'order', N'deliveryTerm', N'Delivery term', N'Leveringsbetingelser', N'Delivery term', N'Delivery term')
 END;
 
 
@@ -3325,7 +3325,7 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'taxes')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'taxes', N'Taxes', N'Taxes', N'Taxes', N'Taxes')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerReport', N'taxes', N'Taxes', N'MVA', N'Taxes', N'Taxes')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerReport' AND [Key] = 'paymentFollowingMessage')
