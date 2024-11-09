@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
@@ -111,6 +112,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<CostAccount> costAccountsRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
@@ -160,6 +162,7 @@ namespace Avalia.Urdal.API.Services
             _productGroupsRepository = productGroupsRepository;
             _equipmentRepository = equipmentRepository;
             _currencyRepository = currencyRepository;
+            _currencyListRepository = currencyListRepository;
             _salesAccountsRepository = salesAccountsRepository;
             _costAccountsRepository = costAccountsRepository;
             _translationRepository = translationRepository;
@@ -2368,6 +2371,105 @@ namespace Avalia.Urdal.API.Services
             orderOverview.AkontoInclVat = CommonHelper.CalculateAmountInclVat(orderOverview.AkontoExclVat ?? 0, orderOverview.Vat ?? 0);
 
             return orderOverview;
+        }
+
+        public async Task<List<InvoiceItem>> calculateInvoiceMVANOK(List<InvoiceItem> invoiceItems, int invoiceCurrencyId)
+        {
+            decimal mvaNok = 0.0m;
+
+            decimal previousRate = 0;
+            if (invoiceCurrencyId != 0)
+            {
+                var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == invoiceCurrencyId);
+                var previousCurrencyList = previousRates.OrderByDescending(x => x.ValidFrom).ToList();
+                var prevExchangeRateObj = previousCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (prevExchangeRateObj != null)
+                {
+                    previousRate = prevExchangeRateObj.ExchangeRate;
+                }
+
+                // Get NOK currency rate
+                var nokCurrencyList = await _currencyListRepository.GetSingle(x => x.Name == "NOK");
+                if (nokCurrencyList != null)
+                {
+                    var nokCurrency = await _currencyRepository.GetMultiple(x => x.CurrencyId == nokCurrencyList.Id);
+                    var currencyList = nokCurrency.OrderByDescending(x => x.ValidFrom).ToList();
+                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (currencyExchangeRate != null)
+                    {
+                        foreach (var invoiceItem in invoiceItems)
+                        {
+                            var item = CommonHelper.Clone(invoiceItem);
+                            item = DoAllSummingForInvoiceItem(invoiceItem, (decimal)previousRate, (decimal)currencyExchangeRate.ExchangeRate);
+                        }
+                    }
+                }
+                
+            }
+            return invoiceItems;
+        }
+
+        public InvoiceItem DoAllSummingForInvoiceItem(InvoiceItem invoiceItem, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
+        {
+            decimal costPrice = invoiceItem.Net_Price ?? 0;
+
+            decimal salePrice = invoiceItem.Base_Price ?? 0;
+
+            // Currency logic should work only when we add Product
+            if ((invoiceItem.Id == 0 || previousCurrencyExchangeRate != 0) && activeCurrencyExchangeRate != 0)
+            {
+                // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
+                if (previousCurrencyExchangeRate != 0)
+                {
+                    costPrice *= previousCurrencyExchangeRate;
+                    salePrice *= previousCurrencyExchangeRate;
+                }
+                costPrice /= activeCurrencyExchangeRate;
+                salePrice /= activeCurrencyExchangeRate;
+
+                costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
+                salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
+                invoiceItem.Net_Price = costPrice;
+                invoiceItem.Base_Price = salePrice;
+            }
+
+            invoiceItem.Cost = invoiceItem.Qty * costPrice;
+
+            decimal qty = invoiceItem.Qty ?? 0;//to calculate the sum, must consider the to_invoice qty
+            decimal vat = invoiceItem.Vat ?? 0;
+            if (vat != 0)
+            {
+                vat = vat / 100;
+            }
+
+            if (invoiceItem.Discount == null)
+            {
+                invoiceItem.Discount = 0;
+            }
+
+            var sumExVat = Math.Round(qty * salePrice * (1 - (invoiceItem.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+
+            var sumIncVat = sumExVat * (1 + vat);
+            var sumVat = sumExVat * vat;
+            invoiceItem.Sum_Ex_Vat = sumExVat;
+            invoiceItem.Price = sumIncVat;
+            if (invoiceItem.Cost != null)
+            {
+                invoiceItem.DB = invoiceItem.Sum_Ex_Vat - invoiceItem.Cost;
+            }
+            if (invoiceItem.DB != null)
+            {
+                if (sumExVat == 0)
+                {
+                    invoiceItem.DG = 0;
+                }
+                else
+                {
+                    invoiceItem.DG = invoiceItem.DB * 100 / sumExVat;
+                }
+            }
+
+            return invoiceItem;
         }
 
         public async Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews)
