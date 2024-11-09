@@ -504,7 +504,12 @@ namespace Avalia.Urdal.API.Services
         {
             List<WarehouseLocation> locations = new List<WarehouseLocation>();
             var getAllWarehouse = await _warehouseManipulations.GetAll();
-            var locationGroups = await _warehouseLocationGroupRepository.GetAll();
+            var locationGroupsEnum = await _warehouseLocationGroupRepository.GetAll();
+            List<WarehouseLocationGroup> locationGroups = new List<WarehouseLocationGroup>();
+            if(locationGroupsEnum != null && locationGroupsEnum.Count() > 0)
+            {
+                locationGroups = locationGroupsEnum.ToList();
+            }
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -544,12 +549,25 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             var value = cells[$"D{row}"].Text;
-                            if (model.WarehouseId != 0)
+                            if (model.WarehouseId != 0 && !string.IsNullOrEmpty(value) && !string.IsNullOrWhiteSpace(value))
                             {
-                                var locationGroup = locationGroups.FirstOrDefault(x => x.Name == value && x.WarehouseId == model.WarehouseId);
+                                value = value.Trim();
+                                var locationGroup = locationGroups.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == value && x.WarehouseId == model.WarehouseId);
                                 if (locationGroup != null)
                                 {
                                     model.GroupId = locationGroup.Id;
+                                }
+                                else
+                                {
+                                    locationGroup = new WarehouseLocationGroup();
+                                    locationGroup.Name = value;
+                                    locationGroup.WarehouseId = model.WarehouseId;
+                                    locationGroup.IsActive = true;
+                                    locationGroup = await _warehouseLocationGroupRepository.Add(locationGroup);
+
+                                    model.GroupId = locationGroup.Id;
+
+                                    locationGroups.Add(locationGroup);
                                 }
                             }
                         }
