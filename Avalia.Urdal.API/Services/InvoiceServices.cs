@@ -419,6 +419,12 @@ namespace Avalia.Urdal.API.Services
 
                 decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
+                if (grandTotal == 0)
+                {
+                    //#23070
+                    throw new Exception("The invoice amount cannot be 0.00");
+                }
+
                 invoice = await _invoiceRepository.Update(invoice);
 
                 //add auto product attachments
