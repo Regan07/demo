@@ -161,7 +161,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("available_for_stock_reverse/{invoiceId}")]
         public async Task<bool> CanStockBePutBack(int invoiceId)
         {
-            return await _invoiceServices.CanStockBePutBackWhenCreationOfCreditNote(invoiceId);
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+            {
+                return await _invoiceServices.CanStockBePutBackWhenCreationOfCreditNote(invoiceId);
+            }
+            else
+            {
+                return false;
+            }
         }
 
         [HttpGet]
