@@ -3706,6 +3706,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentUsageHistory table.
+    /// </summary>
+    [Table("InternalEquipmentUsageHistory", Schema = "dbo")]
+    public partial class InternalEquipmentUsageHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public DateTime? CheckedOutAt { get; set; }
+        public int CheckedOutBy { get; set; }
+        public int CheckedInBy { get; set; }
+        public DateTime? CheckedInAt { get; set; }
+        public int InternalEquipmentId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductStockTracking table.
     /// </summary>
     [Table("ProductStockTracking", Schema = "dbo")]
