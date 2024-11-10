@@ -764,6 +764,35 @@ namespace Avalia.Urdal.API.Controllers
             return description;
         }
 
+        [HttpGet]
+        [Route("get_overview_products_description_with_page_break/{id}")]
+        public async Task<ActionResult<string>> OverviewProductsDescriptionWithPageBreak([FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+                                                                            [FromServices] IDBRepository<Product> productRepository,
+                                                                            int id)
+        {
+            var offerProducts = await orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
+            var description = string.Empty;
+            if (offerProducts.Any())
+            {
+                offerProducts = offerProducts.OrderBy(x => x.Order_Index).ToList();
+
+                var productIds = offerProducts.Select(x => x.Product_Id).ToArray();
+                var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
+                if (products.Any())
+                {
+                    foreach (var offerProduct in offerProducts)
+                    {
+                        var productObj = products.FirstOrDefault(x => x.Id == offerProduct.Product_Id);
+                        if (productObj != null && !string.IsNullOrEmpty(productObj.StandardOfferText))
+                        {
+                            description += productObj.StandardOfferText + "<div class=\"page-break\" style=\"page-break-after:always;\"><span style=\"display:none;\">&nbsp;</span></div>";
+                        }
+                    }
+                }
+            }
+            return description;
+        }
+
 
         [HttpGet]
         [Route("get_order_equipment_description")]
@@ -2408,7 +2437,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var myWarehouseIds = myWarehouses.Select(x => x.Id);
                 getSupplierCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
-                getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_REQUEST && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId) && myWarehouseIds.Contains(x.DestinationWarehouseId ?? 0));
+                getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId) && myWarehouseIds.Contains(x.DestinationWarehouseId ?? 0));
                 getAdjustmentCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
                 getOrderCount = await orderRepository.GetTotalCount(); // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales == null || (x.StoreSales != null && (bool)!x.StoreSales))).Count();
                 getCCSheetCount = await ccsheetRepository.GetTotalCount(x => (x.Status == Constants.CCSHEET_STATE_ON_GOING || (x.EditCount <= 1 && (x.HavingConflict != null && (bool)x.HavingConflict))) && myWarehouseIds.Contains(x.WarehouseId));
