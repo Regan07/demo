@@ -6,5 +6,6 @@ namespace Avalia.Urdal.BLL.Models
     {
         public bool IsOpenStructure { get; set; }
         public string UnitName { get; set; }
+        public decimal? Product_Available { get; set; }
     }
 }
