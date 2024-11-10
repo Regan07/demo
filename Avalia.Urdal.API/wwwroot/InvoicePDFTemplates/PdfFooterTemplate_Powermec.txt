@@ -80,10 +80,14 @@
             .footer-sections {
               font-size: 12px;
             }
+            .text-center {
+            	text-align: center;
+            }
         </style>
     </head>
     <body onload="setFooter()">
         <form id="firstPage">
+            <p class="mb-2 text-center">{{lang_powermecfootersubtext}}</p>
             <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style footer-sections" width="100%">
                 <tbody class="align-top-vertically">
                     <tr width="100%">
@@ -112,31 +116,31 @@
                         <td width="25%">
                             <div>
                                 <div class="mb-1">
-                                    <span class="fw-bold mb-0">Tlf:</span> +4769398000
+                                    <span class="fw-bold mb-0">{{lang_phoneShort}}:</span> +4769398000
                                 </div>
                                 <div class="mb-1">
-                                    <span class="fw-bold mb-0">Mail:</span> info@powermec.no
+                                    <span class="fw-bold mb-0">{{lang_mailShort}}:</span> info@powermec.no
                                 </div>
                                 <div class="mb-1">
-                                    <span class="fw-bold mb-0">Web:</span> powermec.no
+                                    <span class="fw-bold mb-0">{{lang_webShort}}:</span> powermec.no
                                 </div>
                             </div>
                         </td>
                         <td width="25%">
                             <div class="row">
-                                <span class="fw-bold mb-0">Kontonr:</span> 9483 0611 244
+                                <span class="fw-bold mb-0">{{lang_accountNo}}:</span> 9483 0611 244
                             </div>
                             <div class="row">
-                                <span class="fw-bold mb-0">SWIFT/BIC:</span> HANDNOKKXXX
+                                <span class="fw-bold mb-0">{{lang_swiftbic}}:</span> HANDNOKKXXX
                             </div>
                             <div class="row">
-                                <span class="fw-bold mb-0">IBAN NOK:</span> NO59 9483 0611 244
+                                <span class="fw-bold mb-0">{{lang_ibannok}}:</span> NO59 9483 0611 244
                             </div>
                             <div class="row">
-                                <span class="fw-bold mb-0">IBAN EUR:</span> NO42 8396 0716 860
+                                <span class="fw-bold mb-0">{{lang_ibaneur}}:</span> NO42 8396 0716 860
                             </div>
                             <div class="row">
-                                <span class="fw-bold mb-0">IBAN USD:</span> NO14 8396 0716 879
+                                <span class="fw-bold mb-0">{{lang_ibanusd}}:</span> NO14 8396 0716 879
                             </div>
                         </td>
                     </tr>

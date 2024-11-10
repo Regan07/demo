@@ -19,6 +19,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string MailStatus { get; set; }
         public string Smtp2GoMessage { get; set; }
         public DateTime? MailStatusUpdatedAt { get; set; }
+        public string EquipmentSerialNumbers { get; set; }
 
     }
 

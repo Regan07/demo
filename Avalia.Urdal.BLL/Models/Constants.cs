@@ -199,8 +199,10 @@ namespace Avalia.Urdal.BLL.Models
                                                             "ruban@avalia.no",
                                                             "vitali@avalia.no",
                                                             "timothy@avalia.no",
+                                                            "gopi@processdrive.com",
                                                             "komathi@processdrive.com",
                                                             "pavithra@processdrive.com",
+                                                            "pavankalyan.m@processdrive.com",
                                                             "aevin.rabago@gmail.com"
                                                 };
 
@@ -409,6 +411,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_JAKOBSEN = 10;
         public const int INVOICE_PDF_TEMPLATE_POWERMEC = 11;
         public const int INVOICE_PDF_TEMPLATE_DF_WIIG = 12;
+        public const int INVOICE_PDF_TEMPLATE_UTSTYRSLEVRENDOREN = 14;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";

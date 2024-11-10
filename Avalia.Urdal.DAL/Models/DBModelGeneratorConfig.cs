@@ -3706,6 +3706,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentUsageHistory table.
+    /// </summary>
+    [Table("InternalEquipmentUsageHistory", Schema = "dbo")]
+    public partial class InternalEquipmentUsageHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public DateTime? CheckedOutAt { get; set; }
+        public int CheckedOutBy { get; set; }
+        public int CheckedInBy { get; set; }
+        public DateTime? CheckedInAt { get; set; }
+        public int InternalEquipmentId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductStockTracking table.
     /// </summary>
     [Table("ProductStockTracking", Schema = "dbo")]
@@ -4014,6 +4030,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Sharepoint_ReceiptName { get; set; }
         public virtual string PaidWith { get; set; }
         public virtual int? ExpensePaymentTypeId { get; set; }
+        public virtual bool? Booked { get; set; }
     }
 
     /// <summary>
@@ -4835,6 +4852,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? TwentyFour7Id { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrencyRate { get; set; }
         public virtual DateTime? PaidOn { get; set; }
         public virtual int? PaidBy { get; set; }
         public virtual bool IsPaid { get; set; }
@@ -6116,6 +6136,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDeletedOnOutlook { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual int? ShipmentId { get; set; }
+        public virtual string EquipmentSerialNumber { get; set; }
     }
 
     /// <summary>
@@ -7748,6 +7769,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NotificationSent { get; set; }
         public virtual int? TotalNotificationEmailCount { get; set; }
         public virtual int? TotalNotificationSMSCount { get; set; }
+        public virtual int? TotalNotificationSMSInvoiced { get; set; }
     }
 
     /// <summary>

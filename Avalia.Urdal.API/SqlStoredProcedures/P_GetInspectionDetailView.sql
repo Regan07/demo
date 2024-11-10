@@ -28,6 +28,7 @@ BEGIN
 	[Equipment].CategoryId as EquipmentCategoryId,
 	[EquipmentFabricate].Name as EquipmentFabricate_Name,
 	[EquipmentModel].Name as EquipmentModel_Name,
+	[Building].Address as EquipmentFacilityAddress,
 	(Select COUNT(*) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id) As InspectionChecklistsCount,
 	(Select COUNT(*) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id AND InspectionChecklist.Status != 2) As NotCompletedChecklistsCount,
 	(Select SUM(DefectCounts) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id) As ChecklistsDefectCount,
@@ -52,6 +53,7 @@ BEGIN
 	LEFT JOIN [EquipmentFabricate] ON EquipmentFabricate.Id = Equipment.Fabricate_Id
 	LEFT JOIN [EquipmentModel] ON EquipmentModel.Id = Equipment.Model_Id
 	LEFT JOIN [Order] ON [Order].Id = Inspection.OrderId
+	LEFT JOIN [Building] ON [Building].Id = Equipment.Building_Id
 
 	WHERE Inspection.Id = @id
 

@@ -33,6 +33,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool HasIncompleteChecklists { get; set; }
         public int InspectionChecklistsCount { get; set; }
         public int NotCompletedChecklistsCount { get; set; }
+        public string EquipmentFacilityAddress { get; set; }
     }
 
 
