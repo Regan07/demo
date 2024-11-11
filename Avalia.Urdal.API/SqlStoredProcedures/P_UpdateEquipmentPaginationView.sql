@@ -22,6 +22,7 @@ BEGIN
 		OR TableName = 'EquipmentModel' 
 		OR TableName = 'EquipmentCategory' 
 		OR TableName = 'Building' 
+		OR TableName = 'User' 
 		OR TableName = 'Equipment' 
 		OR TableName = 'EquipmentType' 
 		OR TableName = 'EquipmentOwnStatusList'
@@ -125,6 +126,9 @@ BEGIN
 			EquipmentType.Name AS Type_Name,
 			EquipmentOwnStatusList.Name AS Status_Name,
 			EquipmentOwnStatusList.Color AS EquipmentOwnStatus_Color,
+
+			Equipment.Responsible_Id,
+			ResponsibleUser.Name As Responsible_Name,
 			
 			-- done
 
@@ -154,6 +158,7 @@ BEGIN
 		LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
 		LEFT JOIN Building ON Equipment.Building_Id = Building.Id
 		LEFT JOIN EquipmentArea ON Equipment.EquipmentAreaId = EquipmentArea.Id
+		LEFT JOIN [USER] As ResponsibleUser ON Equipment.Responsible_Id = ResponsibleUser.Id
 		LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
 		LEFT JOIN Refrigerant ON Refrigerant.Id = (
 			Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
@@ -292,6 +297,9 @@ BEGIN
 			Target.EquipmentAreaId = Source.EquipmentAreaId,
 			Target.EquipmentAreaName = Source.EquipmentAreaName,
 
+			Target.Responsible_Name = Source.Responsible_Name,
+			Target.Responsible_Id = Source.Responsible_Id,
+
 			Target.LastNoteAddedAt = Source.LastNoteAddedAt,
 			Target.Customer_District_Address = Source.Customer_District_Address,
 			--Target.Next_Visit = Source.Next_Visit,
@@ -318,7 +326,8 @@ BEGIN
 			Pnr, RentalPercentage, AnsweredMessage, 
 			Model_Id, Fabricate_Id, Status_Id, 
 
-			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName,
+			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName, 
+			Responsible_Id, Responsible_Name,
 			
 			Building_Zip, Building_City, Building_Name,
 			
@@ -345,8 +354,8 @@ BEGIN
 			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
 			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id,
 
-			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName,
-
+			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName, 
+			Source.Responsible_Id, Source.Responsible_Name,
 			Source.Building_Zip,  Source.Building_City, Source.Building_Name, 
 
 			Source.Customer_Name, Source.Customer_Custom_Number, Source.Customer_Phone, 
@@ -370,6 +379,25 @@ BEGIN
 	ON Target.EquipmentId = Source.EquipmentId
 	WHEN MATCHED AND Source.OperationType = 'D'
 		THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'Responsible'
+   UPDATE target
+			SET target.Responsible_Name = CASE 
+										   -- Set the new Responsible_Name when OperationType is 'U' or 'I'
+										   WHEN source.OperationType IN ('U', 'I') THEN source.Responsible_Name
+										   -- Reset EquipmentAreaName to an empty string when OperationType is 'D'
+										   ELSE ''
+										END
+			FROM EquipmentPaginationView AS target
+			JOIN (
+				SELECT 
+					r.Id AS Responsible_Id,
+					r.Name AS Responsible_Name,
+					cl.OperationType
+				FROM [User] r
+				JOIN @Changes cl ON r.Id = cl.PrimaryKeyValue
+				WHERE cl.TableName = 'User'
+			) AS source ON target.Responsible_Id = source.Responsible_Id;
 
 
 	-- Update the materialized view based on the changes in 'EquipmentFabricate'

@@ -48,7 +48,7 @@ RentalPercentage int,
 AnsweredMessage  varchar(max),
 
 CalculatedNextVisitDate DateTime,
-Responsible_Id DateTime,
+Responsible_Id int,
 Customer_Id int,
 Building_Id int,
 
