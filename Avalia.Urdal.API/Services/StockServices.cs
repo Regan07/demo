@@ -910,9 +910,9 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 row++;
                 decimal totalInventory = Math.Round(inventory.TotalInventory, 2, MidpointRounding.AwayFromZero);
-                var totalInventoryValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(totalInventory, 2, MidpointRounding.AwayFromZero));
-                worksheet.Cells[$"B{row}"].Value = totalInventoryValue;
+                worksheet.Cells[$"B{row}"].Value = totalInventory;
                 worksheet.Cells[$"B{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
 
                 worksheet.Cells[$"D{row}"].Value = inventory.TotalWarehouses;
                 worksheet.Cells[$"D{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
@@ -953,14 +953,14 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"A{row}"].Value = item.ProductGroupName;
 
                 decimal costPrice = Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
-                var costPriceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPrice, 2, MidpointRounding.AwayFromZero));
-                worksheet.Cells[$"B{row}"].Value = costPriceValue;
+                worksheet.Cells[$"B{row}"].Value = costPrice;
                 worksheet.Cells[$"B{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
 
                 decimal inventoryTotal = Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
-                var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2, MidpointRounding.AwayFromZero));
-                worksheet.Cells[$"C{row}"].Value = inventoryTotalValue;
+                worksheet.Cells[$"C{row}"].Value = inventoryTotal;
                 worksheet.Cells[$"C{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
 
                 //decimal inventoryDifference = Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
                 //var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
@@ -1005,14 +1005,14 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"G{row}"].Value = item.Available;
 
                 decimal costPrice = Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
-                var costPriceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPrice, 2, MidpointRounding.AwayFromZero));
-                worksheet.Cells[$"H{row}"].Value = costPriceValue;
+                worksheet.Cells[$"H{row}"].Value = costPrice;
                 worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
 
                 decimal inventoryTotal = Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
-                var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2, MidpointRounding.AwayFromZero));
-                worksheet.Cells[$"I{row}"].Value = inventoryTotalValue;
+                worksheet.Cells[$"I{row}"].Value = inventoryTotal;
                 worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
 
                 //decimal inventoryDifference = Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
                 //var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));

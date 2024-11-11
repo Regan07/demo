@@ -6080,10 +6080,10 @@ namespace Avalia.Urdal.API.Services
             decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
             List<InvoiceItem> nokInvoiceItems = CommonHelper.Clone(invoiceItems);
+
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
-
-            if(payload.InvoiceCurrencyId == null)
+            if (payload.InvoiceCurrencyId == null)
             {
                 payload.InvoiceCurrencyId = defaultCurrencyObj.Id;
             }
