@@ -121,6 +121,7 @@ BEGIN
 	OrderOverview.CreatedFromOfferOverviewId,
 	OrderOverview.EmployeeKickback,
 	OrderOverview.FieldOfExpertiseId,
+	OrderOverview.IsFixedPriceRowForCredit,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
@@ -141,6 +142,7 @@ BEGIN
         ELSE 0
     END AS IsGenerateWIN,
     PackingListItem.PackingListId,
+	PackingListItem.PackedQty as PackedQty,
     PackingList.DateOn as PackedOn,
     CopiedOrder.Number as CopiedToOrderNumber,
     Expense.Title as ExpenseTitle,

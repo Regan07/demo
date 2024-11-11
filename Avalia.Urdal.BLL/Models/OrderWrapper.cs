@@ -87,4 +87,9 @@ namespace Avalia.Urdal.BLL.Models
         public int OrderId { get; set; }
         public string Comments { get; set; }
     }
+
+    public class OrderOverviewStockWrapper : OrderOverview
+    {
+        public decimal QtyAlias { get; set; }
+    }
 }
