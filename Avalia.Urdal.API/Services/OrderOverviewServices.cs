@@ -4432,7 +4432,7 @@ namespace Avalia.Urdal.API.Services
                     getExistingItem.AdjustedQty = getExistingItem.ReceivedQty * -1;
                     await _receivedOrderRepository.Update(getExistingItem);
 
-                    var orderLinePicked = await _orderMaterialStockPickTrackRepository.GetSingle(x => x.ReceivedOrderId == getExistingItem.Id);
+                    var orderLinePicked = await _orderMaterialStockPickTrackRepository.GetSingle(x => x.OrderMaterialId == item.Id);
                     if (orderLinePicked != null)
                     {
                         orderLinePicked.QtyPicked += qtyToAdjust;
