@@ -4612,9 +4612,18 @@ namespace Avalia.Urdal.API.Services
                     getExistingItem.AdjustedQty = adjustedQty + qtyToAdjust;
                     await _receivedOrderRepository.Update(getExistingItem);
 
-                    //track the picked with ids for up adjustment if deleted
-                    stockPickTrack.QtyPicked = qtyToAdjust;
-                    await _orderMaterialStockPickTrackRepository.Add(stockPickTrack);
+                    var orderLinePicked = await _orderMaterialStockPickTrackRepository.GetSingle(x => x.OrderMaterialId == item.Id);
+                    if (orderLinePicked != null)
+                    {
+                        orderLinePicked.QtyPicked += qtyToAdjust;
+                        await _orderMaterialStockPickTrackRepository.Update(orderLinePicked);
+                    }
+                    else
+                    {
+                        //track the picked with ids for up adjustment if deleted
+                        stockPickTrack.QtyPicked = qtyToAdjust;
+                        await _orderMaterialStockPickTrackRepository.Add(stockPickTrack);
+                    }
                 }
                 else
                 {
@@ -4624,9 +4633,18 @@ namespace Avalia.Urdal.API.Services
                     getExistingItem.AdjustedQty = getExistingItem.ReceivedQty * -1;
                     await _receivedOrderRepository.Update(getExistingItem);
 
-                    //track the picked with ids for up adjustment if deleted
-                    stockPickTrack.QtyPicked = qtyPicked * -1;
-                    await _orderMaterialStockPickTrackRepository.Add(stockPickTrack);
+                    var orderLinePicked = await _orderMaterialStockPickTrackRepository.GetSingle(x => x.OrderMaterialId == item.Id);
+                    if (orderLinePicked != null)
+                    {
+                        orderLinePicked.QtyPicked += qtyToAdjust;
+                        await _orderMaterialStockPickTrackRepository.Update(orderLinePicked);
+                    }
+                    else
+                    {
+                        //track the picked with ids for up adjustment if deleted
+                        stockPickTrack.QtyPicked = qtyPicked * -1;
+                        await _orderMaterialStockPickTrackRepository.Add(stockPickTrack);
+                    }
 
                     await downAdjustStocksAccordingToFIFO(productObj, item, qtyAfterAdjustment, allWorkflows, systemConfig);
                 }
@@ -4645,7 +4663,7 @@ namespace Avalia.Urdal.API.Services
                     var recOrderObj = await _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
                     if (recOrderObj != null)
                     {
-                        decimal qtyToReverse = trackedItem.QtyPicked;
+                        decimal qtyToReverse = qtyAdjust * -1;
                         if (isPartial)
                         {
                             qtyToReverse = qtyAdjust * -1; // if only it is partial!
@@ -4654,7 +4672,19 @@ namespace Avalia.Urdal.API.Services
                         recOrderObj.AdjustedQty = adjustedQty - qtyToReverse;
                         await _receivedOrderRepository.Update(recOrderObj);
                     }
-                    await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
+
+                    var takenQtyPositive = trackedItem.QtyPicked * -1;
+                    if (takenQtyPositive > qtyAdjust)
+                    {
+                        // if taken out not equal to enteredqty, then just update the trackedItem with remaining qty!
+                        decimal remainingQty = takenQtyPositive - qtyAdjust;
+                        trackedItem.QtyPicked = remainingQty * -1;
+                        await _orderMaterialStockPickTrackRepository.Update(trackedItem);
+                    }
+                    else
+                    {
+                        await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
+                    }
                 }
             }
             else if (item.RelatedInvoice_OrderOverviewId != null && item.RelatedInvoice_OrderOverviewId != 0)
@@ -4941,7 +4971,8 @@ namespace Avalia.Urdal.API.Services
                                 var productObj = allProducts.FirstOrDefault(x => x.Id == order.Product_Id);
                                 try
                                 {
-                                    stockWasAdjusted = await upAdjustStocksAccordingToFIFOAndConfirmStockAdjustment(order, order.Qty ?? 0, isPartial);
+                                    decimal qtyToAdjust = isPartial == true ? order.Qty ?? 0 : receivedQty;
+                                    stockWasAdjusted = await upAdjustStocksAccordingToFIFOAndConfirmStockAdjustment(order, qtyToAdjust, isPartial);
                                 }
                                 catch (Exception ex)
                                 {
