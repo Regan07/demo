@@ -1,5 +1,11 @@
 ﻿ALTER TABLE EquipmentPaginationView
-ALTER COLUMN Responsible_Id INT;
+DROP COLUMN Responsible_Id;
+
+Go
+
+
+ALTER TABLE EquipmentPaginationView
+Add Responsible_Id INT;
 
 Go
 
