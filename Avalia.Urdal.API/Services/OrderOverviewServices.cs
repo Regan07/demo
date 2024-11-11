@@ -3617,30 +3617,31 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _ordersRepository.GetById(orderId);
 
             PackingList packingList = null;
-            if (orderObj != null)
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && systemConfig.WarehouseEnabled == true)
             {
-                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
-                var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                // Register only packqty items!
-                var packModels = models.Where(x => x.PackQty > 0);
-                if (packModels != null && packModels.Any())
+                if (orderObj != null)
                 {
-                    var selectModels = packModels.Select(x => x.OrderLineId);
-                    if (selectModels == null) selectModels = new List<int>();
-                    var validationOnWarehouseLines = allOrderLines.Where(x => selectModels.Contains(x.Id));
-                    if (validationOnWarehouseLines == null) validationOnWarehouseLines = new List<OrderOverview>();
-
-                    // check for the material is selected with Warehouse, Location and if Batch
-                    if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                    var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                    // Register only packqty items!
+                    var packModels = models.Where(x => x.PackQty > 0);
+                    if (packModels != null && packModels.Any())
                     {
+                        var selectModels = packModels.Select(x => x.OrderLineId);
+                        if (selectModels == null) selectModels = new List<int>();
+                        var validationOnWarehouseLines = allOrderLines.Where(x => selectModels.Contains(x.Id));
+                        if (validationOnWarehouseLines == null) validationOnWarehouseLines = new List<OrderOverview>();
+
+                        // check for the material is selected with Warehouse, Location and if Batch
+
                         var allProductIds = validationOnWarehouseLines.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
-                        var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+                        var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingWarehouseLocation = validationOnWarehouseLines.Any(line =>
-                                        products.Any(product => product.Id == line.Product_Id &&
+                                        allProducts.Any(product => product.Id == line.Product_Id &&
                                             (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
-                        var batchProducts = products.Where(x => x.BatchRequired && x.IsPackage != true).ToList();
+                        var batchProducts = allProducts.Where(x => x.BatchRequired && x.IsPackage != true).ToList();
                         if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingBatch = validationOnWarehouseLines.Any(line =>
@@ -3651,203 +3652,203 @@ namespace Avalia.Urdal.API.Services
                         {
                             throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
                         }
-                    }
 
-                    packingList = new PackingList();
-                    bool canCreateNewList = await canCreateNewPackingList(packModels.ToList());
-                    if (canCreateNewList)
-                    {
-                        packingList.OrderId = orderId;
-                        packingList.DateOn = DateTime.Now;
-                        packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
-                        packingList = await _packingListRepository.Add(packingList);
-                    }
-
-                    var orderHasFixedPriceLines = orderHasFixedPriceRowsEnabled(orderObj);
-
-                    var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
-                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                    var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                    decimal exchangeRate = 1;
-                    if (currencyExchangeRateObj != null)
-                    {
-                        exchangeRate = currencyExchangeRateObj.ExchangeRate;
-                    }
-
-                    List<int> contentIds = new List<int>();
-                    List<PackingListItemModel> packedItems = new List<PackingListItemModel>();
-                    foreach (var model in packModels)
-                    {
-                        var orderLine = allOrderLines.FirstOrDefault(x => x.Id == model.OrderLineId);
-                        if (orderLine != null)
+                        packingList = new PackingList();
+                        bool canCreateNewList = await canCreateNewPackingList(packModels.ToList());
+                        if (canCreateNewList)
                         {
-                            if (orderLine.IsPackage != true)
+                            packingList.OrderId = orderId;
+                            packingList.DateOn = DateTime.Now;
+                            packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
+                            packingList = await _packingListRepository.Add(packingList);
+                        }
+
+                        var orderHasFixedPriceLines = orderHasFixedPriceRowsEnabled(orderObj);
+
+                        var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                        var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                        decimal exchangeRate = 1;
+                        if (currencyExchangeRateObj != null)
+                        {
+                            exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                        }
+
+                        List<int> contentIds = new List<int>();
+                        List<PackingListItemModel> packedItems = new List<PackingListItemModel>();
+                        foreach (var model in packModels)
+                        {
+                            var orderLine = allOrderLines.FirstOrDefault(x => x.Id == model.OrderLineId);
+                            if (orderLine != null)
                             {
-                                orderLine.Qty = model.Qty;
-                                orderLine.Comments = model.Comments;
-                                decimal actualQty = orderLine.Qty ?? 0;
-                                decimal restQty = 0;
-                                if (orderLine.Qty != model.PackQty)
+                                if (orderLine.IsPackage != true)
                                 {
-                                    restQty = (orderLine.Qty ?? 0) - model.PackQty;
-
-                                }
-                                orderLine.To_Invoice = orderLine.Qty;
-                                orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
-                                orderLine.IsPacked = true;
-                                orderLine = await _orderOverviewRepository.Update(orderLine);
-
-                                var existingPacked = await _packingListItemsRepository.GetSingle(x => x.OrderOverviewId == orderLine.Id);
-                                var addedRecord = new PackingListItemModel(); 
-                                if (existingPacked != null)
-                                {
-                                    existingPacked.PackedQty = existingPacked.PackedQty + model.PackQty;
-                                    existingPacked.RestQty = (existingPacked.Qty - existingPacked.PackedQty);
-                                    var addedItem = await _packingListItemsRepository.Update(existingPacked);
-                                    var serialized = JsonConvert.SerializeObject(addedItem);
-                                    addedRecord = JsonConvert.DeserializeObject<PackingListItemModel>(serialized);
-                                    addedRecord.NewPackedQty = model.PackQty;
-                                }
-                                else
-                                {
-                                    //add packinglist item
-                                    PackingListItem packingListItem = new PackingListItem();
-                                    packingListItem.PackingListId = packingList.Id;
-                                    packingListItem.OrderOverviewId = orderLine.Id;
-                                    packingListItem.PackedQty = model.PackQty;
-                                    packingListItem.Qty = actualQty;
-                                    packingListItem.RestQty = restQty;
-                                    var addedItem = await _packingListItemsRepository.Add(packingListItem);
-                                    var serialized = JsonConvert.SerializeObject(addedItem);
-                                    addedRecord = JsonConvert.DeserializeObject<PackingListItemModel>(serialized);
-                                    addedRecord.NewPackedQty = model.PackQty;
-                                }
-                                packedItems.Add(addedRecord);
-                            }
-
-                            if (orderLine.IsPackage == true)
-                            {
-                                List<OrderOverview> childRecords = new List<OrderOverview>();
-                                GetAllChildrenForParent(allOrderLines.ToList(), orderLine, childRecords);
-
-                                var childrenIds = childRecords.Where(x => x.MainPackageId == null || x.MainPackageId == 0).Select(x => x.Id).Distinct().ToList(); // exclude sub package here!
-                                contentIds = childrenIds;
-
-                                var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithUnit>(x => contentIds.Contains(x.Id) && x.StockItem == true) ?? new List<DTO_ProductSimplifiedModelWithUnit>();
-
-                                // Setting it's children as well packed!
-                                if (childrenIds != null && childrenIds.Count() > 0)
-                                {
-                                    foreach (var item in childrenIds)
+                                    orderLine.Qty = model.Qty;
+                                    orderLine.Comments = model.Comments;
+                                    decimal actualQty = orderLine.Qty ?? 0;
+                                    decimal restQty = 0;
+                                    if (orderLine.Qty != model.PackQty)
                                     {
-                                        var childRecord = allOrderLines.FirstOrDefault(x => x.Id == item);
-                                        if (childRecord != null)
+                                        restQty = (orderLine.Qty ?? 0) - model.PackQty;
+
+                                    }
+                                    orderLine.To_Invoice = orderLine.Qty;
+                                    orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
+                                    orderLine.IsPacked = true;
+                                    orderLine = await _orderOverviewRepository.Update(orderLine);
+
+                                    var existingPacked = await _packingListItemsRepository.GetSingle(x => x.OrderOverviewId == orderLine.Id);
+                                    var addedRecord = new PackingListItemModel();
+                                    if (existingPacked != null)
+                                    {
+                                        existingPacked.PackedQty = existingPacked.PackedQty + model.PackQty;
+                                        existingPacked.RestQty = (existingPacked.Qty - existingPacked.PackedQty);
+                                        var addedItem = await _packingListItemsRepository.Update(existingPacked);
+                                        var serialized = JsonConvert.SerializeObject(addedItem);
+                                        addedRecord = JsonConvert.DeserializeObject<PackingListItemModel>(serialized);
+                                        addedRecord.NewPackedQty = model.PackQty;
+                                    }
+                                    else
+                                    {
+                                        //add packinglist item
+                                        PackingListItem packingListItem = new PackingListItem();
+                                        packingListItem.PackingListId = packingList.Id;
+                                        packingListItem.OrderOverviewId = orderLine.Id;
+                                        packingListItem.PackedQty = model.PackQty;
+                                        packingListItem.Qty = actualQty;
+                                        packingListItem.RestQty = restQty;
+                                        var addedItem = await _packingListItemsRepository.Add(packingListItem);
+                                        var serialized = JsonConvert.SerializeObject(addedItem);
+                                        addedRecord = JsonConvert.DeserializeObject<PackingListItemModel>(serialized);
+                                        addedRecord.NewPackedQty = model.PackQty;
+                                    }
+                                    packedItems.Add(addedRecord);
+                                }
+
+                                if (orderLine.IsPackage == true)
+                                {
+                                    List<OrderOverview> childRecords = new List<OrderOverview>();
+                                    GetAllChildrenForParent(allOrderLines.ToList(), orderLine, childRecords);
+
+                                    var childrenIds = childRecords.Where(x => x.MainPackageId == null || x.MainPackageId == 0).Select(x => x.Id).Distinct().ToList(); // exclude sub package here!
+                                    contentIds = childrenIds;
+
+                                    var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithUnit>(x => contentIds.Contains(x.Id) && x.StockItem == true) ?? new List<DTO_ProductSimplifiedModelWithUnit>();
+
+                                    // Setting it's children as well packed!
+                                    if (childrenIds != null && childrenIds.Count() > 0)
+                                    {
+                                        foreach (var item in childrenIds)
                                         {
-                                            var stockableProduct = products.FirstOrDefault(x => x.Id == childRecord.ProductionOrderId);
-                                            if (stockableProduct != null)
+                                            var childRecord = allOrderLines.FirstOrDefault(x => x.Id == item);
+                                            if (childRecord != null)
                                             {
-                                                childRecord.IsPacked = true;
-                                                childRecord = await _orderOverviewRepository.Update(childRecord);
+                                                var stockableProduct = products.FirstOrDefault(x => x.Id == childRecord.ProductionOrderId);
+                                                if (stockableProduct != null)
+                                                {
+                                                    childRecord.IsPacked = true;
+                                                    childRecord = await _orderOverviewRepository.Update(childRecord);
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
-                    // STOCK PICKING DURING INVOICING PROCESS method: takeOutWarehouseQtiesOnInvoicing in InvoiceServices.cs
+                        // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
+                        // STOCK PICKING DURING INVOICING PROCESS method: takeOutWarehouseQtiesOnInvoicing in InvoiceServices.cs
 
-                    var domain = _authServices.GetDomain();
-                    // Reduce the stock for packed products!
-                    var overviewIds = packModels.Select(x => x.OrderLineId).ToList();
-                    overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
-                    if (overviewIds.Any())
-                    {
-                        var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-
-                        // if (!fromInvoiceSave) materials = materials.Where(x => x.Invoice_Id == null).ToList(); // skipping this, if it is called from Invoice Update!
-
-                        materials = materials.Where(x => x.IsPackedAndStockAdjusted != true);
-
-                        // Allow only STOCKITEM products for Stock reduction!
-                        var productIds = materials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
-                        if (productIds == null) productIds = new List<int?>();
-
-                        var stockAbleProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
-
-                        var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
-                        if (stockProductIds != null)
+                        var domain = _authServices.GetDomain();
+                        // Reduce the stock for packed products!
+                        var overviewIds = packModels.Select(x => x.OrderLineId).ToList();
+                        overviewIds.AddRange(contentIds); // adding the child as well to the list to get affected by stock!
+                        if (overviewIds.Any())
                         {
-                            materials = materials.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
-                        }
+                            var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
-                        // to set the actual packed qty!
-                        List<OrderOverviewStockWrapper> materialAlias = new List<OrderOverviewStockWrapper>();
-                        var cloneItems = JsonConvert.SerializeObject(materials);
-                        materialAlias = JsonConvert.DeserializeObject<List<OrderOverviewStockWrapper>>(cloneItems);
-                        foreach (var item in materialAlias)
-                        {
-                            var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
-                            if (getPackedItem != null)
+                            // if (!fromInvoiceSave) materials = materials.Where(x => x.Invoice_Id == null).ToList(); // skipping this, if it is called from Invoice Update!
+
+                            materials = materials.Where(x => x.IsPackedAndStockAdjusted != true);
+
+                            // Allow only STOCKITEM products for Stock reduction!
+                            var productIds = materials.Where(x => x.Product_Id != null).Select(x => x.Product_Id).ToList();
+                            if (productIds == null) productIds = new List<int?>();
+
+                            var stockAbleProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => productIds.Contains(x.Id) && x.StockItem != null && x.StockItem == true);
+
+                            var stockProductIds = stockAbleProducts.Select(x => x.Id).ToList();
+                            if (stockProductIds != null)
                             {
-                                item.QtyAlias = getPackedItem.NewPackedQty;
-                            }
-                        }
-
-                        // Reduce the stock for packed products
-                        await CalculateTotalStockOfProduct(materialAlias);
-
-                        foreach (var materialItem in materials)
-                        {
-                            var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == materialItem.Id);
-                            if (getPackedItem != null)
-                            {
-                                bool isFullyPacked = checkIfFullyPacked(getPackedItem);
-                                materialItem.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
-                                await _orderOverviewRepository.Update(materialItem);
-                            }
-                        }
-
-                        // Reduce the stock for drain and fill type products!
-                        var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-
-                        var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
-                        var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
-
-                        orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
-
-                        foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
-                        {
-                            var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
-                            if (drainFillObj != null)
-                            {
-                                var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                await DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
-
-                                //drainFillObj.IsInvoiced = true;
-                                await _drainFillRepository.Update(drainFillObj);
+                                materials = materials.Where(x => stockProductIds.Contains(x.Product_Id ?? 0));
                             }
 
-                            var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == overviewDrainAndFill.Id);
-                            if (getPackedItem != null)
+                            // to set the actual packed qty!
+                            List<OrderOverviewStockWrapper> materialAlias = new List<OrderOverviewStockWrapper>();
+                            var cloneItems = JsonConvert.SerializeObject(materials);
+                            materialAlias = JsonConvert.DeserializeObject<List<OrderOverviewStockWrapper>>(cloneItems);
+                            foreach (var item in materialAlias)
                             {
-                                bool isFullyPacked = checkIfFullyPacked(getPackedItem);
-                                overviewDrainAndFill.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
+                                var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
+                                if (getPackedItem != null)
+                                {
+                                    item.QtyAlias = getPackedItem.NewPackedQty;
+                                }
+                            }
+
+                            // Reduce the stock for packed products
+                            await CalculateTotalStockOfProduct(materialAlias);
+
+                            foreach (var materialItem in materials)
+                            {
+                                var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == materialItem.Id);
+                                if (getPackedItem != null)
+                                {
+                                    bool isFullyPacked = checkIfFullyPacked(getPackedItem);
+                                    materialItem.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
+                                    await _orderOverviewRepository.Update(materialItem);
+                                }
+                            }
+
+                            // Reduce the stock for drain and fill type products!
+                            var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+
+                            var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
+                            var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+
+                            orderOverviewsTypeDrainAndFill = orderOverviewsTypeDrainAndFill.Where(x => x.Invoice_Id == null).ToList();
+
+                            foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
+                            {
+                                var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
+                                if (drainFillObj != null)
+                                {
+                                    var drainFillProducts = ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                    await DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
+
+                                    //drainFillObj.IsInvoiced = true;
+                                    await _drainFillRepository.Update(drainFillObj);
+                                }
+
+                                var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == overviewDrainAndFill.Id);
+                                if (getPackedItem != null)
+                                {
+                                    bool isFullyPacked = checkIfFullyPacked(getPackedItem);
+                                    overviewDrainAndFill.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
+                                    await _orderOverviewRepository.Update(overviewDrainAndFill);
+                                }
                                 await _orderOverviewRepository.Update(overviewDrainAndFill);
                             }
-                            await _orderOverviewRepository.Update(overviewDrainAndFill);
                         }
                     }
-                }
 
-                // Register only return items!
-                var returnModels = models.Where(x => x.ReturnQty > 0);
-                if (returnModels != null && returnModels.Any())
-                {
-                    await ReversePackingList(orderId, returnModels.ToList(), true, false);
-                    
+                    // Register only return items!
+                    var returnModels = models.Where(x => x.ReturnQty > 0);
+                    if (returnModels != null && returnModels.Any())
+                    {
+                        await ReversePackingList(orderId, returnModels.ToList(), true, false);
+
+                    }
                 }
             }
             if (packingList != null && packingList.Id != 0) return packingList;
