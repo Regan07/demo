@@ -1,0 +1,15 @@
+﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.AdminModels;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
+{
+    public interface IEquipmentHangfireServices
+    {
+        Task<ProductExportResultModel> ExportEquipmentsAsXlsx(string dbName, EquipmentPaginationRequest paginationRequest, int userId, string lang);
+
+        Task ImportEquipments(string dbName, int userId, string filePath);
+
+    }
+}
