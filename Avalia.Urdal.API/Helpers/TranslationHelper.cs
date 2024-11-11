@@ -11,6 +11,8 @@ namespace Avalia.Urdal.API.Helpers
             string result = string.Empty;
             if (!string.IsNullOrEmpty(translationKey))
             {
+                lang = lang.ToLower();
+
                 string[] keyValues = translationKey.Split('.');
                 var sectionKey = keyValues[1];
                 var key = keyValues[2];
