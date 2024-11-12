@@ -163,11 +163,11 @@ namespace Avalia.Urdal.API.Controllers
 
                 await UpdateDefaultListItem(newObj);
 
-                var customerObj = await customerRepo.GetSingle(x => x.Name == newObj.FirstName);
+                var customerObj = await customerRepo.GetSingle(x => x.Name == (newObj.FirstName + " " +newObj.LastName));
                 if (customerObj != null && customerObj.IsPrivateCustomer == true)
                 {
                     customerObj.Email = newObj.Email;
-                    customerObj.Name = newObj.FirstName;
+                    customerObj.Name = newObj.FirstName+ " " +newObj.LastName;
                     customerObj.Phone = newObj.MobilePhone;
                     customerObj.Phone_Dialcode = newObj.Phone_Dialcode;
                     await customerRepo.Update(customerObj);
