@@ -4,6 +4,12 @@ namespace Avalia.Urdal.BLL.Models
 {
     public static class Constants
     {
+        // lang
+        public const string SYSTEM_LANG_EN = "en";
+        public const string SYSTEM_LANG_NO = "no";
+        public const string SYSTEM_LANG_PO = "po";
+        public const string SYSTEM_LANG_SW = "sw";
+
         // Netowrk header constants
         public const string NETWORK_HEADER_WEB_VERSION = "x-web-version";
         public const string NETWORK_HEADER_PWA_VERSION = "x-pwa-version";
