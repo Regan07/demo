@@ -2343,7 +2343,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? EmployeeKickback { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? IsFixedPriceRowForCredit { get; set; }
-
     }
 
     /// <summary>

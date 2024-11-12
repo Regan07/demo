@@ -383,12 +383,17 @@ namespace Avalia.Urdal.API.Controllers
             if (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
             {
                 orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
-            }
-
-            if (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
+            } 
+            else if (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13) //
             {
                 orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            } 
+            else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
+            {
+                orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
             }
+
+
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + $"/OrderPDFTemplates/{orderConfirmationFooterFileName}";
             var footerText = string.Empty;
@@ -429,8 +434,24 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
 
+            //
+            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
+            //
+            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
+            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+            footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+
             /*Adding Terms content header part*/
-            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+            var orderConfirmationHeaderFileName = "orderHeader.txt";
+            if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
+            {
+                orderConfirmationHeaderFileName = "orderHeader_DFWiig.txt";
+            }
+
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + $"/HeaderTemplates/{orderConfirmationHeaderFileName}";
+
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
             {
@@ -452,6 +473,7 @@ namespace Avalia.Urdal.API.Controllers
                     headerString = headerString.Replace("{{customer_name}}", customerName);
                 }
                 headerString = headerString.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
+                headerString = headerString.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
             }
 
             PdfConvert.Convert(new PdfConversionSettings

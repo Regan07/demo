@@ -220,11 +220,11 @@ namespace Avalia.Urdal.API.Services
             _orderHourPricingRepository = new DBRepository<OrderHourPricing>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productPackagesRepository = new DBRepository<ProductPackage>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _departmentRepository = new DBRepository<Department>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             _hourCostMatrixRepository = new DBRepository<HourCostMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _drainFillRepository = new DBRepository<DrainFill>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehouseOrderItemRepository = new DBRepository<WarehouseOrderItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _departmentRepository = new DBRepository<Department>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -4696,67 +4696,65 @@ namespace Avalia.Urdal.API.Services
                     var allTrackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => getListOfTrackedIds.Contains(x.OrderMaterialId));
                     if (allTrackedItems == null) allTrackedItems = new List<OrderMaterialStockPickTrack>();
 
-                    //this must be from partial creditnote
-                    var trackedItem = allTrackedItems.FirstOrDefault(x => x.OrderMaterialId == item.RelatedInvoice_OrderOverviewId);
-                    if (trackedItem != null)
+                    trackedItems = allTrackedItems.Where(x => x.OrderMaterialId == item.RelatedInvoice_OrderOverviewId);
+                    trackedItems = trackedItems.OrderByDescending(x => x.DateOn);
+                    if (trackedItems != null && trackedItems.Count() > 0)
                     {
                         stocksAdjusted = true;
-                        await putBackPartialQtyDuringPartialCredit(item, trackedItem);
+                        var enteredQty = (item.Qty ?? 0);
+                        foreach (var trackedItem in trackedItems)
+                        {
+                            if (enteredQty > 0)
+                            {
+                                var recOrderObj = await _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
+
+                                var takenQtyPositive = trackedItem.QtyPicked * -1; // since it will in minus, so converting to positive number to check the condition!
+                                decimal qtySubtract = 0;
+                                if (enteredQty > takenQtyPositive)
+                                {
+                                    qtySubtract = (takenQtyPositive * -1);
+                                }
+                                else
+                                {
+                                    qtySubtract = enteredQty * -1;
+                                }
+                                enteredQty += qtySubtract;
+
+                                decimal actualPickedQty = trackedItem.QtyPicked;
+                                // item.qty
+                                if (item != null && qtySubtract > actualPickedQty)
+                                {
+                                    actualPickedQty = qtySubtract;
+                                }
+
+                                if (recOrderObj != null)
+                                {
+                                    decimal adjustedQty = recOrderObj.AdjustedQty ?? 0;
+
+                                    //compare the qty with current orderline from partial credit
+                                    decimal qtyFromPartialCreditNote = item.Qty ?? 0;
+
+                                    recOrderObj.AdjustedQty = adjustedQty - actualPickedQty;
+                                    await _receivedOrderRepository.Update(recOrderObj);
+                                }
+
+                                if (takenQtyPositive > (item.Qty ?? 0))
+                                {
+                                    // if taken out not equal to enteredqty, then just update the trackedItem with remaining qty!
+                                    decimal remainingQty = takenQtyPositive - (item.Qty ?? 0);
+                                    trackedItem.QtyPicked = remainingQty * -1;
+                                    await _orderMaterialStockPickTrackRepository.Update(trackedItem);
+                                }
+                                else
+                                {
+                                    await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
+                                }
+                            }
+                        }
                     }
                 }
             }
             return stocksAdjusted;
-        }
-
-        private async Task putBackPartialQtyDuringPartialCredit(OrderOverview item, OrderMaterialStockPickTrack trackedItem)
-        {
-            var enteredQty = (item.Qty ?? 0);
-            if (enteredQty > 0)
-            {
-                var recOrderObj = await _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
-
-                var takenQtyPositive = trackedItem.QtyPicked * -1; // since it will in minus, so converting to positive number to check the condition!
-                decimal qtySubtract = 0;
-                if (enteredQty > takenQtyPositive)
-                {
-                    qtySubtract = (takenQtyPositive * -1);
-                }
-                else
-                {
-                    qtySubtract = enteredQty * -1;
-                }
-                enteredQty += qtySubtract;
-
-                decimal actualPickedQty = trackedItem.QtyPicked;
-                // item.qty
-                if (item != null && qtySubtract > actualPickedQty)
-                {
-                    actualPickedQty = qtySubtract;
-                }
-
-                if (recOrderObj != null)
-                {
-                    decimal adjustedQty = recOrderObj.AdjustedQty ?? 0;
-
-                    //compare the qty with current orderline from partial credit
-                    decimal qtyFromPartialCreditNote = item.Qty ?? 0;
-
-                    recOrderObj.AdjustedQty = adjustedQty - actualPickedQty;
-                    await _receivedOrderRepository.Update(recOrderObj);
-                }
-
-                if (takenQtyPositive > (item.Qty ?? 0))
-                {
-                    // if taken out not equal to enteredqty, then just update the trackedItem with remaining qty!
-                    decimal remainingQty = takenQtyPositive - (item.Qty ?? 0);
-                    trackedItem.QtyPicked = remainingQty * -1;
-                    await _orderMaterialStockPickTrackRepository.Update(trackedItem);
-                }
-                else
-                {
-                    await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
-                }
-            }
         }
 
         private async Task upAdjustStocksAccordingToFIFOForDrainAndFillAndConfirmStockAdjustment(DrainAndFillStockWrapper item, Product productObj)

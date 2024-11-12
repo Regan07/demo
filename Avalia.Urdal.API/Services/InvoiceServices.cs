@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Services
 
                     var orderLineIds = orderOverviews.Select(x => x.Id).ToList();
                     if (orderLineIds == null) orderLineIds = new List<int>();
-                    var packedItems = await _packingListItemsRepository.GetMultiple(x => orderLineIds.Contains(x.OrderOverviewId) && x.RestQty > 0);
+                    var packedItems = await _packingListItemsRepository.GetMultiple(x => orderLineIds.Contains(x.OrderOverviewId) && x.RestQty != null && x.RestQty > 0);
 
                     Dictionary<int, int> parentRows = new Dictionary<int, int>();
 
@@ -344,7 +344,7 @@ namespace Avalia.Urdal.API.Services
                         // check if it has any partially picked qty!
                         // If YES, then make a split!
                         var packedObj = packedItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
-                        if (packedObj != null && packedObj.RestQty > 0)
+                        if (packedObj != null && packedObj.RestQty != null && packedObj.RestQty > 0)
                         {
                             await splitNewRowFromUnPacked(order, item, packedObj.RestQty ?? 0, exchangeRate);
 
