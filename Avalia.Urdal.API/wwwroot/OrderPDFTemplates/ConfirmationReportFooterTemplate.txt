@@ -65,7 +65,7 @@
             </table>
          </form>
          <div style="text-align: right;">
-		    Side <span class="page"></span>/<span class="topage"></span>
+		    {{lang_page}} <span class="page"></span>/<span class="topage"></span>
 	    </div>
 	</body>
 </html>
