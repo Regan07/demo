@@ -345,6 +345,19 @@ namespace Avalia.Urdal.API.Controllers
             return await _orderProductServices.BulkAddProductsToOrderOverview(orderId, list, adjustStockFromSupplierInvoice, fromVismaLakksSync);
         }
 
+        [HttpPost]
+        [Route("bulk_save_multiple_order")]
+        public async Task<ActionResult<bool>> BulkUpdateMultipleOrder([FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
+        {
+            int[] orderIds = list.Select(x => x.OrderId).Distinct().ToArray();
+            foreach (int id in orderIds)
+            {
+                List<OrderProduct> listOrderProducts = list.Where(x => x.OrderId == id).ToList();
+                await _orderProductServices.BulkAddProductsToOrderOverview(id, listOrderProducts, adjustStockFromSupplierInvoice, fromVismaLakksSync);
+            }
+            return true;
+        }
+
         [AllowAnonymous]
         [HttpPost]
         [Route("open_bulk_save/{api_key}")]
