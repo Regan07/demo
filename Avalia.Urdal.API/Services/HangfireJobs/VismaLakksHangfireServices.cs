@@ -63,8 +63,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var contacts = await contactsRepository.GetMultiple(x => contactIds.Contains(x.Id));
                 var syncStaus = await vismaLakksServices.SyncContacts(contacts.ToList());
 
-                //add notification
-                await notificationSaverServices.AddNotification("Contacts visma sync is completed!", userId, (int)ModuleIdConstants.CONTACT, 0, Constants.NOTIFICATION_STATUS_SUCCESS, JsonConvert.SerializeObject(syncStaus));
+                bool isFailed = syncStaus != null && syncStaus.StatusMessages != null && syncStaus.StatusMessages.Any();
+
+                if (isFailed)
+                {
+                    //add notification
+                    await notificationSaverServices.AddNotification("Contacts visma sync failed!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, JsonConvert.SerializeObject(syncStaus));
+                } 
+                else
+                {
+                    //add notification
+                    await notificationSaverServices.AddNotification("Contacts visma sync is completed!", userId, (int)ModuleIdConstants.CONTACT, 0, Constants.NOTIFICATION_STATUS_SUCCESS, JsonConvert.SerializeObject(syncStaus));
+                }
+
             }
             catch(Exception ex) 
             {
