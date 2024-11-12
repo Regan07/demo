@@ -98,6 +98,35 @@ namespace Avalia.Urdal.API.Controllers
             return equipmentSearchResult;
         }
 
+        [HttpGet]
+        [Route("search_internal_equipment_by_barcode/{barcode}")]
+        public async Task<ActionResult<EquipmentSearchResult>> SearchInternalEquipmentByBarCode(
+            [FromServices] IDBRepository<InternalEquipment> equipmentRepository,
+            [FromServices] IDBRepository<InternalEquipmentChecklist> equipmentChecklistRepository,
+            string barcode)
+        {
+            EquipmentSearchResult equipmentSearchResult = new EquipmentSearchResult();
+            barcode = barcode.ToLower();
+            var equipmentObj = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(barcode)) || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(barcode)));
+            if (equipmentObj != null)
+            {
+                HomePageSearchResult searchResult = new HomePageSearchResult();
+                //searchResult.Module = 2;//Equipment
+                searchResult.Id = equipmentObj.Id;
+                equipmentSearchResult.SearchResult = searchResult;
+                /*searchResult.Daily_Checklist_Id = equipmentObj.Daily_Checklist_Id;
+
+                // CanCreateDailyChecklist
+                if (equipmentObj != null && equipmentObj.Daily_Checklist_Id != null && equipmentObj.Daily_Checklist_Id != 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    var userDailyChecklist = await equipmentChecklistRepository.GetSingle(x => x.Equipment_Id == equipmentObj.Id && x.Checklist_Template_Id == equipmentObj.Daily_Checklist_Id && x.Created_By == userId);
+                    if (userDailyChecklist == null) equipmentSearchResult.CanCreateDailyChecklist = true;
+                }*/
+            }
+            return equipmentSearchResult;
+        }
+
         //[HttpGet]
         //[Route("homepage_search")]
         //public async Task<ActionResult<HomePageSearchResult>> SearchOnHomePage(

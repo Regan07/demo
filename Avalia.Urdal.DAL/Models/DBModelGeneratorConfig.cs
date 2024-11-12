@@ -2337,7 +2337,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? EmployeeKickback { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
-
+        public virtual bool? IsFixedPriceRowForCredit { get; set; }
     }
 
     /// <summary>
@@ -2481,6 +2481,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Unit_Id { get; set; }
         public virtual int? SaleAccountId { get; set; }
         public virtual int? CostAccountId { get; set; }
+        public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
+        public virtual bool? IsFixedPriceRowForCredit { get; set; }
     }
 
     /// <summary>
@@ -3706,6 +3708,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentUsageHistory table.
+    /// </summary>
+    [Table("InternalEquipmentUsageHistory", Schema = "dbo")]
+    public partial class InternalEquipmentUsageHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int Id { get; set; }
+        public DateTime? CheckedOutAt { get; set; }
+        public int CheckedOutBy { get; set; }
+        public int CheckedInBy { get; set; }
+        public DateTime? CheckedInAt { get; set; }
+        public int InternalEquipmentId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductStockTracking table.
     /// </summary>
     [Table("ProductStockTracking", Schema = "dbo")]
@@ -4853,6 +4871,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AmountOutstanding { get; set; }
 
         public virtual string ErrorMessage { get; set; }
+        public virtual bool? IsPartialCredit { get; set; }
     }
 
     /// <summary>
@@ -5435,6 +5454,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string VisibleColumns { get; set; }
         public virtual string Module { get; set; }
+        public virtual  int? UserId { get; set; }
     }
 
     /// <summary>
@@ -5733,6 +5753,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SaleAccountId { get; set; }
         public virtual int? VatCode { get; set; }
         public virtual int? OrderOverviewId { get; set; }
+        public virtual int? ParentOrderOverviewId { get; set; }
         public virtual bool? IsAddedToStandardInvoice { get; set; }
         public virtual int? AkontoInvoiceItemId { get; set; }
         public virtual int? CostAccountId { get; set; }
