@@ -33,20 +33,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentPart> _equipmentPartsRepository;
         private readonly IDBRepository<EquipmentCategory> _equipmentCategoriesRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
-        private readonly IDBRepository<EquipmentOwnStatusList> _equipmentOwnStatusRepository;
         private readonly IDBRepository<EquipmentStatusList> _equipmentStatusRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
-        private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerentDetailRepository;
-        private readonly IDBRepository<Refrigerant> _equipmentRefrigerentRepository;
-        private readonly IDBRepository<EquipmentDetail> _equipmentDetailRepository;
-        private readonly IDBRepository<EquipmentDetailType> _equipmentDetailTypeRepository;
-        private readonly IDBRepository<SystemConfiguration> _systemConfgiurationRepo;
-        private readonly IDBRepository<Translation> _translationRepository;
-        private readonly IDBRepository<Refrigerant> _refrigerantRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
-        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionTypesRepository;
-        private readonly IDBRepository<InspectionControlType> _inspectionTypesRepository;
 
         public EquipmentReportServices(
             IConfiguration configuration,
@@ -58,22 +48,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<User> userRepository,
             IDBRepository<EquipmentPart> equipmentPartsRepository,
-            IDBRepository<Refrigerant> refrigerantRepository,
             IDBRepository<EquipmentCategory> equipmentCategoriesRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
-            IDBRepository<EquipmentOwnStatusList> equipmentOwnStatusRepository,
             IDBRepository<EquipmentStatusList> equipmentStatusRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
-            IDBRepository<EquipmentDetailType> equipmentDetailTypeRepository,
-            IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
-            IDBRepository<Refrigerant> equipmentRefrigerentRepository,
-            IDBRepository<SystemConfiguration> systemConfgiurationRepo,
-            IDBRepository<EquipmentDetail> equipmentDetailRepository,
-            IDBRepository<Translation> translationRepository,
-            IDBRepository<EquipmentProduct> equipmentProductsRepository,
-            IDBRepository<EquipmentInspectionDetail> equipmentInspectionTypesRepository,
-            IDBRepository<InspectionControlType> inspectionTypesRepository)
+            IDBRepository<EquipmentProduct> equipmentProductsRepository)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -86,20 +66,10 @@ namespace Avalia.Urdal.API.Services
             _equipmentPartsRepository = equipmentPartsRepository;
             _equipmentCategoriesRepository = equipmentCategoriesRepository;
             _equipmentModelRepository = equipmentModelRepository;
-            _equipmentOwnStatusRepository = equipmentOwnStatusRepository;
             _equipmentStatusRepository = equipmentStatusRepository;
             _equipmentTypeRepository = equipmentTypeRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
-            _systemConfgiurationRepo = systemConfgiurationRepo;
-            _equipmentRefrigerentDetailRepository = equipmentRefrigerentDetailRepository;
-            _equipmentRefrigerentRepository = equipmentRefrigerentRepository;
-            _equipmentDetailTypeRepository = equipmentDetailTypeRepository;
-            _equipmentDetailRepository = equipmentDetailRepository;
-            _translationRepository = translationRepository;
-            _refrigerantRepository = refrigerantRepository;
             _equipmentProductsRepository = equipmentProductsRepository;
-            _equipmentInspectionTypesRepository = equipmentInspectionTypesRepository;
-            _inspectionTypesRepository = inspectionTypesRepository;
         }
 
         public async Task RemoveRentalOrNormalProductsWhenFlagChanges(Equipment oldObj, Equipment newObj)

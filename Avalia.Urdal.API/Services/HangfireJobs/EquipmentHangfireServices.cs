@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             paginationRequest.rowsPerPage = 0;
             paginationRequest.page = 1;
             //
-            var parameters = getpaginateParameters(tenant, paginationRequest);
+            var parameters = GetPaginateParameters(tenant, paginationRequest);
             var list = await _dBProcedureRepository.PaginateEquipments(parameters);
 
             return list;
@@ -830,7 +830,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             Hangfire.BackgroundJob.Enqueue(() => ImportEquipmentsInBackground(tenant, userId, filePath));
         }
 
-        private DynamicParameters getpaginateParameters(Tenant tenant, EquipmentPaginationRequest paginationRequest)
+        public DynamicParameters GetPaginateParameters(Tenant tenant, EquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
