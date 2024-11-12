@@ -44,9 +44,9 @@
             <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" width="100%">
                 <tbody>
                     <tr width="100%" >
-                    <td width="20%"><b>Besøksadresse:</b></td>
-                    <td width="20%"><b>Postadresse:</b></td>
-                    <td width="20%"><b>Telefonnummer:</b></td>
+                    <td width="20%"><b>{{lang_visitingAddress}}:</b></td>
+                    <td width="20%"><b>{{lang_postalAddress}}:</b></td>
+                    <td width="20%"><b>{{lang_telePhone}}:</b></td>
                     <td width="20%">{{phone}}</td>
                     </tr>
                     <tr width="100%">
@@ -54,11 +54,11 @@
                     <td width="20%" style="white-space: pre-line;" rowspan="4">{{post_address}}</td>
                     </tr>
                     <tr width="100%">
-                    <td width="20%"><b>E-post:</b></td>
+                    <td width="20%"><b>{{lang_emailLabel}}:</b></td>
                     <td width="20%">{{email}}</td>
                     </tr>
                     <tr width="100%">
-                    <td width="20%"><b>Org.nr:</b></td>
+                    <td width="20%"><b>{{lang_orgNumber}}:</b></td>
                     <td width="20%">{{organization_number}}</td>
                     </tr>
 			    </tbody>
