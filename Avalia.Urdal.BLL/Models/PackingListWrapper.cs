@@ -17,6 +17,9 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal PackQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal ReturnQty { get; set; }
         public string Comments { get; set; }
     }
 
@@ -24,6 +27,12 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string PackedByName { get; set; }
         public int ProductCount { get; set; }
+    }
+
+    public class PackingListItemModel : PackingListItem
+    {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal NewPackedQty { get; set; }
     }
 
 }
