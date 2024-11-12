@@ -316,7 +316,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
 
         //public virtual int? AssignedTo { get; set; }
-        public virtual string? AssignedTo { get; set; }
+        public virtual string AssignedTo { get; set; }
         public virtual DateTime? AssignedDate { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual int? TaskStatusId { get; set; }
@@ -335,11 +335,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendNotificationAtDeadline { get; set; }
         public virtual DateTime? Date { get; set; }
         public virtual bool? AddtoCalendar { get; set; }
-        public virtual string? StartAt { get; set; }
-        public virtual string? EndAt { get; set; }
-
-
-
+        public virtual string StartAt { get; set; }
+        public virtual string EndAt { get; set; }
+        public virtual string ICalUId { get; set; }
+        public virtual string OutlookEventId { get; set; }
     }
 
     /// <summary>
@@ -893,7 +892,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ChangelogMD5 { get; set; }
         public virtual bool? ReceiveSystemNotification { get; set; }
         public virtual bool? CanSetAsProjectLead { get; set; }
-        public virtual string? EquipmentCategoryIds { get; set; }
+        public virtual string EquipmentCategoryIds { get; set; }
     }
 
     /// <summary>
@@ -7475,7 +7474,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UserId { get; set; }
         public virtual string Identifier { get; set; }
         public virtual string Content { get; set; }
-        public virtual string? FilterName { get; set; }
+        public virtual string FilterName { get; set; }
         public virtual bool? IsDefault { get; set; }
 
     }
