@@ -15,6 +15,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.DTO;
 using AutoMapper;
+using Microsoft.SqlServer.Management.Smo;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -31,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly ILoggerManager _logger;
 
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<EquipmentModel> equipmentModelRepository,
             IPricesCalculationServices pricesCalculationServices,
             ILoggerManager logger)
         {
@@ -60,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             _productTaxRepository = productTaxRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _equipmentRepository = equipmentRepository;
+            _equipmentModelRepository = equipmentModelRepository;
             _pricesCalculationServices = pricesCalculationServices;
             _logger = logger;
         }
@@ -396,20 +400,50 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
                         orderEquipmentModel.Equipment_Number = equipmentObj.Serial_Number;
+
+                        if(equipmentObj.Model_Id != null)
+                        {
+                            var equipmentModelObj = await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id);
+                            if(equipmentModelObj != null)
+                            {
+                                orderEquipmentModel.EquipmentModelName = equipmentModelObj.Name;
+                            }
+                            else
+                            {
+                                //if model is not found, take the value from model_details field
+                                orderEquipmentModel.EquipmentModelName = equipmentObj.Model_Details;
+                            }
+                        }
+                        else
+                        {//if model is not found, take the value from model_details field
+                            orderEquipmentModel.EquipmentModelName = equipmentObj.Model_Details;
+                        }
                     }
                     orderEquipments.Add(orderEquipmentModel);
                 }
             }
 
+            string singleSerialNumberForOrgNo7 = string.Empty;
+            string equipmentModelName = string.Empty;
             string serialNumbers = string.Empty;
             if (orderEquipments != null && orderEquipments.Count > 0)
             {
-                //var listOfMachineNames = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Machine)).Select(x => x.Equipment_Machine).ToList();
+                var equipmentObjWithSerialNumber = orderEquipments.FirstOrDefault(x => !string.IsNullOrEmpty(x.Equipment_Number));
+                if (equipmentObjWithSerialNumber != null)
+                {
+                    singleSerialNumberForOrgNo7 = equipmentObjWithSerialNumber.Equipment_Number;
+                    equipmentModelName = equipmentObjWithSerialNumber.EquipmentModelName;
+                }
                 var listOfMachineNumbers = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Number)).Select(x => x.Equipment_Number).ToList();
-                //invoiceEquipmentsList.MachineNames = string.Join(", ", listOfMachineNames);
                 serialNumbers = string.Join(", ", listOfMachineNumbers);
             }
 
+            //make sure the serial number exists on OrgNum7 on Visma
+            if(!string.IsNullOrEmpty(singleSerialNumberForOrgNo7))
+            {
+                singleSerialNumberForOrgNo7 = singleSerialNumberForOrgNo7.Trim();
+                await makeSureEquipmentSerialNumberOn_Orgnum7(singleSerialNumberForOrgNo7, equipmentModelName);
+            }
 
             string description = string.Empty;
             if (string.IsNullOrEmpty(invoice.Comments))
@@ -500,7 +534,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 invoiceVocher.currencyNo = configModel.CurrencyNo ?? 0;
                 invoiceVocher.amountDomestic = totalSumRoundedValue;
-                invoiceVocher.orgUnit7 = serialNumbers;
+                invoiceVocher.orgUnit7 = singleSerialNumberForOrgNo7;
                 vismaBatch.vouchers.Add(invoiceVocher);
             }
             //lines by saleaccounts
@@ -793,6 +827,35 @@ namespace Avalia.Urdal.API.Services
             }
 
             return vismaBatch;
+        }
+
+        private async Task makeSureEquipmentSerialNumberOn_Orgnum7(string number, string name)
+        {
+            if (!string.IsNullOrEmpty(number))
+            {
+                var response = await MakeAPIRequest("GET", $"OrgUnits7");
+                List<VismaBusinessOrgUnitModel> units = new List<VismaBusinessOrgUnitModel>();
+                if (!string.IsNullOrEmpty(response))
+                {
+                    units = JsonConvert.DeserializeObject<List<VismaBusinessOrgUnitModel>>(response);
+                }
+
+                if (units == null)
+                {
+                    units = new List<VismaBusinessOrgUnitModel>();
+                }
+
+                if (units.Any(x => x.id == number))
+                {
+                    return;
+                }
+
+                //create a new one
+                VismaBusinessOrgUnitModel vismaBusinessOrgUnitModel = new VismaBusinessOrgUnitModel();
+                vismaBusinessOrgUnitModel.id = number;
+                vismaBusinessOrgUnitModel.name = name;
+                await MakeAPIRequest("POST", "OrgUnits7", vismaBusinessOrgUnitModel);
+            }
         }
 
         private async Task<string> MakeAPIRequest(string method, string url, object formData = null)

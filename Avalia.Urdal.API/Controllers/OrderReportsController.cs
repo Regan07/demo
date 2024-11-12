@@ -103,6 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Offer> _offerRepo,
             [FromServices] IMapper mapper)
         {
@@ -194,6 +195,18 @@ namespace Avalia.Urdal.API.Controllers
                         reportInfo.OrderProject = projectObj;
                     }
                 }
+
+                if (orderObj.ParentOfferId != null && orderObj.ParentOfferId > 0)
+                {
+                    var offerObj = await offerRepository.GetById(orderObj.ParentOfferId ?? 0);
+                    if (offerObj != null)
+                    {
+                        reportInfo.ParentOfferName = offerObj.Name ?? string.Empty;
+                        reportInfo.ParentOfferNumber = offerObj.Number != null && offerObj.Number > 0 ? offerObj.Number.ToString() : string.Empty;
+                    }
+                }
+
+                reportInfo.ShipmentMethodName = "";
 
                 if (orderObj.UserWhoChangedToControlled != null)
                 {
@@ -322,7 +335,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
         int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
-        [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] IDBRepository<Translation> translationRepo,
+            [FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -347,7 +363,25 @@ namespace Avalia.Urdal.API.Controllers
                 generalSetting = new CommonSetting();
             }
 
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
+            var systemConfigurationObj = await systemCofigRepo.GetSingle(x => x.Id != 0);
+            if (systemConfigurationObj == null)
+            {
+                systemConfigurationObj = new SystemConfiguration();
+            }
+
+            var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
+
+            if (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
+            {
+                orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            }
+
+            if (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
+            {
+                orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            }
+
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + $"/OrderPDFTemplates/{orderConfirmationFooterFileName}";
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
@@ -359,14 +393,40 @@ namespace Avalia.Urdal.API.Controllers
             //{
             //    orderText = "Takker for bestilling, oversender fakturagrunnlag for utført arbeid og materiell. \n Invent AS har salgspant i leverte varer til de er fullt utbetalt.";
 
+            var translations = await translationRepo.GetAll();
             //}
             // footerText = footerText.Replace("{{order_text}}", orderText);
+            var lang = authServices.GetSystemLang();
+
+            var orderObj = await _ordersRepository.GetById(id);
+            if (orderObj != null && orderObj.CustomerId > 0)
+            {
+                var customerbj = await _customersRepository.GetById(orderObj.CustomerId);
+                if (customerbj != null && !string.IsNullOrEmpty(customerbj.Language))
+                {
+                    lang = customerbj.Language;
+                }
+            }
+
+            string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
+            string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
+
+            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
+            footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
             footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
             footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
             footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
             footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+
+            //
+            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+            //
+            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
+            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
 
             /*Adding Terms content header part*/
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
@@ -375,7 +435,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 headerString = System.IO.File.ReadAllText(headerTemplatepath);
             }
-            var orderObj = await _ordersRepository.GetById(id);
             if (!string.IsNullOrEmpty(headerString))
             {
                 if (orderObj != null)

@@ -1589,8 +1589,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         // add the inspection type at previous row
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row-1}"].Value = inspectionType.Name;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row-1}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}:{Constants.EXCEL_COLUMNS[columnIndex + 2]}{row - 1}"].Merge = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row - 1}:{Constants.EXCEL_COLUMNS[columnIndex + (isDefaultInspection ? 2 : 1)]}{row - 1}"].Merge = true;
 
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastVisit", lang, translations);
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -1822,18 +1822,15 @@ namespace Avalia.Urdal.API.Services
                             if (equipmentDetails != null && equipmentDetails.Any())
                             {
                                 var currentEquipmentDetailTypes = equipmentDetailTypes.Where(x => x.EquipmentId == equipmentObj.Id);
-                                if (currentEquipmentDetailTypes != null && currentEquipmentDetailTypes.Any())
+                                foreach (var equipmentDetail in equipmentDetails)
                                 {
-                                    foreach (var equipmentDetail in equipmentDetails)
+                                    var currentEquipmentDetailType = currentEquipmentDetailTypes.FirstOrDefault(x => x.EquipmentDetailId == equipmentDetail.Id);
+                                    if (currentEquipmentDetailType != null)
                                     {
-                                        var currentEquipmentDetailType = currentEquipmentDetailTypes.FirstOrDefault(x => x.EquipmentDetailId == equipmentDetail.Id);
-                                        if (currentEquipmentDetailType != null)
-                                        {
-                                            var currentEquipmentDetailTypeValue = getEquipmentDetailValue(equipmentDetail, currentEquipmentDetailType);
-                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentDetailTypeValue;
-                                        }
-                                        columnIndex++;
+                                        var currentEquipmentDetailTypeValue = getEquipmentDetailValue(equipmentDetail, currentEquipmentDetailType);
+                                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currentEquipmentDetailTypeValue;
                                     }
+                                    columnIndex++;
                                 }
                             }
 

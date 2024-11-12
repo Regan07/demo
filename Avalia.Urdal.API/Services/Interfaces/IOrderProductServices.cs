@@ -1,0 +1,12 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Interfaces
+{
+    public interface IOrderProductServices
+    {
+        Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync);
+        OrderProduct CurrencyCalculationBeforeAdd(Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency);
+    }
+}

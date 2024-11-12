@@ -847,6 +847,35 @@ namespace Avalia.Urdal.API.Controllers
             return description;
         }
 
+        [HttpGet]
+        [Route("get_overview_products_description_with_page_break/{id}")]
+        public async Task<ActionResult<string>> OverviewProductsDescriptionWithPageBreak([FromServices] IDBRepository<OfferOrderOverview> offerOrderOverviewRepository,
+            [FromServices] IDBRepository<Product> productRepository,
+           int id)
+        {
+            var offerProducts = await offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == id);
+            var description = String.Empty;
+            if (offerProducts.Any())
+            {
+                offerProducts = offerProducts.OrderBy(x => x.Order_Index).ToList();
+
+                var productIds = offerProducts.Select(x => x.Product_Id).ToArray();
+                var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
+                if (products.Any())
+                {
+                    foreach (var offerProduct in offerProducts)
+                    {
+                        var productObj = products.FirstOrDefault(x => x.Id == offerProduct.Product_Id);
+                        if (productObj != null && !string.IsNullOrEmpty(productObj.StandardOfferText))
+                        {
+                            description += productObj.StandardOfferText + "<div class=\"page-break\" style=\"page-break-after:always;\"><span style=\"display:none;\">&nbsp;</span></div>";
+                        }
+                    }
+                }
+            }
+            return description;
+        }
+
         [HttpPost]
         [Route("send_the_offer")]
         public async Task<ActionResult<bool>> SendTheOffer(
@@ -1599,6 +1628,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offerTemplateHeaderFileName = "offerHeader_Andheim.txt";
             }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 9)
+            {
+                offerTemplateHeaderFileName = "offerHeader_Ejwiig.txt";
+            }
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
@@ -1674,6 +1707,11 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
                 footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
+            }
+
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 9) // Ejwiig template!
+            {
+                footerText = string.Empty;
             }
 
             return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);

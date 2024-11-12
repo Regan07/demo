@@ -22,7 +22,9 @@ BEGIN
 							AND OrderType.IsServiceType = 1 AND OrderType.HasNextServiceCalculation = 1);
 
 		SET @controlTypeId = (Select TOP(1) InspectionControlTypeId From OrderType Where Id = @orderTypeId);
-		
+
+		SET @equipmentId = (SELECT TOP(1) OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Equipment_Id IN (Select OrderEquipment.Equipment_Id FROm OrderEquipment WHERE OrderEquipment.Order_Id = @OrderId));
+			
 		SET @setMonthEndAsNextVisit = IIF((Select TOP(1) SetDueDateToEndOfMonth  From InspectionControlType Where Id = @controlTypeId) = 1, 1, 0);
 
 		SET @nextVisitDate = (SELECT TOP(1) [Order].StartDate FROM [Order] 

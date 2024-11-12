@@ -75,6 +75,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SmsSetting> _smsSettingRepository;
 
         private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<FieldOfExpertise> _fieldOfExpertiseRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
         private readonly IDBRepository<ProjectFixedPricing> _projectFixedPricingRepository;
@@ -130,7 +132,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerNetPrice> customerNetpricessRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypesRepository,
-            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<Invoice> invoicesRepository, 
+            IDBRepository<Department> departmentRepository,
 
             IDBRepository<OrderStandard> orderStandardRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -164,6 +167,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
+            IDBRepository<FieldOfExpertise> fieldOfExpertiseRepository,
             IChecklistApiServices checklistApiServices,
             IDBRepository<SmsSetting> smsSettingRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
@@ -208,6 +212,7 @@ namespace Avalia.Urdal.API.Services
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
             _orderStatusRepo = orderStatusRepo;
+            _departmentRepository = departmentRepository;
             // _orderStatusNotificationRepository = orderStatusNotificationRepository;
             _customersRepository = customersRepository;
 
@@ -240,6 +245,7 @@ namespace Avalia.Urdal.API.Services
             _buildingHourPricingRepository = buildingHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
             _smsSettingRepository = smsSettingRepository;
+            _fieldOfExpertiseRepository = fieldOfExpertiseRepository;
 
             _hourCostMatrixRepository = hourCostMatrixRepository;
             _textTemplateRepository = textTemplateRepository;
@@ -399,6 +405,7 @@ namespace Avalia.Urdal.API.Services
             List<OrderReportResult> results = new List<OrderReportResult>();
 
             var getAllOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelForOrderReport>();
+            var currencyList = await _currencyListRepository.GetAll();
 
             if (request != null)
             {
@@ -505,6 +512,8 @@ namespace Avalia.Urdal.API.Services
                 var allProjects = await _projectsRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
 
                 var orderTypes = await _orderTypesRepository.GetAll();
+                var allDepartments = await _departmentRepository.GetAll();
+                var fieldOfExpertises = await _fieldOfExpertiseRepository.GetAll();
 
 
                 var orderIds = getAllOrders.Select(x => x.Id).ToList();
@@ -517,6 +526,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     OrderReportResult reportItem = new OrderReportResult();
                     reportItem.Id = order.Id;
+
+                    var currency = currencyList.FirstOrDefault(x => x.Id == order.InvoiceCurrencyId);
+                    if (currency != null)
+                    {
+                        reportItem.Currency = currency.Name;
+                    }
 
                     reportItem.CreatedBy = order.Created_By ?? 0;
                     var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
@@ -547,6 +562,18 @@ namespace Avalia.Urdal.API.Services
                     reportItem.SharePoint_Id = order.SharePoint_Id;
                     reportItem.ProjectLead_Id = order.ProjectLead_Id;
                     reportItem.Participant = order.Participant;
+
+                    var departmentObj = allDepartments.FirstOrDefault(x => x.Id == order.DepartmentId);
+                    if (departmentObj != null)
+                    {
+                        reportItem.Department_Name = departmentObj.Name;
+                    }
+
+                    var fieldOfExpertiseObj = fieldOfExpertises.FirstOrDefault(x => x.Id == order.FieldOfExpertiseId);
+                    if (fieldOfExpertiseObj != null)
+                    {
+                        reportItem.FieldofExpertise_Name = fieldOfExpertiseObj.Name;
+                    }
 
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
                     if (customerObj != null)
@@ -901,8 +928,14 @@ namespace Avalia.Urdal.API.Services
                             case "number":
                                 title = TranslationHelper.GetTextByTranslationKey("message.common.order", lang, translations);
                                 break;
+                            case "department_name":
+                                title = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                                break;
+                            case "fieldofexpertise_name":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.fieldOfExpertise", lang, translations);
+                                break;
                             case "customer_name":
-                                title = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                                 break;
                             case "startdate":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.startDate", lang, translations);
@@ -952,6 +985,9 @@ namespace Avalia.Urdal.API.Services
                             case "total_db":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.totalDB", lang, translations);
                                 break;
+                            case "currency":
+                                title = TranslationHelper.GetTextByTranslationKey("message.product.currency", lang, translations);
+                                break;
                             case "createdbyinitial":
                                 title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
                                 break;
@@ -982,6 +1018,12 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "customer_name":
                                     value = item.Customer_Name;
+                                    break;
+                                case "department_name":
+                                    value = item.Department_Name;
+                                    break;
+                                case "fieldofexpertise_name":
+                                    value = item.FieldofExpertise_Name;
                                     break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
@@ -1124,6 +1166,9 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     break;
+                                case "currency":
+                                    value = item.Currency;
+                                    break;
                                 case "createdbyinitial":
                                     value = item.CreatedByInitial;
                                     break;
@@ -1189,6 +1234,8 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "currency":
                                 break;
                             case "createdbyinitial":
                                 break;
@@ -2436,7 +2483,7 @@ namespace Avalia.Urdal.API.Services
             var dbName = _authServices.GetDbName();
             await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
-            await Task.Run(() => SendOrderNotificationFromSmsSetting(newObj));
+            await Task.Run(() => SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION));
 
             return newObj;
         }
@@ -2547,11 +2594,12 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Project not found...");
             }
         }
-        public async Task SendOrderNotificationFromSmsSetting(Order order)
+
+        public async Task SendOrderNotificationFromSmsSetting(Order order, string action, Order oldOrder = null)
         {
             if (order != null)
             {
-                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION && x.IsActive == true);
+                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.ByHourOrTime == action && x.IsActive == true);
                 if (smsSettings != null && smsSettings.Any())
                 {
                     foreach (var setting in smsSettings)
@@ -2569,86 +2617,122 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        if ((settingOrderStatusIds.Count == 0 || (order.Status != null && order.Status > 0 && settingOrderStatusIds.Contains(order.Status ?? 0)))
-                                       && order.Type_Id == setting.OrderType)
+                        if ((!settingOrderStatusIds.Any() || (order.Status != null && order.Status > 0 && settingOrderStatusIds.Contains(order.Status ?? 0)))
+                                            && order.Type_Id == setting.OrderType)
                         {
-                            var phone = string.Empty;
-                            var email = string.Empty;
-
-                            if (!string.IsNullOrEmpty(order.CustomerPhone))
+                            switch (action)
                             {
-                                var dialCode = string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : order.CustomerPhone_Dialcode;
-                                phone = $"{dialCode}{order.CustomerPhone}";
-                            }
-
-                            if (!string.IsNullOrEmpty(order.CustomerEmail))
-                            {
-                                email = order.CustomerEmail;
-                            }
-
-                            // if phone or email not exist on order, then get from the order respective customer
-                            if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
-                            {
-                                var orderCustomer = await _customersRepository.GetById(order.CustomerId);
-                                if (orderCustomer != null)
-                                {
-                                    if (string.IsNullOrEmpty(phone) && !string.IsNullOrEmpty(orderCustomer.Phone))
+                                case Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION:
                                     {
-                                        var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
-                                        phone = $"{dialCode}{orderCustomer.Phone}";
+                                        await sendSmsNotficationForSmsSetting(order, setting);
                                     }
-
-                                    if (string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(orderCustomer.Email))
+                                    break;
+                                case Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE:
                                     {
-                                        email = orderCustomer.Email;
+                                        var oldStartAt = oldOrder.StartAt ?? string.Empty;
+                                        var newStartAt = order.StartAt ?? string.Empty;
+
+                                        var oldEndAt = oldOrder.EndAt ?? string.Empty;
+                                        var newEndAt = order.EndAt ?? string.Empty;
+
+                                        var oldStartDate = oldOrder.StartDate != null ? oldOrder.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                                        var newStartDate = order.StartDate != null ? order.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                                        var oldEndDate = oldOrder.EndDate != null ? oldOrder.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                                        var newEndDate = order.EndDate != null ? order.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                                        if (oldStartDate != newStartDate 
+                                                || oldEndDate != newEndDate
+                                                || oldStartAt != newStartAt 
+                                                || oldEndAt != newEndAt)
+                                        {
+                                            await sendSmsNotficationForSmsSetting(order, setting);
+                                        }
                                     }
-                                }
-
-                            }
-
-                            if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
-                            {
-                                string body = setting.SmsContent;
-                                string subject = setting.MailSubject;
-                                if (string.IsNullOrEmpty(body)) body = string.Empty;
-                                if (string.IsNullOrEmpty(subject)) subject = string.Empty;
-
-                                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, order.Id, new Dictionary<string, string>());
-                                foreach (var item in moduleFieldValues)
-                                {
-                                    body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                                    subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                                }
-
-                                if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
-
-                                
-
-                                if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
-                                {
-                                    SmsSendModel smsSendModel = new SmsSendModel()
-                                    {
-                                        PhoneNumbers = new List<string>() { phone },
-                                        SmsContent = body,
-                                        ModuleId = (int)ModuleIdConstants.ORDER,
-                                        RecordId = order.Id
-                                    };
-
-                                    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
-                                }
-
-                                if (!string.IsNullOrEmpty(email) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
-                                {
-                                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-
-                                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
-                                    
-                                    //log the mail sent history
-                                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, order.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
-                                }
+                                    break;
                             }
                         }
+
                     }
+                }
+            }
+        }
+
+        private async Task sendSmsNotficationForSmsSetting(Order order, SmsSetting setting)
+        {
+            var phone = string.Empty;
+            var email = string.Empty;
+
+            if (!string.IsNullOrEmpty(order.CustomerPhone))
+            {
+                var dialCode = string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : order.CustomerPhone_Dialcode;
+                phone = $"{dialCode}{order.CustomerPhone}";
+            }
+
+            if (!string.IsNullOrEmpty(order.CustomerEmail))
+            {
+                email = order.CustomerEmail;
+            }
+
+            // if phone or email not exist on order, then get from the order respective customer
+            if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
+            {
+                var orderCustomer = await _customersRepository.GetById(order.CustomerId);
+                if (orderCustomer != null)
+                {
+                    if (string.IsNullOrEmpty(phone) && !string.IsNullOrEmpty(orderCustomer.Phone))
+                    {
+                        var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
+                        phone = $"{dialCode}{orderCustomer.Phone}";
+                    }
+
+                    if (string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(orderCustomer.Email))
+                    {
+                        email = orderCustomer.Email;
+                    }
+                }
+
+            }
+
+            if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
+            {
+                string body = setting.SmsContent;
+                string subject = setting.MailSubject;
+                if (string.IsNullOrEmpty(body)) body = string.Empty;
+                if (string.IsNullOrEmpty(subject)) subject = string.Empty;
+
+                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, order.Id, new Dictionary<string, string>());
+                foreach (var item in moduleFieldValues)
+                {
+                    body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                    subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                }
+
+                if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+
+
+
+                if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                {
+                    SmsSendModel smsSendModel = new SmsSendModel()
+                    {
+                        PhoneNumbers = new List<string>() { phone },
+                        SmsContent = body,
+                        ModuleId = (int)ModuleIdConstants.ORDER,
+                        RecordId = order.Id
+                    };
+
+                    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                }
+
+                if (!string.IsNullOrEmpty(email) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                {
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+
+                    //log the mail sent history
+                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, order.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
                 }
             }
         }
@@ -2851,7 +2935,7 @@ namespace Avalia.Urdal.API.Services
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newOrder.Id);
 
-                    await SendOrderNotificationFromSmsSetting(newOrder);
+                    await SendOrderNotificationFromSmsSetting(newOrder, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
 
                     await SyncOrderResourcePlannings(newOrder);
 
@@ -3648,12 +3732,12 @@ namespace Avalia.Urdal.API.Services
                     //add history
                     await AddHistory(newObj, "Created from equipment");
 
-                    await SendOrderNotificationFromSmsSetting(newObj);
+                    await SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
 
                     if (model.CreateInspection == true)
                     {
                         // create default checklists
-                        await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0);
+                        await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate);
                     }
                 }
             }
@@ -3980,7 +4064,7 @@ namespace Avalia.Urdal.API.Services
                         //add history
                         await AddHistory(newObj, "Created from equipment");
 
-                        await SendOrderNotificationFromSmsSetting(newObj);
+                        await SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
                     }
                 }
             }

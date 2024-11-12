@@ -9,4 +9,11 @@ namespace Avalia.Urdal.BLL.Models
         public int? FooterId { get; set; }
         public bool? EnableVersion { get; set; }
     }
+
+    public enum SignatureType
+    {
+        customersignature,
+        inspectorsignature,
+        responsiblesignature
+    }
 }

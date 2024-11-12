@@ -162,6 +162,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string SMS_SETTING_NOTIFY_ON_HOUR = "hour";
         public const string SMS_SETTING_NOTIFY_ON_TIME = "time";
         public const string SMS_SETTING_NOTIFY_AT_ORDER_CREATION = "at_order_creation";
+        public const string SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE = "at_order_date_time_change";
 
         public const string SMS_SETTING_NOTIFY_BY_SMS = "sms";
         public const string SMS_SETTING_NOTIFY_BY_EMAIL = "email";
@@ -208,7 +209,8 @@ namespace Avalia.Urdal.BLL.Models
                                                             "komathi@processdrive.com",
                                                             "pavithra@processdrive.com",
                                                             "aevin.rabago@gmail.com",
-                                                            "gopinath@processdrive.com"
+                                                            "gopinath@processdrive.com",
+                                                            "pavankalyan.m@processdrive.com"
                                                 };
 
         public const int INVALID_TOKEN_STATUS_CODE = 410;
@@ -414,6 +416,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_TERMOTEAM = 8;
         public const int INVOICE_PDF_TEMPLATE_ALPHAMASKIN = 9;
         public const int INVOICE_PDF_TEMPLATE_JAKOBSEN = 10;
+        public const int INVOICE_PDF_TEMPLATE_POWERMEC = 11;
+        public const int INVOICE_PDF_TEMPLATE_DF_WIIG = 12;
+        public const int INVOICE_PDF_TEMPLATE_UTSTYRSLEVRENDOREN = 14;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";

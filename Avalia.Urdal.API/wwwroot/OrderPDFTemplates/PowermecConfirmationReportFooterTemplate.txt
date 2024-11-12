@@ -1,0 +1,57 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <style>
+            html {
+              font-family: 'Roboto', sans-serif;
+              font-size: 14px;
+            }
+            .text-center {
+            	text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <form id="firstPage">
+            <div class="text-center">
+                {{powermec_footer_website_info}}
+            </div>
+            <hr />
+            <table align="center" border="0" cellpadding="4" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" height="20px" width="100%">
+                <tbody>
+                  <tr width="100%">
+                    <td width="25%">{{party_name}}</td>
+                    <td width="25%"><b>Org.nr:</b> {{organization_number}}</td>
+                    <td width="25%"><b>Tlf:</b> {{phone}}</td>
+                    <td width="25%"><b>Kontonr.</b> 9483 0611 244</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="25%">Øraveien 2 </td>
+                    <td width="25%"><b>MVA-No.:</b> NO 994 390 546 MVA</td>
+                    <td width="25%"><b>Mail:</b> {{email}}</td>
+                    <td width="25%"><b>SWIFT/BIC:</b> HANDNOKKXXX</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="25%">1630 Gamle Fredrikstad, Norge</td>
+                    <td width="25%"><b>Org.nr:</b> 502069-8527</td>
+                    <td width="25%"><b>Web:</b> powermec.no</td>
+                    <td width="25%"><b>IBAN NOK:</b> NO59 9483 0611 244</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="25%"></td>
+                    <td width="25%"><b>MVA-No.:</b> SE502069852701</td>
+                    <td width="25%"></td>
+                    <td width="25%"><b>IBAN EUR:</b> NO42 8396 0716 860</td>
+                  </tr>
+                  <tr width="100%">
+                    <td width="25%"></td>
+                    <td width="25%"></td>
+                    <td width="25%"></td>
+                    <td width="25%"><b>IBAN USD:</b> NO14 8396 0716 879</td>
+                  </tr>
+              </tbody>
+            </table>      
+         </form>
+    </body>
+</html>

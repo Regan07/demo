@@ -36,13 +36,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklist;
+        private readonly IDBRepository<InternalEquipmentUsageHistory> _internalEquipmentUsageHistory;
+
         public InternalEquipmentsController(IDBRepository<InternalEquipment> dBRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<CommonSetting> commonSettingsRepository,
             IDBRepository<InternalEquipmentApprovalHistory> approvalHistoryRepository,
              IDBRepository<User> userDBRepository,
              IDBRepository<Translation> translationRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklist,
+            IDBRepository<InternalEquipmentUsageHistory> internalEquipmentUsageHistory)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
@@ -52,6 +57,8 @@ namespace Avalia.Urdal.API.Controllers
             _userDBRepository = userDBRepository;
             _translationRepository = translationRepository;
             _commonSettingsRepository = commonSettingsRepository;
+            _internalEquipmentChecklist = internalEquipmentChecklist;
+            _internalEquipmentUsageHistory = internalEquipmentUsageHistory;
         }
 
         [HttpGet]
@@ -75,6 +82,35 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [HttpGet("get_view/{id}")]
+        public async Task<ActionResult<InternalEquipmentViewModel>> GetView(int id)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                var result = JsonConvert.DeserializeObject<InternalEquipmentViewModel>(JsonConvert.SerializeObject(obj));
+                result.InternalEquipmentChecklistCount = await _internalEquipmentChecklist.GetTotalCount(x => x.InternalEquipment_Id == id);
+                var internalEquipmentHistory = await _internalEquipmentUsageHistory.GetMultiple(x => x.InternalEquipmentId == id);
+                if (internalEquipmentHistory != null && internalEquipmentHistory.Any())
+                {
+                    var latestRecord = internalEquipmentHistory
+                        .OrderByDescending(record => record.Id)
+                        .FirstOrDefault();
+                    result.InternalEquipmentHistoryId = latestRecord.Id;
+                    result.CheckedInAt = latestRecord.CheckedInAt;
+                    result.CheckedOutAt = latestRecord.CheckedOutAt;
+                    result.CheckedInBy = latestRecord.CheckedInBy;
+                    result.CheckedOutBy = latestRecord.CheckedOutBy;
+                }
+                return result;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -87,7 +123,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<PaginationResponse<InternalEquipmentPaginationModel>>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<InternalEquipmentViewModel>>> PaginateAndFilter(
             InternalEquipmentPaginationRequest paginationRequest)
         {
 
@@ -309,7 +345,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private async Task<string> ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
+        private async Task<string> ConstructXlsx(IEnumerable<InternalEquipmentViewModel> internalEquipments)
         {
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
@@ -365,6 +401,8 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.ApprovedBy", lang, translations);  // "Approved by";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.internalequipment.checkoutby", lang, translations);  // "Checked out by";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
 
                 if (internalEquipments.Count() > 0)
@@ -397,6 +435,14 @@ namespace Avalia.Urdal.API.Controllers
                                 worksheet.Cells[$"E{row}"].Value = approvedByObj.Name;
                             }
                         }
+                        if (internalEquipment.CheckedOutBy != 0 && internalEquipment.CheckedInBy == 0)
+                        {
+                            var checkedOutBy = usersList.FirstOrDefault(x => x.Id == internalEquipment.CheckedOutBy);
+                            if (checkedOutBy != null && !string.IsNullOrEmpty(checkedOutBy.Name))
+                            {
+                                worksheet.Cells[$"F{row}"].Value = checkedOutBy.Name;
+                            }
+                        }
                     }
                 }
 
@@ -409,7 +455,7 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        private async Task<PaginationResponse<InternalEquipmentPaginationModel>> PaginateInternalEquipments(InternalEquipmentPaginationRequest paginationRequest)
+        private async Task<PaginationResponse<InternalEquipmentViewModel>> PaginateInternalEquipments(InternalEquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
 
@@ -427,7 +473,7 @@ namespace Avalia.Urdal.API.Controllers
                 searchTerm = paginationRequest.search;
             }
 
-            PaginationResponse<InternalEquipmentPaginationModel> productsPaginationResult = new PaginationResponse<InternalEquipmentPaginationModel>();
+            PaginationResponse<InternalEquipmentViewModel> productsPaginationResult = new PaginationResponse<InternalEquipmentViewModel>();
 
             DynamicParameters parameters = new DynamicParameters();
 
@@ -468,6 +514,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@responsibleIds", responsibleIds);
 
             productsPaginationResult.items = await _dBProcedureRepository.PaginateInternalEquipments(parameters);
+            foreach (var product in productsPaginationResult.items)
+            {
+                var internalEquipmentHistory = await _internalEquipmentUsageHistory.GetMultiple(x => x.InternalEquipmentId == product.Id);
+                if (internalEquipmentHistory != null && internalEquipmentHistory.Any())
+                {
+                    var latestRecord = internalEquipmentHistory
+                        .OrderByDescending(record => record.Id)
+                        .FirstOrDefault();
+                    product.InternalEquipmentHistoryId = latestRecord.Id;
+                    product.CheckedInAt = latestRecord.CheckedInAt;
+                    product.CheckedOutAt = latestRecord.CheckedOutAt;
+                    product.CheckedInBy = latestRecord.CheckedInBy;
+                    product.CheckedOutBy = latestRecord.CheckedOutBy;
+                }
+            }
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
             return productsPaginationResult;
         }

@@ -60,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
         private readonly IInspectionServices _inspectionServices;
+
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
             IMapper mapper,
@@ -301,6 +302,40 @@ namespace Avalia.Urdal.API.Controllers
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
 
+                model.UserCanCreateInspection = false;
+                if (obj.CategoryId != null && obj.CategoryId > 0)
+                {
+                    var currentUser = _authServices.GetUserId();
+                    var userObj = await userRepository.GetById(currentUser);
+                    if (userObj != null)
+                    {
+                        List<int> categoryIdsList = new List<int>();
+                        if (!string.IsNullOrEmpty(userObj.EquipmentCategoryIds))
+                        {
+                            try
+                            {
+                                categoryIdsList = JsonConvert.DeserializeObject<List<int>>(userObj.EquipmentCategoryIds);
+                            }
+                            catch
+                            {
+                                categoryIdsList = new List<int>();
+                            }
+                        }
+
+                        if (categoryIdsList.Any())
+                        {
+                            if (categoryIdsList.Contains(obj.CategoryId ?? 0))
+                            {
+                                model.UserCanCreateInspection = true;
+                            }
+                        }
+                        else
+                        {
+                            model.UserCanCreateInspection = true;
+                        }
+                    }
+                }
+
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
                     model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
@@ -410,31 +445,40 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<Inspection> GetOpenInspection(
             [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
-            int equipment_id)
+            int equipment_id, int typeId)
         {
-            Inspection openInspection = new Inspection();
-            if (equipment_id > 0) 
+            Inspection openInspection = null;
+            if (equipment_id > 0 && typeId > 0)
             {
-                var defaultType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
-                if (defaultType != null)
+                var inspectionControlType = await inspectionControlTypeRepository.GetById(typeId);
+                if (inspectionControlType != null)
                 {
                     // Get Equipment inspection status
-                    var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipment_id && x.Date != null && x.TypeId == defaultType.Id);
-                    if (allInspections != null && allInspections.Any())
+                    var notControlledInspection = await inspectionRepository.GetSingle(x => x.EquipmentId == equipment_id 
+                                                                                        && x.TypeId == inspectionControlType.Id
+                                                                                        && x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED
+                                                                                        && x.Date != null);
+
+                    if (notControlledInspection != null)
                     {
-                        var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
-                        if (notApprovedInspection != null) openInspection = notApprovedInspection;
-                        else
-                        {
-                            var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED);
-                            if (notControlledInspection != null) openInspection = notControlledInspection;
-                            else // Find last completed inspection status and set, it can be either approved or repaired_approved
-                            {
-                                var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                if (lastCompletedInspection != null) openInspection = lastCompletedInspection;
-                            }
-                        }
+                        openInspection = notControlledInspection;
                     }
+
+                    //if (allInspections != null && allInspections.Any())
+                    //{
+                    //    var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
+                    //    if (notApprovedInspection != null) openInspection = notApprovedInspection;
+                    //    else
+                    //    {
+                    //        var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED);
+                    //        if (notControlledInspection != null) openInspection = notControlledInspection;
+                    //        else // Find last completed inspection status and set, it can be either approved or repaired_approved
+                    //        {
+                    //            var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                    //            if (lastCompletedInspection != null) openInspection = lastCompletedInspection;
+                    //        }
+                    //    }
+                    //}
                 }
             }
             return openInspection;

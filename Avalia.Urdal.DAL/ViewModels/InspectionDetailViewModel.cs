@@ -17,10 +17,15 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
-
+        //
         public string EquipmentSerialNumber { get; set; }
         public string Barcode { get; set; }
         public int? EquipmentPnr { get; set; }
+        public int? EquipmentCategoryId { get; set; }
+        public string EquipmentFabricate_Name { get; set; }
+        public string EquipmentModel_Name { get; set; }
+        public bool? UserHavePermissionOnEquipmentCategory { get; set; }
+        //
         public int? ServiceInterval { get; set; }
         public string InspectedByName { get; set; }
         public int ChecklistsDefectCount { get; set; }
@@ -28,6 +33,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool HasIncompleteChecklists { get; set; }
         public int InspectionChecklistsCount { get; set; }
         public int NotCompletedChecklistsCount { get; set; }
+        public string EquipmentFacilityAddress { get; set; }
     }
 
 

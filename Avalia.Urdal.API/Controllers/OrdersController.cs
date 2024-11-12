@@ -788,6 +788,35 @@ namespace Avalia.Urdal.API.Controllers
             return description;
         }
 
+        [HttpGet]
+        [Route("get_overview_products_description_with_page_break/{id}")]
+        public async Task<ActionResult<string>> OverviewProductsDescriptionWithPageBreak([FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+                                                                            [FromServices] IDBRepository<Product> productRepository,
+                                                                            int id)
+        {
+            var offerProducts = await orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
+            var description = string.Empty;
+            if (offerProducts.Any())
+            {
+                offerProducts = offerProducts.OrderBy(x => x.Order_Index).ToList();
+
+                var productIds = offerProducts.Select(x => x.Product_Id).ToArray();
+                var products = await productRepository.GetMultiple(x => productIds.Contains(x.Id));
+                if (products.Any())
+                {
+                    foreach (var offerProduct in offerProducts)
+                    {
+                        var productObj = products.FirstOrDefault(x => x.Id == offerProduct.Product_Id);
+                        if (productObj != null && !string.IsNullOrEmpty(productObj.StandardOfferText))
+                        {
+                            description += productObj.StandardOfferText + "<div class=\"page-break\" style=\"page-break-after:always;\"><span style=\"display:none;\">&nbsp;</span></div>";
+                        }
+                    }
+                }
+            }
+            return description;
+        }
+
 
         [HttpGet]
         [Route("get_order_equipment_description")]
@@ -800,24 +829,31 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("can_create_new_production_order/{order_id}")]
-        public async Task<ActionResult<bool>> IsNewPackageAddedToOrder(int order_id)
+        public async Task<ActionResult<ProductionViaOrderModel>> IsNewPackageAddedToOrder(int order_id)
         {
+            ProductionViaOrderModel orderModel = new ProductionViaOrderModel();
             var allOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
-            var involvedProducts = allOverviewList.Select(x => x.Product_Id).ToList();
-            var productIdsList = await _productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
-            var orderOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
-                && (x.ProductionOrderId == null || x.ProductionOrderId == 0) && (x.ProductionProductId == null || x.ProductionProductId == 0));
-
-            foreach (var item in orderOverviewList)
+            if (allOverviewList.Any())
             {
-                var isProductionPack = isProductionPackage(item.Product_Id, productIdsList.ToList());
-                if (isProductionPack)
+                orderModel.ProductionOrderId = allOverviewList.Max(x => x.ProductionOrderId);
+
+                var involvedProducts = allOverviewList.Select(x => x.Product_Id).ToList();
+                var productIdsList = await _productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
+                var orderOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
+                    && (x.ProductionOrderId == null || x.ProductionOrderId == 0) && (x.ProductionProductId == null || x.ProductionProductId == 0));
+
+                foreach (var item in orderOverviewList)
                 {
-                    return true;
+                    var isProductionPack = isProductionPackage(item.Product_Id, productIdsList.ToList());
+                    if (isProductionPack)
+                    {
+                        orderModel.CanCreateProduction = true;
+                        return orderModel;
+                    }
                 }
             }
 
-            return false;
+            return orderModel;
         }
 
         [HttpPost]
@@ -850,9 +886,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("create_production_order_from_sales/{order_id}")]
-        public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int order_id,
-            [FromServices] IProductionOrderServices productionOrderServices)
+        [Route("create_production_order_from_sales/{order_id}/{addToExisting}/{productionId}")]
+        public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int order_id, bool addToExisting, int productionId)
         {
             var orderObj = await _dBRepository.GetById(order_id);
             if (orderObj == null)
@@ -880,18 +915,33 @@ namespace Avalia.Urdal.API.Controllers
 
             if (productionPackExists && orderOverviewList.Count() > 0)
             {
-                ProductionOrder productionOrder = new ProductionOrder();
-                productionOrder.Number = $"P{orderObj.Number}";// await productionOrderServices.GetOrderNumber();
-                productionOrder.Status = BLL.Models.Constants.ORDER_STATE_DRAFT;
-                productionOrder.Order_Date = orderObj.StartDate;
-                productionOrder.Start_Date = orderObj.StartDate;
-                productionOrder.End_Date = orderObj.EndDate;
-                productionOrder.Priority = BLL.Models.Constants.ORDER_PRIORITY_MEDIUM;
-                productionOrder.SaleOrderId = orderObj.Id;
-                productionOrder.IsCreatedFromSaleOrder = true;
-                //sync to sharepoint
-                productionOrder = await _moduleFolderServices.SyncProductionOrder(productionOrder);
-                var newObj = await _productionOrderRepository.Add(productionOrder);
+                var newObj = new ProductionOrder();
+                if (addToExisting && productionId != 0)
+                {
+                    newObj = await _productionOrderRepository.GetById(productionId);
+                }
+                else
+                {
+                    string productionNumber = $"P{orderObj.Number}";
+                    var sameOrders = await _productionOrderRepository.GetMultiple(x => x.Number.Contains(productionNumber));
+                    if (sameOrders.Any() && sameOrders.Count() > 0)
+                    {
+                        int count = sameOrders.Count();
+                        productionNumber = $"{productionNumber}_{count}";
+                    }
+                    ProductionOrder productionOrder = new ProductionOrder();
+                    productionOrder.Number = productionNumber;
+                    productionOrder.Status = Constants.ORDER_STATE_DRAFT;
+                    productionOrder.Order_Date = orderObj.StartDate;
+                    productionOrder.Start_Date = orderObj.StartDate;
+                    productionOrder.End_Date = orderObj.EndDate;
+                    productionOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+                    productionOrder.SaleOrderId = orderObj.Id;
+                    productionOrder.IsCreatedFromSaleOrder = true;
+                    //sync to sharepoint
+                    productionOrder = await _moduleFolderServices.SyncProductionOrder(productionOrder);
+                    newObj = await _productionOrderRepository.Add(productionOrder);
+                }
                 // create productionproducts from sales order materials                       
                 foreach (var material in orderOverviewList)
                 {
@@ -1534,6 +1584,8 @@ namespace Avalia.Urdal.API.Controllers
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
                 }
 
+                await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE, oldObjClone);
+
                 // sync order in outlook calendar
                 await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
 
@@ -1849,7 +1901,7 @@ namespace Avalia.Urdal.API.Controllers
             //add history
             await _orderServices.AddHistory(newObj, "Created from offer");
 
-            await Task.Run(() => _orderServices.SendOrderNotificationFromSmsSetting(newObj));
+            await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
 
             // sync order in outlook calendar
             await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
@@ -2409,7 +2461,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var myWarehouseIds = myWarehouses.Select(x => x.Id);
                 getSupplierCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
-                getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_REQUEST && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId) && myWarehouseIds.Contains(x.DestinationWarehouseId ?? 0));
+                getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId) && myWarehouseIds.Contains(x.DestinationWarehouseId ?? 0));
                 getAdjustmentCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
                 getOrderCount = await orderRepository.GetTotalCount(); // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales == null || (x.StoreSales != null && (bool)!x.StoreSales))).Count();
                 getCCSheetCount = await ccsheetRepository.GetTotalCount(x => (x.Status == Constants.CCSHEET_STATE_ON_GOING || (x.EditCount <= 1 && (x.HavingConflict != null && (bool)x.HavingConflict))) && myWarehouseIds.Contains(x.WarehouseId));

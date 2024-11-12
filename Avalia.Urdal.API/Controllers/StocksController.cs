@@ -151,9 +151,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IWarehouseServices warehousServices,
-            StockListFilter paginationRequest)
+             [FromServices] IDBProcedureRepository dBProcedureRepository,
+             [FromServices] IWarehouseServices warehousServices,
+             StockListFilter paginationRequest)
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
             var myWarehouses = await warehousServices.GetMyWarehouses();
@@ -193,6 +193,8 @@ namespace Avalia.Urdal.API.Controllers
             int page = paginationRequest.page;
             int rowsPerPage = paginationRequest.rowsPerPage;
 
+            bool isExclusiveSearchByWarehouse = false;
+
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
                 searchTerm = paginationRequest.search;
@@ -207,6 +209,7 @@ namespace Avalia.Urdal.API.Controllers
             List<int> listOfWarehouseIds = new List<int>();
             if (paginationRequest.Warehouse > 0)
             {
+                isExclusiveSearchByWarehouse = true;
                 listOfWarehouseIds = new List<int>() { (int)paginationRequest.Warehouse };
             } else
             {
@@ -232,6 +235,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy ?? "productnumber");
 
             parameters.Add("@sortOrder", sortOrder);
+            parameters.Add("@exclusiveSearch", isExclusiveSearchByWarehouse);
 
             return parameters;
         }
@@ -460,6 +464,13 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+
+            var productObj = new Product();
+            if (product_id > 0)
+            {
+                productObj = await _productsRepository.GetSingle(x => x.Id == product_id);
+            }
+
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var allStocks = _warehouseReceiveRepository.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id).Result.OrderBy(x => x.ReceivedOn);
             if (allStocks != null)
@@ -476,6 +487,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in groupedList)
             {
                 decimal costValue = 0;
+                decimal positiveStock = 0;
                 decimal productStock = 0;
                 foreach (var currentReceivedItem in item)
                 {
@@ -485,7 +497,11 @@ namespace Avalia.Urdal.API.Controllers
                     if (stock != 0)
                     {
                         decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                        costValue = costValue + (stock * costPrice);
+                        if (stock > 0)
+                        {
+                            costValue = costValue + (stock * costPrice);
+                            positiveStock += stock;
+                        }
                         productStock = productStock + stock;
                     }
 
@@ -512,7 +528,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 decimal onStockVal = productInStock.On_Stock ?? 0;
 
-                productInStock.CostPrice = Math.Round(costValue / (onStockVal == 0 ? 1 : onStockVal), 2, MidpointRounding.AwayFromZero);
+                productInStock.CostPrice = Math.Round(costValue / (positiveStock == 0 ? 1 : positiveStock), 2, MidpointRounding.AwayFromZero);
+
+                if (productInStock.CostPrice == 0)
+                {
+                    productInStock.CostPrice = productObj.CostPrice;
+                }
                 productInStockModel.Add(productInStock);
 
             }
@@ -614,6 +635,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in groupedList)
                 {
                     decimal costValue = 0;
+                    decimal positiveStock = 0;
                     decimal productStock = 0;
                     foreach (var currentReceivedItem in item)
                     {
@@ -623,7 +645,11 @@ namespace Avalia.Urdal.API.Controllers
                         if (stock != 0)
                         {
                             decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0;
-                            costValue = costValue + (stock * costPrice);
+                            if (stock > 0)
+                            {
+                                costValue = costValue + (stock * costPrice);
+                                positiveStock += stock;
+                            }
                             productStock = productStock + stock;
                         }
                     }
@@ -652,9 +678,12 @@ namespace Avalia.Urdal.API.Controllers
 
                         productInStock.BatchNumber = item.Key.BatchNumber;
                         decimal onStockVal = productInStock.On_Stock ?? 0;
-                        productInStock.CostPrice = Math.Round(costValue / (onStockVal == 0 ? 1 : onStockVal), 2, MidpointRounding.AwayFromZero);
+                        productInStock.CostPrice = Math.Round(costValue / (positiveStock == 0 ? 1 : positiveStock), 2, MidpointRounding.AwayFromZero);
                     }
-
+                    if (productInStock.CostPrice == 0)
+                    {
+                        productInStock.CostPrice = productObj.CostPrice ?? 0;
+                    }
                     productInStockModel.Add(productInStock);
                 }
             }
@@ -832,13 +861,14 @@ namespace Avalia.Urdal.API.Controllers
             var myWarehouses = await warehousServices.GetMyWarehouses();
 
             var allWarehouseLocations = new List<WarehouseLocation>();
-
+            bool isExclusiveSearchByWarehouse = false;
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
                 List<int> listOfWarehouseIds = new List<int>();
                 List<int> listOfLocationIds = new List<int>();
                 if (filter.Warehouse > 0)
                 {
+                    isExclusiveSearchByWarehouse = true;
                     listOfWarehouseIds = new List<int>() { (int)filter.Warehouse };
                 }
                 else
@@ -885,6 +915,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@productid", filter.ProductId ?? 0);
                 parameters.Add("@sortcolumn", "productnumber");
                 parameters.Add("@sortOrder", "ASC");
+                parameters.Add("@exclusiveSearch", isExclusiveSearchByWarehouse);
 
                 var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
                 var stocks = stocksResponse.ToList();

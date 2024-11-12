@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <script>
+            function setFooter() {
+              var vars={};
+              var x=document.location.search.substring(1).split('&');
+              for (var i in x) {var z=x[i].split('=',2);vars[z[0]] = unescape(z[1]);}
+              var x=['topage','page'];
+              for (var i in x) {
+                var y = document.getElementsByClassName(x[i]);
+                for (var j=0; j<y.length; ++j) y[j].textContent = vars[x[i]];
+              }
+            }
+        </script>
+        <style>
+        	html {
+              font-family: 'Roboto', sans-serif;
+    		  font-size: 13px;
+    		}
+            p {
+                word-break: break-word;
+            }
+            .borderbottom {
+              border-bottom: 1px solid !important;
+            }
+            .bordertop {
+              border-top: 1px solid !important;
+            }
+            .bottom_border {
+              border-bottom: 0.5px solid black;
+            }
+            .hide-element { display: none !important; }
+            .fw-light {
+                font-weight: 300 !important;
+            }
+            .fw-lighter {
+                font-weight: lighter !important;
+            }
+            .fw-normal {
+                font-weight: 400 !important;
+            }
+            .fw-bold {
+                font-weight: 700 !important;
+            }
+            .fw-semibold {
+                font-weight: 600 !important;
+            }
+            .fw-bolder {
+                font-weight: bolder !important;
+            }
+            .mb-0 {
+                margin: 0;
+            }
+            .mb-1 {
+                margin-bottom: 4px;
+            }
+            .row {
+                width: 100%;
+            }
+            .col-3 {
+                width: 30%;
+                float: left;
+            }
+            .col-9 {
+                width: 70%;
+                float: left;
+            }
+            .col-6 {
+                width: 49.75%;
+                float: left;
+            }
+            .text-right {
+                text-align: right;
+            }
+            .align-top-vertically {
+                vertical-align: top;
+            }
+            .footer-sections {
+              font-size: 12px;
+            }
+            .text-center {
+            	text-align: center;
+            }
+        </style>
+    </head>
+    <body onload="setFooter()">
+        <form id="firstPage">
+            <p class="mb-2 text-center">{{lang_powermecfootersubtext}}</p>
+            <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style footer-sections" width="100%">
+                <tbody class="align-top-vertically">
+                    <tr width="100%">
+                        <td width="25%">
+                            <div>
+                                <p class="mb-0">Powermec AS</p>
+                                <p class="mb-0">Øraveien 2 <br/> 1630 Gamle Fredrikstad, Norge</p>
+                            </div>            
+                        </td>
+                        <td width="25%">
+                            <div>
+                                <div class="mb-1">
+                                    <span class="fw-bold mb-0">{{lang_orgNumberShort}}:</span> 994390546
+                                </div>
+                                <div class="mb-1">
+                                <span class="fw-bold mb-0">{{lang_mva}}:</span> NO 994 390 546 MVA
+                                </div>
+                                <div class="mb-1">
+                                    <span class="fw-bold mb-0">{{lang_orgNumberShort}}:</span> 502069-8527
+                                </div>
+                                <div class="mb-1">
+                                    <span class="fw-bold mb-0">{{lang_mva}}:</span> SE502069852701
+                                </div>
+                            </div>
+                        </td>
+                        <td width="25%">
+                            <div>
+                                <div class="mb-1">
+                                    <span class="fw-bold mb-0">{{lang_phoneShort}}:</span> +4769398000
+                                </div>
+                                <div class="mb-1">
+                                    <span class="fw-bold mb-0">{{lang_mailShort}}:</span> info@powermec.no
+                                </div>
+                                <div class="mb-1">
+                                    <span class="fw-bold mb-0">{{lang_webShort}}:</span> powermec.no
+                                </div>
+                            </div>
+                        </td>
+                        <td width="25%">
+                            <div class="row">
+                                <span class="fw-bold mb-0">{{lang_accountNo}}:</span> 9483 0611 244
+                            </div>
+                            <div class="row">
+                                <span class="fw-bold mb-0">{{lang_swiftbic}}:</span> HANDNOKKXXX
+                            </div>
+                            <div class="row">
+                                <span class="fw-bold mb-0">{{lang_ibannok}}:</span> NO59 9483 0611 244
+                            </div>
+                            <div class="row">
+                                <span class="fw-bold mb-0">{{lang_ibaneur}}:</span> NO42 8396 0716 860
+                            </div>
+                            <div class="row">
+                                <span class="fw-bold mb-0">{{lang_ibanusd}}:</span> NO14 8396 0716 879
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </form>
+	</body>
+</html>

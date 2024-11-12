@@ -140,25 +140,38 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_gastype_products")]
         public async Task<IEnumerable<ProductWithDefaultWarehouseAndLocationId>> GetGasTypeProducts(
-            /*[FromServices] IDBRepository<ProductType> productTypesRepository*/
             [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             [FromServices] IMapper mapper
             )
         {
-            /* var productTypes = await productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
-            var typeIds = productTypes.Select(x => x.Id).ToList(); */
             var products = await _dBRepository.GetMultiple(x => x.Type == Constants.PRODUCT_TYPE_GAS);
-            var productsList = mapper.Map<List<ProductWithDefaultWarehouseAndLocationId>>(products);
-            foreach (var product in productsList)
+            if (products == null)
             {
-                var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product.Id);
-                if (defaultWarehouse != null)
-                {
-                    product.DefaultWarehouseId = defaultWarehouse.WarehouseId;
-                    product.DefaultLocationId = defaultWarehouse.LocationId;
-                }
+                products = new List<ProductWithDefaultWarehouseAndLocationId>();
             }
-            return productsList;
+            var productIds = products.Select(x => x.Id).ToList();
+
+            // Get saleunit products!
+            var saleProductWithUnits = await _unitMatrixRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0) && x.IsSaleUnit == true);
+            if (saleProductWithUnits.Any())
+            {
+                var saleProductIds = saleProductWithUnits.Select(x => x.ProductId).ToList();
+
+                products = products.Where(x => saleProductIds.Contains(x.Id)).ToList();
+
+                var productsList = mapper.Map<List<ProductWithDefaultWarehouseAndLocationId>>(products);
+                foreach (var product in productsList)
+                {
+                    var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product.Id);
+                    if (defaultWarehouse != null)
+                    {
+                        product.DefaultWarehouseId = defaultWarehouse.WarehouseId;
+                        product.DefaultLocationId = defaultWarehouse.LocationId;
+                    }
+                }
+                return productsList;
+            }
+            return new List<ProductWithDefaultWarehouseAndLocationId>();
         }
 
         [HttpPost]
@@ -313,6 +326,9 @@ namespace Avalia.Urdal.API.Controllers
                 [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
                                         Product obj)
         {
+            //make sure the product creation is not allowed for "visma_lakks"
+            await canCreateEditProduct();
+
             if (obj != null)
             {
                 obj.CreatedAt = DateTime.Now;
@@ -333,6 +349,9 @@ namespace Avalia.Urdal.API.Controllers
             // [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
+
+            await canCreateEditProduct();
+
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
@@ -480,6 +499,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                await canCreateEditProduct();
+
                 bool canDelete = await canDeleteProduct(obj);
 
                 await _syncForIntegrations.On_ProductDelete(obj);
@@ -504,6 +525,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var item in products)
                     {
+                        await canCreateEditProduct();
                         await canDeleteProduct(item);
                     }
 
@@ -1512,6 +1534,16 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Product is in use!");
             }
 
+            return true;
+        }
+
+        private async Task<bool> canCreateEditProduct()
+        {
+            var _enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                throw new Exception("Product create/edit is not allowed!");
+            }
             return true;
         }
 

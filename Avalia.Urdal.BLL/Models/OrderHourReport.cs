@@ -133,6 +133,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? Status { get; set; }
 
         public string Customer_Name { get; set; }
+        public string Department_Name { get; set; }
+        public string FieldofExpertise_Name { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
 
@@ -193,6 +195,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProjectName { get; set; }
         public int? ProjectNumber { get; set; }
         public int? Project_Id { get; set; }
+        public string Currency {  get; set; }
     }
 
     public class OrderProductRequest
