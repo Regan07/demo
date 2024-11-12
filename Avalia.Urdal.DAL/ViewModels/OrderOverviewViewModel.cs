@@ -30,6 +30,7 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Product_Akonto { get; set; }
+        public int? ProductWorkflowId { get; set; }
         public DateTime? PackedOn { get; set; }
 
         public int? CopiedToOrderNumber { get; set; }
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public virtual decimal? ProductCostPrice { get; set; }
         public string CurrencyName { get; set; }
         public string FieldOfExpertise_Name { get; set; }
+        public decimal? PackedQty { get; set; }
     }
 
     public class OrderOverviewViewModelForRentalApprovalPage : OrderOverviewViewModel

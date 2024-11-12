@@ -1,0 +1,298 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class OrderProductServices : IOrderProductServices
+    {
+        private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<TripletexSupplierInvoice> _triplexSupplierInvoiceRepository;
+        private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
+        private readonly IDBRepository<Expense> _expenseRepo;
+        private readonly IDBRepository<ExpenseHistory> _expenseHistoryRepo;
+        private readonly IDBRepository<OrderProduct> _orderProductsRepository;
+        private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<Warehouse> _warehousesRepository;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+
+        private readonly ICurrencyServices _currencyServices;
+        private readonly IStockServices _stockServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
+        private readonly IOrderOverviewServices _overviewServices;
+        private readonly IWarehouseServices _warehouseServices;
+
+        public OrderProductServices(
+            IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<TripletexSupplierInvoice> triplexSupplierInvoiceRepository,
+            IDBRepository<ProductAttachment> productAttachmentRepository,
+            IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            IDBRepository<Expense> expenseRepo,
+            IDBRepository<ExpenseHistory> expenseHistoryRepo,
+            IDBRepository<Currency> currencyRepository,
+            IDBRepository<OrderProduct> orderProductsRepository,
+            IDBRepository<Order> ordersRepository,
+            IDBRepository<Product> productsRepository,
+            IDBRepository<Warehouse> warehousesRepository,
+            IDBRepository<WarehouseLocation> warehouseLocationRepository,
+
+            IAuthServices authServices,
+            ICurrencyServices currencyServices,
+            IStockServices stockServices,
+            IDocumentManagementServices documentManagementServices,
+            IConfiguration configuration,
+            IOrderOverviewServices overviewServices,
+            IWarehouseServices warehouseServices)
+        {
+            _currencyListRepository = currencyListRepository;
+            _triplexSupplierInvoiceRepository = triplexSupplierInvoiceRepository;
+            _productAttachmentRepository = productAttachmentRepository;
+            _warehouseOrderRepository = warehouseOrderRepository;
+            _expenseRepo = expenseRepo;
+            _expenseHistoryRepo = expenseHistoryRepo;
+            _currencyRepository = currencyRepository;
+            _orderProductsRepository = orderProductsRepository;
+            _ordersRepository = ordersRepository;
+            _productsRepository = productsRepository;
+            _warehousesRepository = warehousesRepository;
+            _warehouseLocationRepository = warehouseLocationRepository;
+            
+            _authServices = authServices;
+            _configuration = configuration;
+
+            _currencyServices = currencyServices;
+            _stockServices = stockServices;
+            _documentManagementServices = documentManagementServices;
+            _overviewServices = overviewServices;
+            _warehouseServices = warehouseServices;
+        }
+        public async Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
+            string tempStoragePath = CommonHelper.GetTempFolderPath();
+            string shareCoBuilderIdPointId = string.Empty;
+            List<string> productIds = new List<string>();
+            if (list != null)
+            {
+                var allCurrencies = await _currencyRepository.GetAll();
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+
+                var allOrderProductWithExpenseItemIdSet = await _orderProductsRepository.GetMultiple(x => x.ExpenseItemId != null && x.ExpenseItemId != 0);
+                var orderObj = await _ordersRepository.GetById(id);
+
+                IEnumerable<DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate> supplierInvoices = new List<DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate>();
+                if (list != null && list.Any(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId > 0))
+                {
+                    var supplierInvoiceIds = list.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0).Select(x => (long)x.Supplier_InvoiceId);
+                    if (supplierInvoiceIds.Any())
+                    {
+                        supplierInvoices = await _triplexSupplierInvoiceRepository.GetMultipleWithProjection<DTO_TripletexSupplierInvoiceOnlyWithInvoiceDate>(x => supplierInvoiceIds.Contains(x.SupplierInvoiceId));
+                    }
+                }
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    list[i].OrderId = id;
+                    list[i].UserId = _authServices.GetUserId();
+
+                    list[i] = CurrencyCalculationBeforeAdd(orderObj, list[i], allCurrencies, nokCurrency);
+
+                    var productObj = await _productsRepository.GetById(list[i].ProductId ?? 0);
+                    if (productObj != null)
+                    {
+                        productIds.Add(productObj.Number);
+                    }
+                    string sharePointId = orderObj?.SharePoint_Id ?? "";
+                    if (string.IsNullOrEmpty(sharePointId))
+                    {
+                        sharePointId = orderObj?.AzureSharePath ?? "";
+                    }
+                    shareCoBuilderIdPointId = orderObj?.CoBuilder_Folder_SharePoint_Id ?? "";
+                    if (productObj != null && productObj.IsDatasheetIncluded != null
+                        && (bool)productObj.IsDatasheetIncluded)
+                    {
+                        var productAttachmentsObjs = await _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
+                        var productAttachmentsObj = productAttachmentsObjs.ToList();
+                        for (int j = 0; j < productAttachmentsObj.Count; j++)
+                        {
+                            string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
+                            string tempFilePath = Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
+                            if (System.IO.File.Exists(sourcefullPath))
+                            {
+                                System.IO.File.Copy(sourcefullPath, tempFilePath, true);
+
+                                var spDoc = await _documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
+                            }
+                        }
+                    }
+                    if (list[i].ExpenseItemId != null && list[i].ExpenseItemId != 0)
+                    {
+                        var expenseItemOrderProduct = allOrderProductWithExpenseItemIdSet.FirstOrDefault(x => x.ExpenseItemId == list[i].ExpenseItemId);
+                        if (expenseItemOrderProduct != null) list[i].Id = expenseItemOrderProduct.Id;
+                    }
+
+                    //if it is coming from supplier invoice import and order is fixed price, set the "addtoorderoverview" flag, so it gets added under fixed price row
+                    if (list[i].Supplier_InvoiceId != null && list[i].Supplier_InvoiceId > 0)
+                    {
+                        if (orderObj.IsFixedPriceOrder != null && (bool)orderObj.IsFixedPriceOrder)
+                        {
+                            list[i].AddToFixedPriceRow = true;
+                        }
+
+                        if (supplierInvoices != null && supplierInvoices.Count() > 0)
+                        {
+                            var supplierInvoice = supplierInvoices.FirstOrDefault(x => x.SupplierInvoiceId == list[i].Supplier_InvoiceId);
+                            if (supplierInvoice != null && !string.IsNullOrEmpty(supplierInvoice.InvoiceDate))
+                            {
+                                list[i].DateUsed = CommonHelper.ParseStringToDate(supplierInvoice.InvoiceDate, "yyyy-MM-dd");
+                            }
+                        }
+                    }
+
+                    if (list[i].Id != 0)
+                    {
+                        list[i] = await _orderProductsRepository.Update(list[i]);
+                    }
+                    else
+                    {
+                        list[i] = await _orderProductsRepository.Add(list[i]);
+                    }
+                }
+
+                // 
+                if (adjustStockFromSupplierInvoice)
+                {
+                    var allWarehouses = await _warehousesRepository.GetAll();
+                    var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+                    var adjustmentProducts = new List<OrderProduct>();
+                    foreach (var orderProduct in list)
+                    {
+                        if (orderProduct.ProductId != null && orderProduct.ProductId > 0)
+                        {
+                            var orderProductWithWarehouse = await _overviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+                            orderProduct.WarehouseId = orderProductWithWarehouse.WarehouseId;
+                            orderProduct.LocationId = orderProduct.LocationId;
+
+                            if (orderProduct.WarehouseId != null && orderProduct.WarehouseId > 0 && orderProduct.LocationId != null && orderProduct.LocationId > 0)
+                            {
+                                adjustmentProducts.Add(orderProduct);
+                            }
+                        }
+                    }
+
+                    if (adjustmentProducts.Count > 0)
+                    {
+                        var adjustmentProductsGroupedByWarehouse = adjustmentProducts.GroupBy(x => x.WarehouseId);
+                        foreach (var item in adjustmentProductsGroupedByWarehouse)
+                        {
+                            var warehouseId = item.FirstOrDefault().WarehouseId;
+                            var warehouseOrderProducts = item.ToList();
+
+                            var warehouseOrder = new WarehouseOrder();
+                            warehouseOrder.WarehouseId = warehouseId ?? 0;
+                            warehouseOrder.Type = Constants.ORDER_TYPE_ADJUSTMENT;
+                            warehouseOrder.OrderDate = DateTime.Now;
+                            warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+                            warehouseOrder.Status = Constants.ORDER_STATE_IN_PROGRESS;
+
+                            warehouseOrder.UpdatedBy = _authServices.GetUserId();
+                            warehouseOrder.UpdatedOn = DateTime.Now;
+                            warehouseOrder.Number = await _warehouseServices.GetOrderNumber();
+                            var newObj = await _warehouseOrderRepository.Add(warehouseOrder);
+
+
+                            var warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
+                            foreach (var orderProduct in warehouseOrderProducts)
+                            {
+                                var warehouseOrderItem = new WarehouseOrderItemSaveModel();
+                                warehouseOrderItem.ProductId = orderProduct.ProductId ?? 0;
+                                warehouseOrderItem.Qty = orderProduct.Qty;
+                                warehouseOrderItem.ReceivedQty = orderProduct.Qty;
+
+                                warehouseOrderItem.AdjustOrder = new WarehouseAdjustOrder();
+                                warehouseOrderItem.AdjustOrder.LocationId = orderProduct.LocationId ?? 0;
+
+                                warehouseOrderItems.Add(warehouseOrderItem);
+                            }
+
+                            await _stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, true);
+                        }
+                    }
+                }
+
+                await _overviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+
+
+                if (list.Count > 0)
+                {
+                    int expenseId = list[0].ExpenseId ?? 0;
+                    if (expenseId > 0)
+                    {
+                        // set the expense status to COMPLETED
+                        var expense = await _expenseRepo.GetById(expenseId);
+                        if (expense != null)
+                        {
+                            expense.Status = Constants.INVOICE_STATUS_COMPLETED;
+                            await _expenseRepo.Update(expense);
+                            // add expense history
+                            await _expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = expenseId, Status = expense.Status, UserId = _authServices.GetUserId() });
+                        }
+                    }
+                }
+                //Sync Documents from Co Builder 
+            }
+            return true;
+        }
+
+        public OrderProduct CurrencyCalculationBeforeAdd(Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency)
+        {
+            if (item.Id == 0)
+            {
+                // Convert the prices into currency exchange rate!!!
+                decimal activeExchangeRate = 1;
+                var currencies = listOfCurrencies.Where(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
+                {
+                    activeExchangeRate = currencyExchangeRate.ExchangeRate;
+                }
+                if (nokCurrency != null)
+                {
+                    decimal nokExchangeRate = 1;
+                    var nokCurrencies = listOfCurrencies.Where(x => x.CurrencyId == nokCurrency.Id);
+                    var nokCurrencyList = nokCurrencies.OrderByDescending(x => x.ValidFrom).ToList();
+                    var nokExchangeRateObj = nokCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
+
+                    if (nokExchangeRateObj != null)
+                    {
+                        nokExchangeRate = nokExchangeRateObj.ExchangeRate;
+                    }
+                    // Multiply with active exchange rate!
+                    var salePriceExchanged = item.Price * activeExchangeRate;
+                    var costPriceExchanged = item.Cost * activeExchangeRate;
+
+                    // Now convert that to NOK
+                    item.Price = salePriceExchanged / nokExchangeRate;
+                    item.Cost = costPriceExchanged / nokExchangeRate;
+                }
+            }
+            return item;
+        }
+    }
+}
