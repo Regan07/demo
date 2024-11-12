@@ -437,12 +437,14 @@ namespace Avalia.Urdal.API.Controllers
                 if (obj.IsPrivateCustomer == true)
                 {
                     
-                    var currentContactDetails = await contactRepo.GetMultiple(x => x.FirstName == obj.Name);
+                    var currentContactDetails = await contactRepo.GetMultiple(x => (x.FirstName + " " + x.LastName) == obj.Name);
                     if (currentContactDetails != null && currentContactDetails.Any())
                     {
                         foreach (var contactDetail in currentContactDetails)
                         {
-                            contactDetail.FirstName = newObj.Name;
+                            var nameParts = newObj.Name.Split(' ');
+                            contactDetail.FirstName = nameParts[0];
+                            contactDetail.LastName = string.Join(" ", nameParts.Skip(1));
                             contactDetail.MobilePhone = newObj.Phone;
                             contactDetail.Phone_Dialcode = newObj.Phone_Dialcode;
                             contactDetail.Email = newObj.Email;
