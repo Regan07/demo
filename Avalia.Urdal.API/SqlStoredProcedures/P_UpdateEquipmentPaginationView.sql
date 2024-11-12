@@ -251,6 +251,7 @@ BEGIN
 			Target.NextService = Source.NextService,
 			Target.LastService = Source.LastService,
 			Target.Machine = Source.Machine,
+			Target.Comment = Source.Comment,
 			
 			Target.Type_Id = Source.Type_Id,
 			Target.Location = Source.Location,
@@ -316,7 +317,7 @@ BEGIN
 			EquipmentId, Number, Agreement_Number, Barcode, 
 			Serial_Number, Refrigerant_Volume, AvailableForRental, Install_Date, 
 			Warrenty_Due, Hours_Per_Visit, SharePoint_Id, 
-			CategoryId, Checklist_Id, Machine, 
+			CategoryId, Checklist_Id, Machine, Comment,
 			
 			Type_Id, Location, Info, 
 			IsActive, IsServiceAgreement, 
@@ -344,7 +345,7 @@ BEGIN
 			Source.EquipmentId, Source.Number, Source.Agreement_Number, IIF(Source.Barcode is not null, Source.Barcode,  ''), 
 			Source.Serial_Number, Source.Refrigerant_Volume, Source.AvailableForRental, Source.Install_Date, 
 			Source.Warrenty_Due, Source.Hours_Per_Visit, Source.SharePoint_Id, 
-			Source.CategoryId, Source.Checklist_Id, Source.Machine, 
+			Source.CategoryId, Source.Checklist_Id, Source.Machine, Comment,
 			
 			Source.Type_Id, Source.Location, Source.Info, 
 			Source.IsActive, Source.IsServiceAgreement, 

@@ -800,7 +800,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_WIIG)
                 {
-                    base64Content = await dfWiigInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
+                    base64Content = await dfWiigInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations, allUnits);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_POWERMEC)
                 {
@@ -6059,8 +6059,36 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        private string getProductUnitTranslationText (ProductUnit unitObj, string locale)
+        {
+
+            var productUnitName = string.Empty;
+
+            if (unitObj != null && !string.IsNullOrEmpty(unitObj.Translations))
+            {
+                locale = locale.ToLower();
+
+                var translations = new Dictionary<string, string>();
+                try
+                {
+                    translations = JsonConvert.DeserializeObject<Dictionary<string, string>>(unitObj.Translations);
+                }
+                catch
+                {
+                    translations = new Dictionary<string, string>();
+                }
+
+                if (translations.ContainsKey(locale) && !string.IsNullOrEmpty(translations[locale]))
+                {
+                    productUnitName = translations[locale];
+                }
+            }
+
+            return productUnitName;
+        }
+
         private async Task<string> dfWiigInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations, IEnumerable<ProductUnit> productUnits)
         {
             try
             {
@@ -6081,12 +6109,26 @@ namespace Avalia.Urdal.API.Services
                 var itemRow = 0;
                 foreach (var item in invoiceItems)
                 {
+
+                    var unitName = item.ProductUnitName ?? string.Empty;
+                    if (item.Unit_Id != null && item.Unit_Id > 0)
+                    {
+                        var unitObj = productUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+                        var unitTranslationText = getProductUnitTranslationText(unitObj, locale);
+                        if (!string.IsNullOrEmpty(unitTranslationText))
+                        {
+                            unitName = unitTranslationText;
+                        }
+                    }
+
+                    
+
                     var vatText = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Vat ?? 0, 0, MidpointRounding.AwayFromZero), true) + "%";
                     itemRow++;
                     getContent += @"<tr>
                                         <td class='th-fontsize' width='10%'>"+ itemRow + @"</td>
                                         <td class='th-fontsize' width='30%'>"+ item.Description + @"</td>
-                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + "ea" + @"</td>
+                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + unitName + @"</td>
 
                                         <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Base_Price ?? 0, true) + @"</td>
 
