@@ -641,18 +641,6 @@ namespace Avalia.Urdal.API.Services
                                         head.Text = (string)propertyValue;
                                     }
                                 }
-                                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_POWERMEC)
-                                {
-                                    var productNrTransalationKey = allTranslations.ToList().Find(x => x.SectionKey == "invoicePdf" && x.Key == "productNrArtNr");
-                                    if (productNrTransalationKey != null)
-                                    {
-                                        string langText = $"{locale}_Value";
-                                        PropertyInfo propertyInfo = productNrTransalationKey.GetType().GetProperty(langText);
-                                        object propertyValue = propertyInfo.GetValue(productNrTransalationKey);
-
-                                        head.Text = (string)propertyValue;
-                                    }
-                                }
                                 break;
                             case "Description":
                                 if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN)
@@ -727,10 +715,22 @@ namespace Avalia.Urdal.API.Services
                             case "Description":
                                 head.ReportWidth = "23%";
                                 break;
+                            case "Qty":
+                                DAL.Models.Translation translatedKey2= null;
+                                translatedKey2 = allTranslations.ToList().Find(x => x.SectionKey == "invoicePdf" && x.Key == "quantity");
+                                if (translatedKey2 != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = translatedKey2.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(translatedKey2);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                break;
                             case "Base_Price":
 
                                 DAL.Models.Translation translatedKey = null;
-                                translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "products" && x.Key == "price");
+                                translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "invoicePdf" && x.Key == "aprice");
                                 if (translatedKey != null)
                                 {
                                     string langText = $"{locale}_Value";
@@ -1114,7 +1114,9 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{lang_ibaneur}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.ibaneur != null) ? invoicePdfFooterTranslations.ibaneur : "IBAN EUR");
             footerText = footerText.Replace("{{lang_ibanusd}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.ibanusd != null) ? invoicePdfFooterTranslations.ibanusd : "IBAN USD");
             footerText = footerText.Replace("{{lang_powermecfootersubtext}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.powermecfootersubtext != null) ? invoicePdfFooterTranslations.powermecfootersubtext : "Please visit our website www.powermec.no, for our General purchasing conditions.");
-
+            footerText = footerText.Replace("{{lang_orgnumbershort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.orgnumbershort != null) ? invoicePdfFooterTranslations.orgnumbershort : "Org.nr");
+            footerText = footerText.Replace("{{lang_mvano}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.vatnr != null) ? invoicePdfFooterTranslations.vatnr : "VAT-No");
+            
             PdfConvert.Convert(new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
@@ -1255,6 +1257,8 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "ibaneur" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "ibanusd" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "powermecfootersubtext" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "orgnumbershort" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "vatnr" });
 
             return GetTranslationExpandoResult(locale, allTranslations, translations);
         }
@@ -1367,6 +1371,21 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "toPay", SectionKey = "invoicePdf", Key = "toPay" });
             translations.Add(new InvoiceReportTranslatons() { Property = "amountToPay", SectionKey = "offerReport", Key = "amountToPay" });
             translations.Add(new InvoiceReportTranslatons() { Property = "orderTitle", SectionKey = "common", Key = "order" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "shipToAddress", SectionKey = "invoicePdf", Key = "shipToAddress" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "billToAddress", SectionKey = "invoicePdf", Key = "billToAddress" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "customerNo", SectionKey = "invoicePdf", Key = "customerNo" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "orderNo", SectionKey = "invoicePdf", Key = "orderNo" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "yourRef", SectionKey = "invoicePdf", Key = "yourRef" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "ourRef", SectionKey = "invoicePdf", Key = "ourRef" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "shipmentTag", SectionKey = "invoicePdf", Key = "shipmentTag" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "dueDate2", SectionKey = "invoicePdf", Key = "dueDate2" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "interestLatePaymentFee", SectionKey = "invoicePdf", Key = "interestLatePaymentFee" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "net", SectionKey = "invoicePdf", Key = "net" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "vat", SectionKey = "invoicePdf", Key = "vat" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "gross", SectionKey = "invoicePdf", Key = "gross" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "quantity", SectionKey = "invoicePdf", Key = "quantity" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "aprice", SectionKey = "invoicePdf", Key = "aprice" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "shippingsubtext", SectionKey = "invoicePdf", Key = "shippingsubtext" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -6446,20 +6465,20 @@ namespace Avalia.Urdal.API.Services
                     {
                         object propertyValue = propertyInfo.GetValue(item);
                         double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                        getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
+                        getContent += $"<td class='th-fontsize text-right' style = 'border-top:1px solid #acacac;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
                     }
                     else if (head.Value == "Vat")
                     {
                         object propertyValue = propertyInfo.GetValue(item);
                         decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                         propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                        getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
+                        getContent += $"<td class= 'th-fontsize text-right' style='border-top:1px solid #acacac;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                     }
                     else
                     {
                         object propertyValue = propertyInfo.GetValue(item);
                         string propVal = (string)propertyValue;
-                        getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
+                        getContent += $"<td class='th-fontsize' style='border-top:1px solid #acacac;'>{propVal}</td>";
                     }
                 }
                 getContent += "</tr>";
@@ -6663,9 +6682,9 @@ namespace Avalia.Urdal.API.Services
                                 <table class='table table-condensed table-borderless mb-2 custinvord' style='width: 100%; border-top: 1px solid #7b7979;'>
                                     <thead>
                                         <tr>
-                                            <th style='padding-left: 0px !important;'>" + translation.custom_number + @"</th>
+                                            <th style='padding-left: 0px !important;'>" + translation.customerNo + @".</th>
                                             <th style='padding-left: 0px !important;'>" + translation.invoiced_date + @"</th>
-                                            <th style='padding-left: 0px !important;'>" + translation.order_number + @"</th>
+                                            <th style='padding-left: 0px !important;'>" + translation.orderNo + @".</th>
                                         </tr>
                                     <thead>
                                     <tbody>
@@ -6681,7 +6700,7 @@ namespace Avalia.Urdal.API.Services
                                 <br>
                                 <div class='col-xs-12 p-0 pb-2 customer-address'>
                                     <div class='col-xs-12 pl-3'>
-                                    <b>" + translation.deliveryAdress + @"</b>
+                                    <b>" + translation.shipToAddress + @"</b>
                                     </div>
                                     <div class='col-xs-12 pl-3'>
                                     " + payload.CustomerObjData.Name + @"
@@ -6704,7 +6723,7 @@ namespace Avalia.Urdal.API.Services
                             <div class='col-xs-6 invoice_details_container'>
                                 <br>
                                 <div class='col-xs-12 pl-0'>
-                                    <b>" + translation.invoiceAddress + @"</b><br/>"
+                                    <b>" + translation.billToAddress + @"</b><br/>"
                                     + payload.CommonSettingObjData.PartyName + @"<br/>"
                                     + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"<br/>
                                 </div>
@@ -6714,9 +6733,9 @@ namespace Avalia.Urdal.API.Services
                                 <table class='invoice_details_table table table-condensed table-borderless' style='width: 100%;'>
                                     <tbody>
                                         <tr>
-                                            <td width='20%'><b>" + translation.your_ref + @"</b></td>
+                                            <td width='20%'><b>" + translation.yourRef + @".</b></td>
                                             <td width='30%'>" + payload.Your_Reference + @"</td>
-                                            <td width='20%' style='padding-left: 7px !important;'><b>" + translation.our_ref + @"</b></td>
+                                            <td width='20%' style='padding-left: 7px !important;'><b>" + translation.ourRef + @".</b></td>
                                             <td width='30%'>" + payload.OurReferenceName + @"</td>
                                         </tr>
                                         <tr>
@@ -6726,9 +6745,9 @@ namespace Avalia.Urdal.API.Services
                                             <td width='30%'>" + (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" dager</td>
                                         </tr>
                                         <tr>
-                                            <td width='20%'><b></b></td>
+                                            <td width='20%'><b>" + translation.shipmentTag + @"</b></td>
                                             <td width='30%'></td>
-                                            <td width='20%' style='padding-left: 7px !important;'><b>" + translation.dueDate + @"</b></td>
+                                            <td width='20%' style='padding-left: 7px !important;'><b>" + translation.dueDate2 + @"</b></td>
                                             <td width='30%'>" + dueDate + @"</td>
                                         </tr>
                                         <tr>
@@ -6740,7 +6759,7 @@ namespace Avalia.Urdal.API.Services
                                         <tr>
                                             <td width='20%'><b>" + translation.formDelivery + @"</b></td>
                                             <td width='30%'>" + payload.Order_Shipment + @"</td>
-                                            <td width='20%' style='padding-left: 7px !important;'><b>" + translation.interestLatePayment + @"</b></td>
+                                            <td width='20%' style='padding-left: 7px !important;'><b>" + translation.interestLatePaymentFee + @"</b></td>
                                             <td width='30%'>9%</td>
                                         </tr>
                                     </tbody>
@@ -6750,7 +6769,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='container-fluid px-1'>
                             <div class='row m-0'>
                                 <div class='col-xs-12 p-0'>
-                                    <table class='table table-condensed table-borderless' style='width: 100%; border-top: 1px solid #7b7979;'>
+                                    <table class='table table-condensed table-borderless' style='width: 100%; border-top: 1px solid #7b7979; border-bottom: 1px solid #acacac;'>
                                         <thead>
                                         <tr>
                                             " + getHeaders + @"
@@ -6762,21 +6781,22 @@ namespace Avalia.Urdal.API.Services
                                     </table>
                                     <div class='row m-0 custom_margin_top'>
                                         <div class='col-xs-12 p-0'>
-                                            <table style='width: 100%'>
+                                            <p>" + translation.shippingsubtext + @"</p>
+                                            <table style='width: 100%; border-top: 1px solid #acacac; border-bottom: 1px solid #acacac;'>
                                                 <tbody>
                                                     <tr>
                                                         <td><strong>" + translation.currencyCode + @"</strong></td>
-                                                        <td class='text-right'><strong>" + translation.exMva + @"</strong></td>
-                                                        <td class='text-right'><strong>" + translation.mvaNok + @"</strong></td>
-                                                        <td class='text-right'><strong>" + translation.mva + @"</strong></td>
-                                                        <td class='text-right'><strong>" + translation.toPay + @"</strong></td>
+                                                        <td class='text-right'><strong>" + translation.net + @":</strong></td>
+                                                        <td class='text-right'><strong>" + translation.mvaNok + @":</strong></td>
+                                                        <td class='text-right'><strong>" + translation.vat + @":</strong></td>
+                                                        <td class='text-right'><strong>" + translation.gross + @":</strong></td>
                                                     </tr>
                                                     <tr>
                                                         <td>" + payload.CurrencyName + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
                                                         <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
-                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</td>
+                                                        <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
                                                     </tr>
                                                 </tbody>
                                             </table>
