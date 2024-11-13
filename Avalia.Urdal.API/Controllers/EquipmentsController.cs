@@ -23,12 +23,6 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using System.Reflection.Metadata;
-using NuGet.Packaging.Signing;
-using NuGet.Packaging;
-using System.Security.Cryptography;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1938,7 +1932,7 @@ namespace Avalia.Urdal.API.Controllers
             // pass the ids param to next filter
             ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
             
-            if (paginationRequest.InspectionFilters != null && paginationRequest.InspectionFilters.Any())
+            if (isInspectionFilterApplied(paginationRequest.InspectionFilters))
             {
                 var filterInspectionEquipments = await filterInspecitonDetails(paginationRequest.InspectionFilters);
                 if (filterInspectionEquipments == null)
@@ -1979,6 +1973,33 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@ids", ids);
 
             return parameters;
+        }
+
+        private bool isInspectionFilterApplied (List<InspectionSettingFilter> inspectionSettingFilters)
+        {
+            bool filterApplied = false;
+            if (inspectionSettingFilters != null && inspectionSettingFilters.Any())
+            {
+                foreach (var filter in inspectionSettingFilters)
+                {
+                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
+                    {
+                        filterApplied = true;
+                    }
+
+                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+                    {
+                        filterApplied = true;
+                    }
+
+                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
+                    {
+                        filterApplied = true;
+                    }
+                }
+            }
+
+            return filterApplied;
         }
 
         private async Task<List<int>> filterInspecitonDetails(List<InspectionSettingFilter> filters)
