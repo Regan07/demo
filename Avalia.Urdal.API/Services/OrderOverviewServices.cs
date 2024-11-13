@@ -71,9 +71,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
-        private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentRepository;
         private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -255,9 +255,9 @@ namespace Avalia.Urdal.API.Services
             List<OrderOverview> results = new List<OrderOverview>();
             if (orderProducts != null && orderProducts.Any())
             {
+                var orderProductIds = orderProducts.Select(x => x.ProductId ?? 0).Where(x => x > 0).ToList();
                 int userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
 
-                var orderProductIds = orderProducts.Select(x => x.ProductId ?? 0).Where(x => x > 0).ToList();
                 int orderId = orderProducts.FirstOrDefault().OrderId;
                 var orderObj = await _ordersRepository.GetById(orderId);
                 CustomerSaleType customerSaleTypeObj = null;
@@ -436,6 +436,7 @@ namespace Avalia.Urdal.API.Services
                             invoiceAttachment.Record_Id = recordId;
                             invoiceAttachment.FileName = item.FileName;
                             invoiceAttachment.FilePath = item.FileStorageReference;
+                            invoiceAttachment.Module_Id = (int)ModuleIdConstants.ORDER;
                             invoiceAttachment = await _moduleAttachmentRepository.Add(invoiceAttachment);
                         }
                     }
