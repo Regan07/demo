@@ -23,12 +23,6 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL;
-using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using System.Reflection.Metadata;
-using NuGet.Packaging.Signing;
-using NuGet.Packaging;
-using System.Security.Cryptography;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -626,7 +620,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
         {
-            var parameters = getpaginateParameters(paginationRequest);
+            var parameters = await getpaginateParameters(paginationRequest);
 
             PaginationResponse<EquipmentPaginationModel> equipmentPaginateResponse = new PaginationResponse<EquipmentPaginationModel>();
             equipmentPaginateResponse.items = await dBProcedureRepository.PaginateEquipments(parameters);
@@ -762,7 +756,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
-            var parameters = getpaginateParameters(paginationRequest);
+            var parameters = await getpaginateParameters(paginationRequest);
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
             productsPaginationResult.items = await _dBProcedureRepository.PaginateEquipments(parameters);
 
@@ -785,7 +779,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
             EquipmentPaginationRequest paginationRequest)
         {
-            var parameters = getpaginateParameters(paginationRequest);
+            var parameters = await getpaginateParameters(paginationRequest);
 
             return await _dBProcedureRepository.GetPaginateEquipmentsCount(parameters);
         }
@@ -1584,7 +1578,7 @@ namespace Avalia.Urdal.API.Controllers
             paginationRequest.rowsPerPage = 0;
             paginationRequest.page = 1;
             //
-            var parameters = getpaginateParameters(paginationRequest);
+            var parameters = await getpaginateParameters(paginationRequest);
             var list = await _dBProcedureRepository.PaginateEquipments(parameters);
 
             var lang = _authServices.GetSystemLang();
@@ -1766,7 +1760,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             return 0;
         }
-        private DynamicParameters getpaginateParameters(EquipmentPaginationRequest paginationRequest)
+
+        private async Task<DynamicParameters> getpaginateParameters(EquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
@@ -1911,7 +1906,7 @@ namespace Avalia.Urdal.API.Controllers
                 var detailsFiltersJson = JsonConvert.SerializeObject(paginationRequest.DetailFilters, Formatting.None);
 
                 parameters1.Add("@JsonFilter", detailsFiltersJson);
-                var equipmentDetails = _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1).Result;
+                var equipmentDetails = await _dBProcedureRepository.GetFilteredEquipmentDetails(parameters1);
 
                 if (equipmentDetails != null && equipmentDetails.Any())
                 {
@@ -1937,9 +1932,9 @@ namespace Avalia.Urdal.API.Controllers
             // pass the ids param to next filter
             ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
             
-            if (paginationRequest.InspectionFilters != null && paginationRequest.InspectionFilters.Any())
+            if (isInspectionFilterApplied(paginationRequest.InspectionFilters))
             {
-                var filterInspectionEquipments = filterInspecitonDetails(paginationRequest.InspectionFilters).Result;
+                var filterInspectionEquipments = await filterInspecitonDetails(paginationRequest.InspectionFilters);
                 if (filterInspectionEquipments == null)
                 {
                     // no filter applied
@@ -1980,9 +1975,36 @@ namespace Avalia.Urdal.API.Controllers
             return parameters;
         }
 
+        private bool isInspectionFilterApplied (List<InspectionSettingFilter> inspectionSettingFilters)
+        {
+            bool filterApplied = false;
+            if (inspectionSettingFilters != null && inspectionSettingFilters.Any())
+            {
+                foreach (var filter in inspectionSettingFilters)
+                {
+                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
+                    {
+                        filterApplied = true;
+                    }
+
+                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+                    {
+                        filterApplied = true;
+                    }
+
+                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
+                    {
+                        filterApplied = true;
+                    }
+                }
+            }
+
+            return filterApplied;
+        }
+
         private async Task<List<int>> filterInspecitonDetails(List<InspectionSettingFilter> filters)
         {
-            
+
             var allInspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(0);
 
             bool controlTypeFilterApplied = false;
@@ -2009,7 +2031,6 @@ namespace Avalia.Urdal.API.Controllers
                                             && x.CalculatedNextVisitDate.Value.Date <= filter.NextVisitTo.Value.Date);
                         }
                     }
-
 
                     if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
                     {
