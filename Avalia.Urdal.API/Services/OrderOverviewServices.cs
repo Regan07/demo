@@ -441,6 +441,7 @@ namespace Avalia.Urdal.API.Services
                             invoiceAttachment.Record_Id = recordId;
                             invoiceAttachment.FileName = item.FileName;
                             invoiceAttachment.FilePath = item.FileStorageReference;
+                            invoiceAttachment.Module_Id = (int)ModuleIdConstants.ORDER;
                             invoiceAttachment = await _moduleAttachmentRepository.Add(invoiceAttachment);
                         }
                     }
