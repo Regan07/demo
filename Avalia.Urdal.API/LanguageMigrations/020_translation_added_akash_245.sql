@@ -3254,3 +3254,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'conta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'contactSyncingStarted', N'Contact syncing started', N'Contact syncing started', N'Contact syncing started', N'Contact syncing started')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'viewDetail')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'viewDetail', N'View detail', N'View detail', N'View detail', N'View detail')
+END;
