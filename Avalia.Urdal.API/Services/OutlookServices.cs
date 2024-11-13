@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<TaskAssignee> _taskAssigneeRepository;
+        private readonly IDBRepository<TaskType> _taskTypeRepository;
         private readonly IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository;
         private readonly IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
@@ -54,6 +55,7 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<OrderPlan> orderPlanRepository,
                                 IDBRepository<Lead> leadRepository,
                                 IDBRepository<TaskAssignee> taskAssigneeRepository,
+                                IDBRepository<TaskType> taskTypeRepository,
                                 IDBRepository<AppointmentOccurrence> appointmentRecurrentRepository,
                                 IDBRepository<CalendarMeetingType> calendarMeetingTypeRepository,
                                 IAuthServices authServices,
@@ -72,6 +74,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointTokenServices = sharePointTokenServices;
             _customerRepository = customerRepository;
             _taskAssigneeRepository = taskAssigneeRepository;
+            _taskTypeRepository = taskTypeRepository;
             _leadRepository = leadRepository;
             _calendarMeetingTypeRepository = calendarMeetingTypeRepository;
             _appointmentRecurrentRepository = appointmentRecurrentRepository;
@@ -259,16 +262,24 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-
-                    var employeeObj = await _userRepository.GetSingle(x => x.Id == (task.CreatedBy ?? 0));
-
-                    if (employeeObj != null)
+                    if (task.TypeId != null && task.TypeId > 0)
                     {
-                        var assignees = await _taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
+                        var taskTypeObj = await _taskTypeRepository.GetById(task.TypeId ?? 0);
 
-                        var outlookEvent = await constructEventFromTask(task, assignees, _headerTimeZone);
+                        if (taskTypeObj != null && taskTypeObj.SyncToOutlookCalendar == true)
+                        {
+                            var employeeObj = await _userRepository.GetSingle(x => x.Id == (task.CreatedBy ?? 0));
 
-                        await saveOrUpdateModuleEventOnOutlook(outlookEvent, employeeObj.UserName, (int)ModuleIdConstants.TASK, task.Id, tenantObj.Id);
+                            if (employeeObj != null)
+                            {
+                                var assignees = await _taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
+
+                                var outlookEvent = await constructEventFromTask(task, assignees, _headerTimeZone);
+
+                                await saveOrUpdateModuleEventOnOutlook(outlookEvent, employeeObj.UserName, (int)ModuleIdConstants.TASK, task.Id, tenantObj.Id);
+                            }
+                        }
+
                     }
                 }
             }
