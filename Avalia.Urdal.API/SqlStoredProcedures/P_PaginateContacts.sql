@@ -33,6 +33,7 @@ BEGIN
 				OR (@syncStatus = 'no_state' AND (Records.SyncStatus is null  or Records.SyncStatus = ''))
 				OR (@syncStatus = 'approved' AND @syncStatus = Records.SyncStatus)
 				OR (@syncStatus = 'denied' AND @syncStatus = Records.SyncStatus)
+				OR (@syncStatus = 'failed' AND @syncStatus = Records.SyncStatus)
 				)
 		ORDER BY  
 		CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN FirstName END ASC,  
