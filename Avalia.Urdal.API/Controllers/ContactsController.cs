@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -83,17 +84,22 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<PaginationResponse<ContactPaginationModel>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            PaginationRequest paginationRequest)
+            ContactPaginationRequest paginationRequest)
         {
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
 
             if (length <= 0) length = Int32.MaxValue;
-            
+
             int offset = (start * length) - length;
             if (offset < 0)
             {
                 offset = 0;
+            }
+
+            if (paginationRequest.SyncStatus == null)
+            {
+                paginationRequest.SyncStatus = string.Empty;
             }
 
             DynamicParameters parameters = new DynamicParameters();
@@ -103,6 +109,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", paginationRequest.descending);
+            parameters.Add("@syncStatus", paginationRequest.SyncStatus);
 
             PaginationResponse<ContactPaginationModel> contactPaginationResult = new PaginationResponse<ContactPaginationModel>();
             contactPaginationResult.items = await dBProcedureRepository.PaginateContacts(parameters);
@@ -177,7 +184,8 @@ namespace Avalia.Urdal.API.Controllers
                 if ((obj.AllowCustomerPortalAccess != null && (bool)obj.AllowCustomerPortalAccess) && (contactObj.AllowCustomerPortalAccess == null || !(bool)contactObj.AllowCustomerPortalAccess))
                 {
                     await _contactServices.RemoveCustomerPortalAccess(newObj);
-                } else if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
+                }
+                else if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
                 {
                     await _contactServices.CreateOrUpdateCustomerPortalUser(newObj);
                 }
@@ -189,6 +197,51 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("bulk_sync_for_visma_lakks")]
+        public async Task<VismaContactSyncStatus> BulkSyncForVismaLakks(
+            [FromServices] ISyncForIntegrations syncForIntegration,
+            [FromServices] IVismaLakksServices vismaLakksServices,
+            [FromServices] IVismaLakksHangfireServices vismaLakksHangfireServices,
+            [FromServices] IAuthServices authServices,
+            [FromBody] List<int> contact_ids, string status)
+        {
+            VismaContactSyncStatus vismaContactSyncStatus = new VismaContactSyncStatus();
+            if (contact_ids != null && contact_ids.Count > 0)
+            {
+                var _enabledIntegrations = await syncForIntegration.GetEnabledIntegrations();
+                var contacts = await _dBRepository.GetMultiple(x => contact_ids.Contains(x.Id));
+                if(contacts != null && contacts.Count() > 0)
+                {
+                    if (status == Constants.VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED)
+                    {
+                        if(contacts.Count() <= 10)
+                        {   
+                            //if only <= 10 records were selected, then sync them directly
+                            vismaContactSyncStatus = await vismaLakksServices.SyncContacts(contacts.ToList());
+                            vismaContactSyncStatus.Status = "ok";
+                        }
+                        else
+                        {
+                            //if more than 10 records were selected then process the sync in background
+                            vismaContactSyncStatus.Status = "inprogress";
+                            Hangfire.BackgroundJob.Enqueue(() => vismaLakksHangfireServices.SyncContactsFromHangfire(authServices.GetDomain(), authServices.GetUserId(), contact_ids));
+                        }
+                    }
+                    else
+                    {
+                        vismaContactSyncStatus.Status = "ok";
+                        foreach (var item in contacts)
+                        {
+                            item.SyncStatus = status;
+                            await _dBRepository.Update(item);
+                        }
+                    }
+                }
+                
+            }
+            return vismaContactSyncStatus;
+        }
 
         [PublicEndpoint]
         [HttpDelete("{id}")]

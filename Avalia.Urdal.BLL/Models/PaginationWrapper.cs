@@ -6,6 +6,7 @@ using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
 using Microsoft.Graph;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -22,6 +23,11 @@ namespace Avalia.Urdal.BLL.Models
         public int rowsPerPage { get; set; }
         public string sortBy { get; set; }
         public string search { get; set; }
+    }
+
+    public class ContactPaginationRequest : PaginationRequest
+    {
+        public string SyncStatus { get; set; }
     }
 
     public class BuildingPaginationRequest : PaginationRequest

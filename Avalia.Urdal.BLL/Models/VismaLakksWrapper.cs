@@ -10,6 +10,14 @@ namespace Avalia.Urdal.BLL.Models
 
     }
 
+    public class VismaContactSyncStatus
+    {
+        public string Status { get; set; }
+        public int SuccessCount { get; set; }
+        public int FailureCount { get; set; }
+        public List<string> StatusMessages { get; set; }
+    }
+
     //public class Meta
     //{
     //    public int Count { get; set; }
