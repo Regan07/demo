@@ -29,6 +29,7 @@
         ORDER_PLAN = 25,
         CHANGELOG = 100,
         BOOKING = 26,
+        CONTACT = 27,
         //
         FOOTER = 999
     }
