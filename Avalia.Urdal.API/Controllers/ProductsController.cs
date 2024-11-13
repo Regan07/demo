@@ -1539,11 +1539,12 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<bool> canCreateEditProduct()
         {
-            var _enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
-            {
-                throw new Exception("Product create/edit is not allowed!");
-            }
+            //13.11.2024 - dont this since the windows service syncing is failing
+            //var _enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            //if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            //{
+            //    throw new Exception("Product create/edit is not allowed!");
+            //}
             return true;
         }
 
