@@ -19,6 +19,7 @@ BEGIN
                 ORDER BY Date DESC
             ) AS RowNum
         FROM Inspection
+		WHERE @equipmentId = 0 OR @equipmentId = Inspection.EquipmentId
     )
     SELECT 
         EID.Id,
