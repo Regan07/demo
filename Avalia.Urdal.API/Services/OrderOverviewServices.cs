@@ -910,7 +910,7 @@ namespace Avalia.Urdal.API.Services
             if (productObj != null)
             {
                 orderOverview.Product_Id = productObj.Id;
-                orderOverview.Comments = productObj.OrderLineDescription;
+                orderOverview.Comments = productObj.OrderLineDescription ?? orderProduct.Comments;
 
                 // if it set from Import!
                 if (orderProduct.SaleAccountId != null && orderProduct.SaleAccountId != 0)
@@ -1008,6 +1008,7 @@ namespace Avalia.Urdal.API.Services
             {
                 orderOverview.Description = orderProduct.Product_Text;
                 orderOverview.Number = orderProduct.ProductNumber;
+                orderOverview.Comments = orderProduct.Comments;
 
                 if (orderProduct.Unit_Id != null && orderProduct.Unit_Id != 0)
                 {
@@ -1068,7 +1069,6 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Vat = orderProduct.Vat ?? 0;
             }
 
-            //orderOverview.Comments = orderProduct.Comments;
             orderOverview.InternalComments = orderProduct.InternalComments;
             orderOverview.Qty = orderProduct.Qty;
             orderOverview.Entered_Qty = orderOverview.Qty;
@@ -1292,6 +1292,7 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.LocationId = orderProduct.FillLocationId;
                     }
                     var productObj = await _productsRepository.GetById(orderProduct.FillProductId);
+                    string productOrderlineDescription = string.Empty;
                     decimal productTax = 0;
                     if (productObj != null)
                     {
@@ -1299,6 +1300,8 @@ namespace Avalia.Urdal.API.Services
                         decimal fifoCost = await CalculateFIFOPriceForProduct(priceModel);
 
                         additionalRateTaxProductId = productObj.AdditionalTaxRateProductId ?? 0;
+
+                        productOrderlineDescription = productObj.OrderLineDescription;
 
                         orderOverview.Product_Id = productObj.Id;
                         orderOverview.Is_Rate = productObj.Is_Rate;
@@ -1333,8 +1336,9 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Unit_Id = defaultUnit.Id;
                         }
                         orderOverview.Vat = 25;
+                        productOrderlineDescription = orderProduct.Comments;
                     }
-                    string comments = $"({userInitial}) ({orderProduct.DateOn.ToString("dd.MM.yyyy")}), Sys.Id:{sysNr}, Anleggsnr:{equipmentNumber}. {orderProduct.Comments}";
+                    string comments = $"({userInitial}) ({orderProduct.DateOn.ToString("dd.MM.yyyy")}), Sys.Id:{sysNr}, Anleggsnr:{equipmentNumber}. {productOrderlineDescription}";
                     orderOverview.Comments = comments;
 
                     orderOverview.Qty = (decimal)filledQty;
