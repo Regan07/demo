@@ -734,7 +734,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (startDate != null)
                 {
                     var date = TimeZoneInfo.ConvertTimeFromUtc(startDate.Value, _headerTimeZone);
-                    task.StartDate = date.Date;
+                    task.Date = date.Date;
                     task.StartAt = date.ToString("HH:mm");
                 }
             }
@@ -745,18 +745,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (endDate != null)
                 {
                     var date = TimeZoneInfo.ConvertTimeFromUtc(endDate.Value, _headerTimeZone);
-                    task.DueDate = date.Date;
+                    // task.DueDate = date.Date;
                     task.EndAt = date.ToString("HH:mm");
                 }
             }
 
-            if (isAllDay)
-            {
-                if (task.StartDate != null && task.DueDate != null && task.DueDate.Value.Date > task.StartDate.Value.Date)
-                {
-                    task.DueDate = task.DueDate.Value.AddDays(-1);
-                }
-            }
+            //if (isAllDay)
+            //{
+            //    if (task.StartDate != null && task.DueDate != null && task.DueDate.Value.Date > task.StartDate.Value.Date)
+            //    {
+            //        task.DueDate = task.DueDate.Value.AddDays(-1);
+            //    }
+            //}
 
             //set attendees
             if (eventObj.Attendees != null && eventObj.Attendees.Any())

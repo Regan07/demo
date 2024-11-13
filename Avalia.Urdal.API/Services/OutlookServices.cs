@@ -262,11 +262,11 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    if (task.TypeId != null && task.TypeId > 0)
+                    if (task.AddtoCalendar == true) // task.TypeId != null && task.TypeId > 0
                     {
-                        var taskTypeObj = await _taskTypeRepository.GetById(task.TypeId ?? 0);
+                        // var taskTypeObj = await _taskTypeRepository.GetById(task.TypeId ?? 0);
 
-                        if (taskTypeObj != null && taskTypeObj.SyncToOutlookCalendar == true)
+                        // if (taskTypeObj != null && taskTypeObj.SyncToOutlookCalendar == true)
                         {
                             var employeeObj = await _userRepository.GetSingle(x => x.Id == (task.CreatedBy ?? 0));
 
@@ -548,7 +548,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> constructEventFromTask(ToDo task, IEnumerable<TaskAssignee> assignees, TimeZoneInfo _headerTimeZone)
         {
-            if (task.StartDate == null)
+            if (task.Date == null)
             {
                 return null;
             }
@@ -562,22 +562,22 @@ namespace Avalia.Urdal.API.Services
                 Content = task.Description ?? string.Empty
             };
 
-            var startDate = (DateTime)task.StartDate;
+            var startDate = (DateTime)task.Date;
             var startAt = string.IsNullOrEmpty(task.StartAt) ? "00:00" : task.StartAt;
-            var endAt = string.IsNullOrEmpty(task.StartAt) ? "23:59" : task.StartAt;
+            var endAt = string.IsNullOrEmpty(task.EndAt) ? "23:59" : task.EndAt;
 
-            if (!string.IsNullOrEmpty(task.StartAt))
+            if (!string.IsNullOrEmpty(startAt))
             {
                 startDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(startDate, "yyyy-MM-dd")}T{startAt}:00");
             }
 
-            if (task.DueDate == null)
-            {
-                task.DueDate = startDate;
-            }
+            //if (task.DueDate == null)
+            //{
+            //    task.DueDate = startDate;
+            //}
             var endDate = startDate;
 
-            if (!string.IsNullOrEmpty(task.EndAt))
+            if (!string.IsNullOrEmpty(endAt))
             {
                 endDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(endDate, "yyyy-MM-dd")}T{endAt}:00");
             }
