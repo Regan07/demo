@@ -485,5 +485,9 @@ namespace Avalia.Urdal.BLL.Models
 
         public const string INSPECTION_CONTROL_TYPE_YEARLY = "yearly";
         public const string INSPECTION_CONTROL_TYPE_PERIODIC = "periodic";
+
+        public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED = "approved";
+        public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_DENIED = "denied";
+        public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED = "failed";
     }
 }

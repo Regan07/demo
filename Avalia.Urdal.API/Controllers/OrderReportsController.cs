@@ -371,17 +371,28 @@ namespace Avalia.Urdal.API.Controllers
 
             var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
 
-            if (model.ReportType == 1 && systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
+            if (model.ReportType == 1)
             {
-                orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+                if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
+                {
+                    orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+                }
+                else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
+                {
+                    orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+                }
+
             } 
-            else if (model.ReportType == 6 && systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13) //
+            else if (model.ReportType == 6) //
             {
-                orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
-            } 
-            else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
-            {
-                orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+                if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
+                {
+                    orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+                }
+                else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 12) // df wiig
+                {
+                    orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+                }
             }
 
 
@@ -436,9 +447,19 @@ namespace Avalia.Urdal.API.Controllers
 
             /*Adding Terms content header part*/
             var orderConfirmationHeaderFileName = "orderHeader.txt";
-            if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
+            if (model.ReportType == 1)
             {
-                orderConfirmationHeaderFileName = "orderHeader_DFWiig.txt";
+                if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
+                {
+                    orderConfirmationHeaderFileName = "orderHeader_DFWiig.txt";
+                }
+            }
+            else if (model.ReportType == 6) //
+            {
+                if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 12) // df wiig
+                {
+                    orderConfirmationFooterFileName = "orderHeader_DFWiig.txt";
+                }
             }
 
             var headerTemplatepath = _hostingEnvironment.WebRootPath + $"/HeaderTemplates/{orderConfirmationHeaderFileName}";
