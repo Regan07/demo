@@ -657,7 +657,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             locale = firstCharToUpper(locale);
-            var allTranslations = await translationRepository.GetAll();
+            var translations = await translationRepository.GetAll();
 
 
             var commonSettingForInvoiceRendering = _mapper.Map<CommonSettingForInvoiceRendering>(commonSetting);
@@ -683,7 +683,7 @@ namespace Avalia.Urdal.API.Controllers
                         customerName = customerObj.Name;
                         if (!string.IsNullOrEmpty(customerObj.Language)) locale = customerObj.Language;
                     }
-                    headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations));
+                    headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, translations));
                     headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
                     headerString = headerString.Replace("{{customer_name}}", customerName);
                     var invoiceToCustomer = await _customersRepository.GetById(orderObj.InvoiceTo);
@@ -696,6 +696,19 @@ namespace Avalia.Urdal.API.Controllers
             }
            
             string invoiceTemplateFooterFileName = "PerformaInvoiceFooterTemplate.txt";
+
+            var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            if (systemConfig == null)
+            {
+                systemConfig = new SystemConfiguration();
+            }
+
+            if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 2) // df wiig
+            {
+                invoiceTemplateFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+            }
+
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
             //Read License template file 
@@ -709,6 +722,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 postAddress = Regex.Replace(commonSettingForInvoiceRendering.Post_Address, @"\r\n?|\n", "<br />");
             }
+
+            //}
+            // footerText = footerText.Replace("{{order_text}}", orderText);
+            var lang = authServices.GetSystemLang();
+
+
             // Get invoice total
             footerText = footerText.Replace("{{standard_invoice_text}}", commonSettingForInvoiceRendering.Standard_Invoice_Text);
             footerText = footerText.Replace("{{phone}}", commonSettingForInvoiceRendering.ContactTelephone);
@@ -718,7 +737,6 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{vat}}", commonSettingForInvoiceRendering.VAT);
             footerText = footerText.Replace("{{account_number}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{organization_number}}", commonSettingForInvoiceRendering.OrganizationNumber);
-            var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", commonSettingForInvoiceRendering.OrganizationNumberPostFix);
             footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
             footerText = footerText.Replace("{{company_name}}", commonSettingForInvoiceRendering.PartyName ?? string.Empty);
@@ -726,7 +744,15 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{IBAN}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty);
             footerText = footerText.Replace("{{SWIFT}}", commonSettingForInvoiceDetails.Swift ?? string.Empty);
             footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(commonSettingForInvoiceRendering.Standard_Invoice_Text) ? string.Empty : "bordertop");
-            
+            //
+            //
+            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", locale, translations));
+            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", locale, translations));
+            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", locale, translations));
+            //
+            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", locale, translations));
+            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", locale, translations));
+            footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", locale, translations));
             // Replace Footer label with placeholders to set label from translation
             // Get translations 
             var invoicePdfFooterTranslations = await getInvoicePDFFooterTranslations(locale, translationRepository);
