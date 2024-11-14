@@ -840,6 +840,10 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<dynamic> getInvoicePDFFooterTranslations(string locale, IDBRepository<DAL.Models.Translation> translationRepository)
         {
+            if (locale == "en") locale = "En";
+            else if (locale == "no") locale = "No";
+            else if (locale == "po") locale = "Po";
+            else if (locale == "sw") locale = "Sw";
             var allTranslations = await translationRepository.GetAll();
             var translations = new List<InvoiceReportTranslatons>();
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "sender" });
