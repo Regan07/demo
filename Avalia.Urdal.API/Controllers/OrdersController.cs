@@ -31,6 +31,7 @@ using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.AspNetCore.Hosting;
 using System.Text;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -2131,6 +2132,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("pdf_share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
              int order_id,
              ShareAttachment share)
@@ -2164,6 +2166,25 @@ namespace Avalia.Urdal.API.Controllers
                     attachmentSub.OriginalFileName = Path.GetFileName(file);
                     attachmentSub.PhysicalPath = file;
                     attachments.Add(attachmentSub);
+                }
+            }
+            var _attachmentFiles = await GetInvoiceAttachmentFile(order_id);
+            if (_attachmentFiles != null && _attachmentFiles.Any())
+            {
+                var tempPath = CommonHelper.GetTempFolderPath();
+                foreach (var item in _attachmentFiles)
+                {
+                    if (!string.IsNullOrEmpty(item.FileId))
+                    {
+                        var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+
+                        var filePathAttachment = await documentManagementServices.DownloadFile(item.FileId, item.FileId, downloadDir);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
+                            attachments.Add(spAttachment);
+                        }
+                    }
                 }
             }
 
