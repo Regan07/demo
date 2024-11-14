@@ -1544,8 +1544,8 @@ namespace Avalia.Urdal.API.Services
                     thead { display: table-header-group; }
                     tfoot { display: table-row-group; }
                     .products_list tr { page-break-inside: avoid; }
-                    .total_table table tr, .total_table table tr td { page-break-inside: avoid; }
                     .products_list tr td, .products_list tr th { font-size: 14px; }
+                    .total_table table tr, .total_table table tr td { page-break-inside: avoid; }
                     tbody tr td { text-align: justify;word-break: break-word;}
                     .table-condensed>tbody>tr>td { padding: 2px !important; }
                     .table-condensed>tbody>tr>th { padding: 2px !important; }
@@ -5879,6 +5879,11 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                var referenceProps = new List<string>() { payload.ReferenceComment ?? string.Empty, payload.OrderObj.Number.ToString() };
+
+                var reference = string.Join(" ", referenceProps);
+
+
                 string content = @"<!DOCTYPE html><html>
                       <head>
                         <meta charset='utf-8'>
@@ -5977,7 +5982,7 @@ namespace Avalia.Urdal.API.Services
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
-                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @": "+ payload.ReferenceComment + @" </p>
+                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @": "+ reference + @" </p>
                                     </div>
                                     </div>
                                 </div>

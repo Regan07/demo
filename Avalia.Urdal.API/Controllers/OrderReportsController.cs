@@ -25,6 +25,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -335,7 +336,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
         int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
-            [FromServices] IDBRepository<Translation> translationRepo,
+            [FromServices] IDBRepository<DAL.Models.Translation> translationRepo,
             [FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
             [FromServices] IAuthServices authServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
@@ -480,7 +481,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         customerName = customerObj.Name;
                     }
-                    headerString = headerString.Replace("{{number_label}}", "Ordrenummer");
+                    headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.offerNumber", lang, translations));
                     headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
                     headerString = headerString.Replace("{{customer_name}}", customerName);
                 }
@@ -628,7 +629,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
-            [FromServices] IDBRepository<Translation> translationRepository,
+            [FromServices] IDBRepository<DAL.Models.Translation> translationRepository,
             [FromServices] IAuthServices authServices,
             [FromServices] IMapper _mapper)
         {
@@ -654,6 +655,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 commonSetting = new CommonSetting();
             }
+
+            locale = firstCharToUpper(locale);
+            var allTranslations = await translationRepository.GetAll();
+
+
             var commonSettingForInvoiceRendering = _mapper.Map<CommonSettingForInvoiceRendering>(commonSetting);
             var commonSettingForInvoiceDetails = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(commonSetting, locale);
 
@@ -677,7 +683,7 @@ namespace Avalia.Urdal.API.Controllers
                         customerName = customerObj.Name;
                         if (!string.IsNullOrEmpty(customerObj.Language)) locale = customerObj.Language;
                     }
-                    headerString = headerString.Replace("{{number_label}}", "Ordrenummer");
+                    headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations));
                     headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
                     headerString = headerString.Replace("{{customer_name}}", customerName);
                     var invoiceToCustomer = await _customersRepository.GetById(orderObj.InvoiceTo);
@@ -688,8 +694,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 headerString = headerString.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
             }
-            locale = firstCharToUpper(locale);
-
+           
             string invoiceTemplateFooterFileName = "PerformaInvoiceFooterTemplate.txt";
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
@@ -833,7 +838,7 @@ namespace Avalia.Urdal.API.Controllers
             return new String(arr);
         }
 
-        private async Task<dynamic> getInvoicePDFFooterTranslations(string locale, IDBRepository<Translation> translationRepository)
+        private async Task<dynamic> getInvoicePDFFooterTranslations(string locale, IDBRepository<DAL.Models.Translation> translationRepository)
         {
             var allTranslations = await translationRepository.GetAll();
             var translations = new List<InvoiceReportTranslatons>();

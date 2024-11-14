@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
@@ -89,6 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
@@ -120,6 +122,7 @@ namespace Avalia.Urdal.API.Controllers
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
             _customerRepository = customerRepository;
             _leadRepository = leadRepository;
+            _translationRepository = translationRepository;
             _offerAttachmentFileRepository = offerAttachmentFileRepository;
             _currencyListRepository = currencyListRepository;
             _commonSettingRepository = commonSettingRepository;
@@ -1605,6 +1608,10 @@ namespace Avalia.Urdal.API.Controllers
         }
         private async Task<string> GeneratePdfWithContent(Offer obj, string htmlContent)
         {
+            var lang = _authServices.GetSystemLang();
+
+            var translations = await _translationRepository.GetAll();
+
             string offerNumber = string.Empty;
             if (obj.Number != null)
             {
@@ -1661,53 +1668,65 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     headerString = headerString.Replace("{{customer_or_lead}}", "Kunde : ");
                 }
-                headerString = headerString.Replace("{{number_label}}", "Tilbudsnummer");
+                headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.offerNumber", lang, translations));
                 headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
                 headerString = headerString.Replace("{{customer_name}}", customerName);
                 headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
             }
 
             string offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterPageInfo.txt";
-            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+            if (systemConfig != null)
             {
-                offerTemplateFooterFileName = "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
+                if (systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+                {
+                    offerTemplateFooterFileName = "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
+                }
+                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+                {
+                    offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterForAndheim.txt";
+                }
+                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 10)
+                {
+                    offerTemplateFooterFileName = "/OrderPDFTemplates/DFWiigConfirmationReportFooterTemplate.txt";
+                }
             }
-            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
-            {
-                offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterForAndheim.txt";
-            }
+            
             var footerTemplateFile = _hostingEnvironment.WebRootPath + offerTemplateFooterFileName;
             var footerText = string.Empty;
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
             {
                 footerText = sr.ReadToEnd();
             }
-            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+
+
+            var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+            if (generalSetting == null)
             {
-                // If Scanlift offer template then use this footer
-                var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
-                if (generalSetting == null)
-                {
-                    generalSetting = new CommonSetting();
-                }
-                footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
-                footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
-                footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
-                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-                footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
-                footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+                generalSetting = new CommonSetting();
             }
-            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+
+            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
+            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
+            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
+            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+
+            if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
             {
-                // If Scanlift offer template then use this footer
-                var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
-                if (generalSetting == null)
-                {
-                    generalSetting = new CommonSetting();
-                }
+               
                 footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
                 footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
             }
+
+            //
+            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
+            //
+            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
+            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+            footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
 
             if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 9) // Ejwiig template!
             {
