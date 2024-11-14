@@ -81,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<Warehouse> warehousesRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
             IDBRepository<ProductUnit> productUnitRepo,
             IDBRepository<SalesAccount> salesAccountRepo,
@@ -108,6 +109,7 @@ namespace Avalia.Urdal.API.Controllers
             _productUnitRepo = productUnitRepo;
             _salesAccountRepo = salesAccountRepo;
             _costAccountRepo = costAccountRepo;
+            _orderOverviewRepository = orderOverviewRepository;
 
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
