@@ -808,7 +808,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_UTSTYRSLEVRENDOREN)
                 {
-                    base64Content = await utstyrsleverandorenInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await utstyrsleverandorenInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
                 }
                 return base64Content;
             }
@@ -4496,7 +4496,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<string> utstyrsleverandorenInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
         {
             string getHeaders = string.Empty;
             string getContent = string.Empty;
@@ -4765,14 +4765,14 @@ namespace Avalia.Urdal.API.Services
                             <div class='clearfix'>
                             </div>
                             <div class='" + (!string.IsNullOrEmpty(translation.orderTitle) ? "col-xs-5" : "hide-element") + @"'>
-                                " + translation.orderTitle + @":
+                                " + TranslationHelper.GetTextByTranslationKey("message.common.order", locale, allTranslations) + @":
                             </div>
                             <div class='" + (!string.IsNullOrEmpty(translation.orderTitle) ? "col-xs-7" : "hide-element") + @"'>
                                 " + $"{(payload.ProjectObjData.Number > 0 ? payload.ProjectObjData.Number : "")}" + @" " + payload.ProjectObjData.Name + @"
                             </div>
                             <div class='" + (!string.IsNullOrEmpty(translation.orderTitle) ? "clearfix" : "hide-element") + @"'></div>
                             <div class='col-xs-5'>
-                                " + translation.order_number + @":
+                                " + TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations) + @":
                             </div>
                             <div class='col-xs-7'>
                                 " + payload.Order_Number + @"
