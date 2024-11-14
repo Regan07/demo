@@ -166,6 +166,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (myWarehouses != null && myWarehouses.Count() > 0)
             {
+                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+
                 if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
                 {
                     var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
