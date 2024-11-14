@@ -789,6 +789,12 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+
+            if (offer.ProjectAddressId != null && offer.ProjectAddressId != 0)
+            {
+                viewModel.ProjectAddress = await customersAddressRepository.GetById((int)offer.ProjectAddressId);
+            }
+
             if (offer.Contact_Id != null)
             {
                 if (offer.LeadId != null && offer.LeadId > 0)
