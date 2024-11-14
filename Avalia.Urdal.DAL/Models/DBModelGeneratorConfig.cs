@@ -2882,6 +2882,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceOffer { get; set; }
         public virtual DateTime? StatusUpdatedOn { get; set; }
         public virtual int? ShipmentId { get; set; }
+        public virtual int? ProjectAddressId { get; set; }
     }
 
     /// <summary>

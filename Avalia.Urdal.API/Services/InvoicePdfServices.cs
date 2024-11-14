@@ -1593,7 +1593,7 @@ namespace Avalia.Urdal.API.Services
                           </div>
                           <div class='clearfix'></div>
                         </div>
-                      </div>
+                      </div>Fde
                       <div class='col-xs-6 invoice_details_container'>
                         <div class='row'><br></div>
                         <div class='col-xs-5'>

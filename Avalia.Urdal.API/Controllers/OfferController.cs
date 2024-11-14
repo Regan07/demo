@@ -257,6 +257,19 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                if (result.ProjectAddressId != null && result.ProjectAddressId != 0)
+                {
+                    var addressObj = await customerAddressRepository.GetById((int)result.ProjectAddressId);
+                    if (addressObj != null)
+                    {
+                        result.ProjectAddress_Address1 = addressObj.Address1;
+                        result.ProjectAddress_Address2 = addressObj.Address2;
+                        result.ProjectAddress_City = addressObj.City;
+                        result.ProjectAddress_Country = addressObj.Country;
+                        result.ProjectAddress_PostCode = addressObj.PostCode;
+                    }
+                }
+
                 result.AttachmentsCount = await _offerAttachmentFileRepository.GetTotalCount(x => x.Offer_Id == id);
 
                 return result;
