@@ -34,6 +34,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? OrderId { get; set; }
         public DateTime? InspectionDate { get; set; }
         public string Description { get; set; }
+        public bool? SetOrderDateFromInspectionDue { get; set; }
+        public bool? SetInspectionDateFromInspectionDue { get; set; }
     }
 
     public class EquipmentInspectionDetailPaginationViewModel
