@@ -147,5 +147,8 @@
                 </tbody>
             </table>
         </form>
+        <div style="text-align: right;">
+		    {{lang_page}} <span class="page"></span>/<span class="topage"></span>
+	    </div>
 	</body>
 </html>

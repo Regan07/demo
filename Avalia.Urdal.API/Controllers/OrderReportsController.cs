@@ -664,9 +664,7 @@ namespace Avalia.Urdal.API.Controllers
             locale = firstCharToUpper(locale);
             var translations = await translationRepository.GetAll();
 
-
             var commonSettingForInvoiceRendering = _mapper.Map<CommonSettingForInvoiceRendering>(commonSetting);
-            var commonSettingForInvoiceDetails = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(commonSetting, locale);
 
             /*Adding Terms content header part*/
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
@@ -699,7 +697,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 headerString = headerString.Replace("{{Report_Logo}}", commonSettingForInvoiceRendering.Report_Logo);
             }
-           
+
+            var commonSettingForInvoiceDetails = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(commonSetting, locale);
+
             string invoiceTemplateFooterFileName = "PerformaInvoiceFooterTemplate.txt";
 
             var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -707,11 +707,6 @@ namespace Avalia.Urdal.API.Controllers
             if (systemConfig == null)
             {
                 systemConfig = new SystemConfiguration();
-            }
-
-            if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 2) // df wiig
-            {
-                invoiceTemplateFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
             }
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
