@@ -612,6 +612,15 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                if (invoiceObj.Invoice_Ref != null && invoiceObj.Invoice_Ref > 0)
+                {
+                    var originalInvoice = await _invoiceRepository.GetSingle(x => x.Id == invoiceObj.Invoice_Ref);
+                    if (originalInvoice != null)
+                    {
+                        creationModel.OriginalInvoiceNumber = originalInvoice.Number;
+                    }
+                }
+
                 if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL
@@ -1386,6 +1395,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "quantity", SectionKey = "invoicePdf", Key = "quantity" });
             translations.Add(new InvoiceReportTranslatons() { Property = "aprice", SectionKey = "invoicePdf", Key = "aprice" });
             translations.Add(new InvoiceReportTranslatons() { Property = "shippingsubtext", SectionKey = "invoicePdf", Key = "shippingsubtext" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "originalInvoiceNo", SectionKey = "invoicePdf", Key = "originalInvoiceNo" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -5921,6 +5931,10 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
                                     <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
+                                  " + (isCreditNote && payload.OriginalInvoiceNumber != null && payload.OriginalInvoiceNumber >= 0 ? @"<tr>
+                                        <td class='fw-bold'>" + translation.originalInvoiceNo + @"</td>
+                                        <td class='text-right'>" + (payload.OriginalInvoiceNumber == null || payload.OriginalInvoiceNumber == 0 ? String.Empty : payload.OriginalInvoiceNumber.ToString()) + @"</td>
+                                      </tr>" : string.Empty) + @"
                                   <tr>
                                     <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
                                     <td class='text-right'>" + invoiceDate + @"</td>
@@ -6380,16 +6394,16 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless table-sm products_list' style='margin-bottom: 2px;'>
                                 <thead class='table-custom-grey1'>
                                   <tr style='border-bottom: 1px solid #333;'>
-                                    <th class='th-fontsize' width='10%'>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.item", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize' width='7%'>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.item", locale, allTranslations) + @"</th>
                                     <th class='th-fontsize' width='20%'>"+ TranslationHelper.GetTextByTranslationKey("message.customer.description", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.qty", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='15%'>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.qty", locale, allTranslations) + @"</th>
 
                                     <th class='th-fontsize text-right' width='20%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.unitPrice", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("_lang.offerReport.discountShort", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='10%'>" + TranslationHelper.GetTextByTranslationKey("message.products.vat", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='7%'>"+ TranslationHelper.GetTextByTranslationKey("_lang.offerReport.discountShort", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='7%'>" + TranslationHelper.GetTextByTranslationKey("message.products.vat", locale, allTranslations) + @"</th>
 
-                                    <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.currency", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='20%'>" + TranslationHelper.GetTextByTranslationKey("message.reports.amount", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize' width='7%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.currency", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='23%'>" + TranslationHelper.GetTextByTranslationKey("message.reports.amount", locale, allTranslations) + @"</th>
                                   </tr>
                                 </thead>
                                 <tbody>
