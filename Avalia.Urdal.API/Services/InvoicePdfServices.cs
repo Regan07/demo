@@ -6017,16 +6017,16 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless table-sm products_list' style='margin-bottom: 2px;'>
                                 <thead class='table-custom-grey1'>
                                   <tr style='border-bottom: 1px solid #333;'>
-                                    <th class='th-fontsize' width='10%'>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.item", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize' width='7%'>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.item", locale, allTranslations) + @"</th>
                                     <th class='th-fontsize' width='20%'>"+ TranslationHelper.GetTextByTranslationKey("message.customer.description", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.qty", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-center' width='15%'>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.qty", locale, allTranslations) + @"</th>
 
                                     <th class='th-fontsize text-right' width='20%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.unitPrice", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("_lang.offerReport.discountShort", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='10%'>" + TranslationHelper.GetTextByTranslationKey("message.products.vat", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='7%'>"+ TranslationHelper.GetTextByTranslationKey("_lang.offerReport.discountShort", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='7%'>" + TranslationHelper.GetTextByTranslationKey("message.products.vat", locale, allTranslations) + @"</th>
 
-                                    <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.currency", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='20%'>" + TranslationHelper.GetTextByTranslationKey("message.reports.amount", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize' width='7%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.currency", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='23%'>" + TranslationHelper.GetTextByTranslationKey("message.reports.amount", locale, allTranslations) + @"</th>
                                   </tr>
                                 </thead>
                                 <tbody>
