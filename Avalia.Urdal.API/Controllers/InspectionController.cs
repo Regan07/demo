@@ -648,7 +648,11 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     else // No defects in checklists
                     {
-                        inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
+                        bool isAllAreYes = inspectionChecklists.All(x => !string.IsNullOrEmpty(x.MachineServiceRadioStatus) && string.Equals(x.MachineServiceRadioStatus, "Ja", StringComparison.OrdinalIgnoreCase));
+                        if (isAllAreYes)
+                        {
+                            inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
+                        }
                     }
 
                     // If at all there is no defects or defects are approved then check if there are checklist's status not completed. // as discussion with Ruban/Vitali on 21.02.2024, don't consider Yes/No for Inspection Status change, just consider defects solved/not.
@@ -658,7 +662,7 @@ namespace Avalia.Urdal.API.Controllers
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
                     }*/
 
-                    var statusNotCompletedChecklists = inspectionChecklists.Any(x => x.Is_Approved == false);
+                    var statusNotCompletedChecklists = inspectionChecklists.Any(x => string.IsNullOrEmpty(x.MachineServiceRadioStatus) || (string.Equals(x.MachineServiceRadioStatus, "Nei", StringComparison.OrdinalIgnoreCase)));
                     if ((inspectionStatus == Constants.INSPECTION_STATUS_APPROVED || inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED) && statusNotCompletedChecklists)
                     {
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
