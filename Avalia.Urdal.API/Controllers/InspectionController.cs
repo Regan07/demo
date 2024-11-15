@@ -663,8 +663,14 @@ namespace Avalia.Urdal.API.Controllers
                     }*/
 
                     var statusNotCompletedChecklists = inspectionChecklists.Any(x => string.IsNullOrEmpty(x.MachineServiceRadioStatus) || (string.Equals(x.MachineServiceRadioStatus, "Nei", StringComparison.OrdinalIgnoreCase)));
-                    if ((inspectionStatus == Constants.INSPECTION_STATUS_APPROVED || inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED) && statusNotCompletedChecklists)
+                    if (statusNotCompletedChecklists)
                     {
+                        inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                    }
+
+                    if(string.IsNullOrEmpty(inspectionStatus))
+                    {
+                        //if no state was found, then set it to not approved
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
                     }
 
