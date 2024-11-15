@@ -6048,7 +6048,7 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
                                   </tr>
                                   <tr>
-                                    <td>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.vat", locale, allTranslations) + @"</td>
+                                    <td>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.sumVat", locale, allTranslations) + @"</td>
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                   </tr>
                                  </tbody>
