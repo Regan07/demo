@@ -44,21 +44,21 @@
             <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" width="100%">
                 <tbody>
                     <tr width="100%">
-                    <td width="30%"><b>{{lang_visitingAddress}}</b></td>
-                    <td width="10%"><b>{{lang_telePhone}}:</b></td>
-                    <td width="10%">{{phone}}</td>
-                    <td></td>
+                        <td width="30%"><b>{{lang_visitingAddress}}</b></td>
+                        <td width="10%"><b>{{lang_telePhone}}:</b></td>
+                        <td width="20%">{{phone}}</td>
+                        <td></td>
                     </tr>
                     <tr width="100%">
-                    <td width="20%" style="white-space: pre-line;" rowspan="4">{{company_information}}</td>
+                        <td width="20%" style="white-space: pre-line;" rowspan="4">{{company_information}}</td>
                     </tr>
                     <tr width="100%">
-                    <td width="30%"><b>{{lang_emailLabel}}:</b></td>
-                    <td width="10%">{{email}}</td>
+                        <td width="10%"><b>{{lang_emailLabel}}:</b></td>
+                        <td width="10%">{{email}}</td>
                     </tr>
                     <tr width="100%">
-                    <td width="30%"><b>{{lang_orgNumber}}:</b></td>
-                    <td width="10%">{{organization_number}}</td>
+                        <td width="10%"><b>{{lang_orgNumber}}:</b></td>
+                        <td width="10%">{{organization_number}}</td>
                     </tr>
 			    </tbody>
             </table>
