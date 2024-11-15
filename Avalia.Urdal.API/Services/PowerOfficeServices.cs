@@ -497,7 +497,7 @@ namespace Avalia.Urdal.API.Services
             _customer.Name = (customerFromDb.Name ?? "");
 
             var tenantDomain = _authServices.GetDomain();
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "urdklima_no")
             {
                 _customer.Code = customerFromDb.Custom_Number ?? 0;
             }
