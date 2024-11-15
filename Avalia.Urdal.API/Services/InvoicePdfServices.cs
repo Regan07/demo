@@ -5981,8 +5981,8 @@ namespace Avalia.Urdal.API.Services
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
-                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @": "+ payload.Your_Reference ?? string.Empty + @" </p>
-                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.reference", locale, allTranslations) + @": "+ payload.ReferenceComment ?? string.Empty + @" </p>
+                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @": "+ (payload.Your_Reference ?? string.Empty) + @" </p>
+                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.reference", locale, allTranslations) + @": "+ (payload.ReferenceComment ?? string.Empty) + @" </p>
                                     </div>
                                     </div>
                                 </div>
@@ -6014,7 +6014,6 @@ namespace Avalia.Urdal.API.Services
                           <div class='row'>
                             <div class='col-xs-12'>
                               <table class='table table-borderless table-sm products_list' style='margin-bottom: 2px;'>
-                                <thead class='table-custom-grey1'>
                                 <thead class='table-custom-grey1'>
                                   <tr style='border-bottom: 1px solid #333;'>
                                     <th class='th-fontsize' width='10%'>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.item", locale, allTranslations) + @"</th>
