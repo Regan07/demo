@@ -1629,6 +1629,16 @@ namespace Avalia.Urdal.API.Controllers
         {
             var lang = _authServices.GetSystemLang();
 
+            if (obj != null && obj.Customer_Id > 0)
+            {
+                var customerbj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
+                if (customerbj != null && !string.IsNullOrEmpty(customerbj.Language))
+                {
+                    lang = customerbj.Language;
+                }
+            }
+
+
             var translations = await _translationRepository.GetAll();
 
             string offerNumber = string.Empty;
@@ -1756,10 +1766,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     footerText = string.Empty;
                 }
-                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 10) // DF wiig template
-                {
-                    footerText = string.Empty;
-                }
+                //else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 10) // DF wiig template
+                //{
+                //    footerText = string.Empty;
+                //}
             }
 
             return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);
