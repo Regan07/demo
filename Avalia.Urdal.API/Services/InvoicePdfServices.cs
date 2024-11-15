@@ -5780,6 +5780,7 @@ namespace Avalia.Urdal.API.Services
                     
 
                     var vatText = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Vat ?? 0, 0, MidpointRounding.AwayFromZero), true) + "%";
+                    var discountText = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Discount ?? 0, 0, MidpointRounding.AwayFromZero), true) + "%";
                     itemRow++;
                     getContent += @"<tr>
                                         <td class='th-fontsize'>"+ itemRow + @"</td>
@@ -5787,6 +5788,7 @@ namespace Avalia.Urdal.API.Services
                                         <td class='th-fontsize text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + unitName + @"</td>
 
                                         <td class='th-fontsize text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Base_Price ?? 0, true) + @"</td>
+                                        <td class='th-fontsize text-right'>" + discountText + @"</td>
                                         <td class='th-fontsize text-right'>" + vatText + @"</td>
 
                                         <td class='th-fontsize'>"+ payload.CurrencyName+ @"</td>
@@ -6024,6 +6026,7 @@ namespace Avalia.Urdal.API.Services
                                     <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.qty", locale, allTranslations) + @"</th>
 
                                     <th class='th-fontsize text-right' width='17%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.unitPrice", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='17%'>"+ TranslationHelper.GetTextByTranslationKey("_lang.offerReport.discountShort", locale, allTranslations) + @"</th>
                                     <th class='th-fontsize text-right' width='10%'>" + TranslationHelper.GetTextByTranslationKey("message.products.vat", locale, allTranslations) + @"</th>
 
                                     <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.currency", locale, allTranslations) + @"</th>
