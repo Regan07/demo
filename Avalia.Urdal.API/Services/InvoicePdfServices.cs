@@ -6043,11 +6043,11 @@ namespace Avalia.Urdal.API.Services
                               <table class='table table-borderless table-sm'>
                                 <tbody>
                                   <tr>
-                                    <td>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.totalExVat", locale, allTranslations) + @"</td>
+                                    <td><strong>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.totalExVat", locale, allTranslations) + @"</strong></td>
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
                                   </tr>
                                   <tr>
-                                    <td>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.sumVat", locale, allTranslations) + @"</td>
+                                    <td><strong>" + TranslationHelper.GetTextByTranslationKey("message.orderReport.sumVat", locale, allTranslations) + @"</strong></td>
                                     <td class='text-right'>" + payload.CurrencyName + " " + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                   </tr>
                                  </tbody>
