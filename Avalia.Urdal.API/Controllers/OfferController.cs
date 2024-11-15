@@ -1677,7 +1677,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         customerName = leadObj.Name;
                     }
-                    customerOrLead = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
+                    customerOrLead = TranslationHelper.GetTextByTranslationKey("message.common.lead", lang, translations);
                 }
                 else
                 {
@@ -1686,7 +1686,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         customerName = customerObj.Name;
                     }
-                    customerOrLead = TranslationHelper.GetTextByTranslationKey("message.common.lead", lang, translations);
+                    customerOrLead = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                 }
                 
                 headerString = headerString.Replace("{{customer_or_lead}}", customerOrLead);
