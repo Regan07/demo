@@ -446,6 +446,7 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
             footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
 
+
             /*Adding Terms content header part*/
             var orderConfirmationHeaderFileName = "orderHeader.txt";
             if (model.ReportType == 1)
@@ -472,21 +473,25 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (!string.IsNullOrEmpty(headerString))
             {
+                string customerName = string.Empty;
+                string orderOfferNumber = string.Empty;
                 if (orderObj != null)
                 {
                     string label = string.Empty;
-                    string customerName = string.Empty;
                     var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
                     if (customerObj != null)
                     {
                         customerName = customerObj.Name;
                     }
-                    headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.offerNumber", lang, translations));
-                    headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
-                    headerString = headerString.Replace("{{customer_name}}", customerName);
+                    orderOfferNumber = orderObj.Number.ToString();
                 }
+                
+                headerString = headerString.Replace("{{order_offer_number}}", orderOfferNumber);
+                headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
+                headerString = headerString.Replace("{{customer_name}}", customerName);
                 headerString = headerString.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
                 headerString = headerString.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+                headerString = headerString.Replace("{{customer_or_lead}}", TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations));
             }
 
             PdfConvert.Convert(new PdfConversionSettings

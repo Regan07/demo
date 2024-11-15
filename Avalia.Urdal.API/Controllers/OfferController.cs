@@ -1668,6 +1668,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 string label = string.Empty;
                 string customerName = string.Empty;
+                string customerOrLead = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
 
                 if (obj.LeadId != null && obj.LeadId > 0)
                 {
@@ -1676,7 +1677,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         customerName = leadObj.Name;
                     }
-                    headerString = headerString.Replace("{{customer_or_lead}}", "Lead : ");
+                    headerString = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                 }
                 else
                 {
@@ -1685,8 +1686,10 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         customerName = customerObj.Name;
                     }
-                    headerString = headerString.Replace("{{customer_or_lead}}", "Kunde : ");
+                    headerString = TranslationHelper.GetTextByTranslationKey("message.common.lead", lang, translations);
                 }
+                
+                headerString = headerString.Replace("{{customer_or_lead}}", customerOrLead);
                 headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.offerNumber", lang, translations));
                 headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
                 headerString = headerString.Replace("{{customer_name}}", customerName);
