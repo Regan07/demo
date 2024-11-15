@@ -17,6 +17,7 @@ namespace Avalia.Urdal.BLL.Models
         public Customer Customer { get; set; }
         public Contact Contact { get; set; }
         public CustomerAddress CustomerAddress { get; set; }
+        public CustomerAddress ProjectAddress { get; set; }
 
         public Lead Lead { get; set; }
         public LeadContact LeadContact { get; set; }

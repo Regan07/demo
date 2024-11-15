@@ -42,6 +42,12 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string DeliveryAddress_Country { get; set; }
         public string DeliveryAddress_PostCode { get; set; }
 
+        public string ProjectAddress_Address1 { get; set; }
+        public string ProjectAddress_Address2 { get; set; }
+        public string ProjectAddress_City { get; set; }
+        public string ProjectAddress_Country { get; set; }
+        public string ProjectAddress_PostCode { get; set; }
+
         public int? AttachmentsCount { get; set; }
 
         public int? Total { get; set; }

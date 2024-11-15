@@ -20,11 +20,6 @@
         </script>
     </head>
     <body onload="setHeader()">
-       <div class="container-fluid">
-		    <div class="col-xs-12 text-right">
-			    {{lang_page}} <span class="page"></span>/<span class="topage"></span>
-		    </div>
-		</div>
         <div class="container-fluid" id="otherPage">
             <div class="col-xs-6">
                 <div class="col-xs-12">
