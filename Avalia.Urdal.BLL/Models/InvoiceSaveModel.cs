@@ -77,6 +77,7 @@ namespace Avalia.Urdal.BLL.Models
         public string CurrencyName { get; set; }
         public CustomerAddress ProjectAddressObjData { get; set; }
         public string ProjectAddressString { get; set; }
+        public int? OriginalInvoiceNumber { get; set; }
     }
 
     public class InvoiceTotalValues
