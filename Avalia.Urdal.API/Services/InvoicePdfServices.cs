@@ -5881,11 +5881,6 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                var referenceProps = new List<string>() { payload.ReferenceComment ?? string.Empty, payload.OrderObj.Number.ToString() };
-
-                var reference = string.Join(" ", referenceProps);
-
-
                 string content = @"<!DOCTYPE html><html>
                       <head>
                         <meta charset='utf-8'>
@@ -5986,14 +5981,15 @@ namespace Avalia.Urdal.API.Services
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
-                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @": "+ reference + @" </p>
+                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @": "+ payload.Your_Reference ?? string.Empty + @" </p>
+                                        <p>"+ TranslationHelper.GetTextByTranslationKey("message.invoice.reference", locale, allTranslations) + @": "+ payload.ReferenceComment ?? string.Empty + @" </p>
                                     </div>
                                     </div>
                                 </div>
                                 <div class='col-xs-5'>
                                    <div class='row' style='background: #f2f2f2;width: 100%;'>
                                     <div class='col-xs-12' style='margin-top: 10px;'>
-                                        <h5><b>"+ payload.CommonSettingObjData.PartyName + @"</b></h5>
+                                        <h5><b>" + payload.CommonSettingObjData.PartyName + @"</b></h5>
                                         <p style='margin-bottom: 2px;'>" + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"</p>
                                         <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegVatNo", locale, allTranslations) + @":" + orgNr + @"</p>
                                         <p style='margin-bottom: 2px;'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.phone", locale, allTranslations) + @": " + payload.CommonSettingObjData.ContactTelephone + @"</p>
