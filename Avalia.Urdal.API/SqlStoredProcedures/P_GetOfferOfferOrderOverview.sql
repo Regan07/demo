@@ -64,6 +64,7 @@ BEGIN
  CreatedUser.Initial as CreatedByInitial,    
  ModifiedUser.Initial as ModifiedByInitial,    
  ProductUnit.Name as UnitName,
+ ProductUnit.Translations As UnitTranslations,
  CurrencyList.Name as CurrencyName,
  ProjectLead.Name as ProjectLeadName
  FROM OfferOrderOverview     
@@ -77,4 +78,7 @@ BEGIN
  where OfferOrderOverview.Offer_Id = @Offer_Id  
  AND (OfferOrderOverview.Is_Excluded IS NULL OR OfferOrderOverview.Is_Excluded = 0) -- Include only rows where Is_Excluded is not true
  order by OfferOrderOverview.Order_Index asc    
+
+
+ EXEC sp_recompile P_GetOfferOfferOrderOverview
 END

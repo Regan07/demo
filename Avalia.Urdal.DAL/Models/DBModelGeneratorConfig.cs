@@ -1602,6 +1602,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasAkontoCalculation { get; set; }
         public virtual bool? HasSimplifiedCustomerForm { get; set; }
         public virtual int? Order_Confirmation_Pdf_Template_File_Id { get; set; }
+        public virtual int? Proforma_Faktura_Pdf_Template_Id { get; set; }
         public virtual bool? DontGenerateKidInInvoice { get; set; }
         public virtual string DefaultCurrency { get; set; }
         public virtual string TenantTemplate { get; set; }
@@ -2882,6 +2883,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceOffer { get; set; }
         public virtual DateTime? StatusUpdatedOn { get; set; }
         public virtual int? ShipmentId { get; set; }
+        public virtual int? ProjectAddressId { get; set; }
     }
 
     /// <summary>

@@ -13,6 +13,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ModifiedByInitial { get; set; }
         public string ModifiedByName { get; set; }
         public string UnitName { get; set; }
+        public string UnitTranslations { get; set; }
         public string SupplierName { get; set; }
         public string WarehouseName { get; set; }
         public string WarehouseLocationName { get; set; }
