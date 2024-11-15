@@ -6021,12 +6021,12 @@ namespace Avalia.Urdal.API.Services
                                     <th class='th-fontsize' width='20%'>"+ TranslationHelper.GetTextByTranslationKey("message.customer.description", locale, allTranslations) + @"</th>
                                     <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.qty", locale, allTranslations) + @"</th>
 
-                                    <th class='th-fontsize text-right' width='17%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.unitPrice", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='17%'>"+ TranslationHelper.GetTextByTranslationKey("_lang.offerReport.discountShort", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='20%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.unitPrice", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("_lang.offerReport.discountShort", locale, allTranslations) + @"</th>
                                     <th class='th-fontsize text-right' width='10%'>" + TranslationHelper.GetTextByTranslationKey("message.products.vat", locale, allTranslations) + @"</th>
 
                                     <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.currency", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='17%'>" + TranslationHelper.GetTextByTranslationKey("message.reports.amount", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='20%'>" + TranslationHelper.GetTextByTranslationKey("message.reports.amount", locale, allTranslations) + @"</th>
                                   </tr>
                                 </thead>
                                 <tbody>
