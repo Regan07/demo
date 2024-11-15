@@ -717,6 +717,16 @@ namespace Avalia.Urdal.API.Controllers
                 footerText = sr.ReadToEnd();
             }
 
+            if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 2) // df wiig
+            {
+                footerText = footerText.Replace("{{standard_invoice_text_slot}}", string.Empty);
+            }
+            else
+            {
+                string stdInvoiceText = getStandardInvoiceTextSlot();
+                footerText = footerText.Replace("{{standard_invoice_text_slot}}", stdInvoiceText);
+            }
+
             var postAddress = string.Empty;
             if (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Post_Address))
             {
@@ -904,6 +914,18 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return expando;
+        }
+
+        private string getStandardInvoiceTextSlot()
+        {
+            string standardInvoiceTextOnFooter = @"<table align=""center"" border=""0"" cellpadding=""4"" cellspacing=""0"" class=""{{bordertop}} table table-hover custom-table rep-style border-none"" height=""10px"" width=""100%"">
+                <tr class=""border-none"">
+                    <td align=""left"" class=""border-none"" valign=""top"" width=""100%"">
+                        <span>{{standard_invoice_text}}</span>
+                    </td>
+                </tr>
+            </table>";
+            return standardInvoiceTextOnFooter;
         }
     }
 }
