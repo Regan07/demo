@@ -3293,3 +3293,10 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'itemNumber', N'Item no', N'Varenr', N'Item no', N'Item no')
 END;
+
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderReport' AND [Key] = 'sumVat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderReport', N'sumVat', N'Sum VAT', N'Sum MVA', N'Sum VAT', N'Sum VAT')
+END;
