@@ -1750,9 +1750,16 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
             footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
 
-            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 9) // Ejwiig template!
+            if (systemConfig != null) // Ejwiig template!
             {
-                footerText = string.Empty;
+                if (systemConfig.Offer_Report_Pdf_Template_File_Id == 9) // Ejwiig template!
+                {
+                    footerText = string.Empty;
+                }
+                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 10) // DF wiig template
+                {
+                    footerText = string.Empty;
+                }
             }
 
             return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);

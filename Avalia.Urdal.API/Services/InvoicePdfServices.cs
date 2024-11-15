@@ -5782,15 +5782,15 @@ namespace Avalia.Urdal.API.Services
                     var vatText = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(item.Vat ?? 0, 0, MidpointRounding.AwayFromZero), true) + "%";
                     itemRow++;
                     getContent += @"<tr>
-                                        <td class='th-fontsize' width='10%'>"+ itemRow + @"</td>
-                                        <td class='th-fontsize' width='30%'>"+ item.Description + @"</td>
-                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + unitName + @"</td>
+                                        <td class='th-fontsize'>"+ itemRow + @"</td>
+                                        <td class='th-fontsize'>"+ item.Description + @"</td>
+                                        <td class='th-fontsize text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0, true) +" " + unitName + @"</td>
 
-                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Base_Price ?? 0, true) + @"</td>
+                                        <td class='th-fontsize text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Base_Price ?? 0, true) + @"</td>
+                                        <td class='th-fontsize text-right'>" + vatText + @"</td>
 
-                                        <td class='th-fontsize' width='10%'>"+ vatText + @"</td>
-                                        <td class='th-fontsize' width='10%'>"+ payload.CurrencyName+ @"</td>
-                                        <td class='th-fontsize text-right' width='10%'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Price ?? 0, true) + @"</td>
+                                        <td class='th-fontsize'>"+ payload.CurrencyName+ @"</td>
+                                        <td class='th-fontsize text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(item.Price ?? 0, true) + @"</td>
                                 </tr>";
                 }
 
@@ -5968,17 +5968,19 @@ namespace Avalia.Urdal.API.Services
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/><br/>
-                                        <p>"+ payload.CustomerObjData.Name + @"</p>
-                                        <p>" + payload.CustomerAddressObjData.Address1 + " " + payload.CustomerAddressObjData.Address2 + @"</p>
-                                        <p>" + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + @"</p>
-                                        <p>" + payload.CustomerAddressObjData.Country + @"</p>
+                                        <p style='margin-bottom: 2px;'>" + payload.CustomerObjData.Name + @"</p>
+                                        <p style='margin-bottom: 2px;'>" + payload.CustomerAddressObjData.Address1 + @"</p>
+                                        <p style='margin-bottom: 2px;' class='" + (string.IsNullOrEmpty(payload.CustomerAddressObjData.Address2) ? "hide-element" : "") + @"'>" + payload.CustomerAddressObjData.Address2 + @"</p>
+                                        <p style='margin-bottom: 2px;'>" + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + @"</p>
+                                        <p style='margin-bottom: 2px;'>" + payload.CustomerAddressObjData.Country + @"</p>
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
-                                        <p><b>"+TranslationHelper.GetTextByTranslationKey("message.order.deliveryAddress", locale, allTranslations) +@"</b></p>
-                                        <span> " + payload.ProjectAddressObjData.Address1 + @"</span><br>
-                                        <span>" + payload.ProjectAddressObjData.Address2 + @"</span><br>
-                                        <span>" + payload.ProjectAddressObjData.PostCode + " " + payload.ProjectAddressObjData.City + " " + deliveryCountry + @"</span>
+                                        <p><b>"+TranslationHelper.GetTextByTranslationKey("message.order.deliveryAddress", locale, allTranslations) + @"</b></p>
+                                        <p style='margin-bottom: 2px;'>" + payload.ProjectAddressObjData.Address1 + @"</p>
+                                        <p style='margin-bottom: 2px;' class='" + (string.IsNullOrEmpty(payload.ProjectAddressObjData.Address2) ? "hide-element" : "") + @"'>" + payload.ProjectAddressObjData.Address2 + @"</p>
+                                        <p style='margin-bottom: 2px;'>" + payload.ProjectAddressObjData.PostCode + " " + payload.ProjectAddressObjData.City + @"</p>
+                                        <p style='margin-bottom: 2px;'e>" + payload.ProjectAddressObjData.Country + @"</p>
                                     </div>
                                     <div class='col-xs-12'>
                                         <br/><br/>
@@ -6015,21 +6017,19 @@ namespace Avalia.Urdal.API.Services
                             <div class='col-xs-12'>
                               <table class='table table-borderless table-sm products_list' style='margin-bottom: 2px;'>
                                 <thead class='table-custom-grey1'>
-                                  <tr>
-                                    <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.item", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize' width='30%'>"+ TranslationHelper.GetTextByTranslationKey("message.customer.description", locale, allTranslations) + @"</th>
+                                <thead class='table-custom-grey1'>
+                                  <tr style='border-bottom: 1px solid #333;'>
+                                    <th class='th-fontsize' width='10%'>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.item", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize' width='20%'>"+ TranslationHelper.GetTextByTranslationKey("message.customer.description", locale, allTranslations) + @"</th>
                                     <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.orderReport.qty", locale, allTranslations) + @"</th>
 
-                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.unitPrice", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.products.vat", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='17%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.unitPrice", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='10%'>" + TranslationHelper.GetTextByTranslationKey("message.products.vat", locale, allTranslations) + @"</th>
 
                                     <th class='th-fontsize' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.product.currency", locale, allTranslations) + @"</th>
-                                    <th class='th-fontsize text-right' width='10%'>"+ TranslationHelper.GetTextByTranslationKey("message.reports.amount", locale, allTranslations) + @"</th>
+                                    <th class='th-fontsize text-right' width='17%'>" + TranslationHelper.GetTextByTranslationKey("message.reports.amount", locale, allTranslations) + @"</th>
                                   </tr>
                                 </thead>
-                              </table>
-                              <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 0px; margin-bottom: 0px;'>
-                              <table class='table table-borderless table-sm products_list'>
                                 <tbody>
                                   " + getContent + @"
                                 </tbody>
@@ -6063,7 +6063,7 @@ namespace Avalia.Urdal.API.Services
                                 </tbody>
                               </table>
                              <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 3px; margin-bottom: 3px;'>
-                             <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 0px; margin-bottom: 3px;'>
+                             <hr style='height:1px;border:none;color:#333;background-color:#333; margin-top: 3px; margin-bottom: 3px;'>
                             </div>
                           </div>
                         </div>
