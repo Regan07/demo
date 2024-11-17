@@ -23,6 +23,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1769,7 +1770,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         // we have the same method in equipment hangfire services as well
-        private DynamicParameters getpaginateParameters(EquipmentPaginationRequest paginationRequest)
+        private async Task<DynamicParameters> getpaginateParameters(EquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
