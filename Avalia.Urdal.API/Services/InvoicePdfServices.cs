@@ -614,11 +614,11 @@ namespace Avalia.Urdal.API.Services
 
                 if (invoiceObj.Invoice_Ref != null && invoiceObj.Invoice_Ref > 0)
                 {
-                    var originalInvoice = await _invoiceRepository.GetSingle(x => x.Id == invoiceObj.Invoice_Ref);
-                    if (originalInvoice != null)
-                    {
-                        creationModel.OriginalInvoiceNumber = originalInvoice.Number;
-                    }
+                    //var originalInvoice = await _invoiceRepository.GetSingle(x => x.Id == invoiceObj.Invoice_Ref);
+                    //if (originalInvoice != null)
+                    //{
+                    //    creationModel.OriginalInvoiceNumber = originalInvoice.Number;
+                    //}
                 }
 
                 if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH
