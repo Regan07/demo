@@ -1833,6 +1833,7 @@ namespace Avalia.Urdal.API.Controllers
             return 0;
         }
 
+        // we have the same method in equipment hangfire services as well
         private async Task<DynamicParameters> getpaginateParameters(EquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
