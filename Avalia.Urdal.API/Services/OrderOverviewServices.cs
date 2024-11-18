@@ -4014,45 +4014,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task<bool> UpdateCommentFromPackageContents(int materialId, int count)
-        {
-            List<OrderOverview> childRecords = new List<OrderOverview>();
-            var materialObj = await _orderOverviewRepository.GetById(materialId);
-            var units = await _unitsRepository.GetAll();
-            if (materialObj != null && materialObj.IsPackage == true)
-            {
-                var orderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == materialObj.Order_Id);
-                GetAllChildrenForParent(orderMaterials.ToList(), materialObj, childRecords);
-
-                string contentComments = string.Empty;
-                var contents = childRecords.Take(count).ToList();
-                if (contents.Any())
-                {
-                    for (int i = 0; i < contents.Count; i++)
-                    {
-                        var item = contents[i];
-                        var unitObj = units.FirstOrDefault(x => x.Id == item.Unit_Id);
-                        string unitName = string.Empty;
-                        if (unitObj != null)
-                        {
-                            unitName = unitObj.Name;
-                        }
-
-                        contentComments += $"{CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0)} {unitObj?.Name} {item.Description}";
-
-                        if (i < contents.Count - 1)
-                        {
-                            contentComments += "\n";
-                        }
-                    }
-
-                    materialObj.Comments += string.IsNullOrEmpty(materialObj.Comments) ? contentComments : $"\n{contentComments}";
-                    await _orderOverviewRepository.Update(materialObj);
-                    return true;
-                }
-            }
-            return false;
-        }
+        
         private async Task<bool> canCreateNewPackingList(List<PackingListSaveModel> packModels)
         {
             var selectOrderLines = packModels.Select(x => x.OrderLineId);
@@ -4239,6 +4201,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var orderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == materialObj.Order_Id);
                 GetAllChildrenForParent(orderMaterials.ToList(), materialObj, childRecords);
+
                 string contentComments = string.Empty;
                 var contents = childRecords.Take(count).ToList();
                 if (contents.Any())
@@ -4252,12 +4215,15 @@ namespace Avalia.Urdal.API.Services
                         {
                             unitName = unitObj.Name;
                         }
+
                         contentComments += $"{CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0)} {unitObj?.Name} {item.Description}";
+
                         if (i < contents.Count - 1)
                         {
                             contentComments += "\n";
                         }
                     }
+
                     materialObj.Comments += string.IsNullOrEmpty(materialObj.Comments) ? contentComments : $"\n{contentComments}";
                     await _orderOverviewRepository.Update(materialObj);
                     return true;
