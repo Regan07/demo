@@ -2705,25 +2705,54 @@ namespace Avalia.Urdal.API.Controllers
                 //}
 
                 // 20882 Get AttachmentFiles
-                var _attachmentFiles = await GetInvoiceAttachmentFile(model.OfferId);
-                if (_attachmentFiles != null && _attachmentFiles.Any())
+                var tempPath = CommonHelper.GetTempFolderPath();
+                if (model.SharepointAttachmentIds != null && model.SharepointAttachmentIds.Any())
                 {
-                    var tempPath = CommonHelper.GetTempFolderPath();
-                    foreach (var item in _attachmentFiles)
+                    foreach(var  attachmentId in model.SharepointAttachmentIds)
                     {
-                        if (!string.IsNullOrEmpty(item.FileId))
+                        var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+                        try 
                         {
-                            var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
-
-                            var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId, downloadDir);
+                           var filePath = await documentManagementServices.DownloadFile(attachmentId, null, downloadDir);
                             if (System.IO.File.Exists(filePath))
                             {
                                 AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };
                                 attachments.Add(spAttachment);
                             }
+                        } 
+                        catch
+                        {
+                            // file might be deleted
                         }
                     }
                 }
+
+                var _attachmentFiles = await GetInvoiceAttachmentFile(model.OfferId);
+                if (_attachmentFiles != null && _attachmentFiles.Any())
+                {
+                    foreach (var item in _attachmentFiles)
+                    {
+                        if (!string.IsNullOrEmpty(item.FileId))
+                        {
+                            var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+                            try
+                            {
+                                var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId, downloadDir);
+                                if (System.IO.File.Exists(filePath))
+                                {
+                                    AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };
+                                    attachments.Add(spAttachment);
+                                }
+
+                            } catch
+                            {
+                                // file might be deleted
+                            }
+                        }
+                    }
+                }
+
+                //
                 /*if (model.WithInspectionChecklist)
                 {
                     var equipment = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == model.OfferId);
