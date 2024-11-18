@@ -1234,6 +1234,18 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (model.order_ids != null && model.order_ids.Any())
                 {
+                    if (model.FromResourcePlanner == true)
+                    {
+                        if (model.order_ids.Count > 0)
+                        {
+                            foreach (var orderid in model.order_ids)
+                            {
+                                var orderObj = await _dBRepository.GetById(orderid);
+                                orderObj.IsCloned = true;
+                                await _dBRepository.Update(orderObj);
+                            }
+                        }
+                    } 
                     await _orderServices.CopyOrder(model);
                  
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };

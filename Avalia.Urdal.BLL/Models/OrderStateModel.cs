@@ -17,6 +17,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> order_ids { get; set; }
         public bool copy_as_sub_order { get; set; }
         public bool CopyOrderLines { get; set; }
+        public bool? FromResourcePlanner { get; set; }
     }
 
     public class CopyOfferModel : CopySubModuleRecordsSelect
