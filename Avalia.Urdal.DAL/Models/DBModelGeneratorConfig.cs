@@ -6181,6 +6181,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? StatusUpdatedOn { get; set; }
         public virtual string DeclinedComments { get; set; }
         public virtual string EquipmentSerialNumber { get; set; }
+        public virtual bool? IsCloned { get; set; }
     }
 
     /// <summary>
