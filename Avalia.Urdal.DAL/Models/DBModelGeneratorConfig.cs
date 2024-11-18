@@ -583,6 +583,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderId { get; set; }
         public virtual DateTime? DateOn { get; set; }
         public virtual int? PackedBy { get; set; }
+        public virtual int? Number { get; set; }
     }
 
     /// <summary>
