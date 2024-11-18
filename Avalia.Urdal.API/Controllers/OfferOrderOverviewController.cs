@@ -71,6 +71,13 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPut]
+        [Route("update_package_contents_as_comments/{materialId}/{count}")]
+        public async Task<ActionResult<bool>> UpdatePackageCommentsFromContents(int materialId, int count)
+        {
+            return await _offerOverviewServices.UpdateCommentFromPackageContents(materialId, count);
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<OfferOrderOverview>> Put(int id, OfferOrderOverview item)
         {
