@@ -1834,19 +1834,24 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'production', N'copyBatch', N'Copy batch', N'Copy batch', N'Copy batch', N'Copy batch')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'importOrderLines')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'userExpertise' AND [Key] = 'protocolFgas')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'importOrderLines', N'Import lines', N'Import lines', N'Import lines', N'Import lines')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'userExpertise', N'protocolFgas', N'Used in F-Gass protocol', N'Brukes i F-Gass protokoll', N'Used in F-Gass protocol', N'Used in F-Gass protocol')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'downloadTemplate')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'protocol' AND [Key] = 'circle')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'downloadTemplate', N'Download import template', N'Download import template', N'Download import template', N'Download import template')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'protocol', N'circle', N'Circle', N'Krets', N'Circle', N'Circle')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'exception')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'forSaleUnit')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'exception', N'Error occurred', N'Error occurred', N'Error occurred', N'Error occurred')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'forSaleUnit', N'If unchecked the product will not appear in offers/orders. It will not be for sale.', N'Fjern avkr. for å sperre produktet for salg.', N'If unchecked the product will not appear in offers/orders. It will not be for sale.', N'If unchecked the product will not appear in offers/orders. It will not be for sale.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'mailSend' AND [Key] = 'sending')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'mailSend', N'sending', N'Sending...', N'Sending...', N'Sending...', N'Sending...')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'errorDetails')
@@ -1859,27 +1864,64 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'lineNo', N'Line no', N'Line no', N'Line no', N'Line no')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'selectAny')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packedQty')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'production', N'selectAny', N'Please select', N'Vennligst velg', N'Please select', N'Please select')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packedQty', N'Packed qty', N'Packed qty', N'Packed qty', N'Packed qty')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'createWithExisting')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packedQtyWarning')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'production', N'createWithExisting', N'Add to existing production', N'Legg til eksisterende produksjon', N'Add to existing production', N'Add to existing production')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packedQtyWarning', N'Products that are partially picked will be split in muliple rows.', N'Products that are partially picked will be split in muliple rows.', N'Products that are partially picked will be split in muliple rows.', N'Products that are partially picked will be split in muliple rows.')
+END
+ELSE 
+    UPDATE [dbo].[Translation] set 
+    [En_Value] = 'Partially picked orderlines will be split. Only picked rows can be invoiced. Would you like to continue?',
+    [No_Value] = 'Delvis plukkede ordrelinjer vil bli splittet og kun plukkede linjene vil bli fakturert. Vil du fortsette?',
+    [Po_Value] = 'Partially picked orderlines will be split. Only picked rows can be invoiced. Would you like to continue?',
+    [Sw_Value] = 'Partially picked orderlines will be split. Only picked rows can be invoiced. Would you like to continue?'
+    WHERE [SectionKey] = 'overview' AND [Key] = 'packedQtyWarning';
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'packageContentNotPacked')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packageContentNotPacked', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.', N'Package contents must be packed fully before invoicing.')
+END
+ELSE
+    UPDATE [dbo].[Translation] set 
+    [En_Value] = 'Partially picked orderlines under contents found!, pack it fully to proceed!',
+    [No_Value] = 'Partially picked orderlines under contents found!, pack it fully to proceed!',
+    [Po_Value] = 'Partially picked orderlines under contents found!, pack it fully to proceed!',
+    [Sw_Value] = 'Partially picked orderlines under contents found!, pack it fully to proceed!'
+    WHERE [SectionKey] = 'overview' AND [Key] = 'packageContentNotPacked';
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'productReturn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'productReturn', N'Product returns', N'Vare retur', N'Product returns', N'Product returns')
+END
+ELSE
+    UPDATE [dbo].[Translation] set 
+    [En_Value] = 'Product return',
+    [No_Value] = 'Vare retur',
+    [Po_Value] = 'Product return',
+    [Sw_Value] = 'Product return'
+    WHERE [SectionKey] = 'overview' AND [Key] = 'productReturn';
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'productPackOrReturn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'productPackOrReturn', N'Product packing/return', N'Vare pakking/retur', N'Product packing/return', N'Product packing/return')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'returnQty')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'returnQty', N'Return qty', N'Returneres', N'Return qty', N'Return qty')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'createAsNew')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'packOrReturnQtyExceedsQtyIssue')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'production', N'createAsNew', N'Create new production', N'Opprett ny arbeidsordre', N'Create new production', N'Create new production')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'packOrReturnQtyExceedsQtyIssue', N'Some orderlines pack/return qty exceeds qty', N'Some orderlines pack/return qty exceeds qty', N'Some orderlines pack/return qty exceeds qty', N'Some orderlines pack/return qty exceeds qty')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'avail')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'originalInvoiceNo')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'avail', N'Avail.', N'Avail.', N'Avail.', N'Avail.')
-END;
-
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'min')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'min', N'Min.', N'Min.', N'Min.', N'Min.')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'originalInvoiceNo', N'Original invoice', N'Kreditnota for faktura', N'Original invoice', N'Original invoice')
 END;

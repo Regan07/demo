@@ -129,6 +129,7 @@ BEGIN
     ModifiedUser.Initial AS ModifiedByInitial,
     ModifiedUser.Name AS ModifiedByName,
     ProductUnit.Name UnitName,
+    ProductUnit.Translations As UnitTranslations,
     IIF(TripletexSupplierInvoice.InvoiceDate is null, null, CAST(TripletexSupplierInvoice.InvoiceDate as Date)) as SupplierInvoiceDate,
     ProductGroup.Name as ProductGroupName,
     Customer.Name AS SupplierName,

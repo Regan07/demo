@@ -22,5 +22,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task UpdateCalculationOnRelatedParentData(Offer offerObj, OfferOrderOverview offerOrderOverview);
         Task UpdateDataOnChildrenAndNestedChildren(Offer offerObj, OfferOrderOverview offerOrderOverview);
         Task CalculateTotalSalePriceForFixedPriceRow(List<OfferOrderOverview> allOrderOverviews, int fixedRowId);
+        Task<bool> UpdateCommentFromPackageContents(int materialId, int count);
     }
 }
