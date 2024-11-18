@@ -6369,7 +6369,7 @@ namespace Avalia.Urdal.API.Services
                                 <div class='col-xs-5'>
                                    <div class='row' style='background: #f2f2f2;width: 100%;'>
                                     <div class='col-xs-12' style='margin-top: 10px;'>
-                                        <h5><b>" + payload.CommonSettingObjData.PartyName + @"</b></h5>
+                                        <h4><b>" + payload.CommonSettingObjData.PartyName + @"</b></h4>
                                         <p><b>" + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"</b></p>
                                         <p>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegVatNo", locale, allTranslations) + @": " + orgNr + @"</p>
                                         <p>"+ TranslationHelper.GetTextByTranslationKey("message.offerReport.phone", locale, allTranslations) + @": " + payload.CommonSettingObjData.ContactTelephone + @"</p>
