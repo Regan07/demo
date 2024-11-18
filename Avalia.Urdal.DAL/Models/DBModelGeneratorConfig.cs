@@ -3328,6 +3328,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CreatedFromOrderOverviewId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual int? VatCode { get; set; }
 
     }
 
@@ -3475,6 +3476,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual string ZoneValue { get; set; }
         public virtual int? Unit_Id { get; set; }
+        public virtual int? VatCode { get; set; }
     }
 
     /// <summary>
