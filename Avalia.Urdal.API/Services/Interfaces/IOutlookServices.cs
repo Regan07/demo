@@ -10,10 +10,14 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false);
         Task SyncAppointmentAsOutlookEvent(Appointment appointment, bool isDelete = false);
-        Task SyncOrderPlanAsOutlookEvent(Order order, OrderPlan orderPlan, bool isDelete = false);
         Task CreateOrUpdateRecurrentEvents(Appointment appointment);
         Task UpdateASpecificEvent(OccuranceView occuranceModel);
         Task DeleteOccurrenceEvent(AppointmentOccurrence appointmentOccurrence);
+        //
+        Task SyncOrderPlanAsOutlookEvent(Order order, OrderPlan orderPlan, bool isDelete = false);
         Task DeleteOrderPlanFromOutlook(int orderPlanId);
+        //
+        Task SyncTaskAsOutlookEvent(DAL.Models.ToDo task, bool isDelete = false);
+        Task DeleteTaskFromOutlook(int taskId);
     }
 }

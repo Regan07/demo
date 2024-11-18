@@ -67,5 +67,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //OrderProduct CurrencyCalculationBeforeAdd(Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency);
         Task<List<OrderProduct>> AddPartialInvoiceItemsToOverview(Order order, List<InvoiceItem> invoiceItems);
         void GetAllChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords);
+        Task<bool> UpdateCommentFromPackageContents(int materialId, int count);
     }
 }

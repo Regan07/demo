@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
+        private readonly IOutlookServices _outlookServices;
         public ToDoController(
             IDBRepository<ToDo> toDoList,
             IDBRepository<ToDoStatusType> toDoStatusRepo,
@@ -49,7 +50,8 @@ namespace Avalia.Urdal.API.Controllers
             IModuleFolderServices sharePointFolderServices,
             ISmtpMailboxServices smtpMailboxServices,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
-            IDefaultMailContentServices defaultMailContentServices)
+            IDefaultMailContentServices defaultMailContentServices,
+            IOutlookServices outlookServices)
         {
             _toDoList = toDoList;
             _toDoStatusRepo = toDoStatusRepo;
@@ -61,7 +63,9 @@ namespace Avalia.Urdal.API.Controllers
             _smtpMailboxServices = smtpMailboxServices;
             _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _defaultMailContentServices = defaultMailContentServices;
+            _outlookServices = outlookServices;
         }
+
         [HttpGet]
         public async Task<IEnumerable<ToDo>> Get()
         {
@@ -236,6 +240,8 @@ namespace Avalia.Urdal.API.Controllers
             //    await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
             //}
 
+            await _outlookServices.SyncTaskAsOutlookEvent(newObj);
+
 
             return newObj;
         }
@@ -310,6 +316,8 @@ namespace Avalia.Urdal.API.Controllers
                     await notificationHangfireServices.CreateJobForTodoReminder(dbName, obj.Id);
                 }
 
+                await _outlookServices.SyncTaskAsOutlookEvent(newObj);
+
 
                 return newObj;
             }
@@ -325,7 +333,11 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _toDoList.GetById(id);
             if (obj != null)
             {
-                return await _toDoList.Delete(obj);
+                await _toDoList.Delete(obj);
+
+                await _outlookServices.SyncTaskAsOutlookEvent(obj, true);
+
+                return true;
             }
             else
             {
@@ -339,7 +351,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _toDoList.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var records = await _toDoList.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    foreach (var obj in records)
+                    {
+                        await _toDoList.Delete(obj);
+
+                        await _outlookServices.SyncTaskAsOutlookEvent(obj, true);
+                    }
+                }
+                return true;
             }
             else
             {
@@ -379,19 +401,6 @@ namespace Avalia.Urdal.API.Controllers
                     await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, obj.Id, from, new List<string>() { userObj.Email }, null, null, subject, body, mailId, 0);
                 }
             }
-        }
-
-
-        private async Task addNotification(string message, int recordId, int toUserId)
-        {
-            Notification notification = new Notification();
-            notification.ModuleId = (int)ModuleIdConstants.TASK;
-            notification.RecordId = recordId;
-            notification.ForUserId = toUserId;
-            notification.Title = message;
-            notification.DateAt = DateTime.Now;
-            notification.IsRead = false;
-            await _notificationRepository.Add(notification);
         }
     }
 }
