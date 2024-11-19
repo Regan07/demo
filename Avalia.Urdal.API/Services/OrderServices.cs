@@ -3871,21 +3871,20 @@ namespace Avalia.Urdal.API.Services
                         await AddHistory(newObj, "Created from equipment");
 
                         await SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
+                }
 
-                        if (model.CreateInspection == true)
+                if (model.CreateInspection == true)
+                {
+                    // create default checklists
+                    if (model.SetInspectionDateFromInspectionDue == true)
+                    {
+                        var equipmentInspectionDetail = await _equipmentInspectionRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == model.ControlTypeId);
+                        if (equipmentInspectionDetail != null)
                         {
-                            // create default checklists
-                            if (model.SetInspectionDateFromInspectionDue == true)
-                            {
-                                var equipmentInspectionDetail = await _equipmentInspectionRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == model.ControlTypeId);
-                                if (equipmentInspectionDetail != null)
-                                {
-                                    model.InspectionDate = equipmentInspectionDetail.CalculatedNextVisitDate;
-                                }
-                            }
-                            await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate);
+                            model.InspectionDate = equipmentInspectionDetail.CalculatedNextVisitDate;
                         }
                     }
+                    await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate);
                 }
 
             }
