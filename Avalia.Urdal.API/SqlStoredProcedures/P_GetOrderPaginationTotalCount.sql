@@ -22,6 +22,7 @@
 	@ids NVARCHAR(MAX),
 	@user_id int,
 	@projectaddressid int,
+	@servicecontractid int,
 
 	@orderlistType NVARCHAR(50),
 	@canSeeOthersOrder int,
@@ -170,6 +171,7 @@ BEGIN
 					AND (@havingSupplierInvoicesOnly = 0 or OrdersWithSupplierInoviceCount.TotalCount > 0)
 					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
+					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@projectleadids = '' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 					AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter

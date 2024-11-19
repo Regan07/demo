@@ -499,5 +499,10 @@ namespace Avalia.Urdal.BLL.Models
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED = "approved";
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_DENIED = "denied";
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED = "failed";
+
+        //Customer paymentmethod
+        public const int SERVICECONTRACT_STATUS_ACTIVE = 1;
+        public const int SERVICECONTRACT_STATUS_INACTIVE = 0;
+        public const int SERVICECONTRACT_STATUS_ENDED= 2;
     }
 }

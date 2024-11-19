@@ -22,6 +22,7 @@ CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
 	@ids NVARCHAR(MAX),
 	@user_id int,
 	@projectaddressid int,
+	@servicecontractid int,
 
 	@orderlistType NVARCHAR(50),
 	@canSeeOthersOrder int,
@@ -143,6 +144,7 @@ BEGIN
 				AND (@status = '' OR ([Order].Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
 				AND ([Order].PcKasse_Id is null or [Order].PcKasse_Id = 0)
 				AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
+				AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- Project Address filter
 				AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 				AND (@projectleadids = '' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 				AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter

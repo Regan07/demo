@@ -27,6 +27,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Warehouse> _warehousesRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
 
         private readonly ICurrencyServices _currencyServices;
         private readonly IStockServices _stockServices;
@@ -49,6 +51,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productsRepository,
             IDBRepository<Warehouse> warehousesRepository,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
 
             IAuthServices authServices,
             ICurrencyServices currencyServices,
@@ -70,6 +74,8 @@ namespace Avalia.Urdal.API.Services
             _productsRepository = productsRepository;
             _warehousesRepository = warehousesRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
+            _serviceContractRepository = serviceContractRepository;
+            _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
             
             _authServices = authServices;
             _configuration = configuration;
@@ -144,6 +150,28 @@ namespace Avalia.Urdal.API.Services
                     {
                         var expenseItemOrderProduct = allOrderProductWithExpenseItemIdSet.FirstOrDefault(x => x.ExpenseItemId == list[i].ExpenseItemId);
                         if (expenseItemOrderProduct != null) list[i].Id = expenseItemOrderProduct.Id;
+                    }
+
+                    // if have service contract
+                    if (orderObj.ServiceContractId > 0 && orderObj.IsFixedPriceOrder == true)
+                    {
+                        ServiceContract serviceContractObj = await _serviceContractRepository.GetById((int)orderObj.ServiceContractId);
+                        if (serviceContractObj != null && serviceContractObj.FixedPriceAgreement == true)
+                        {
+                            List<ServiceContractFixedPriceAgreement> fixedPriceAgreements = (List<ServiceContractFixedPriceAgreement>) await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                            if (fixedPriceAgreements.Any() && fixedPriceAgreements.Count > 0)
+                            {
+                                foreach (var fixedPriceAgreement in fixedPriceAgreements)
+                                {
+                                    if (fixedPriceAgreement.ProductId > 0 && list[i].ProductId == fixedPriceAgreement.ProductId
+                                        && fixedPriceAgreement.OrderType > 0 && fixedPriceAgreement.OrderType == orderObj.Type_Id)
+                                    {
+                                        list[i].IsFixedPriceRow = true;
+                                        list[i].AddToFixedPriceRow = true;
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     //if it is coming from supplier invoice import and order is fixed price, set the "addtoorderoverview" flag, so it gets added under fixed price row
