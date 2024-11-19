@@ -200,6 +200,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual bool? IsHourUnit { get; set; }
         public virtual string Translations { get; set; } // Dictionary<string, string>
+        public virtual string Iso_Name { get; set; }
     }
 
     /// <summary>
