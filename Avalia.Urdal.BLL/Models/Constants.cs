@@ -418,6 +418,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_POWERMEC = 11;
         public const int INVOICE_PDF_TEMPLATE_DF_WIIG = 12;
         public const int INVOICE_PDF_TEMPLATE_UTSTYRSLEVRENDOREN = 14;
+        public const int INVOICE_PDF_TEMPLATE_GODT_VARMT_AS = 15;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -485,5 +486,9 @@ namespace Avalia.Urdal.BLL.Models
 
         public const string INSPECTION_CONTROL_TYPE_YEARLY = "yearly";
         public const string INSPECTION_CONTROL_TYPE_PERIODIC = "periodic";
+
+        public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED = "approved";
+        public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_DENIED = "denied";
+        public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED = "failed";
     }
 }

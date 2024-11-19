@@ -81,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<Warehouse> warehousesRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
             IDBRepository<ProductUnit> productUnitRepo,
             IDBRepository<SalesAccount> salesAccountRepo,
@@ -108,6 +109,7 @@ namespace Avalia.Urdal.API.Controllers
             _productUnitRepo = productUnitRepo;
             _salesAccountRepo = salesAccountRepo;
             _costAccountRepo = costAccountRepo;
+            _orderOverviewRepository = orderOverviewRepository;
 
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -343,6 +345,19 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> BulkUpdate(int orderId, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
         {
             return await _orderProductServices.BulkAddProductsToOrderOverview(orderId, list, adjustStockFromSupplierInvoice, fromVismaLakksSync);
+        }
+
+        [HttpPost]
+        [Route("bulk_save_multiple_order")]
+        public async Task<ActionResult<bool>> BulkUpdateMultipleOrder([FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
+        {
+            int[] orderIds = list.Select(x => x.OrderId).Distinct().ToArray();
+            foreach (int id in orderIds)
+            {
+                List<OrderProduct> listOrderProducts = list.Where(x => x.OrderId == id).ToList();
+                await _orderProductServices.BulkAddProductsToOrderOverview(id, listOrderProducts, adjustStockFromSupplierInvoice, fromVismaLakksSync);
+            }
+            return true;
         }
 
         [AllowAnonymous]

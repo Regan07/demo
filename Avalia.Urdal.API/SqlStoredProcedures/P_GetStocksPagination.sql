@@ -19,11 +19,8 @@ BEGIN
 	DECLARE @CommonSearchQuery_2 NVARCHAR(MAX)
 
 	SET @CommonSearchQuery_1 = N'Where (
-										(StockRecordsCount = 1) OR
-										(
 											(@warehouseIds = '''' OR (ProductId IN (Select Stock.ProductId FROM Stock where Stock.WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)))))
 											AND (@locationIds = '''' OR (ProductId IN (Select Stock.ProductId FROM Stock where Stock.LocationId IN (SELECT value FROM OPENJSON(@locationIds)))))
-										)
 									   )
 										
 										AND (ProductNumber LIKE ''%''+@searchterm+''%''
@@ -73,6 +70,7 @@ BEGIN
 										where 
 											Stock.ProductId = Product.Id
 											AND (@warehouseIds = '''' OR Stock.WarehouseId IN (SELECT value FROM OPENJSON(@warehouseIds)))
+											AND (@locationIds = '''' OR Stock.LocationId IN (SELECT value FROM OPENJSON(@locationIds)))
 									) as OnStock,
 									(Select Count(Stock.Id) From Stock where Stock.ProductId = Product.Id) as StockRecordsCount
 									from Product

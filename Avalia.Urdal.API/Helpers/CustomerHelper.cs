@@ -27,6 +27,11 @@ namespace Avalia.Urdal.API.Helpers
                 numStarts = 31000;
             }
 
+            if(tenantDomain == "urdklima_no")
+            {
+                numStarts = 80000;
+            }
+
             if(tenantDomain == "tpn_as")
             {
                 numStarts = 50000;
