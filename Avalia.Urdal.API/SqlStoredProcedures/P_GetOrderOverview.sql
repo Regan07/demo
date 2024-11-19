@@ -1,4 +1,5 @@
-﻿Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
+﻿
+Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
     -- Add the parameters for the stored procedure here
     @order_id int,
     @enabledColumns varchar(max),
@@ -143,6 +144,7 @@ BEGIN
         ELSE 0
     END AS IsGenerateWIN,
     PackingListItem.PackingListId,
+    PackingList.Number as PackingListNumber,
 	PackingListItem.PackedQty as PackedQty,
     PackingList.DateOn as PackedOn,
     CopiedOrder.Number as CopiedToOrderNumber,
