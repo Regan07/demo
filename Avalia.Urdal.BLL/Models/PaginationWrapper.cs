@@ -82,6 +82,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? FromPwa { get; internal set; }
         public List<int> LatestBookingStatus { get; set; }
         public int? BookingSentConfirmation { get; set; }
+        public int? ServiceContractId { get; set; }
 
         //
         public string OrderListType { get; set; }
@@ -189,6 +190,7 @@ namespace Avalia.Urdal.BLL.Models
         public string DistrictSearchTerm { get; set; }
         public bool AvailableForRental { get; set; }
         public int? EquipmentAreaId { get; set; }
+        public int? ServiceContractId { get; set; }
         public int? Status { get; set; } // 1 : active, 0 : in active, -1 : all
         public List<int> Ids { get; set; }
         public List<string> InspectionStatuses { get; set; }
@@ -230,6 +232,7 @@ namespace Avalia.Urdal.BLL.Models
         public int CustomerId { get; set; }
         public int? LeadId { get; set; }
         public int TypeId { get; set; }
+        public int? ServiceContractId { get; set; }
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
