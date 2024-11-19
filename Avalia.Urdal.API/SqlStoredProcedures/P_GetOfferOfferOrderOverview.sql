@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOfferOfferOrderOverview]    
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOfferOfferOrderOverview]    
  -- Add the parameters for the stored procedure here    
  @Offer_Id int    
 AS    
@@ -22,6 +22,7 @@ BEGIN
  OfferOrderOverview.Unit_Id,    
  OfferOrderOverview.Discount,    
  OfferOrderOverview.Vat,    
+ OfferOrderOverview.VatCode,    
  OfferOrderOverview.Sum_Ex_Vat,    
  OfferOrderOverview.Price,    
  OfferOrderOverview.Cost,    
