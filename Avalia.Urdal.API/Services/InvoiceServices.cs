@@ -567,6 +567,15 @@ namespace Avalia.Urdal.API.Services
                 invoice.Invoice_Date = DateTime.Now;
             }
 
+            if (order.EndDate != null)
+            {
+                invoice.Completed_Date = order.EndDate; // SET order end date to invoice completed date if exists! #23849
+            }
+            else
+            {
+                invoice.Completed_Date = DateTime.Now;
+            }
+
             invoice.Status = Constants.INVOICE_STATUS_DRAFT;
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
@@ -1280,6 +1289,9 @@ namespace Avalia.Urdal.API.Services
             obj.VismaBusiness_Id = null;
 
             var newObj = await _invoiceRepository.Add(obj);
+
+            var orderObj = await _orderRepository.GetById(newObj.Order_Id);
+
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
                 && (newObj.Number == null || newObj.Number == 0))
             {
@@ -1296,7 +1308,14 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (newObj.Completed_Date == null)
                 {
-                    newObj.Completed_Date = DateTime.Now;
+                    if (orderObj != null && orderObj.EndDate != null)
+                    {
+                        newObj.Completed_Date = orderObj.EndDate;
+                    }
+                    else
+                    {
+                        newObj.Completed_Date = DateTime.Now;
+                    }
                 }
                 await _invoiceRepository.Update(newObj);
 
@@ -1311,7 +1330,6 @@ namespace Avalia.Urdal.API.Services
             //when invoice is created, if order is in controlled state, then change it to invoiced
             if (obj.Type == Constants.INVOICE_TYPE_INVOICE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
-                var orderObj = await _orderRepository.GetById(obj.Order_Id);
                 if (orderObj != null)
                 {
                     var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -1429,6 +1447,8 @@ namespace Avalia.Urdal.API.Services
             newObj.Modified_On = DateTime.Now;
             newObj = await _invoiceRepository.Update(newObj);
 
+            var orderObj = await _orderRepository.GetById(newObj.Order_Id);
+
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && (newObj.Number == null || newObj.Number == 0))
             {
                 try
@@ -1445,7 +1465,14 @@ namespace Avalia.Urdal.API.Services
 
                 if (newObj.Completed_Date == null)
                 {
-                    newObj.Completed_Date = DateTime.Now;
+                    if (orderObj != null && orderObj.EndDate != null)
+                    {
+                        newObj.Completed_Date = orderObj.EndDate;
+                    }
+                    else
+                    {
+                        newObj.Completed_Date = DateTime.Now;
+                    }
                 }
 
                 newObj = await _invoiceRepository.Update(newObj);
@@ -1460,7 +1487,6 @@ namespace Avalia.Urdal.API.Services
             //when invoice is created, if order is in controlled state, then change it to invoiced
             if (newObj.Type == Constants.INVOICE_TYPE_INVOICE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
-                var orderObj = await _orderRepository.GetById(newObj.Order_Id);
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 if (orderObj != null)
                 {
