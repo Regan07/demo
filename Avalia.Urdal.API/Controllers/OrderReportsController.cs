@@ -722,6 +722,11 @@ namespace Avalia.Urdal.API.Controllers
                 systemConfig = new SystemConfiguration();
             }
 
+            if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 2) // df wiig
+            {
+                invoiceTemplateFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+            }
+
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
             //Read License template file 
@@ -732,7 +737,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 2) // df wiig
             {
-                footerText = footerText.Replace("{{standard_invoice_text_slot}}", string.Empty);
+                // footerText = footerText.Replace("{{standard_invoice_text_slot}}", string.Empty);
             }
             else
             {
