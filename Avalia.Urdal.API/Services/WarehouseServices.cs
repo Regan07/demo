@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<WarehouseLocationGroup> _warehouseLocationGroupRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
 
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderManipulations;
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<ProductWorkFlow> workFlowManipulations,
              IDBRepository<Product> productRepository,
              IDBRepository<CommonSetting> commonSettingRepository,
+             IDBRepository<Translation> translationRepository,
              IDBRepository<SystemConfiguration> systemConfigRepository,
              ICurrencyServices currencyServices,
 
@@ -130,6 +132,7 @@ namespace Avalia.Urdal.API.Services
             _adjustOrderManipulations = adjustOrderManipulations;
             _saleOrdersRepository = saleOrdersRepository;
             _workFlowManipulations = workFlowManipulations;
+            _translationRepository = translationRepository;
             _currencyServices = currencyServices;
             _systemConfigRepository = systemConfigRepository;
             _invoiceRepository = invoiceRepository;
@@ -244,6 +247,10 @@ namespace Avalia.Urdal.API.Services
             Contact contactObj = order.SupplierContactId != null && order.SupplierContactId > 0 ? await _contactRepository.GetSingle(x => x.Id == order.SupplierContactId) : null;
             CustomerAddress supplierAddressObj = order.SupplierId > 0 ? await _customerAddressRepository.GetSingle(x => x.Customer_Id == order.SupplierId) : null;
 
+
+            var allTranslations = await _translationRepository.GetAll();
+            var lang = _authServices.GetSystemLang();
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 // add a new worksheet to the empty workbook
@@ -255,36 +262,36 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 var titleCell = worksheet.Cells[$"A{row}:H{row}"];
                 titleCell.Merge = true;
-                titleCell.Value = "Supplier order";
+                titleCell.Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.bestilling", lang, allTranslations);
                 titleCell.Style.Font.Bold = true;
 
                 row++;
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Delivery Address";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.deliveryAddress", lang, allTranslations); // "Delivery Address";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 // 
-                worksheet.Cells[$"E{row}"].Value = "Supplier Order Number";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.supplierOrderNr", lang, allTranslations); // "Supplier Order Number";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = order.Number;
 
                 row++;
                 worksheet.Cells[$"B{row}"].Value = customerObj != null ? customerObj.Name : string.Empty;
                 // 
-                worksheet.Cells[$"E{row}"].Value = "Order Date";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.orderDate", lang, allTranslations); // "Order Date";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = order.OrderDate.ToString("dd.MM.yyyy");
 
                 row++;
                 worksheet.Cells[$"B{row}"].Value = deliveryAddressObj != null ? deliveryAddressObj.Address1 : string.Empty;
                 // 
-                worksheet.Cells[$"E{row}"].Value = "Our Contact";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.ourContact", lang, allTranslations); // "Our Contact";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = ourContactObj != null ? ourContactObj.Name : string.Empty;
 
                 row++;
                 worksheet.Cells[$"B{row}"].Value = deliveryAddressObj != null ? deliveryAddressObj.Address2 : string.Empty;
 
-                worksheet.Cells[$"E{row}"].Value = "Your Contact";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.yourContact", lang, allTranslations); // "Your Contact";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 if (contactObj != null)
                 {
@@ -299,7 +306,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"B{row}"].Value = string.Join(", ", addressProps);
                 }
 
-                worksheet.Cells[$"E{row}"].Value = "Delivery Date";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.deliveryDate", lang, allTranslations); // "Delivery Date";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = order.Delivery_Date != null ? order.Delivery_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
 
@@ -308,7 +315,7 @@ namespace Avalia.Urdal.API.Services
 
                 //
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Supplier";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.supplier", lang, allTranslations); // "Supplier";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
 
                 row++;
@@ -325,7 +332,7 @@ namespace Avalia.Urdal.API.Services
 
 
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Comments";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.comments", lang, allTranslations); // "Comments";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = order.Comments;
 
@@ -445,7 +452,7 @@ namespace Avalia.Urdal.API.Services
                     // 
                     //
                     row++;
-                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "Total";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.sumNetPrice", lang, allTranslations); // "Total";
                     var sum = orderItems.Sum(x => x.TotalPrice);
                     var sumVal = Math.Round(sum, 2, MidpointRounding.AwayFromZero);
                     if (sumVal != 0)
@@ -457,7 +464,7 @@ namespace Avalia.Urdal.API.Services
 
                     // tax column
                     row++;
-                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "VAT 25%";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.vatDefault", lang, allTranslations); //  "VAT 25%";
                     decimal percentage = 0.25M;
                     var vatValue = sumVal * percentage; // 25%
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(vatValue, true);
@@ -465,7 +472,7 @@ namespace Avalia.Urdal.API.Services
 
                     // tax column
                     row++;
-                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "Total incl. vat";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.totalInclDefaultVat", lang, allTranslations); //   "Total incl. vat";
                     var grandValue = sumVal + vatValue; // 25%
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(grandValue, true);
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = currencyName;
