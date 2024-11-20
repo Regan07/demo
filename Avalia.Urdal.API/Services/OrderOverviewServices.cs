@@ -4022,7 +4022,7 @@ namespace Avalia.Urdal.API.Services
             var allRecords = await _packingListRepository.GetAll();
             if (allRecords != null && allRecords.Any())
             {
-                numStarts = (int)allRecords.Max(x => x.Number);
+                numStarts = (int)allRecords.Max(x => x.Number ?? 0);
             }
 
             numStarts += 1;
