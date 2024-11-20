@@ -333,7 +333,7 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 var allOverviewRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
-                                if(allOverviewRecords == null)
+                                if (allOverviewRecords == null)
                                 {
                                     allOverviewRecords = new List<OrderOverview>();
                                 }
@@ -387,7 +387,7 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             var allOverviewRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
-                            if(allOverviewRecords == null)
+                            if (allOverviewRecords == null)
                             {
                                 allOverviewRecords = new List<OrderOverview>();
                             }
@@ -588,14 +588,14 @@ namespace Avalia.Urdal.API.Services
 
         public async Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews)
         {
-            if(orderOverviews == null)
+            if (orderOverviews == null)
             {
                 orderOverviews = new List<OrderOverview>();
             }
             List<OrderOverview> getChildRecords = new List<OrderOverview>();
             GetAllChildrenForParent(orderOverviews, parentRow, getChildRecords);
 
-            if(getChildRecords != null && getChildRecords.Count > 0)
+            if (getChildRecords != null && getChildRecords.Count > 0)
             {
                 int packageMaxIndex = getChildRecords.Max(x => (x.Order_Index ?? 0));
                 if (packageMaxIndex != -1)
@@ -630,9 +630,9 @@ namespace Avalia.Urdal.API.Services
                                                                         IEnumerable<Warehouse> allWarehouses,
                                                                         IEnumerable<WarehouseLocation> allWarehouseLocations,
                                                                         decimal exchangeRate, bool fromVismaLakksSync,
-                                                                        List<OrderOverview> recentlyAdded, 
-                                                                        int paddingIndex, 
-                                                                        OrderIndexReference orderIndexObj, 
+                                                                        List<OrderOverview> recentlyAdded,
+                                                                        int paddingIndex,
+                                                                        OrderIndexReference orderIndexObj,
                                                                         int userFieldOfExpertiseId)
         {
             if (orderProduct.IsPackage)
@@ -1057,7 +1057,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.VatCode = (int?)orderProduct.VatCode;
                 }
 
-                if ((orderOverview.Vat == null || orderOverview.Vat == 0) &&  defaultVat != null)
+                if ((orderOverview.Vat == null || orderOverview.Vat == 0) && defaultVat != null)
                 {
                     orderOverview.Vat = defaultVat.Percentage;
                     orderOverview.VatCode = defaultVat.VatCode;
@@ -2416,7 +2416,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                
+
             }
             return invoiceItems;
         }
@@ -3716,6 +3716,7 @@ namespace Avalia.Urdal.API.Services
                             packingList.OrderId = orderId;
                             packingList.DateOn = DateTime.Now;
                             packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
+                            packingList.Number = await getNextPackingListNumber();
                             packingList = await _packingListRepository.Add(packingList);
                         }
 
@@ -3911,6 +3912,21 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
+        private async Task<int> getNextPackingListNumber()
+        {
+            int numStarts = 0;
+
+            var allRecords = await _packingListRepository.GetAll();
+            if (allRecords != null && allRecords.Any())
+            {
+                numStarts = (int)allRecords.Max(x => x.Number);
+            }
+
+            numStarts += 1;
+
+            return numStarts;
+        }
+
         private async Task<bool> canCreateNewPackingList(List<PackingListSaveModel> packModels)
         {
             var selectOrderLines = packModels.Select(x => x.OrderLineId);
@@ -4088,10 +4104,46 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<bool> UpdateCommentFromPackageContents(int materialId, int count)
+        {
+            List<OrderOverview> childRecords = new List<OrderOverview>();
+            var materialObj = await _orderOverviewRepository.GetById(materialId);
+            var units = await _unitsRepository.GetAll();
+            if (materialObj != null && materialObj.IsPackage == true)
+            {
+                var orderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == materialObj.Order_Id);
+                GetAllChildrenForParent(orderMaterials.ToList(), materialObj, childRecords);
+                string contentComments = string.Empty;
+                var contents = childRecords.Take(count).ToList();
+                if (contents.Any())
+                {
+                    for (int i = 0; i < contents.Count; i++)
+                    {
+                        var item = contents[i];
+                        var unitObj = units.FirstOrDefault(x => x.Id == item.Unit_Id);
+                        string unitName = string.Empty;
+                        if (unitObj != null)
+                        {
+                            unitName = unitObj.Name;
+                        }
+                        contentComments += $"{CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0)} {unitObj?.Name} {item.Description}";
+                        if (i < contents.Count - 1)
+                        {
+                            contentComments += "\n";
+                        }
+                    }
+                    materialObj.Comments += string.IsNullOrEmpty(materialObj.Comments) ? contentComments : $"\n{contentComments}";
+                    await _orderOverviewRepository.Update(materialObj);
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private async Task<bool> canResetPackedProperty(PackingListSaveModel item, PackingListItem packedItem)
         {
             bool isFullyReturned = false;
-            
+
             if (packedItem != null)
             {
                 if (item.ReturnQty > 0)
