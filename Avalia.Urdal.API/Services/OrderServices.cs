@@ -3662,6 +3662,14 @@ namespace Avalia.Urdal.API.Services
                         obj.Description = await GetOrderEquipmentDescriptionContent(0, equipment.Id);
                     }
 
+                    if (model.ResponsibleId != null && model.ResponsibleId > 0)
+                    {
+                        model.ResponsibleId = model.ResponsibleId;
+
+                        var orderStateModel = new OrderStateModel() { state = 2, userid = model.ResponsibleId ?? 0 };
+
+                        obj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
+                    }
 
                     var newObj = await _ordersRepository.Add(obj);
 
@@ -3729,7 +3737,7 @@ namespace Avalia.Urdal.API.Services
                     if (model.CreateInspection == true)
                     {
                         // create default checklists
-                        await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate);
+                        await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate, model.ResponsibleId);
                     }
                 }
             }
@@ -3964,6 +3972,15 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj.CompletedBy = userId;
                             obj.CompletedOn = DateTime.Now;
+                        }
+
+                        if (model.ResponsibleId != null && model.ResponsibleId > 0)
+                        {
+                            model.ResponsibleId = model.ResponsibleId;
+
+                            var orderStateModel = new OrderStateModel() { state = 2, userid = model.ResponsibleId ?? 0 };
+
+                            obj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
                         }
 
                         obj = await _syncForIntegrations.On_OrderCreate(obj);
