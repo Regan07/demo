@@ -1,4 +1,5 @@
-﻿Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
+﻿
+Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
     -- Add the parameters for the stored procedure here
     @order_id int,
     @enabledColumns varchar(max),
@@ -129,6 +130,7 @@ BEGIN
     ModifiedUser.Initial AS ModifiedByInitial,
     ModifiedUser.Name AS ModifiedByName,
     ProductUnit.Name UnitName,
+    ProductUnit.Translations As UnitTranslations,
     IIF(TripletexSupplierInvoice.InvoiceDate is null, null, CAST(TripletexSupplierInvoice.InvoiceDate as Date)) as SupplierInvoiceDate,
     ProductGroup.Name as ProductGroupName,
     Customer.Name AS SupplierName,
@@ -142,6 +144,7 @@ BEGIN
         ELSE 0
     END AS IsGenerateWIN,
     PackingListItem.PackingListId,
+    PackingList.Number as PackingListNumber,
 	PackingListItem.PackedQty as PackedQty,
     PackingList.DateOn as PackedOn,
     CopiedOrder.Number as CopiedToOrderNumber,

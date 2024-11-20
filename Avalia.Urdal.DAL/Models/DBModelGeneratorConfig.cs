@@ -312,7 +312,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
 
         //public virtual int? AssignedTo { get; set; }
-        public virtual string? AssignedTo { get; set; }
+        public virtual string AssignedTo { get; set; }
         public virtual DateTime? AssignedDate { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual int? TaskStatusId { get; set; }
@@ -331,11 +331,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SendNotificationAtDeadline { get; set; }
         public virtual DateTime? Date { get; set; }
         public virtual bool? AddtoCalendar { get; set; }
-        public virtual string? StartAt { get; set; }
-        public virtual string? EndAt { get; set; }
-
-
-
+        public virtual string StartAt { get; set; }
+        public virtual string EndAt { get; set; }
+        public virtual string ICalUId { get; set; }
+        public virtual string OutlookEventId { get; set; }
     }
 
     /// <summary>
@@ -579,6 +578,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderId { get; set; }
         public virtual DateTime? DateOn { get; set; }
         public virtual int? PackedBy { get; set; }
+        public virtual int? Number { get; set; }
     }
 
     /// <summary>
@@ -889,7 +889,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ChangelogMD5 { get; set; }
         public virtual bool? ReceiveSystemNotification { get; set; }
         public virtual bool? CanSetAsProjectLead { get; set; }
-        public virtual string? EquipmentCategoryIds { get; set; }
+        public virtual string EquipmentCategoryIds { get; set; }
     }
 
     /// <summary>
@@ -1602,6 +1602,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasAkontoCalculation { get; set; }
         public virtual bool? HasSimplifiedCustomerForm { get; set; }
         public virtual int? Order_Confirmation_Pdf_Template_File_Id { get; set; }
+        public virtual int? Proforma_Faktura_Pdf_Template_Id { get; set; }
         public virtual bool? DontGenerateKidInInvoice { get; set; }
         public virtual string DefaultCurrency { get; set; }
         public virtual string TenantTemplate { get; set; }
@@ -2882,6 +2883,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceOffer { get; set; }
         public virtual DateTime? StatusUpdatedOn { get; set; }
         public virtual int? ShipmentId { get; set; }
+        public virtual int? ProjectAddressId { get; set; }
     }
 
     /// <summary>
@@ -3327,6 +3329,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CreatedFromOrderOverviewId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual int? VatCode { get; set; }
 
     }
 
@@ -3474,6 +3477,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual string ZoneValue { get; set; }
         public virtual int? Unit_Id { get; set; }
+        public virtual int? VatCode { get; set; }
     }
 
     /// <summary>
@@ -3877,6 +3881,12 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? DiscountedNOK { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SoldQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? UpdatedDiscountedNOKFromCCSheet { get; set; }
     }
 
     /// <summary>

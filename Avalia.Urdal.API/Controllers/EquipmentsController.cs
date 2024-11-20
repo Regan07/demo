@@ -23,6 +23,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -54,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
         private readonly IInspectionServices _inspectionServices;
+        private readonly IEquipmentHangfireServices _equipmentHangfireServices;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -74,7 +76,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Offer> offerRepository,
             IDBRepository<OfferEquipment> offerEquipmentsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository,
-            IInspectionServices inspectionServices)
+            IInspectionServices inspectionServices,
+            IEquipmentHangfireServices equipmentHangfireServices)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -97,6 +100,7 @@ namespace Avalia.Urdal.API.Controllers
             _offerEquipmentsRepository = offerEquipmentsRepository;
             _equipmentChecklistProductRepository = equipmentChecklistProductRepository;
             _inspectionServices = inspectionServices;
+            _equipmentHangfireServices = equipmentHangfireServices;
         }
 
         [HttpGet]
@@ -1570,22 +1574,25 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<string>> ExportEquipments(
+        public async Task<ActionResult<ProductExportResultModel>> ExportEquipments(
                                                             [FromServices] IEquipmentReportServices equipmentReportServices,
                                                             EquipmentPaginationRequest paginationRequest)
         {
             // to get all the records
             paginationRequest.rowsPerPage = 0;
             paginationRequest.page = 1;
+            
             //
-            var parameters = await getpaginateParameters(paginationRequest);
-            var list = await _dBProcedureRepository.PaginateEquipments(parameters);
+            // var parameters = getpaginateParameters(paginationRequest);
+            // var list = await _dBProcedureRepository.PaginateEquipments(parameters);
 
             var lang = _authServices.GetSystemLang();
+            var userId = _authServices.GetUserId();
 
-            string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, lang);
+            return await _equipmentHangfireServices.ExportEquipmentsAsXlsx(_authServices.GetDbName(), paginationRequest, userId, lang);
 
-            return Path.GetFileName(filePath);
+            // string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, lang);
+            // return Path.GetFileName(filePath);
         }
 
         [HttpPost]
@@ -1713,8 +1720,9 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             await file.CopyToAsync(stream);
                         }
+                        await _equipmentHangfireServices.ImportEquipments(_authServices.GetDbName(), _authServices.GetUserId(), fullPath);
 
-                        await equipmentReportServices.ImportEquipments(fullPath);
+                        // await equipmentReportServices.ImportEquipments(fullPath);
                     }
                 }
             }
@@ -1761,6 +1769,7 @@ namespace Avalia.Urdal.API.Controllers
             return 0;
         }
 
+        // we have the same method in equipment hangfire services as well
         private async Task<DynamicParameters> getpaginateParameters(EquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;

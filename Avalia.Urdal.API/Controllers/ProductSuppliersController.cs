@@ -146,6 +146,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (isExists) throw new Exception("Supplier already exists!!!");
                 else
                 {
+                    obj.Active = true;
                     var newObj = await _dBRepository.Add(obj);
                     await UpdateMainSupplierItem(newObj);
 
