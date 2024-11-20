@@ -1083,6 +1083,7 @@ namespace Avalia.Urdal.API.Services
                     if (productSupplier != null)
                     {
                         orderItemsModel.SupplierNumber = productSupplier.ArticleNumber;
+                        orderItemsModel.SupplierArticleName = productSupplier.ArticleName;
 
                         var currency = allCurrencies.FirstOrDefault(x => x.Id == productSupplier.CurrencyId);
                         if (currency != null)
