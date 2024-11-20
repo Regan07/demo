@@ -26,6 +26,7 @@ namespace Avalia.Urdal.BLL.Models
         public string LocationName { get; set; }
         public string ProductName { get; set; }
         public string SupplierNumber { get; set; }
+        public string SupplierArticleName { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
 
