@@ -1373,7 +1373,6 @@ namespace Avalia.Urdal.API.Services
             //when creditnote is created, if order is in invoiced state, then change it to invoiced
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
-                var orderObj = await _orderRepository.GetById(obj.Order_Id);
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
                     orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
@@ -1529,7 +1528,6 @@ namespace Avalia.Urdal.API.Services
             //when creditnote is created, if order is in invoiced state, then change it to invoiced
             if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
-                var orderObj = await _orderRepository.GetById(newObj.Order_Id);
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
                     orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
