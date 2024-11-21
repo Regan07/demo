@@ -110,7 +110,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<InvoiceItemsForERPSync>> GetInvoiceItemsForERPSync(DynamicParameters parameters);
 
         Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(int productId = 0, List<int> warehouseIds = null, List<int> locationIds = null);
-        Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
+        Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId, int controlTypeId = 0);
 
         #region WarehouseProcedures
 

@@ -90,9 +90,9 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewServices = orderOverviewServices;
         }
 
-        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
+        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId, int controlTypeId = 0)
         {
-            var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentId);
+            var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentId, controlTypeId);
             
             return allInspectionDetails;
         }
@@ -439,6 +439,105 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+            }
+        }
+
+        public bool IsInspectionFilterApplied(List<InspectionSettingFilter> inspectionSettingFilters)
+        {
+            bool filterApplied = false;
+            if (inspectionSettingFilters != null && inspectionSettingFilters.Any())
+            {
+                foreach (var filter in inspectionSettingFilters)
+                {
+                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
+                    {
+                        filterApplied = true;
+                    }
+
+                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+                    {
+                        filterApplied = true;
+                    }
+
+                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
+                    {
+                        filterApplied = true;
+                    }
+                }
+            }
+
+            return filterApplied;
+        }
+
+        public async Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId, int controlTypeId)
+        {
+
+            var allInspectionDetails = await ReadEquipmentInspectionDetails(equipmentId, controlTypeId);
+
+            bool controlTypeFilterApplied = false;
+
+            var filteredEquipments = new Dictionary<int, List<int>>();
+            var equipmentInspectionDetails = new List<EquipmentInspectionDetailViewModel>();
+            foreach (var filter in filters)
+            {
+                var controlTypeRecords = allInspectionDetails.Where(x => x.ControlTypeId == filter.InspectionControlTypeId);
+                if (controlTypeRecords != null && controlTypeRecords.Any())
+                {
+                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
+                    {
+                        controlTypeFilterApplied = true;
+                        filter.IsFilterApplied = true;
+                        if (filter.NextVisitFrom != null)
+                        {
+                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
+                                            && x.CalculatedNextVisitDate.Value.Date >= filter.NextVisitFrom.Value.Date);
+                        }
+                        if (filter.NextVisitTo != null)
+                        {
+                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
+                                            && x.CalculatedNextVisitDate.Value.Date <= filter.NextVisitTo.Value.Date);
+                        }
+                    }
+
+                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+                    {
+                        controlTypeFilterApplied = true;
+                        filter.IsFilterApplied = true;
+                        if (filter.LastVisitFrom != null)
+                        {
+                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
+                                            && x.CalculatedLastVisitDate.Value.Date >= filter.LastVisitFrom.Value.Date);
+                        }
+                        if (filter.LastVisitTo != null)
+                        {
+                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
+                                            && x.CalculatedLastVisitDate.Value.Date <= filter.LastVisitTo.Value.Date);
+                        }
+                    }
+
+                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
+                    {
+                        controlTypeFilterApplied = true;
+                        filter.IsFilterApplied = true;
+                        controlTypeRecords = controlTypeRecords.Where(x => !string.IsNullOrEmpty(x.Status) && filter.InspectionStatus.Contains(x.Status));
+                    }
+
+                    if (filter.IsFilterApplied == true && controlTypeRecords != null && controlTypeRecords.Any())
+                    {
+                        // filter.FilteredEquipmentIds = new List<int>() { };
+                        equipmentInspectionDetails.AddRange(controlTypeRecords);
+                        // equipmentIds.AddRange(controlTypeRecords.Select(x => x.EquipmentId));
+                    }
+                }
+            }
+
+            if (controlTypeFilterApplied)
+            {
+                return equipmentInspectionDetails;
+            }
+            else
+            {
+                return null;
             }
         }
 

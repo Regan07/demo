@@ -129,6 +129,8 @@ namespace Avalia.Urdal.BLL.Models
 
         // For excel export
         public List<RecordIdAndModuleId> ChecklistsSelected { get; set; }
+        public int? ControlTypeId { get; set; }
+        public List<InspectionSettingFilter> InspectionFilters { get; set; }
         public string Locale { get; set; }
     }
     public class RecordIdAndModuleId

@@ -26,6 +26,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Web;
+using NuGet.Packaging.Signing;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -40,17 +41,20 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IChecklistApiServices _checklistApiServices;
+        private readonly IInspectionServices _inspectionServices;
 
         public CheckListsController(IDBRepository<CheckList> dBRepository,
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
             IAuthServices authServices,
-            IChecklistApiServices checklistApiServices)
+            IChecklistApiServices checklistApiServices,
+            IInspectionServices inspectionServices)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
             _configuration = configuration;
             _authServices = authServices;
+            _inspectionServices = inspectionServices;
             _checklistApiServices = checklistApiServices;
         }
 
@@ -169,7 +173,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ChecklistPaginationRequest paginationRequest)
         {
-            var parameters = ConstructPaginateParameters(paginationRequest);
+            var parameters = await ConstructPaginateParameters(paginationRequest);
 
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
@@ -798,12 +802,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ChecklistPaginationRequest paginationRequest)
         {
-            var parameters = ConstructPaginateParameters(paginationRequest);
+            var parameters = await ConstructPaginateParameters(paginationRequest);
             var filePath = await checklistServices.ExportChecklistsAsXlsx(paginationRequest.ChecklistsSelected, await dBProcedureRepository.PaginateModuleChecklists(parameters), paginationRequest.Locale);
             return Path.GetFileName(filePath);
         }
 
-        private DynamicParameters ConstructPaginateParameters(ChecklistPaginationRequest paginationRequest)
+        private async Task<DynamicParameters> ConstructPaginateParameters(ChecklistPaginationRequest paginationRequest)
         {
             int start = 0;
             int length = 10;
@@ -924,6 +928,41 @@ namespace Avalia.Urdal.API.Controllers
                 checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
             }
             parameters.Add("@checklistTemplateIds", checklistTemplateIds);
+
+
+            var inspectionIds = new List<int>();
+            var inspectionFilterApplied = false;
+            string inspectionIdsString = string.Empty;
+
+            if (paginationRequest.Module == (int)ModuleIdConstants.EQUIPMENT 
+                    && (_inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters) 
+                            || (paginationRequest.ControlTypeId !=  null && paginationRequest.ControlTypeId > 0)))
+            {
+                var filterInspectionEquipments = await _inspectionServices.FilterInspecitonDetails(paginationRequest.InspectionFilters, paginationRequest.Module_Record_Id, paginationRequest.ControlTypeId ?? 0);
+                if (filterInspectionEquipments == null)
+                {
+                    // no filter applied
+                }
+                else
+                {
+                    inspectionFilterApplied = true;
+                    if (filterInspectionEquipments != null && filterInspectionEquipments.Any())
+                    {
+                        inspectionIds = filterInspectionEquipments.Select(x => x.InspectionId ?? 0).Where(x => x > 0).ToList();
+                    }
+                    else
+                    {
+                        // no record should returned
+                    }
+                }
+            }
+
+            inspectionIdsString = inspectionIds != null && inspectionIds.Any() ? JsonConvert.SerializeObject(inspectionIds) : string.Empty;
+
+            parameters.Add("@inspectionFilterApplied", inspectionFilterApplied ? 1 : 0);
+
+            parameters.Add("@inspectionIds", inspectionIdsString);
+
             return parameters;
         }
     }
