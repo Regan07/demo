@@ -2534,7 +2534,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //do auto add products
-            if (!isfrompartialcredit)
+            if (!isfrompartialcredit && from_module != "servicecontracts")
             {
                 if (buildingObj == null && building_id != 0)
                 {
