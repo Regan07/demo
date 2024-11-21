@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _saleOrdersRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
         private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
         private readonly ICurrencyServices _currencyServices;
@@ -90,6 +91,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<CommonSetting> commonSettingRepository,
              IDBRepository<Translation> translationRepository,
              IDBRepository<SystemConfiguration> systemConfigRepository,
+             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
              ICurrencyServices currencyServices,
 
              IDBRepository<WarehouseReceivedOrder> receivedOrderManipulations,
@@ -122,6 +124,7 @@ namespace Avalia.Urdal.API.Services
             _purchaseOrdersRepository = purchaseOrdersRepository;
             _customerAddressRepository = customerAddressRepository;
             _productsRepository = productsRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
             _unitMatrixManipulations = unitMatrixManipulations;
             _unitsRepository = unitsRepository;
             _productRepository = productRepository;
@@ -247,6 +250,10 @@ namespace Avalia.Urdal.API.Services
             Contact contactObj = order.SupplierContactId != null && order.SupplierContactId > 0 ? await _contactRepository.GetSingle(x => x.Id == order.SupplierContactId) : null;
             CustomerAddress supplierAddressObj = order.SupplierId > 0 ? await _customerAddressRepository.GetSingle(x => x.Customer_Id == order.SupplierId) : null;
 
+            var systemConfigs = await _systemConfigV2Repository.GetAll();
+
+            var showProductSupplierInfo = systemConfigs.FirstOrDefault(x => x.KeyName.ToLower() == "show_supplier_number_instead_product_number_supplier_pdf")?.Value == "true";
+
 
             var allTranslations = await _translationRepository.GetAll();
             var lang = _authServices.GetSystemLang();
@@ -302,7 +309,7 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 if (deliveryAddressObj != null)
                 {
-                    var addressProps = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City, deliveryAddressObj.Country };
+                    var addressProps = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City, deliveryAddressObj.Country }.Where(x => !string.IsNullOrEmpty(x));
                     worksheet.Cells[$"B{row}"].Value = string.Join(", ", addressProps);
                 }
 
@@ -326,7 +333,7 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 if (supplierAddressObj != null)
                 {
-                    var supplierAddressProps = new List<string>() { supplierAddressObj.PostCode, supplierAddressObj.City, supplierAddressObj.Country };
+                    var supplierAddressProps = new List<string>() { supplierAddressObj.PostCode, supplierAddressObj.City, supplierAddressObj.Country }.Where(x => !string.IsNullOrEmpty(x));
                     worksheet.Cells[$"B{row}"].Value = string.Join(", ", supplierAddressProps);
                 }
 
@@ -382,10 +389,10 @@ namespace Avalia.Urdal.API.Services
                         switch (headers[j])
                         {
                             case "Number":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].ProductNumber;
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = showProductSupplierInfo ? orderItems[i].SupplierNumber : orderItems[i].ProductNumber;
                                 break;
                             case "Product":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].ProductText;
+                                worksheet.Cells[$"{columns[j]}{row}"].Value = showProductSupplierInfo ? orderItems[i].SupplierArticleName : orderItems[i].ProductText;
                                 break;
                             case "Location Name":
                                 string receivedLocation = string.Empty;
