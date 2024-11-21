@@ -129,6 +129,15 @@ namespace Avalia.Urdal.API.ReportServices
                 employeeStatus.UserId = user.Id;
                 employeeStatus.EmployeeName = user.Name;
 
+                if (user.Employee_DepartmentId != null && user.Employee_DepartmentId > 0)
+                {
+                    var department = allDepartments.FirstOrDefault(x => x.Id == user.Employee_DepartmentId);
+                    if (department != null)
+                    {
+                        employeeStatus.Department_Name = department.Name;
+                    }
+                }
+
                 if (userFieldOfExpertise != null)
                 {
                     employeeStatus.Employee_FieldofExpertise_Name = userFieldOfExpertise.Name;
