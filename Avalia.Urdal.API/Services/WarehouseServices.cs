@@ -349,17 +349,28 @@ namespace Avalia.Urdal.API.Services
 
                 var columns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K" };
 
-                var headers = new List<string>() { "Number", "Product" };
+                var headers = new List<string>() {
+                    TranslationHelper.GetTextByTranslationKey(showProductSupplierInfo ? "message.product.articleNumber" : "message.products.number", lang, allTranslations), //"Number",
+                    TranslationHelper.GetTextByTranslationKey(showProductSupplierInfo ? "message.product.articleName" : "message.products.product", lang, allTranslations), // "Product"
+                };
+
+                headers.Add(TranslationHelper.GetTextByTranslationKey("message.product.unit", lang, allTranslations));
+
                 if (requestModel.IncludeLocation)
                 {
-                    headers.Add("Location Name");
+                    headers.Add(TranslationHelper.GetTextByTranslationKey("message.whOrder.loc", lang, allTranslations));
                 }
 
-                headers.Add("Qty");
+                headers.Add(TranslationHelper.GetTextByTranslationKey("message.products.qtyValue", lang, allTranslations));
 
                 if (requestModel.IncludePrices)
                 {
-                    headers.AddRange(new List<string>() { "Price", "Discount", "Discounted", "Total" });
+                    headers.AddRange(new List<string>() {
+                        TranslationHelper.GetTextByTranslationKey("message.products.price", lang, allTranslations), // "Price",
+                        TranslationHelper.GetTextByTranslationKey("message.whOrder.discount", lang, allTranslations), // "Discount",
+                        TranslationHelper.GetTextByTranslationKey("message.whOrder.discounted", lang, allTranslations), // "Discounted",
+                        TranslationHelper.GetTextByTranslationKey("message.common.total", lang, allTranslations), // "Total" 
+                    });
                 }
 
                 for (int i = 0; i < headers.Count; i++)
@@ -381,66 +392,70 @@ namespace Avalia.Urdal.API.Services
                     orderCurrency = new CurrencyList() { Name = "NOK" };
                 }
                 string currencyName = orderCurrency.Name;
+                var columnIndex = 0;
+
                 for (int i = 0; i < orderItems.Count(); i++)
                 {
                     row++;
-                    for (int j = 0; j < headers.Count; j++)
-                    {
-                        switch (headers[j])
-                        {
-                            case "Number":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = showProductSupplierInfo ? orderItems[i].SupplierNumber : orderItems[i].ProductNumber;
-                                break;
-                            case "Product":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = showProductSupplierInfo ? orderItems[i].SupplierArticleName : orderItems[i].ProductText;
-                                break;
-                            case "Location Name":
-                                string receivedLocation = string.Empty;
-                                if (orderItems[i].ReceivedLocations.Count > 0)
-                                {
-                                    var receivedLocations = new List<string>();
-                                    foreach (var receivedOrder in orderItems[i].ReceivedLocations)
-                                    {
-                                        receivedLocations.Add($"{receivedOrder.LocationName} ({receivedOrder.ReceivedQty})");
-                                    }
-                                    if (receivedLocations.Count > 0)
-                                    {
-                                        receivedLocation = String.Join(", ", receivedLocations.ToArray());
-                                    }
-                                }
-                                else if (orderItems[i].LocationsView.Count > 0)
-                                {
-                                    var locations = new List<string>();
-                                    foreach (var location in orderItems[i].LocationsView)
-                                    {
-                                        locations.Add($"{location.Name} ({location.StockQty})");
-                                    }
-                                    if (locations.Count > 0)
-                                    {
-                                        receivedLocation = String.Join(", ", locations.ToArray());
-                                    }
-                                }
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = receivedLocation;
-                                break;
-                            case "Qty":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].Qty, true);
-                                break;
-                            case "Price":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].DiscountedPrice, true);
-                                break;
-                            case "Discount":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((double)(orderItems[i].Discount ?? 0), true);
-                                break;
-                            case "Discounted":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((double)(orderItems[i].Discounted ?? 0), true);
-                                break;
-                            case "Total":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].TotalPrice, true);
-                                break;
-                        }
 
+                    columnIndex = 0; 
+                    worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = showProductSupplierInfo ? orderItems[i].SupplierNumber : orderItems[i].ProductNumber;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = showProductSupplierInfo ? orderItems[i].SupplierArticleName : orderItems[i].ProductText;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = orderItems[i].UnitName;
+                    columnIndex++;
+
+                    if (requestModel.IncludeLocation)
+                    {
+                        string receivedLocation = string.Empty;
+                        if (orderItems[i].ReceivedLocations.Count > 0)
+                        {
+                            var receivedLocations = new List<string>();
+                            foreach (var receivedOrder in orderItems[i].ReceivedLocations)
+                            {
+                                receivedLocations.Add($"{receivedOrder.LocationName} ({receivedOrder.ReceivedQty})");
+                            }
+                            if (receivedLocations.Count > 0)
+                            {
+                                receivedLocation = String.Join(", ", receivedLocations.ToArray());
+                            }
+                        }
+                        else if (orderItems[i].LocationsView.Count > 0)
+                        {
+                            var locations = new List<string>();
+                            foreach (var location in orderItems[i].LocationsView)
+                            {
+                                locations.Add($"{location.Name} ({location.StockQty})");
+                            }
+                            if (locations.Count > 0)
+                            {
+                                receivedLocation = String.Join(", ", locations.ToArray());
+                            }
+                        }
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = receivedLocation;
+                        columnIndex++;
                     }
 
+                    worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].Qty, true);
+                    columnIndex++;
+
+                    if (requestModel.IncludePrices)
+                    {
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].DiscountedPrice, true);
+                        columnIndex++;
+
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((double)(orderItems[i].Discount ?? 0), true);
+                        columnIndex++;
+
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((double)(orderItems[i].Discounted ?? 0), true);
+                        columnIndex++;
+
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].TotalPrice, true);
+                        columnIndex++;
+                    }
 
                     if (!string.IsNullOrEmpty(orderItems[i].Comments))
                     {
@@ -454,7 +469,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (requestModel.IncludePrices)
                 {
-                    var totalColumnStartIndex = requestModel.IncludeLocation ? 6 : 5;
+                    var totalColumnStartIndex = columnIndex - 2;
                     row++;
                     // 
                     //
@@ -485,7 +500,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = currencyName;
                 }
 
-                for (int i = 1; i < 9; i++)
+                for (int i = 1; i <= columnIndex; i++)
                 {
                     worksheet.Column(i).Width = 15;
                 }
