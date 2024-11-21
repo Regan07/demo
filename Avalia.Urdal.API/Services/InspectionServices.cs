@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Services
                     var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                     if (equipmentInspectionDetail != null)
                     {
-                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate, model.ResponsibleId);
+                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate, model.InspectionBy);
                         if (inspection != null) createdInspections.Add(inspection);
                     }
                 }
@@ -185,7 +185,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? responsibleId)
+        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? inspectionBy)
         {
             var createdInspections = new List<Inspection>();
             if (orders != null && orders.Any())
@@ -211,7 +211,7 @@ namespace Avalia.Urdal.API.Services
                             var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                             if (equipmentInspectionDetail != null)
                             {
-                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, inspectionDate, responsibleId);
+                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, inspectionDate, inspectionBy);
                                 if (inspection != null) createdInspections.Add(inspection);
                             }
                         }

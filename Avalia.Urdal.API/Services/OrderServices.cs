@@ -3737,7 +3737,7 @@ namespace Avalia.Urdal.API.Services
                     if (model.CreateInspection == true)
                     {
                         // create default checklists
-                        await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate, model.ResponsibleId);
+                        await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate, model.InspectionBy);
                     }
                 }
             }
