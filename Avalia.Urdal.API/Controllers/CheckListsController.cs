@@ -919,7 +919,8 @@ namespace Avalia.Urdal.API.Controllers
 
             paginationRequest.ActiveUserId = _authServices.GetUserId();
             parameters.Add("@userId", paginationRequest.ActiveUserId);
-            
+            parameters.Add("@controlTypeId", paginationRequest.ControlTypeId ?? 0);
+
 
             // Checklist template based checklist filter
             var checklistTemplateIds = string.Empty;
@@ -934,11 +935,9 @@ namespace Avalia.Urdal.API.Controllers
             var inspectionFilterApplied = false;
             string inspectionIdsString = string.Empty;
 
-            if (paginationRequest.Module == (int)ModuleIdConstants.EQUIPMENT 
-                    && (_inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters) 
-                            || (paginationRequest.ControlTypeId !=  null && paginationRequest.ControlTypeId > 0)))
+            if (paginationRequest.Module == (int)ModuleIdConstants.EQUIPMENT && _inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters))
             {
-                var filterInspectionEquipments = await _inspectionServices.FilterInspecitonDetails(paginationRequest.InspectionFilters, paginationRequest.Module_Record_Id, paginationRequest.ControlTypeId ?? 0);
+                var filterInspectionEquipments = await _inspectionServices.FilterInspecitonDetails(paginationRequest.InspectionFilters, paginationRequest.Module_Record_Id);
                 if (filterInspectionEquipments == null)
                 {
                     // no filter applied

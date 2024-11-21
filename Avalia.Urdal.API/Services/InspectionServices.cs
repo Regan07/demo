@@ -90,9 +90,9 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewServices = orderOverviewServices;
         }
 
-        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId, int controlTypeId = 0)
+        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
         {
-            var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentId, controlTypeId);
+            var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentId);
             
             return allInspectionDetails;
         }
@@ -469,10 +469,10 @@ namespace Avalia.Urdal.API.Services
             return filterApplied;
         }
 
-        public async Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId, int controlTypeId)
+        public async Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId)
         {
 
-            var allInspectionDetails = await ReadEquipmentInspectionDetails(equipmentId, controlTypeId);
+            var allInspectionDetails = await ReadEquipmentInspectionDetails(equipmentId);
 
             bool controlTypeFilterApplied = false;
 

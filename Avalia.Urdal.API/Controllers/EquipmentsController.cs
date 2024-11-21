@@ -1943,7 +1943,7 @@ namespace Avalia.Urdal.API.Controllers
             
             if (_inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters))
             {
-                var filterInspectionEquipments = await _inspectionServices.FilterInspecitonDetails(paginationRequest.InspectionFilters, 0, 0);
+                var filterInspectionEquipments = await _inspectionServices.FilterInspecitonDetails(paginationRequest.InspectionFilters, 0);
                 if (filterInspectionEquipments == null)
                 {
                     // no filter applied

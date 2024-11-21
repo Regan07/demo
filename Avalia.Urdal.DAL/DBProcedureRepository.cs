@@ -802,11 +802,10 @@ namespace Avalia.Urdal.DAL
         }
 
         #region inspeciton
-        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId, int controlTypeId = 0)
+        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@equipmentId", equipmentId);
-            parameters.Add("@controlTypeId", controlTypeId);
 
             using (var _con = new SqlConnection(_connString))
             {
