@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
@@ -77,6 +78,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -88,6 +91,7 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
             IDBRepository<Order> ordersRepository,
+            IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
@@ -124,6 +128,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
             IDBRepository<Department> departmentRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             ILoggerManager logger,
             IAuthServices authServices,
             IWarehouseServices warehouseServices)
@@ -137,6 +143,7 @@ namespace Avalia.Urdal.API.Services
             _warehouseServices = warehouseServices;
 
             _ordersRepository = ordersRepository;
+            _orderTypeRepository = orderTypeRepository;
             _customersRepository = customersRepository;
             _orderProductsRepository = orderProductsRepository;
             _systemConfigRepository = systemConfigRepository;
@@ -173,6 +180,8 @@ namespace Avalia.Urdal.API.Services
             _drainFillRepository = drainFillRepository;
             _departmentRepository = departmentRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
+            _serviceContractRepository = serviceContractRepository;
+            _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -3597,6 +3606,62 @@ namespace Avalia.Urdal.API.Services
                     await AddOrUpdateFromProduct(orderProducts);
                 }
             }
+        }
+
+        public async Task<List<OrderOverview>> AddProductsToOrderFromServiceContract(int serviceContractId, int orderId, List<DTO_ProductSimplifiedModelWithPriceAndSupplierId> allProducts, int userId)
+        {
+            List<OrderProduct> orderProducts = new List<OrderProduct>();
+
+            var allWarehouses = await _warehouseServices.GetMyWarehouses();
+            var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
+            var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+
+            var orderObj = await _ordersRepository.GetById(orderId);
+
+            var serviceContractObj = await _serviceContractRepository.GetById(serviceContractId);
+
+            List<ServiceContractFixedPriceAgreement> fixedPriceAgreementsProducts = (List<ServiceContractFixedPriceAgreement>)await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == serviceContractId && x.OrderType == orderObj.Type_Id);
+            if (fixedPriceAgreementsProducts.Any() && fixedPriceAgreementsProducts.Count > 0)
+            {
+                foreach (var fixedPriceAgreementsProduct in fixedPriceAgreementsProducts)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == fixedPriceAgreementsProduct.ProductId);
+                    if (productObj != null)
+                    {
+                        OrderProduct orderProduct = new OrderProduct();
+                        orderProduct.ProductId = productObj.Id;
+                        orderProduct.Cost = productObj.CostPrice;
+                        orderProduct.DateUsed = DateTime.Now;
+                        orderProduct.OrderId = orderId;
+                        orderProduct.UserId = userId;
+                        orderProduct.Supplier_Id = productObj.Supplier_Id;
+                        orderProduct.Qty = 1;
+                        orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
+                        orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
+                        orderProduct.Price = fixedPriceAgreementsProduct.CurrentPrice ?? 0;
+                        orderProduct.AddToFixedPriceRow = true;
+                        orderProduct = await getProductEarningAndDiscount(orderProduct);
+
+                        var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
+                        if (defaultWarehouseAndLocation != null)
+                        {
+                            orderProduct.WarehouseId = defaultWarehouseAndLocation.WarehouseId;
+                            orderProduct.LocationId = defaultWarehouseAndLocation.LocationId;
+                        }
+
+                        orderProduct = await _orderProductsRepository.Add(orderProduct);
+                        orderProducts.Add(orderProduct);
+                    }
+                }
+            }
+
+            List<OrderOverview> items = new List<OrderOverview>();
+            if (orderProducts.Count > 0)
+            {
+                items = await AddOrUpdateFromProduct(orderProducts);
+            }
+
+            return items;
         }
 
         public DynamicParameters GetOrderOverviewProcedureParams(int order_id, OrderOverviewGetViewFilter filter)

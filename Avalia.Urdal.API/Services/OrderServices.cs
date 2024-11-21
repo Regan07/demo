@@ -85,6 +85,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
         private readonly IDBRepository<BuildingEarningAndDiscount> _buildingEarningAndDiscountRepository;
         private readonly IDBRepository<ServiceContractEarningAndDiscount> _serviceContractEarningAndDiscountRepository;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
 
         private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
         private readonly IDBRepository<ServiceContractHourPricing> _serviceContractHourPricingRepository;
@@ -100,6 +101,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IOrderProductServices _orderProductServices;
         private readonly IOutlookServices _outlookServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IAzureBlobServices _azureBlobServices;
@@ -171,6 +173,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractEarningAndDiscount> serviceContractEarningAndDiscountRepository,
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
             IDBRepository<ServiceContractHourPricing> serviceContractHourPricingRepository,
+            IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IDBRepository<FieldOfExpertise> fieldOfExpertiseRepository,
@@ -181,6 +184,7 @@ namespace Avalia.Urdal.API.Services
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
+            IOrderProductServices orderProductServices,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             ISmtpMailboxServices smtpMailboxServices,
@@ -249,6 +253,7 @@ namespace Avalia.Urdal.API.Services
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _buildingEarningAndDiscountRepository = buildingEarningAndDiscountRepository;
             _serviceContractEarningAndDiscountRepository = serviceContractEarningAndDiscountRepository;
+            _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
 
             _buildingHourPricingRepository = buildingHourPricingRepository;
             _serviceContractHourPricingRepository = serviceContractHourPricingRepository;
@@ -266,6 +271,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointFolderServices = sharePointFolderServices;
             _smtpMailboxServices = smtpMailboxServices;
             _orderOverviewServices = orderOverviewServices;
+            _orderProductServices = orderProductServices;
             _outlookServices = outlookServices;
             _checklistServices = checklistServices;
             _azureBlobServices = azureBlobServices;
@@ -2343,7 +2349,7 @@ namespace Avalia.Urdal.API.Services
             if (wasAddedFromServiceContract)
             {
                 // clone pricing options
-                var serviceContractHourPricings = await _serviceContractHourPricingRepository.GetMultiple(x => x.ServiceContractId == obj.ServiceContractId);
+                var serviceContractHourPricings = await _serviceContractHourPricingRepository.GetMultiple(x => x.ServiceContractId == newObj.ServiceContractId);
                 if (serviceContractHourPricings != null && serviceContractHourPricings.Any())
                 {
                     var orderHourPricings = new List<OrderHourPricing>();
@@ -2366,10 +2372,18 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //clone earning and discounts
-                var earningAndDiscountsCopied = await CloneEarningAndDiscountsFromServiceContract(newObj.Id, (int)obj.ServiceContractId);
+                var earningAndDiscountsCopied = await CloneEarningAndDiscountsFromServiceContract(newObj.Id, (int)newObj.ServiceContractId);
                 if (earningAndDiscountsCopied)
                 {
                     pricesWereCopiedFromServiceContract = true;
+                }
+
+                // add products to order
+                if (serviceContractObj != null && serviceContractObj.FixedPriceAgreement == true)
+                {
+                    var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                    List<OrderOverview> orderOverviews = await _orderOverviewServices.AddProductsToOrderFromServiceContract((int)newObj.ServiceContractId, newObj.Id, allProducts.ToList(), userId);
+                    await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews);
                 }
             }
 
