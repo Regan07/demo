@@ -3725,12 +3725,12 @@ namespace Avalia.Urdal.API.Services
                     await AddHistory(newObj, "Created from equipment");
 
                     await SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
+                }
 
-                    if (model.CreateInspection == true)
-                    {
-                        // create default checklists
-                        await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate);
-                    }
+                if (model.CreateInspection == true)
+                {
+                    // create default checklists
+                    await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate);
                 }
             }
            
