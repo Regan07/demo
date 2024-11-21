@@ -205,7 +205,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     if (fixedPriceAgreement.ProductId > 0 && orderProduct.ProductId == fixedPriceAgreement.ProductId)
                                     {
-                                        orderProduct.IsFixedPriceRow = true;
+                                        orderProduct.Price = fixedPriceAgreement.CurrentPrice ?? orderProduct.Price;
                                         orderProduct.AddToFixedPriceRow = true;
                                     }
                                 }
