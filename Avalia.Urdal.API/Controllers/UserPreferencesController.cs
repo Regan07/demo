@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,9 +23,11 @@ namespace Avalia.Urdal.API.Controllers
     public class UserPreferencesController : ControllerBase
     {
         private readonly IDBRepository<UserPreference> _commonManipulations;
-        public UserPreferencesController(IDBRepository<UserPreference> commonManipulations)
+        private readonly IAuthServices _authServices;
+        public UserPreferencesController(IDBRepository<UserPreference> commonManipulations, IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -60,7 +64,41 @@ namespace Avalia.Urdal.API.Controllers
                     return obj;
                 }
             }
-           return null;
+            return null;
+        }
+
+        [HttpPost]
+        [Route("get_by_module/{module}")]
+        public async Task<List<UserPreference>> GetByModule(string module)
+        {
+            if (string.IsNullOrEmpty(module))
+            {
+                throw new Exception("Module should be passed");
+            }
+
+            var userId = _authServices.GetUserId();
+            var objs = await _commonManipulations.GetMultiple(x => x.UserId == userId && x.Identifier == module);
+
+            var results = new List<UserPreference>();
+            if (objs == null || !objs.Any())
+            {
+                var newUserPref = new UserPreference()
+                {
+                    UserId = userId,
+                    Identifier = module,
+                    Content = "{}",
+                    FilterName = "Default",
+                    IsDefault = true
+                };
+                
+                newUserPref = await _commonManipulations.Add(newUserPref);
+                results.Add(newUserPref);
+            } else
+            {
+                results = objs.ToList();
+            }
+            
+            return results;
         }
 
         [HttpPost]
@@ -157,9 +195,9 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task UpdateDefaultListItem(UserPreference obj)
         {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
+            if (obj.IsDefault == true)
             {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault == true && x.Identifier == obj.Identifier && x.UserId == obj.UserId);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id && obj.Identifier == item.Identifier)
