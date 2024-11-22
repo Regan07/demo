@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IBookingServices
     {
+        Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerByBooking(int id, BookingCustomerFilter filter);
         Task<bool> DeleteBooking(Booking obj);
         Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking obj, bool includeAlreadyBooked, string queryFrom, List<string> queryIds);
         Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action);
@@ -39,5 +40,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool CanRespond(CustomerBooking model);
         bool IsBookingOpen(Booking model);
         Task<BookingTotalComputationResponse> ComputeBooking(BookingTotalComputationModel obj);
+        Task<string> GenerateCustomersAsXlsx(Booking booking, IEnumerable<BookingCustomerAndModuleModel> records);
     }
 }   
