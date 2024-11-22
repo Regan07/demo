@@ -89,6 +89,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
+        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionRepository;
         private readonly IChecklistApiServices _checklistApiServices;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -185,7 +186,7 @@ namespace Avalia.Urdal.API.Services
             INotificationHangfireServices notificationHangfireServices,
             ISmsServices smsServices,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
-
+            IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
             IMapper mapper)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
@@ -264,7 +265,7 @@ namespace Avalia.Urdal.API.Services
             _smsServices = smsServices;
             _inspectionServices = inspectionServices;
             _mailHistoryTrackingServices = mailHistoryTrackingServices;
-
+            _equipmentInspectionRepository = equipmentInspectionRepository;
             _checklistApiServices = checklistApiServices;
 
             _mapper = mapper;
@@ -3623,6 +3624,16 @@ namespace Avalia.Urdal.API.Services
 
                     obj = validateOrderParticipantAndResponsible(obj);
 
+                    if (model.SetOrderDateFromInspectionDue == true)
+                    {
+                        var equipmentInspectionDetail = await _equipmentInspectionRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == model.ControlTypeId);
+                        if (equipmentInspectionDetail != null)
+                        {
+                            obj.StartDate = equipmentInspectionDetail.CalculatedNextVisitDate;
+                            obj.EndDate = obj.StartDate;
+                        }
+                    }
+
                     //sync to sharepoint
                     obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
@@ -3725,17 +3736,22 @@ namespace Avalia.Urdal.API.Services
                     await AddHistory(newObj, "Created from equipment");
 
                     await SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
-                }
-
-                if (model.CreateInspection == true)
-                {
-                    // create default checklists
-                    await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate);
+                    
+                    if (model.CreateInspection == true)
+                    {
+                        // create default checklists
+                        if (model.SetInspectionDateFromInspectionDue == true)
+                        {
+                            var equipmentInspectionDetail = await _equipmentInspectionRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == model.ControlTypeId);
+                            if (equipmentInspectionDetail != null)
+                            {
+                                model.InspectionDate = equipmentInspectionDetail.CalculatedNextVisitDate;
+                            }
+                        }
+                        await _inspectionServices.CreateInspectionsFromOrder(new List<Order>() { newObj }, model.ControlTypeId ?? 0, model.InspectionDate);
+                    }
                 }
             }
-           
-
-            
 
             return createdOrderIds;
         }
