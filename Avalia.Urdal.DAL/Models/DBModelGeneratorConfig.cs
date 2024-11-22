@@ -7827,6 +7827,16 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TotalNotificationEmailCount { get; set; }
         public virtual int? TotalNotificationSMSCount { get; set; }
         public virtual int? TotalNotificationSMSInvoiced { get; set; }
+        public virtual bool? ShowDecOptServWant { get; set; }
+        public virtual bool? ShowDecOptDontNeedServ { get; set; }
+        public virtual bool? ShowDecOptDontWantOfferNewEq { get; set; }
+        public virtual bool? ShowDecOptMovedAddr { get; set; }
+        public virtual bool? ShowDecOptOther { get; set; }
+        public virtual string DecOptServWantText { get; set; }
+        public virtual string DecOptDontNeedServText { get; set; }
+        public virtual string DecOptDontWantOfferNewEqText { get; set; }
+        public virtual string DecOptMovedAddrText { get; set; }
+        public virtual string DecOptOtherText { get; set; }
     }
 
     /// <summary>
@@ -7851,6 +7861,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? RespondedOn { get; set; }
         public virtual DateTime? CancelledOn { get; set; }
         public virtual int? GeneratedOrderId { get; set; }
+        public virtual bool? DecOptServWant { get; set; }
+        public virtual bool? DecOptDontNeedServ { get; set; }
+        public virtual bool? DecOptDontWantOfferNewEq { get; set; }
+        public virtual bool? DecOptMovedAddr { get; set; }
+        public virtual bool? DecOptOther { get; set; }
     }
 
     /// <summary>

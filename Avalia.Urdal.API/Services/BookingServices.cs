@@ -2,19 +2,23 @@
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Azure.Storage.Files.Shares;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using Newtonsoft.Json;
+using OfficeOpenXml;
 using PdfSharp.Pdf.Content.Objects;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -28,8 +32,13 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<User> _userRepository;
         private readonly IAdminDBRepository<OpenBookingLink> _openBookingLinkRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IBookingMailContentServices _bookingMailContentServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly ISmsServices _smsServices;
@@ -45,8 +54,13 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerBooking> customerBookingRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<User> userRepository,
             IAdminDBRepository<OpenBookingLink> openBookingLinkRepository,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             IBookingMailContentServices bookingMailContentServices,
             ISmtpMailboxServices smtpMailboxServices,
             ISmsServices smsServices,
@@ -62,8 +76,13 @@ namespace Avalia.Urdal.API.Services
             _customerBookingRepository = customerBookingRepository;
             _customerRepository = customerRepository;
             _equipmentRepository = equipmentRepository;
+            _equipmentModelRepository = equipmentModelRepository;
+            _equipmentFabricateRepository = equipmentFabricateRepository;
+            _equipmentTypeRepository = equipmentTypeRepository;
             _orderRepository = orderRepository;
+            _userRepository = userRepository;
             _openBookingLinkRepository = openBookingLinkRepository;
+            _translationRepository = translationRepository;
             _bookingMailContentServices = bookingMailContentServices;
             _smtpMailboxServices = smtpMailboxServices;
             _smsServices = smsServices;
@@ -74,6 +93,142 @@ namespace Avalia.Urdal.API.Services
             _bookingHangfireService = bookingHangfireService;
         }
 
+        public async Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerByBooking(int id, BookingCustomerFilter filter)
+        {
+            List<BookingCustomerAndModuleModel> result = new List<BookingCustomerAndModuleModel>();
+
+            var booking = await _bookingRepository.GetById(id);
+            if (booking != null)
+            {
+                var customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == id);
+                if (filter.Accepted != null) customerBookings = customerBookings.Where(x => x.Accepted == filter.Accepted).ToList();
+                if (filter.DeclinedOptions != null)
+                {
+                    string[] declinedOptions = filter.DeclinedOptions.Split(',');
+                    foreach (string declinedOption in declinedOptions)
+                    {
+                        if (declinedOptions.Contains("decoptservwant")) customerBookings = customerBookings.Where(x => x.DecOptServWant == true).ToList();
+                        if (declinedOptions.Contains("decoptdontneedserv")) customerBookings = customerBookings.Where(x => x.DecOptDontNeedServ == true).ToList();
+                        if (declinedOptions.Contains("decoptdontwantofferneweq")) customerBookings = customerBookings.Where(x => x.DecOptDontWantOfferNewEq == true).ToList();
+                        if (declinedOptions.Contains("decoptmovedaddr")) customerBookings = customerBookings.Where(x => x.DecOptMovedAddr == true).ToList();
+                        if (declinedOptions.Contains("decoptother")) customerBookings = customerBookings.Where(x => x.DecOptOther == true).ToList();
+                    }
+
+                }
+                foreach (var customerBooking in customerBookings)
+                {
+                    BookingCustomerAndModuleModel model = new BookingCustomerAndModuleModel();
+                    model.Id = customerBooking.Id;
+                    model.BookingId = booking.Id;
+                    model.BookingUUId = booking.UniqueId;
+                    model.ModuleId = booking.ModuleId;
+                    model.CustomerBookingId = customerBooking.Id;
+                    model.RecordId = customerBooking.RecordId;
+                    model.CustomerId = customerBooking.CustomerId;
+                    model.GeneratedOrderId = customerBooking.GeneratedOrderId;
+                    model.BookingLink = customerBooking.BookingLink;
+                    model.BookingLinkViewed = customerBooking.BookingLinkViewed != null ? (DateTime)customerBooking.BookingLinkViewed : null;
+                    model.Accepted = customerBooking.Accepted;
+                    model.AcceptedStartTime = customerBooking.AcceptedStartTime != null ? (DateTime)customerBooking.AcceptedStartTime : null;
+                    model.CustomerComment = customerBooking.CustomerComment;
+                    model.DecOptServWant = customerBooking.DecOptServWant;
+                    model.DecOptDontNeedServ = customerBooking.DecOptDontNeedServ;
+                    model.DecOptDontWantOfferNewEq = customerBooking.DecOptDontWantOfferNewEq;
+                    model.DecOptMovedAddr = customerBooking.DecOptMovedAddr;
+                    model.DecOptOther = customerBooking.DecOptOther;
+                    // Get customer
+                    if (customerBooking.CustomerId > 0)
+                    {
+                        Customer customer = await _customerRepository.GetById((int)customerBooking.CustomerId);
+                        if (customer != null)
+                        {
+                            model.CustomerName = customer.Name;
+                            model.CustomerEmail = customer.Email;
+                            model.CustomerPhoneDialCode = string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode;
+                            model.CustomerPhone = customer.Phone;
+                        }
+                    }
+
+                    // Get generated order
+                    if (customerBooking.GeneratedOrderId > 0)
+                    {
+                        Order order = await _orderRepository.GetById((int)customerBooking.GeneratedOrderId);
+                        if (order != null)
+                        {
+                            model.GeneratedOrderName = order.Name;
+                            model.GeneratedOrderNumber = order.Number;
+
+                            if (!string.IsNullOrEmpty(order.Responsible_Status))
+                            {
+                                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
+                                if (orderState.userid != 0)
+                                {
+                                    var user = await _userRepository.GetById(orderState.userid);
+                                    if (user != null)
+                                    {
+                                        model.GeneratedOrderAssigneeName = user.Name;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Get equipment
+                    if (customerBooking.RecordId > 0 && booking.ModuleId == (int)ModuleIdConstants.EQUIPMENT)
+                    {
+                        Equipment equipment = await _equipmentRepository.GetById((int)customerBooking.RecordId);
+                        if (equipment != null)
+                        {
+                            model.EquipmentName = equipment.Machine;
+                            model.EquipmentSerialNumber = equipment.Serial_Number;
+
+                            if (equipment.Model_Id > 0)
+                            {
+                                var equipmentModel = await _equipmentModelRepository.GetById((int)equipment.Model_Id);
+                                if (equipmentModel != null)
+                                {
+                                    model.EquipmentModel = equipmentModel.Name;
+                                }
+                            }
+
+                            if (equipment.Fabricate_Id > 0)
+                            {
+                                var equipmentFabricate = await _equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id);
+                                if (equipmentFabricate != null)
+                                {
+                                    model.EquipmentFabricate = equipmentFabricate.Name;
+                                }
+                            }
+
+                            if (equipment.Type_Id > 0)
+                            {
+                                var equipmentType = await _equipmentTypeRepository.GetById((int)equipment.Type_Id);
+                                if (equipmentType != null)
+                                {
+                                    model.EquipmentType = equipmentType.Name;
+                                }
+                            }
+                        }
+                    }
+
+                    // Get order
+                    if (customerBooking.RecordId > 0 && booking.ModuleId == (int)ModuleIdConstants.ORDER)
+                    {
+                        Order order = await _orderRepository.GetById((int)customerBooking.RecordId);
+
+                        if (order != null)
+                        {
+                            model.OrderName = order.Name;
+                            model.OrderNumber = order.Number;
+                        }
+                    }
+
+                    result.Add(model);
+                }
+            }
+
+            return result;
+        }
         public async Task<bool> DeleteBooking (Booking obj)
         {
             if (obj != null)
@@ -497,6 +652,19 @@ namespace Avalia.Urdal.API.Services
                     {
                         customerBooking.CancelledOn = DateTime.Now;
                     }
+                    if (model.Accepted == 0)
+                    {
+                        string[] declinedOptions = model.DeclinedOptions.Split(',');
+                        foreach (string declinedOption in declinedOptions)
+                        {
+                            if (declinedOptions.Contains("decoptservwant")) customerBooking.DecOptServWant = true;
+                            if (declinedOptions.Contains("decoptdontneedserv")) customerBooking.DecOptDontNeedServ = true;
+                            if (declinedOptions.Contains("decoptdontwantofferneweq")) customerBooking.DecOptDontWantOfferNewEq = true;
+                            if (declinedOptions.Contains("decoptmovedaddr")) customerBooking.DecOptMovedAddr = true;
+                            if (declinedOptions.Contains("decoptother")) customerBooking.DecOptOther = true;
+                        }
+                    }
+                    
                     await customerBookingRepository.Update(customerBooking);
 
                     // Create order
@@ -716,6 +884,148 @@ namespace Avalia.Urdal.API.Services
             return response;
         }
 
+        public async Task<string> GenerateCustomersAsXlsx(Booking booking, IEnumerable<BookingCustomerAndModuleModel> records)
+        {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Booking_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                //headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customer", lang, translations);
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.email", lang, translations);
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.sms", lang, translations);
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.record", lang, translations);
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.accepted", lang, translations);
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.generatedOrder", lang, translations);
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.responsible", lang, translations);
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.acceptedStartTime", lang, translations);
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.customerComment", lang, translations);
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.bookingLink", lang, translations);
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+
+                char headerLetter = 'K';
+                if (booking.ShowDecOptOther == true)
+                {
+                    worksheet.Cells[$"{headerLetter}{row}"].Value = booking.DecOptServWantText ?? TranslationHelper.GetTextByTranslationKey("message.booking.decOptServiceLater", lang, translations);
+                    worksheet.Cells[$"{headerLetter}{row}"].Style.Font.Bold = true;
+                    headerLetter = (char)(((int)headerLetter) + 1);
+                }
+                if (booking.ShowDecOptDontNeedServ == true)
+                {
+                    worksheet.Cells[$"{headerLetter}{row}"].Value = booking.DecOptDontNeedServText ?? TranslationHelper.GetTextByTranslationKey("message.booking.decOptDontNeedServ", lang, translations);
+                    worksheet.Cells[$"{headerLetter}{row}"].Style.Font.Bold = true;
+                    headerLetter = (char)(((int)headerLetter) + 1);
+                }
+                if (booking.ShowDecOptDontWantOfferNewEq == true)
+                {
+                    worksheet.Cells[$"{headerLetter}{row}"].Value = booking.DecOptDontWantOfferNewEqText ?? TranslationHelper.GetTextByTranslationKey("message.booking.decOptWantNewEq", lang, translations);
+                    worksheet.Cells[$"{headerLetter}{row}"].Style.Font.Bold = true;
+                    headerLetter = (char)(((int)headerLetter) + 1);
+                }
+                if (booking.ShowDecOptMovedAddr == true)
+                {
+                    worksheet.Cells[$"{headerLetter}{row}"].Value = booking.DecOptMovedAddrText ?? TranslationHelper.GetTextByTranslationKey("message.booking.decOptMovedAddr", lang, translations);
+                    worksheet.Cells[$"{headerLetter}{row}"].Style.Font.Bold = true;
+                    headerLetter = (char)(((int)headerLetter) + 1);
+                }
+                if (booking.ShowDecOptOther == true){
+                    worksheet.Cells[$"{headerLetter}{row}"].Value = booking.DecOptOtherText ?? TranslationHelper.GetTextByTranslationKey("message.booking.decOptOther", lang, translations);
+                    worksheet.Cells[$"{headerLetter}{row}"].Style.Font.Bold = true;
+                    headerLetter = (char)(((int)headerLetter) + 1);
+                }
+
+                worksheet.Cells[$"K{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptServiceLater", lang, translations);
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"L{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptDontNeedServ", lang, translations);
+                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"M{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptWantNewEq", lang, translations);
+                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"M{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptMovedAddr", lang, translations);
+                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"M{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptOther", lang, translations);
+                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+
+                foreach (var item in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.CustomerName;
+                    worksheet.Cells[$"B{row}"].Value = item.CustomerEmail;
+                    worksheet.Cells[$"C{row}"].Value = item.CustomerPhone;
+
+                    string recordName = string.Empty;
+                    if ((int)booking.ModuleId == (int)ModuleIdConstants.ORDER) recordName = (!string.IsNullOrEmpty(item.OrderNumber.ToString()) ? item.OrderNumber + " - " : "") + item.OrderName;
+                    if ((int)booking.ModuleId == (int)ModuleIdConstants.EQUIPMENT) recordName = (!string.IsNullOrEmpty(item.EquipmentSerialNumber) ? item.EquipmentSerialNumber + " - " : "") + item.EquipmentName;
+                    worksheet.Cells[$"D{row}"].Value = recordName;
+
+                    string accepted = string.Empty;
+                    if (item.Accepted == 1) accepted = TranslationHelper.GetTextByTranslationKey("message.booking.respondAccepted", lang, translations);
+                    if (item.Accepted == 2) accepted = TranslationHelper.GetTextByTranslationKey("message.booking.respondCancelled", lang, translations);
+                    if (item.Accepted == 0) accepted = TranslationHelper.GetTextByTranslationKey("message.booking.respondDeclined", lang, translations);
+                    worksheet.Cells[$"E{row}"].Value = accepted;
+
+                    worksheet.Cells[$"F{row}"].Value = item.GeneratedOrderNumber;
+                    worksheet.Cells[$"G{row}"].Value = item.GeneratedOrderAssigneeName;
+                    worksheet.Cells[$"H{row}"].Value = item.AcceptedStartTime != null ? item.AcceptedStartTime.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"I{row}"].Value = item.CustomerComment;
+
+                    string bookingLink = _configuration["WebUrl"] + $"{item.BookingLink}";
+                    worksheet.Cells[$"J{row}"].Value = bookingLink;
+
+                    char itemLetter = 'K';
+                    string transYes = TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, translations);
+                    string transNo = TranslationHelper.GetTextByTranslationKey("message.common.no", lang, translations);
+                    if (booking.ShowDecOptOther == true)
+                    {
+                        worksheet.Cells[$"{itemLetter}{row}"].Value = item.DecOptServWant == true ? transYes : transNo;
+                        itemLetter = (char)(((int)itemLetter) + 1);
+                    }
+                    if (booking.ShowDecOptDontNeedServ == true)
+                    {
+                        worksheet.Cells[$"{itemLetter}{row}"].Value = item.DecOptDontNeedServ == true ? transYes : transNo;
+                        itemLetter = (char)(((int)itemLetter) + 1);
+                    }
+                    if (booking.ShowDecOptDontWantOfferNewEq == true)
+                    {
+                        worksheet.Cells[$"{itemLetter}{row}"].Value = item.DecOptDontWantOfferNewEq == true ? transYes : transNo;
+                        itemLetter = (char)(((int)itemLetter) + 1);
+                    }
+                    if (booking.ShowDecOptMovedAddr == true)
+                    {
+                        worksheet.Cells[$"{itemLetter}{row}"].Value = item.DecOptMovedAddr == true ? transYes : transNo;
+                        itemLetter = (char)(((int)itemLetter) + 1);
+                    }
+                    if (booking.ShowDecOptOther == true)
+                    {
+                        worksheet.Cells[$"{itemLetter}{row}"].Value = item.DecOptOther == true ? transYes : transNo;
+                        itemLetter = (char)(((int)itemLetter) + 1);
+                    }
+                }
+
+                for (int i = 1; i <= 13; i++)
+                {
+                    worksheet.Column(i).Width = 20;
+                }
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
         private async Task<int> getOrderNumber(IDBRepository<Order> orderRepository)
         {
             var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
@@ -888,7 +1198,7 @@ namespace Avalia.Urdal.API.Services
             if (orderTypeIds != null)
             {
                 orderTypeIdsObj = JsonConvert.DeserializeObject<List<int>>(orderTypeIds);
-                if (orderTypeIdsObj.Count > 0)
+                if (orderTypeIdsObj != null && orderTypeIdsObj.Count > 0)
                 {
                     orders = orders.Where(i => orderTypeIdsObj.Contains((int)i.Type_Id)).ToList();
                 }
