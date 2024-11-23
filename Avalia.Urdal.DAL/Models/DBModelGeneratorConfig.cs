@@ -6909,6 +6909,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ProvisionRate { get; set; }
         public virtual bool? NotASaleProduct { get; set; }
         public virtual string AdditionalTaxRateProductIds { get; set; }
+        public virtual string OrderLineDescription { get; set; }
     }
 
     /// <summary>
