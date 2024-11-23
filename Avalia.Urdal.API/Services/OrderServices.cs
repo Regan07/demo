@@ -4000,7 +4000,7 @@ namespace Avalia.Urdal.API.Services
                                     model.InspectionDate = equipmentInspectionDetail.CalculatedNextVisitDate;
                                 }
                             }
-                            await _inspectionServices.CreateInspectionsFromOrder(createdOrders, model.ControlTypeId ?? 0, model.InspectionDate, model.InspectionBy);
+                            await _inspectionServices.CreateInspectionsFromOrder(new List<Order>() { newObj }, model.ControlTypeId ?? 0, model.InspectionDate, model.InspectionBy);
                         }
                     }
                 }

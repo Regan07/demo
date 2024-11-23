@@ -1363,7 +1363,7 @@ namespace Avalia.Urdal.API.Services
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
-                        await _orderRepository.Update(orderObj);
+                        orderObj = await _orderRepository.Update(orderObj);
                         //add history
                         await addOrderHistory(orderObj, "Invoice created");
                     }
@@ -1518,7 +1518,7 @@ namespace Avalia.Urdal.API.Services
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
-                        await _orderRepository.Update(orderObj);
+                        orderObj = await _orderRepository.Update(orderObj);
                         //add history
                         await addOrderHistory(orderObj, "Invoice created");
                     }
