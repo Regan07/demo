@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Services
                     var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                     if (equipmentInspectionDetail != null)
                     {
-                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate);
+                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate, model.InspectionBy);
                         if (inspection != null) createdInspections.Add(inspection);
                     }
                 }
@@ -185,7 +185,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate = null)
+        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? inspectionBy)
         {
             var createdInspections = new List<Inspection>();
             if (orders != null && orders.Any())
@@ -211,7 +211,7 @@ namespace Avalia.Urdal.API.Services
                             var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
                             if (equipmentInspectionDetail != null)
                             {
-                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, inspectionDate);
+                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, inspectionDate, inspectionBy);
                                 if (inspection != null) createdInspections.Add(inspection);
                             }
                         }
@@ -222,7 +222,7 @@ namespace Avalia.Urdal.API.Services
             return createdInspections;
         }
 
-        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId, DateTime? inspectionDate)
+        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId, DateTime? inspectionDate, int? inspectionBy)
         {
             if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
             {
@@ -252,6 +252,11 @@ namespace Avalia.Urdal.API.Services
                 inspection.ModifiedBy = inspection.CreatedBy;
                 inspection.ModifiedAt = DateTime.Now;
                 inspection.InspectedBy = _userId;
+
+                if (inspectionBy != null && inspectionBy > 0)
+                {
+                    inspection.InspectedBy = inspectionBy;
+                }
 
                 inspection.OrderId = orderId;
 
