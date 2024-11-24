@@ -26,9 +26,13 @@ namespace Avalia.Urdal.BLL.Models
 
         // inspection
         public int? ControlTypeId { get; set; }
+        public int? ResponsibleId { get; set; }
+        public int? InspectionBy { get; set; }
         public int? OrderId { get; set; }
         public DateTime? InspectionDate { get; set; }
         public string Description { get; set; }
+        public bool? SetOrderDateFromInspectionDue { get; set; }
+        public bool? SetInspectionDateFromInspectionDue { get; set; }
     }
 
     public class EquipmentInspectionDetailPaginationViewModel
