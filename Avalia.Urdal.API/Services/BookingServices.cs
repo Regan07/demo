@@ -920,7 +920,7 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
 
                 char headerLetter = 'K';
-                if (booking.ShowDecOptOther == true)
+                if (booking.ShowDecOptServWant == true)
                 {
                     worksheet.Cells[$"{headerLetter}{row}"].Value = booking.DecOptServWantText ?? TranslationHelper.GetTextByTranslationKey("message.booking.decOptServiceLater", lang, translations);
                     worksheet.Cells[$"{headerLetter}{row}"].Style.Font.Bold = true;
@@ -990,7 +990,7 @@ namespace Avalia.Urdal.API.Services
                     char itemLetter = 'K';
                     string transYes = TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, translations);
                     string transNo = TranslationHelper.GetTextByTranslationKey("message.common.no", lang, translations);
-                    if (booking.ShowDecOptOther == true)
+                    if (booking.ShowDecOptServWant == true)
                     {
                         worksheet.Cells[$"{itemLetter}{row}"].Value = item.DecOptServWant == true ? transYes : transNo;
                         itemLetter = (char)(((int)itemLetter) + 1);
