@@ -277,7 +277,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
-            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
+            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj }, null);
 
             return newObj;
         }
@@ -294,7 +294,7 @@ namespace Avalia.Urdal.API.Controllers
                 orderProduct.UserId = _authServices.GetUserId();
                 var newObj = await _dBRepository.Update(orderProduct);
 
-                await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
+                await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj }, null);
 
                 return newObj;
             }
@@ -398,7 +398,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
-                await orderOverviewServices.AddOrUpdateFromProduct(list);
+                await orderOverviewServices.AddOrUpdateFromProduct(list, null);
             }
             return true;
         }

@@ -113,6 +113,8 @@ namespace Avalia.Urdal.BLL.Models
         //Invoice type
         public const int INVOICE_TYPE_INVOICE = 1;
         public const int INVOICE_TYPE_CREDITNOTE = 2;
+        public static int INVOICE_TYPE_VIPPS_INVOICE = 3;
+        public static int INVOICE_TYPE_VIPPS_CREDITNOTE = 4;
 
         public static string INVOICE_STATUS_DRAFT = "draft";
         public static string INVOICE_STATUS_COMPLETED = "completed";
@@ -419,6 +421,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_DF_WIIG = 12;
         public const int INVOICE_PDF_TEMPLATE_UTSTYRSLEVRENDOREN = 14;
         public const int INVOICE_PDF_TEMPLATE_GODT_VARMT_AS = 15;
+        public const int INVOICE_PDF_TEMPLATE_NOSO = 16;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -490,5 +493,19 @@ namespace Avalia.Urdal.BLL.Models
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED = "approved";
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_DENIED = "denied";
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED = "failed";
+
+        // Order material code generator prints
+        public static string MATERIAL_LABEL = "common";
+        public static string MATERIAL_HOSE_LABEL = "hose";
+
+        // INVOICE factoring File types for SOAP integration
+        public static string INVOICE_CUSTOMER_TYPE = "customer";
+        public static string INVOICE_FACTORING_TYPE = "factoring";
+        public static string INVOICE_FAKTURA_TYPE = "faktura";
+
+        public static string PAYMENTMETHOD1_DIRECT = "Direkte";
+        public static string PAYMENTMETHOD1_DIRECT_LOWERCASE = "direkte";
+        public static string PAYMENTMETHOD1_DIRECT_EN = "Direct";
+        public static string PAYMENTMETHOD1_DIRECT_EN_LOWERCASE = "direct";
     }
 }

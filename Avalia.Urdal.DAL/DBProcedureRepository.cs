@@ -801,6 +801,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<CertificateProductView>> GetOrderCertificateProducts(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<CertificateProductView>("P_GetOrderCertificateProducts", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         #region inspeciton
         public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
         {

@@ -359,6 +359,24 @@ namespace Avalia.Urdal.API.Helpers
             return invoiceNumber;
         }
 
+        private static string createInvoiceKIDNumberForNOSOTemplate(string invoiceNumber)
+        {
+            string customerNumberForKid = string.Empty; // _configuration["Noso_Customer_Number_For_KID"];
+            int[][] sumTable = { new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9},
+                                 new int[] { 0, 2, 4, 6, 8, 1, 3, 5, 7, 9 }
+                               };
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            invoiceNumber = invoiceNumber.PadLeft(8, '0');
+            string kidNumber = $"9{customerNumberForKid}{invoiceNumber}00";
+
+            var value = checkKidDigit(kidNumber);
+            kidNumber = kidNumber + value;
+            return kidNumber;
+        }
+
         private static int checkKidDigit(string _serialNumber)
         {
             List<int> serialNumberArray = new List<int>();

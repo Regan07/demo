@@ -233,7 +233,7 @@ namespace Avalia.Urdal.API.Services
             productLines.kid = InvoiceHelper.CreateInvoiceKIDNumber(Convert.ToString(invoice.Number), Convert.ToString(customerRef.Custom_Number), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
             productLines.voucherType = duettConfiguration.InvoiceVoucherType ?? 3; // 3 - invoice, 4 - credit note 
 
-            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
             {
                 productLines.voucherType = duettConfiguration.CreditNoteVoucherType ?? 4; // 3 - invoice, 4 - credit note 
             }
@@ -303,7 +303,7 @@ namespace Avalia.Urdal.API.Services
             var saleAccountLine = new DuettVoucherLines();
             saleAccountLine.accountNumber = duettConfiguration.SaleAccountCode;
             saleAccountLine.voucherType = duettConfiguration.SaleAccountVoucherType ?? 1;
-            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
             {
                 saleAccountLine.voucherType = duettConfiguration.SaleAccountVoucherTypeForCreditNote ?? 1;
             }

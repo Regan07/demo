@@ -28,6 +28,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
+using System.Text;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOutlookServices _outlookServices;
         private readonly IOrderServices _orderServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
+        private readonly IPdfMergerServices _pdfMergerServices;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -100,7 +102,8 @@ namespace Avalia.Urdal.API.Controllers
             IOrderServices orderServices,
             IOutlookServices outlookServices,
             INotificationHangfireServices notificationHangfireServices,
-            IMapper mapper
+            IMapper mapper,
+            IPdfMergerServices pdfMergerServices
            )
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
@@ -132,6 +135,7 @@ namespace Avalia.Urdal.API.Controllers
             _outlookServices = outlookServices;
             _notificationHangfireServices = notificationHangfireServices;
             _mapper = mapper;
+            _pdfMergerServices = pdfMergerServices;
         }
 
         [HttpGet]
@@ -2497,6 +2501,70 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("print_labels/{id}/{type}")]
+        public async Task<ActionResult<string>> PrintLabels(
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
+            int id, string type)
+        {
+            var orderObj = await _dBRepository.GetById(id);
+            if (orderObj != null)
+            {
+                var list = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
+                var orderMaterials = list.ToList();
+                if (type == Constants.MATERIAL_HOSE_LABEL)
+                {
+                    orderMaterials = orderMaterials.Where(x => !string.IsNullOrEmpty(x.GeneratedCode)).ToList();
+                }
+                var customer = await _customerRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                if (customer != null)
+                {
+                    var address = await customerAddressRepository.GetSingle(x => x.Customer_Id == orderObj.CustomerId && x.Id == orderObj.DeliveryAddress);
+                    if (address == null)
+                    {
+                        address = await customerAddressRepository.GetSingle(x => x.Customer_Id == customer.Id && x.Type != null && x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
+                    }
+                    var materials = new List<OrderOverview>();
+                    double iter = (orderMaterials.Count / 50.0);
+                    var getFractionCount = Math.Ceiling(iter);
+
+                    var dbName = _authServices.GetDbName();
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    string orderFolder = tempPath + $"{dbName}_Labels_{orderObj.Number}/";
+
+                    //delete the older files
+                    CommonHelper.DeleteTempFiles(orderFolder, DateTime.Now, null);
+                    var firstFile = string.Empty;
+                    for (int i = 0; i < getFractionCount; i++)
+                    {
+                        materials = orderMaterials.Skip(i * 50).Take(50).ToList();
+                        var getContent = string.Empty;
+                        if (type == Constants.MATERIAL_HOSE_LABEL)
+                        {
+                            getContent = constuctContentForHosePDF(orderObj, materials);
+                        }
+                        else
+                        {
+                            getContent = ConstuctContentForPDF(address, materials, customer, orderObj);
+                        }
+                        if (i == 0)
+                        {
+                            firstFile = GeneratePintLabel(orderFolder, getContent, i + 1, type);
+                        }
+                        else
+                        {
+                            GeneratePintLabel(orderFolder, getContent, i + 1, type);
+                        }
+                    }
+                    var fileName = $"labels_{orderObj.Number}.pdf";
+                    var getFile = _pdfMergerServices.MergeDocuments(orderFolder, fileName);
+                    return Path.GetFileName(getFile);
+                }
+
+            }
+            throw new Exception("Unable to create! Either the order or the customer is not found.");
+        }
+
         #region Privatemethods
 
         private async Task<int> getNumber()
@@ -2872,6 +2940,164 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         #endregion PriceRequest
+
+        private string ConstuctContentForPDF(CustomerAddress address,
+            List<OrderOverview> orderMaterials, Customer customer, Order orderObj)
+        {
+            string addressFirstLine = string.Empty;
+            string addressSecondLine = string.Empty;
+            if (address != null)
+            {
+                addressFirstLine = $"{address.Address1 ?? string.Empty} {address.Address2 ?? string.Empty}";
+                addressSecondLine = $"{address.PostCode ?? string.Empty} {address.City ?? string.Empty} {address.Country ?? string.Empty}";
+            }
+
+            string cmds = "^XA";
+            cmds += "^CI28";
+            cmds += "^FO450,75";
+            cmds += "^GFA,1680,1680,28,gT0gFE,gR03gGFE,gQ01gHFE,gQ0gIFC,gP03gIFC,gP0gJFC,gO01gJFC,gO03JFE,gO07IFE,gO0JF8,Y03IFK01JFS0IFC,X07KF8I01IFEQ01KFE,03IFEI03IFCI07MFI03IFEP01MFC,03JFI07IFC001NFC003IFEP07NF," +
+                "03JF8007IFC007NFE003IFEO01OF8,01JFC003IF801PF807IFEO07OFE,007IFCI07FC003JFC7JFC07IFEO0KF1KF,003IFEI07F8007IFE00JFC07JFN01JF803JF,003JFI07F800JFC007IFE07JF8M03JF001JF8,007JFI07F801JF8007IFE07JFCM07IFE001JFC," +
+                "007JF8007F803JFI03JF07KFM0JFCI0JFC,007JFC00FF803JFI03JF03KF8L0JFCI0JFC,007JFC00FF007IFEI03JF83KFEK01JF8I0JFE,007JFE00FF007IFEI03JF83LF8J01JF8I0JFE,007KF00FF00JFCI01JF81LFEJ03JFJ07IFE," +
+                "007F3IF00FF00JFCI01JF81MFCI03JFJ07IFE,007F3IF80FF00JFCI01JF80MFEI03JFJ07IFE,00FF1IFC0FF01JFCI01JF807MF8007JFJ07IFE,00FF0IFC0FF01JF8I01JF803MFC007IFEJ07IFE,00FF0IFE1FE01JF8I03JF801NF007IFEJ0JFE," +
+                "00FF07IF1FE01JF8I03JF8007MF807IFEJ0JFE,00FF03IF9FE01JF8I03JF8003MFC07IFEJ0JFE,00FF03IF9FE01JF8I03JFJ0MFC07IFEJ0JFC,00FF01IFDFE01JF8I03JFJ03LFE07IFEJ0JFC,01FE00KFE01JF8I03JFK0LFE07IFEJ0JFC," +
+                "01FE00KFE01JF8I07IFEK03LF07IFEI01JF8,01FE007JFC01JF8I07IFEL0LF07IFEI01JF8,01FE003JFC01JF8I0JFCL03KF07IFEI03JF,01FE001JFC01JFCI0JFCM0KF07JFI03JF,01FE001JFC00JFC001JF8M07JF03JFI07IFE,01FEI0JFC00JFC003JFN03JF03JFI0JFC," +
+                "03FEI07IFC007IFE007IFEN01JF01JF801JF8,03FEI07IFC003JF00JFCN01JF00JFE03JF,03FCI03IF8001PF8N01JF007OFE,07FEI01IF8I0OFEO01JF003OF8,3IFC001IF8I07NFCO01IFE001OF,3IFCI0IF8I01MFEP01IFEI07MF8,3IFCI07FF8J07LF8P03IFEI01LFE," +
+                "7IFCI07FF8K07JF8Q03IFCJ01JFE,gT07IF8,gT0JF8,gS07JF,7gVFE,7gVF8,7gVF,7gUFC,gVF,gUF8,gTFC,,^FS";
+            cmds += "^CF0,40";
+            cmds += "^TBN,450,90^LS5";
+            cmds += "^FO15,30^FD{{customer_name}}^FS";
+            cmds += "^CFJ,28";
+            cmds += "^FO15,160^FD{{delivery_address_firstline}}^FS";
+            cmds += "^CFJ,28";
+            cmds += "^FO15,200^FD{{delivery_address_secondline}}^FS";
+            cmds += "^FO15,250^GB660,2,2^FS";
+            cmds += "^CFJ,23";
+            cmds += "^FO15,270^FDYour ref^FS";
+            cmds += "^FO180,270^FD{{your_reference}}^FS";
+
+            cmds += "^FO15,320^FDOrder No^FS";
+            cmds += "^FO180,320^FD{{order_number}}^FS";
+            cmds += "^FO15,370^FDProduct No^FS";
+            cmds += "^FO180,370^FD{{product_number}}^FS";
+            cmds += "^FO15,420^FDDescription^FS";
+            cmds += "^TBN,510,55^LS5";
+            cmds += "^FO180,420^FD{{description}}^FS";
+            cmds += "^FO15,495^FDQty^FS";
+            cmds += "^FO180,495^FD{{qty}}^FS";
+            cmds += "^BY3,2,70";
+            cmds += "^FO15,540";
+            cmds += "^BCN,70,N,N,N^FD{{product_barcode}}^FS^";
+
+            cmds += "^XZ";
+
+            StringBuilder pdfText = new StringBuilder();
+            foreach (var item in orderMaterials)
+            {
+                string currentRecord = cmds;
+                string barCode = string.Empty;
+                currentRecord = currentRecord.Replace("{{customer_name}}", customer.Name);
+                currentRecord = currentRecord.Replace("{{delivery_address_firstline}}", addressFirstLine);
+                currentRecord = currentRecord.Replace("{{delivery_address_secondline}}", addressSecondLine);
+
+                currentRecord = currentRecord.Replace("{{your_reference}}", orderObj.Your_Reference);
+                currentRecord = currentRecord.Replace("{{order_number}}", orderObj.Number.ToString());
+
+                currentRecord = currentRecord.Replace("{{product_number}}", item.Number);
+                currentRecord = currentRecord.Replace("{{description}}", item.Description);
+
+                string qty = string.Empty;
+                if (item.IsPackage != null && (bool)item.IsPackage)
+                {
+                    var childItems = orderMaterials.Where(x => x.PackageId == item.Id).ToList();
+                    if (childItems != null && childItems.Count > 0)
+                    {
+                        decimal pickedQty = childItems.Sum(x => x.Qty ?? 0);
+                        qty = CommonHelper.FormatNumberToNorwegianFormat((double)pickedQty);
+                    }
+
+                }
+                else if (item.Qty != null)
+                {
+                    qty = CommonHelper.FormatNumberToNorwegianFormat((double)item.Qty);
+                }
+
+                currentRecord = currentRecord.Replace("{{qty}}", qty);
+
+                currentRecord = currentRecord.Replace("{{product_barcode}}", item.Number ?? string.Empty);
+
+                pdfText.AppendLine(currentRecord);
+            }
+            return pdfText.ToString();
+        }
+
+        private string constuctContentForHosePDF(Order order, List<OrderOverview> orderMaterials)
+        {
+            string cmds = "^XA";
+            cmds += "^FO120,6^BQN,2,9^FDQA,{{code}}^FS";
+            cmds += "^TBN,450,90^LS5";
+            cmds += "^CFJ,20";
+            cmds += "^FO10,230^FDNOSO {{orderNo}} {{code}} {{yourRef}}^FS";
+            cmds += "^XZ";
+
+            StringBuilder pdfText = new StringBuilder();
+            foreach (var item in orderMaterials)
+            {
+                string currentRecord = cmds;
+                currentRecord = currentRecord.Replace("{{code}}", item.GeneratedCode ?? string.Empty);
+                currentRecord = currentRecord.Replace("{{orderNo}}", order.Number.ToString());
+                currentRecord = currentRecord.Replace("{{yourRef}}", order.Your_Reference ?? string.Empty);
+                pdfText.AppendLine(currentRecord);
+            }
+            return pdfText.ToString();
+        }
+
+        private string GeneratePintLabel(string orderFolder, string getContent, int fileCount, string type)
+        {
+            if (!Directory.Exists(orderFolder))
+            {
+                Directory.CreateDirectory(orderFolder);
+            }
+            var getFileExists = $"{fileCount}_image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".pdf";
+            var filePath = Path.Combine(orderFolder, getFileExists);
+
+            byte[] zpl = Encoding.UTF8.GetBytes(getContent);
+
+            // adjust print density (8dpmm), label width (4 inches), label height (6 inches), and label index (0) as necessary
+            string width = "3.34646"; // this value in inches
+            string height = "4.92126"; // this value in inches
+
+            if (type == Constants.MATERIAL_HOSE_LABEL)
+            {
+                width = "2.24409"; // this value in inches
+                height = "1.25984"; // this value in inches
+            }
+
+            var url = $"http://api.labelary.com/v1/printers/8dpmm/labels/{width}x{height}/";
+            var request = (HttpWebRequest)WebRequest.Create(url);
+            request.Method = "POST";
+            request.Accept = "application/pdf"; // omit this line to get PNG images back
+            request.ContentType = "application/x-www-form-urlencoded";
+            request.ContentLength = zpl.Length;
+
+            var requestStream = request.GetRequestStream();
+            requestStream.Write(zpl, 0, zpl.Length);
+            requestStream.Close();
+
+            try
+            {
+                var response = (HttpWebResponse)request.GetResponse();
+                var responseStream = response.GetResponseStream();
+                var fileStream = System.IO.File.Create(filePath); // change file name for PNG images
+                responseStream.CopyTo(fileStream);
+                fileStream.Close();
+                responseStream.Close();
+            }
+            catch (Exception e)
+            {
+                throw e;
+            }
+            return filePath;
+        }
 
     }
 }

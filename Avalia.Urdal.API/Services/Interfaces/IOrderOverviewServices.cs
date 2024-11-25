@@ -16,7 +16,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<ProductWarehouseLocation> GetProductDefaultWarehouseAndLocation(IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses, IEnumerable<WarehouseLocation> allWarehouseLocations, int productId);
 
         //List<ProductViewModel> GetView(int order_id);
-        Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, bool fromVismaLakksSync = false);
+        Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, HoseModel hoseModel, bool fromVismaLakksSync = false);
         Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
         Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj, IEnumerable<OrderHourPricing> fixedSalePriceItems);
         Task AdddOrUpdateFromHour(List<Hour> hours);
@@ -68,5 +68,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<OrderProduct>> AddPartialInvoiceItemsToOverview(Order order, List<InvoiceItem> invoiceItems);
         void GetAllChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords);
         Task<bool> UpdateCommentFromPackageContents(int materialId, int count);
+        Task<List<OrderMaterialParentRow>> GetOrderMaterialParentRows(int orderId);
     }
 }

@@ -235,7 +235,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                await _overviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+                await _overviewServices.AddOrUpdateFromProduct(list, null, fromVismaLakksSync);
 
 
                 if (list.Count > 0)

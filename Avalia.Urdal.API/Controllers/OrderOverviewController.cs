@@ -103,6 +103,24 @@ namespace Avalia.Urdal.API.Controllers
 
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
+            if (filter.StockFilter != null)
+            {
+                switch (filter.StockFilter)
+                {
+                    case StockFilter.StockAvailable:
+                        list = list.Where(x => (x.Product_Available > x.Qty) || x.IsPackage == true);
+                        break;
+                    case StockFilter.Backlog:
+                        list = list.Where(x => (x.Product_Available < x.Qty));
+                        break;
+                    case StockFilter.Picked:
+                        list = list.Where(x => (x.IsPackedAndStockAdjusted  == true) || x.IsPackage == true);
+                        break;
+                    default:
+                        break;
+                }
+            }
+
             return list;
         }
 
@@ -922,7 +940,30 @@ namespace Avalia.Urdal.API.Controllers
                     orderProducts.Add(orderProduct);
                 }
             }
-            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts);
+            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts, null);
+            return true;
+        }
+
+        [HttpPost]
+        [Route("create_orderoverview_from_hose/{orderId}")]
+        public async Task<ActionResult<bool>> CreateOrderOverviewRecordsForHose(int orderId, HoseModel model)
+        {
+            List<OrderProduct> orderProducts = new List<OrderProduct>();
+
+            OrderProduct orderProduct = new OrderProduct();
+            orderProduct.OrderId = orderId;
+            orderProduct.Cost = 0;
+            orderProduct.Price = 0;
+            orderProduct.Product_Text = model.HosePackageModel.Name;
+            orderProduct.Comments = model.HosePackageModel.Comments;
+            orderProduct.Qty = 1;
+            orderProduct.DateUsed = DateTime.Now;
+            orderProduct.IsPackage = true;
+            orderProduct.GeneratedCode = model.HosePackageModel.CodeValue;
+            orderProduct = await _orderProductsRepository.Add(orderProduct);
+            orderProducts.Add(orderProduct);
+
+            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts, model);
             return true;
         }
 
@@ -1801,6 +1842,13 @@ namespace Avalia.Urdal.API.Controllers
             string subject = $"{_configuration["SystemName"]} Provision rapport";
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
+        }
+
+        [HttpGet]
+        [Route("get_parent_materials/{orderId}")]
+        public async Task<ActionResult<List<OrderMaterialParentRow>>> GetOrderProductsForListView(int orderId)
+        {
+            return await _orderOverviewServices.GetOrderMaterialParentRows(orderId);
         }
 
         private DynamicParameters constructProcedureParamsForProvisionReport(OrderOverviewProvisionRequestModel request)

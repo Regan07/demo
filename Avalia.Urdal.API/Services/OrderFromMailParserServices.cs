@@ -597,7 +597,7 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        await _orderOverViewService.AddOrUpdateFromProduct(orderProducts);
+                        await _orderOverViewService.AddOrUpdateFromProduct(orderProducts, null);
                     }
                 }
             }
@@ -688,7 +688,7 @@ namespace Avalia.Urdal.API.Services
 
                     orderProductsList.Add(orderProduct);
                 }
-                return await _orderOverViewService.AddOrUpdateFromProduct(orderProductsList);
+                return await _orderOverViewService.AddOrUpdateFromProduct(orderProductsList, null);
             } else
             {
                 return new List<OrderOverview>();
