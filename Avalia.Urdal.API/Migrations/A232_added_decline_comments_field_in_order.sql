@@ -1,0 +1,2 @@
+﻿  Insert INTO [FieldCustomization] (Module, FieldName, Label, OrderIndex, IsVisible, IsRequired, IsVisibleInPwa, Type)
+  VALUES ('order', 'declinedcomments', 'message.offer.declinedComments', 36, 0, 0, 0, 'field')

@@ -3235,6 +3235,24 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
+    /// A class which represents the OfferAttachmentFile table.
+    /// </summary>
+    [Table("ModuleAttachmentFile", Schema = "dbo")]
+    public partial class ModuleAttachmentFile
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual string FilePath { get; set; }
+        public virtual int? Storage_Types { get; set; }
+        public virtual int? Record_Id { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual int? Module_Id { get; set; }
+    }
+
+
+    /// <summary>
     /// A class which represents the OfferOrderOverview table.
     /// </summary>
     [Table("OfferOrderOverview", Schema = "dbo")]
@@ -6155,6 +6173,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual int? ShipmentId { get; set; }
         public virtual string EquipmentSerialNumber { get; set; }
+        public virtual bool? IsUserActionSubmitted { get; set; }
+        public virtual DateTime? StatusUpdatedOn { get; set; }
+        public virtual string DeclinedComments { get; set; }
+        public virtual bool? IsCloned { get; set; }
     }
 
     /// <summary>
