@@ -646,24 +646,44 @@ namespace Avalia.Urdal.API.Controllers
                     // Set status based on the checklist's defect status
                     var inpsectionChecklits = inspectionChecklists.Where(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
                     string inspectionStatus = string.Empty;
-                    if (inpsectionChecklits != null && inpsectionChecklits.Any()) // One or more checklist has defects
-                    {
-                        var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
-                        inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
-
-                        if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                        {
-                            if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                            {
-                                var isHavingSmallDefects = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
+                    
+                    var havingDefects3 = inspectionChecklists.Any(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
+                    var havingDefects1Or2 = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
                                                                                         || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
 
-                                if (isHavingSmallDefects)
-                                {
-                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
-                                }
+                    var havingDefects = havingDefects1Or2 || havingDefects3;
+
+                    if (havingDefects) // One or more checklist has defects
+                    {
+                        var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
+                        if (havingDefects3 && !isAllDefectsApproved)
+                        {
+                            inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                        } 
+                        else
+                        {
+                            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+
+                            if (havingDefects1Or2)
+                            {
+                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
                             }
                         }
+                        //inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
+
+                        //if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                        //{
+                        //    if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                        //    {
+                        //        var isHavingSmallDefects = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
+                        //                                                                || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
+
+                        //        if (isHavingSmallDefects)
+                        //        {
+                        //            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                        //        }
+                        //    }
+                        //}
                     }
                     else // No defects in checklists
                     {
