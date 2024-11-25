@@ -950,17 +950,6 @@ namespace Avalia.Urdal.API.Services
                     headerLetter = (char)(((int)headerLetter) + 1);
                 }
 
-                worksheet.Cells[$"K{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptServiceLater", lang, translations);
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptDontNeedServ", lang, translations);
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptWantNewEq", lang, translations);
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptMovedAddr", lang, translations);
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.booking.decOptOther", lang, translations);
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-
                 foreach (var item in records)
                 {
                     row++;
