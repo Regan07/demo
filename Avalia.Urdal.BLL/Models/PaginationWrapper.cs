@@ -318,6 +318,7 @@ namespace Avalia.Urdal.BLL.Models
         public string TotalExVatTo { get; set; }
         public int? Completion_Type { get; set; }
         public string MailStatus { get; set; }
+        public List<int> SalesAccountIds { get; set; }
     }
 
 

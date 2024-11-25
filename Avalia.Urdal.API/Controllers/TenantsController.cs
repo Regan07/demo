@@ -18,7 +18,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.API.Services;
-using NuGet.Versioning;
 
 namespace Avalia.Urdal.API.Controllers
 {
