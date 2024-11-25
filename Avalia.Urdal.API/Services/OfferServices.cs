@@ -215,62 +215,53 @@ namespace Avalia.Urdal.API.Services
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
             if (nokCurrency == null) nokCurrency = new CurrencyList();
 
+            order.DeliveryAddress = offerObj.DeliveryAddress ?? 0;
+            order.ProjectAddressId = offerObj.ProjectAddressId ?? 0;
 
-            if (offerObj.Customer_Id != null)
+            if (order.CustomerId > 0)
             {
-
-                if (order.CustomerId > 0)
+                // if address is selected in offer, copy it to order. Or else, set the order address by the customer default address
+                if (order.DeliveryAddress == 0 || (order.ProjectAddressId == null || order.ProjectAddressId == 0))
                 {
-                    // if address is selected in offer, copy it to order. Or else, set the order address by the customer default address
-                    if (offerObj.DeliveryAddress != null)
+                    // setting a customer default address
+                    var customerAddressObj = await _customerAddressRepository.GetSingle(x => x.Customer_Id == order.CustomerId && x.IsDefault == true);
+                    if (customerAddressObj != null)
                     {
-                        order.DeliveryAddress = offerObj.DeliveryAddress ?? 0;
+                        if (order.DeliveryAddress == 0) order.DeliveryAddress = customerAddressObj.Id;
+                        if (order.ProjectAddressId == null || order.ProjectAddressId == 0) order.ProjectAddressId = customerAddressObj.Id;
                     }
-                    else
+                }
+
+
+                var customerObj = await _customersRepository.GetById(order.CustomerId);
+                if (customerObj != null)
+                {
+                    if (customerObj.Company_Id != null && customerObj.Company_Id > 0)
                     {
-                        // setting a customer default address
-                        var customerAdresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == order.CustomerId);
-                        if (customerAdresses.Any())
-                        {
-                            var customerAddressObj = customerAdresses.FirstOrDefault(x => x.IsDefault == true);
-                            if (customerAddressObj != null)
-                            {
-                                order.DeliveryAddress = customerAddressObj.Id;
-                                order.ProjectAddressId = customerAddressObj.Id;
-                            }
-                        }
+
+                        order.InvoiceTo = customerObj.Company_Id ?? 0;
+
+                        //var companyObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
+                        //if (companyObj != null && companyObj.PaymentTerm != null && companyObj.PaymentTerm > 0)
+                        //{
+                        //    order.Payment_Term = companyObj.PaymentTerm;
+                        //}
                     }
 
+                    order.RentalInvoicePeriod = customerObj.RentalInvoicePeriod;
+                    //
+                    order.CustomerEmail = customerObj.Email;
+                    order.CustomerPhone = customerObj.Phone;
+                    order.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
+                    order.PaymentMethod = customerObj.PaymentMethod;
 
-                    var customerObj = await _customersRepository.GetById(order.CustomerId);
-                    if (customerObj != null)
+                    if (customerObj.SaleTypeId != null && customerObj.SaleTypeId != 0)
                     {
-                        if (customerObj.Company_Id != null && customerObj.Company_Id > 0)
-                        {
-
-                            order.InvoiceTo = customerObj.Company_Id ?? 0;
-
-                            //var companyObj = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
-                            //if (companyObj != null && companyObj.PaymentTerm != null && companyObj.PaymentTerm > 0)
-                            //{
-                            //    order.Payment_Term = companyObj.PaymentTerm;
-                            //}
-                        }
-
-                        order.RentalInvoicePeriod = customerObj.RentalInvoicePeriod;
-                        //
-                        order.CustomerEmail = customerObj.Email;
-                        order.CustomerPhone = customerObj.Phone;
-                        order.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
-                        order.PaymentMethod = customerObj.PaymentMethod;
-
-                        if(customerObj.SaleTypeId != null && customerObj.SaleTypeId != 0)
-                        {
-                            customerSaleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
-                        }
+                        customerSaleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
                     }
                 }
             }
+
             order.Contact_Id = offerObj.Contact_Id ?? 0;
             //if (offerObj.Contact_Id != null)
             //{
@@ -791,6 +782,7 @@ namespace Avalia.Urdal.API.Services
             offer.Project_Id = orderObj.Project_Id;
             offer.ProjectLead_Id = orderObj.ProjectLead_Id;
             offer.DeliveryAddress = orderObj.DeliveryAddress;
+            offer.ProjectAddressId = orderObj.ProjectAddressId;
             //Order text and deliverty terms 
             offer.StandardOrderText = orderObj.StandardOrderText;
             offer.StandardDeliveryTerms = orderObj.StandardDeliveryTerms;
