@@ -191,6 +191,13 @@ namespace Avalia.Urdal.BLL.Models
         public const int CUSTOMER_ORDER_STATUS_INVOICED = 5;
         public const int CUSTOMER_ORDER_STATUS_ON_SERVICE = 6;
         public const int CUSTOMER_ORDER_STATUS_PAUSED = 7;
+        //
+        public const int CUSTOMER_OFFER_STATUS_Draft = 5000;
+        public const int CUSTOMER_OFFER_STATUS_NEW = 5001;
+        public const int CUSTOMER_OFFER_STATUS_SENT = 5002;
+        public const int CUSTOMER_OFFER_STATUS_ACCEPTED = 5003;
+        public const int CUSTOMER_OFFER_STATUS_DECLINED = 5004;
+        public const int CUSTOMER_OFFER_STATUS_CONTACT_ME = 5005;
 
         public static List<string> DEFAULT_STATUS_TRANSLATION_KEYS = new List<string>() { "toBeAssigned", "onGoing", "completed", "controlled", "invoiced", "onService", "paused" };
 
@@ -207,11 +214,11 @@ namespace Avalia.Urdal.BLL.Models
                                                             "ruban@avalia.no",
                                                             "vitali@avalia.no",
                                                             "timothy@avalia.no",
-                                                            "gopi@processdrive.com",
                                                             "komathi@processdrive.com",
                                                             "pavithra@processdrive.com",
-                                                            "pavankalyan.m@processdrive.com",
-                                                            "aevin.rabago@gmail.com"
+                                                            "aevin.rabago@gmail.com",
+                                                            "gopinath@processdrive.com",
+                                                            "pavankalyan.m@processdrive.com"
                                                 };
 
         public const int INVALID_TOKEN_STATUS_CODE = 410;

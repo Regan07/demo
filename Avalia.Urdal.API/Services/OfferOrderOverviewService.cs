@@ -790,10 +790,12 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.Vat != null && orderProduct.Vat != 0)
                 {
                     orderOverview.Vat = orderProduct.Vat;
+                    orderOverview.VatCode = orderProduct.VatCode;
                 }
                 else
                 {
                     orderOverview.Vat = productObj.VATId;
+                    orderOverview.VatCode = productObj.VatCode;
                 }
 
                 if (orderOverview.Vat == null)
@@ -828,6 +830,7 @@ namespace Avalia.Urdal.API.Services
                 if (orderProduct.Vat != null && orderProduct.Vat != 0)
                 {
                     orderOverview.Vat = orderProduct.Vat;
+                    orderOverview.VatCode = orderProduct.VatCode;
                 }
 
                 if (orderOverview.Vat == null || orderOverview.Vat == 0)

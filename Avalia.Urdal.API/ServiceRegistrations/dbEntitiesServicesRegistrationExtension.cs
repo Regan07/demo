@@ -427,6 +427,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OfferAttachmentFile>, DBRepository<OfferAttachmentFile>>();
             services.AddScoped<IPDOData<OfferAttachmentFile>, PDOData<OfferAttachmentFile>>();
 
+            services.AddScoped<IDBRepository<ModuleAttachmentFile>, DBRepository<ModuleAttachmentFile>>();
+            services.AddScoped<IPDOData<ModuleAttachmentFile>, PDOData<ModuleAttachmentFile>>();
+
             services.AddScoped<IDBRepository<ProductOfferAttachment>, DBRepository<ProductOfferAttachment>>();
             services.AddScoped<IPDOData<ProductOfferAttachment>, PDOData<ProductOfferAttachment>>();
 

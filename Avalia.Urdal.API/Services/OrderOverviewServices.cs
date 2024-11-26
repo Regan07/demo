@@ -76,6 +76,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentRepository;
+        private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<CodeGeneratedMaterial> _codeGeneratedRepository;
 
@@ -128,7 +130,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CodeGeneratedMaterial> codeGeneratedRepository,
             ILoggerManager logger,
             IAuthServices authServices,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IDBRepository<ModuleAttachmentFile> moduleAttachmentRepository,
+            IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository)
+            
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -176,6 +181,8 @@ namespace Avalia.Urdal.API.Services
             _departmentRepository = departmentRepository;
             _warehouseOrderItemRepository = warehouseOrderItemRepository;
             _codeGeneratedRepository = codeGeneratedRepository;
+            _moduleAttachmentRepository = moduleAttachmentRepository;
+            _productOfferAttachmentRepository = productOfferAttachmentRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -257,6 +264,7 @@ namespace Avalia.Urdal.API.Services
             List<OrderOverview> results = new List<OrderOverview>();
             if (orderProducts != null && orderProducts.Any())
             {
+                var orderProductIds = orderProducts.Select(x => x.ProductId ?? 0).Where(x => x > 0).ToList();
                 int userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
 
                 int orderId = orderProducts.FirstOrDefault().OrderId;
@@ -406,6 +414,8 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                await autoAddProductAttachmentsAsModuleAttachments(orderId, orderProductIds);
+
                 if (orderObj.IsFixedPriceOrder == true)
                 {
                     // Move all the products to fixedprice row!
@@ -418,7 +428,30 @@ namespace Avalia.Urdal.API.Services
 
             return results;
         }
-
+        private async Task autoAddProductAttachmentsAsModuleAttachments(int recordId, List<int> productIds)
+        {
+            if (productIds != null && productIds.Any())
+            {
+                var productAttachments = await _productOfferAttachmentRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+                if (productAttachments != null && productAttachments.Any())
+                {
+                    var existingAttachments = await _moduleAttachmentRepository.GetMultiple(x => x.Record_Id == recordId);
+                    foreach (var item in productAttachments)
+                    {
+                        var attachmentExists = existingAttachments.FirstOrDefault(x => x.FilePath == item.FileStorageReference);
+                        if (attachmentExists == null)
+                        {
+                            ModuleAttachmentFile invoiceAttachment = new ModuleAttachmentFile();
+                            invoiceAttachment.Record_Id = recordId;
+                            invoiceAttachment.FileName = item.FileName;
+                            invoiceAttachment.FilePath = item.FileStorageReference;
+                            invoiceAttachment.Module_Id = (int)ModuleIdConstants.ORDER;
+                            invoiceAttachment = await _moduleAttachmentRepository.Add(invoiceAttachment);
+                        }
+                    }
+                }
+            }
+        }
         private async Task<decimal> getExchangeRate(Order orderObj)
         {
             // Get currency exchange rate & apply the calculation!
@@ -3776,6 +3809,7 @@ namespace Avalia.Urdal.API.Services
                             packingList.OrderId = orderId;
                             packingList.DateOn = DateTime.Now;
                             packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
+                            packingList.Number = await getNextPackingListNumber();
                             packingList = await _packingListRepository.Add(packingList);
                         }
 
@@ -3969,6 +4003,21 @@ namespace Avalia.Urdal.API.Services
             }
             if (packingList != null && packingList.Id != 0) return packingList;
             return null;
+        }
+
+        private async Task<int> getNextPackingListNumber()
+        {
+            int numStarts = 0;
+
+            var allRecords = await _packingListRepository.GetAll();
+            if (allRecords != null && allRecords.Any())
+            {
+                numStarts = (int)allRecords.Max(x => x.Number ?? 0);
+            }
+
+            numStarts += 1;
+
+            return numStarts;
         }
 
         private async Task<bool> canCreateNewPackingList(List<PackingListSaveModel> packModels)

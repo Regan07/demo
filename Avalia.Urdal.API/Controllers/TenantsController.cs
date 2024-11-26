@@ -165,6 +165,44 @@ namespace Avalia.Urdal.API.Controllers
                             await systemConfigRepo.Update(item);
                         }
                     }
+                    var considerOrderAsOffer = existingObjs.FirstOrDefault(x => x.KeyName == "Consider_Order_As_Offer");
+                    if (considerOrderAsOffer != null && considerOrderAsOffer.Value == "true")
+                    {
+                        IDBRepository<OrderStatusList> orderStatusList = new DBRepository<OrderStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IEnumerable<OrderStatusList> existingStatuses = await orderStatusList.GetAll();
+                        var additionalStatuses = new List<OrderStatusList>
+                        {
+                            new OrderStatusList { Status = 5000, Name = "Draft", Position = 5000, Color = "#ffeb3b"},
+                            new OrderStatusList { Status = 5001, Name = "New", Position = 5001, Color = "#2196F3"},
+                            new OrderStatusList { Status = 5002, Name = "Sent", Position = 5002, Color = "#3b38e9"},
+                            new OrderStatusList { Status = 5003, Name = "Accepted", Position = 5003, Color = "#4CAF50"},
+                            new OrderStatusList { Status = 5004, Name = "Declined", Position = 5004, Color = "#F44336"},
+                            new OrderStatusList { Status = 5004, Name = "Contact me", Position = 5005, Color = "#FFA600"},
+                        };
+                        var statusesToAdd = additionalStatuses
+                            .Where(newStatus => !existingStatuses.Any(existingStatus => existingStatus.Status == newStatus.Status))
+                            .ToList();
+
+                        if (statusesToAdd.Any())
+                        {
+                            await orderStatusList.AddMultiple(statusesToAdd);
+                        }
+                        IDBRepository<OrderType> orderTypeList = new DBRepository<OrderType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IEnumerable<OrderType> existingTypes = await orderTypeList.GetAll();
+                        var additionalTypes = new List<OrderType>
+                        {
+                            new OrderType { Name = "Offer", IsActive = true}
+                        };
+                        var typesToAdd = additionalTypes
+                            .Where(newType => !existingTypes.Any(existingType => existingType.Name == newType.Name))
+                            .ToList();
+
+                        if (typesToAdd.Any())
+                        {
+                            await orderTypeList.AddMultiple(typesToAdd);
+                        }
+                    }
+
                 }
 
                 await updateSystemConfigurationAndIntegrations(model, newObj);

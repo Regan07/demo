@@ -68,5 +68,7 @@ namespace Avalia.Urdal.BLL.Models
         public string Body { get; set; }
         public string HtmlContent { get; set; }
         public bool ForApproval { get; set; }
+        public bool WithInspectionChecklist { get; set;}
+        public List<string> SharepointAttachmentIds { get; set; }
     }
 }

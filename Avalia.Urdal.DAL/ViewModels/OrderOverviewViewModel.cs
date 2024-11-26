@@ -22,6 +22,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? IsEquipmentCreated { get; set; }
 
         public int? PackingListId { get; set; }
+        public int? PackingListNumber { get; set; }
 
         [JsonConverter(typeof(NumericConverter<float>))]
         public float Product_OnStock { get; set; }

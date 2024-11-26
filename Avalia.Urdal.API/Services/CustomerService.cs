@@ -117,6 +117,7 @@ namespace Avalia.Urdal.API.Services
                 contact.Telephone = newObj.Phone;
                 contact.MobilePhone = newObj.Phone;
                 contact.IsActive = true;
+                contact.IsMain = true;
                 await _contactRepository.Add(contact);
             }
 

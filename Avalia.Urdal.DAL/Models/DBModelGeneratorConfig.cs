@@ -578,6 +578,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderId { get; set; }
         public virtual DateTime? DateOn { get; set; }
         public virtual int? PackedBy { get; set; }
+        public virtual int? Number { get; set; }
     }
 
     /// <summary>
@@ -3246,6 +3247,24 @@ namespace Avalia.Urdal.DAL.Models
 
 
     /// <summary>
+    /// A class which represents the OfferAttachmentFile table.
+    /// </summary>
+    [Table("ModuleAttachmentFile", Schema = "dbo")]
+    public partial class ModuleAttachmentFile
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual string FilePath { get; set; }
+        public virtual int? Storage_Types { get; set; }
+        public virtual int? Record_Id { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual int? Module_Id { get; set; }
+    }
+
+
+    /// <summary>
     /// A class which represents the OfferOrderOverview table.
     /// </summary>
     [Table("OfferOrderOverview", Schema = "dbo")]
@@ -3340,6 +3359,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual int? CreatedFromOrderOverviewId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual int? VatCode { get; set; }
 
     }
 
@@ -3491,6 +3511,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddToFixedPriceRow { get; set; }
         public virtual string ZoneValue { get; set; }
         public virtual int? Unit_Id { get; set; }
+        public virtual int? VatCode { get; set; }
     }
 
     /// <summary>
@@ -6181,6 +6202,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? StoreSales { get; set; }
         public virtual int? Probability { get; set; }
         public virtual int? Our_Reference { get; set; }
+        public virtual bool? IsUserActionSubmitted { get; set; }
+        public virtual DateTime? StatusUpdatedOn { get; set; }
+        public virtual string DeclinedComments { get; set; }
+        public virtual bool? IsCloned { get; set; }
     }
 
     /// <summary>
@@ -8110,6 +8135,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual string DeliveryTerm { get; set; }
     }
 
     /// <summary>
