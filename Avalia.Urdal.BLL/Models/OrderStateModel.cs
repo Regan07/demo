@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.Extensions;
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 
@@ -16,6 +17,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> order_ids { get; set; }
         public bool copy_as_sub_order { get; set; }
         public bool CopyOrderLines { get; set; }
+        public bool? FromResourcePlanner { get; set; }
     }
 
     public class CopyOfferModel : CopySubModuleRecordsSelect
@@ -31,6 +33,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool copy_equipments { get; set; }
         public bool copy_buildings { get; set; }
         public bool copy_checklists { get; set; }
+        public Order OrderObj { get; set; }
     }
 
     public class OrderIndexReference
