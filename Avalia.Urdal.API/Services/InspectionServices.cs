@@ -90,6 +90,66 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewServices = orderOverviewServices;
         }
 
+        public DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest)
+        {
+            int start = paginationRequest.page;
+            if (paginationRequest.rowsPerPage < 0) paginationRequest.rowsPerPage = Int32.MaxValue;
+            int length = paginationRequest.rowsPerPage;
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+            string searchTerm = string.Empty;
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", paginationRequest.rowsPerPage);
+
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", paginationRequest.descending);
+
+            var status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
+            {
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
+            }
+            parameters.Add("@status", status);
+            // parameters.Add("@status", paginationRequest.Status ?? string.Empty);
+            
+
+            parameters.Add("@withoutOrderOnly", paginationRequest.WithoutOrderOnly == true ? 1 : 0);
+
+            parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
+            parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
+            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+            parameters.Add("@inspectedBy", paginationRequest.InspectedBy ?? 0);
+
+
+            var orderDepartmentIds = string.Empty;
+            if (paginationRequest.OrderDepartmentIds != null && paginationRequest.OrderDepartmentIds.Any())
+            {
+                orderDepartmentIds = JsonConvert.SerializeObject(paginationRequest.OrderDepartmentIds);
+            }
+            parameters.Add("@orderDepartmentIds", orderDepartmentIds);
+
+            parameters.Add("@inspectionDateFrom", paginationRequest.InspectionDate_From);
+            parameters.Add("@inspectionDateTill", paginationRequest.InspectionDate_Till);
+
+            parameters.Add("@nextInspectionDateFrom", paginationRequest.NextInspectionDate_From);
+            parameters.Add("@nextInspectionDateTill", paginationRequest.NextInspectionDate_Till);
+
+            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+
+            return parameters;
+        }
+
         public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
         {
             var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentId);
@@ -472,6 +532,65 @@ namespace Avalia.Urdal.API.Services
             }
 
             return filterApplied;
+        }
+
+        public async Task<List<InspectionPaginationModel>> FilterInspecitons(List<InspectionSettingFilter> filters)
+        {
+            bool controlTypeFilterApplied = false;
+            var result = new List<InspectionPaginationModel>();
+            var filteredInspections = new Dictionary<int, IEnumerable<InspectionPaginationModel>>();
+            var filteredInspectionIds = new Dictionary<int, IEnumerable<int>>();
+
+            foreach (var filter in filters)
+            {
+                if ((filter.NextVisitFrom != null || filter.NextVisitTo != null)
+                    || (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+                    || (filter.InspectionStatus != null && filter.InspectionStatus.Any()))
+                {
+                    controlTypeFilterApplied = true;
+                    filter.IsFilterApplied = true;
+                }
+
+                if (filter.IsFilterApplied == true)
+                {
+                    var InspectionSearchRequest = new InspectionSearchRequest()
+                    {
+                        TypeId = filter.InspectionControlTypeId,
+                        Status = filter.InspectionStatus,
+                        InspectionDate_From = filter.LastVisitFrom,
+                        InspectionDate_Till = filter.LastVisitTo,
+                        NextInspectionDate_From = filter.NextVisitFrom,
+                        NextInspectionDate_Till = filter.NextVisitTo,
+                        page = 1,
+                        rowsPerPage = -1
+                    };
+                    var parameters = GetPaginationParams(InspectionSearchRequest);
+                    var inspecitons = await _dBProcedureRepository.PaginateInspections(parameters);
+
+                    filteredInspections.Add(filter.InspectionControlTypeId ?? 0, inspecitons);
+
+                    filteredInspectionIds.Add(filter.InspectionControlTypeId ?? 0, inspecitons.Select(x => x.Id));
+                }
+            }
+
+            if (controlTypeFilterApplied)
+            {
+                // Find intersection of all filtered inspection IDs
+                var intersectedIds = filteredInspectionIds.Values
+                    .Aggregate((current, next) => current.Intersect(next));
+
+                // Fetch inspections for the intersected IDs
+                result = filteredInspections
+                    .SelectMany(kv => kv.Value)
+                    .Where(inspection => intersectedIds.Contains(inspection.Id))
+                    .ToList();
+
+                return result;
+
+                //return equipmentInspectionDetails;
+            }
+
+            return result;
         }
 
         public async Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId)

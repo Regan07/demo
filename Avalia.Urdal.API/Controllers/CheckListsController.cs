@@ -163,7 +163,7 @@ namespace Avalia.Urdal.API.Controllers
 
             PaginationResponse<ChecklistPaginationModel> paginationResult = new PaginationResponse<ChecklistPaginationModel>();
             paginationResult.items = await dBProcedureRepository.PaginateChecklists(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
             return paginationResult;
         }
 
@@ -177,7 +177,7 @@ namespace Avalia.Urdal.API.Controllers
 
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
             return paginationResult;
         }
 
@@ -919,47 +919,39 @@ namespace Avalia.Urdal.API.Controllers
 
             paginationRequest.ActiveUserId = _authServices.GetUserId();
             parameters.Add("@userId", paginationRequest.ActiveUserId);
-            parameters.Add("@controlTypeId", paginationRequest.ControlTypeId ?? 0);
-
 
             // Checklist template based checklist filter
             var checklistTemplateIds = string.Empty;
-            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Count > 0)
+            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Any())
             {
                 checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
             }
             parameters.Add("@checklistTemplateIds", checklistTemplateIds);
 
+            // Checklist template based checklist filter
+            var controlTypeIds = string.Empty;
+            if (paginationRequest.ControlTypeIds != null && paginationRequest.ControlTypeIds.Any())
+            {
+                controlTypeIds = JsonConvert.SerializeObject(paginationRequest.ControlTypeIds);
+            }
+            parameters.Add("@controlTypeIds", controlTypeIds);
 
             var inspectionIds = new List<int>();
             var inspectionFilterApplied = false;
-            string inspectionIdsString = string.Empty;
-
             if (paginationRequest.Module == (int)ModuleIdConstants.EQUIPMENT && _inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters))
             {
-                var filterInspectionEquipments = await _inspectionServices.FilterInspecitonDetails(paginationRequest.InspectionFilters, paginationRequest.Module_Record_Id);
-                if (filterInspectionEquipments == null)
+                inspectionFilterApplied = true;
+                var filterInspections = await _inspectionServices.FilterInspecitons(paginationRequest.InspectionFilters);
+                if (paginationRequest.ControlTypeIds != null && paginationRequest.ControlTypeIds.Any())
                 {
-                    // no filter applied
+                    filterInspections = filterInspections.Where(x => paginationRequest.ControlTypeIds.Contains(x.TypeId ?? 0)).ToList();
                 }
-                else
-                {
-                    inspectionFilterApplied = true;
-                    if (filterInspectionEquipments != null && filterInspectionEquipments.Any())
-                    {
-                        inspectionIds = filterInspectionEquipments.Select(x => x.InspectionId ?? 0).Where(x => x > 0).ToList();
-                    }
-                    else
-                    {
-                        // no record should returned
-                    }
-                }
+
+                inspectionIds = filterInspections.Select(x => x.Id).Where(x => x > 0).ToList();
             }
 
-            inspectionIdsString = inspectionIds != null && inspectionIds.Any() ? JsonConvert.SerializeObject(inspectionIds) : string.Empty;
-
+            var inspectionIdsString = inspectionFilterApplied ? (inspectionIds != null && inspectionIds.Any() ? JsonConvert.SerializeObject(inspectionIds) : "[]") : string.Empty;
             parameters.Add("@inspectionFilterApplied", inspectionFilterApplied ? 1 : 0);
-
             parameters.Add("@inspectionIds", inspectionIdsString);
 
             return parameters;

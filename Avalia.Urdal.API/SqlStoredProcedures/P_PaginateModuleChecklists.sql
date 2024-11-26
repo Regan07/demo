@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateModuleChecklists]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateModuleChecklists]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -30,7 +30,7 @@
 	@fromCustomerPortal int,
 	@userId int,
 	@checklistTemplateIds NVARCHAR(max),
-	@controlTypeId int,
+	@controlTypeIds NVARCHAR(max),
 	@inspectionFilterApplied int,
 	@inspectionIds NVARCHAR(max)
 
@@ -392,7 +392,8 @@ BEGIN
 		LEFT JOIN [Customer] on [Customer].Id = Results2.Customer_Id
 		Where 
 			(@customerId = 0 OR Results2.Customer_Id = @customerId)
-			AND (@controlTypeId = 0 OR Results2.ControlTypeId = @controlTypeId)
+			AND (@controlTypeIds = '''' OR Results2.ControlTypeId In (SELECT value FROM OPENJSON(@controlTypeIds)))
+			AND @inspectionFilterApplied = 0 OR (@inspectionFilterApplied = 1 AND Results2.Inspection_Id In (SELECT value FROM OPENJSON(@inspectionIds)))
 		ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N'
 		OFFSET @offset ROWS  
 		FETCH NEXT @limit ROWS ONLY'
@@ -401,11 +402,11 @@ BEGIN
     N'@offset int, @limit int, @search NVARCHAR(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @customerId int, @module int, @categoryIds NVARCHAR(max), 
 	@periodIds NVARCHAR(max), @status int, @inspectionType int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), 
 	@created_from datetime, @created_till datetime, @updated_from datetime, @updated_till datetime, @deadline_from datetime, @deadline_till datetime,
-	@module_record_id int, @module_checklist_id int, @checklistTemplateIds NVARCHAR(max), @fromCustomerPortal int, @userId int, @controlTypeId int',
+	@module_record_id int, @module_checklist_id int, @checklistTemplateIds NVARCHAR(max), @fromCustomerPortal int, @userId int, @controlTypeIds NVARCHAR(max), @inspectionFilterApplied int, @inspectionIds NVARCHAR(max)',
     @offset, @limit, @search, @sortcolumn, @sortOrder, @user_id, @customerId, @module, @categoryIds,
 	@periodIds, @status, @inspectionType, @createdByIds, @updatedByIds, @assignedToIds, 
 	@created_from, @created_till, @updated_from, @updated_till, @deadline_from, @deadline_till,
-	@module_record_id, @module_checklist_id, @checklistTemplateIds, @fromCustomerPortal, @userId, @controlTypeId;
+	@module_record_id, @module_checklist_id, @checklistTemplateIds, @fromCustomerPortal, @userId, @controlTypeIds, @inspectionFilterApplied, @inspectionIds;
  
 	EXEC sp_recompile P_PaginateModuleChecklists
  

@@ -129,7 +129,8 @@ namespace Avalia.Urdal.BLL.Models
 
         // For excel export
         public List<RecordIdAndModuleId> ChecklistsSelected { get; set; }
-        public int? ControlTypeId { get; set; }
+        // public int? ControlTypeId { get; set; }
+        public List<int> ControlTypeIds { get; set; }
         public List<InspectionSettingFilter> InspectionFilters { get; set; }
         public string Locale { get; set; }
     }
@@ -459,10 +460,11 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int? EquipmentId { get; set; }
         public int? OrderId { get; set; }
-        public string Status { get; set; }
+        // public string Status { get; set; }
         public int? CustomerId { get; set; }
         public int? InspectedBy { get; set; }
         public List<int> OrderDepartmentIds { get; set; }
+        public List<string> Status { get; set; }
         public bool? WithoutOrderOnly { get; set; }
 
         public DateTime? InspectionDate_From { get; set; }
