@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<InvoicesResultForNordea> GetInvoiceForNordeas(List<int> invoiceIds);
         Task<NordeaCustomerAndInvoiceFilesResult> CreateCustomerAndInvoiceFiles(List<int> invoiceIds);
         Task<string> GenerateReportAndShare(NordeaShareModel model);
-        bool SyncInvoiceWithFactoringSOAP(List<InvoiceFactoringModel> factoringModels);
-        bool TestFactoringConnection();
+        Task<bool> SyncInvoiceWithFactoringSOAP(List<InvoiceFactoringModel> factoringModels);
+        Task<bool> TestFactoringConnection();
     }
 }

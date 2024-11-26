@@ -183,6 +183,7 @@ CREATE TABLE [dbo].[PaymentMethod](
 	[Name] [varchar](255) NOT NULL,
 	[IsActive] bit NOT NULL,
 	[IsDefault] bit NOT NULL,
+	[IsFactoring] bit NULL,
 	[FactoringDefaultText] varchar(MAX)
  CONSTRAINT [PK_PaymentMethod] PRIMARY KEY CLUSTERED 
 (
@@ -258,3 +259,48 @@ GO
 INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [ModuleId], [Path], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page], [TranslationKey])
 VALUES (N'Customer industry', N'Customer industry', N'Customer industry', N'Customer industry', 0, N'customer_industry', '/customer_industry' ,N'mdi-factory', (Select (Order_No) From WebPage where Path = '/customer_priority'), 0, (Select (Parent_Id) From WebPage where Path = '/customer_priority'), 1, 'customer.industries')
 GO
+
+-- ENABLE/DISABLE OPTIONS!
+INSERT INTO [dbo].[SystemConfiguration_V2]
+           ([KeyName]
+           ,[Value])
+     VALUES
+           ('EnableHoseGeneration', 'false'),
+		   ('EnableCertificateGeneration', 'false'),
+		   ('EnableVippsPayment', 'false'),
+		   ('EnableOrderProductonList', 'false'),
+		   ('EnableLabelGeneration', 'false'),
+		   ('EnablePaymentMethod1', 'false'),
+		   ('ImageForLabelGeneration', '');
+GO
+
+CREATE TABLE [dbo].[FactoringConfiguration](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[InvoiceFactoringMail_Email] [varchar](255) NULL,
+	[InvoiceFactoringMail_Subject] [varchar](255) NULL,
+	[InvoiceFactoringMail_Body] [varchar](max) NULL,
+	[InvoiceFactoringSOAPUrl] [varchar](max) NULL,
+	[InvoiceFactoringSOAPAction] [varchar](max) NULL,
+	[InvoiceFactoringSOAPAuthCode] [varchar](max) NULL,
+	[InvoiceFactoringSOAPClientId] [varchar](max) NULL
+ CONSTRAINT [PK_FactoringConfiguration] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+CREATE TABLE [dbo].[XledgerConfiguration](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[InvoiceXledgerMail_Email] [varchar](255) NULL,
+	[InvoiceXledgerMail_Subject] [varchar](255) NULL,
+	[InvoiceXledgerMail_Body] [varchar](max) NULL
+ CONSTRAINT [PK_XledgerConfiguration] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+ALTER TABLE SystemConfiguration_V2
+ALTER COLUMN [Value] varchar(MAX);

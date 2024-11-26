@@ -8199,6 +8199,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsFactoring { get; set; }
         public virtual string FactoringDefaultText { get; set; }
     }
 
@@ -8245,5 +8246,37 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Financial_Payment_Identifier_International { get; set; }
         public virtual string Financial_Institution_Branch { get; set; }
         public virtual bool IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the FactoringConfiguration table.
+    /// </summary>
+    [Table("FactoringConfiguration", Schema = "dbo")]
+    public partial class FactoringConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string InvoiceFactoringMail_Email { get; set; }
+        public virtual string InvoiceFactoringMail_Subject { get; set; }
+        public virtual string InvoiceFactoringMail_Body { get; set; }
+        public virtual string InvoiceFactoringSOAPUrl { get; set; }
+        public virtual string InvoiceFactoringSOAPAction { get; set; }
+        public virtual string InvoiceFactoringSOAPAuthCode { get; set; }
+        public virtual string InvoiceFactoringSOAPClientId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the XledgerConfiguration table.
+    /// </summary>
+    [Table("XledgerConfiguration", Schema = "dbo")]
+    public partial class XledgerConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string InvoiceXledgerMail_Email { get; set; }
+        public virtual string InvoiceXledgerMail_Subject { get; set; }
+        public virtual string InvoiceXledgerMail_Body { get; set; }
     }
 }

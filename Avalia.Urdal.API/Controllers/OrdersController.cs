@@ -2505,12 +2505,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("print_labels/{id}/{type}")]
         public async Task<ActionResult<string>> PrintLabels(
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
+            [FromServices] IDBRepository<SystemConfiguration_V2> systemConfig2Repository,
             int id, string type)
         {
             var orderObj = await _dBRepository.GetById(id);
             if (orderObj != null)
             {
+                string labelForImage = "ImageForLabelGeneration";
                 var list = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
+                var systemConfig2 = await systemConfig2Repository.GetSingle(x => x.KeyName == labelForImage);
                 var orderMaterials = list.ToList();
                 if (type == Constants.MATERIAL_HOSE_LABEL)
                 {
@@ -2545,7 +2548,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         else
                         {
-                            getContent = ConstuctContentForPDF(address, materials, customer, orderObj);
+                            getContent = ConstuctContentForPDF(address, materials, customer, orderObj, systemConfig2);
                         }
                         if (i == 0)
                         {
@@ -2942,7 +2945,7 @@ namespace Avalia.Urdal.API.Controllers
         #endregion PriceRequest
 
         private string ConstuctContentForPDF(CustomerAddress address,
-            List<OrderOverview> orderMaterials, Customer customer, Order orderObj)
+            List<OrderOverview> orderMaterials, Customer customer, Order orderObj, SystemConfiguration_V2 systemConfig2)
         {
             string addressFirstLine = string.Empty;
             string addressSecondLine = string.Empty;
@@ -2955,14 +2958,10 @@ namespace Avalia.Urdal.API.Controllers
             string cmds = "^XA";
             cmds += "^CI28";
             cmds += "^FO450,75";
-            cmds += "^GFA,1680,1680,28,gT0gFE,gR03gGFE,gQ01gHFE,gQ0gIFC,gP03gIFC,gP0gJFC,gO01gJFC,gO03JFE,gO07IFE,gO0JF8,Y03IFK01JFS0IFC,X07KF8I01IFEQ01KFE,03IFEI03IFCI07MFI03IFEP01MFC,03JFI07IFC001NFC003IFEP07NF," +
-                "03JF8007IFC007NFE003IFEO01OF8,01JFC003IF801PF807IFEO07OFE,007IFCI07FC003JFC7JFC07IFEO0KF1KF,003IFEI07F8007IFE00JFC07JFN01JF803JF,003JFI07F800JFC007IFE07JF8M03JF001JF8,007JFI07F801JF8007IFE07JFCM07IFE001JFC," +
-                "007JF8007F803JFI03JF07KFM0JFCI0JFC,007JFC00FF803JFI03JF03KF8L0JFCI0JFC,007JFC00FF007IFEI03JF83KFEK01JF8I0JFE,007JFE00FF007IFEI03JF83LF8J01JF8I0JFE,007KF00FF00JFCI01JF81LFEJ03JFJ07IFE," +
-                "007F3IF00FF00JFCI01JF81MFCI03JFJ07IFE,007F3IF80FF00JFCI01JF80MFEI03JFJ07IFE,00FF1IFC0FF01JFCI01JF807MF8007JFJ07IFE,00FF0IFC0FF01JF8I01JF803MFC007IFEJ07IFE,00FF0IFE1FE01JF8I03JF801NF007IFEJ0JFE," +
-                "00FF07IF1FE01JF8I03JF8007MF807IFEJ0JFE,00FF03IF9FE01JF8I03JF8003MFC07IFEJ0JFE,00FF03IF9FE01JF8I03JFJ0MFC07IFEJ0JFC,00FF01IFDFE01JF8I03JFJ03LFE07IFEJ0JFC,01FE00KFE01JF8I03JFK0LFE07IFEJ0JFC," +
-                "01FE00KFE01JF8I07IFEK03LF07IFEI01JF8,01FE007JFC01JF8I07IFEL0LF07IFEI01JF8,01FE003JFC01JF8I0JFCL03KF07IFEI03JF,01FE001JFC01JFCI0JFCM0KF07JFI03JF,01FE001JFC00JFC001JF8M07JF03JFI07IFE,01FEI0JFC00JFC003JFN03JF03JFI0JFC," +
-                "03FEI07IFC007IFE007IFEN01JF01JF801JF8,03FEI07IFC003JF00JFCN01JF00JFE03JF,03FCI03IF8001PF8N01JF007OFE,07FEI01IF8I0OFEO01JF003OF8,3IFC001IF8I07NFCO01IFE001OF,3IFCI0IF8I01MFEP01IFEI07MF8,3IFCI07FF8J07LF8P03IFEI01LFE," +
-                "7IFCI07FF8K07JF8Q03IFCJ01JFE,gT07IF8,gT0JF8,gS07JF,7gVFE,7gVF8,7gVF,7gUFC,gVF,gUF8,gTFC,,^FS";
+            if (systemConfig2 != null)
+            {
+                cmds += systemConfig2.Value;
+            }
             cmds += "^CF0,40";
             cmds += "^TBN,450,90^LS5";
             cmds += "^FO15,30^FD{{customer_name}}^FS";

@@ -23,6 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
+        private readonly IDBRepository<XledgerConfiguration> _xledgerRepository;
         private readonly ISmtpConfiguration _smtpConfiguration;
 
         public XledgerServices(IDBRepository<Invoice> invoicesRepository,
@@ -30,6 +31,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<PaymentMethod> paymentMethodRepository,
+            IDBRepository<XledgerConfiguration> xledgerRepository,
             ISmtpConfiguration smtpConfiguration)
         {
             _invoicesRepository = invoicesRepository;
@@ -38,6 +40,7 @@ namespace Avalia.Urdal.API.Services
             _orderRepository = orderRepository;
             _smtpConfiguration = smtpConfiguration;
             _paymentMethodRepository = paymentMethodRepository;
+            _xledgerRepository = xledgerRepository;
         }
 
         public void CreateInvoice()
@@ -285,6 +288,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> SharexLedger(xLedgerShareModel model)
         {
+            var xledgerConfig = await getXledgerConfiguration();
             string getFile = await CreateImportFile(model.InvoiceIds);
 
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -296,9 +300,8 @@ namespace Avalia.Urdal.API.Services
                     PhysicalPath = getFile
                 });
             }
-            string subject = "xLedger_GL02_NOSO";
-            string body = "Noso Hydraulics AS<br/>Hillerenveien 82<br/>5174 Mathopen<br/>" +
-                "<a href='www.nosoas.no'>www.nosoas.no</a>";
+            string subject = xledgerConfig.InvoiceXledgerMail_Subject;
+            string body = xledgerConfig.InvoiceXledgerMail_Body;
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
 
             //set the invoices as exported
@@ -318,6 +321,12 @@ namespace Avalia.Urdal.API.Services
         private void uploadToXledger(string path)
         {
 
+        }
+
+        private async Task<XledgerConfiguration> getXledgerConfiguration()
+        {
+            var result = await _xledgerRepository.GetSingle(x => x.Id != 0);
+            return result;
         }
 
         private void generateCSVFile(string path, List<XledgerGL2CSVModel> records)

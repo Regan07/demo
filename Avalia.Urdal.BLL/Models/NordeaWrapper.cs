@@ -58,6 +58,9 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<InvoiceForNordea> Invoices { get; set; }
         public CommonSetting CommonSetting { get; set; }
+        public string Factoring_Financial_Payment_Identifier_International { get; set; }
+        public string Factoring_Financial_Institution_Branch { get; set; }
+        public string Factoring_Financial_Payment_Identifier { get; set; }
         public DateTime FromDate { get; set; }
         public DateTime TillDate { get; set; }
     }

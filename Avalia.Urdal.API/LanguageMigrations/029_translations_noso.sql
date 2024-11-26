@@ -533,3 +533,58 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'factoringText', N'Factoring default text', N'Factoring default text', N'Factoring default text', N'Factoring default text')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableHose')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableHose', N'Enable hose generation', N'Enable hose generation', N'Enable hose generation', N'Enable hose generation')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableCertificate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableCertificate', N'Enable certificate generation', N'Enable certificate generation', N'Enable certificate generation', N'Enable certificate generation')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableVippsPayment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableVippsPayment', N'Enable VIPPS payment', N'Enable VIPPS payment', N'Enable VIPPS payment', N'Enable VIPPS payment')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enablePaymentMethod1')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enablePaymentMethod1', N'Enable payment method1', N'Enable payment method1', N'Enable payment method1', N'Enable payment method1')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableOrderProductOnList')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableOrderProductOnList', N'View orderproduct order on list', N'View orderproduct order on list', N'View orderproduct order on list', N'View orderproduct order on list')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableLabelGeneration')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableLabelGeneration', N'Enable label generation', N'Enable label generation', N'Enable label generation', N'Enable label generation')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'factoring' AND [Key] = 'factoringSG')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'factoring', N'factoringSG', N'Factoring SG', N'Factoring SG', N'Factoring SG', N'Factoring SG')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'factoring' AND [Key] = 'soapURL')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'factoring', N'soapURL', N'SOAP Url', N'SOAP Url', N'SOAP Url', N'SOAP Url')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'factoring' AND [Key] = 'soapAction')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'factoring', N'soapAction', N'SOAP Action', N'SOAP Action', N'SOAP Action', N'SOAP Action')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'factoring' AND [Key] = 'soapAuthCode')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'factoring', N'soapAuthCode', N'SOAP Auth Code', N'SOAP Auth Code', N'SOAP Auth Code', N'SOAP Auth Code')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'factoring' AND [Key] = 'soapClientId')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'factoring', N'soapClientId', N'SOAP ClientId', N'SOAP ClientId', N'SOAP ClientId', N'SOAP ClientId')
+END;

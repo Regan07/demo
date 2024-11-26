@@ -33,19 +33,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<PaymentMethodBankDetail> _paymentMethodBankDetailRepository;
+        private readonly IDBRepository<FactoringConfiguration> _factoringConfigRepository;
+        private readonly IDBRepository<PaymentMethod> _paymentMethodConfigRepository;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ILoggerManager _logger;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IInvoicePdfServices _invoicePdfServices;
-
-        private string _sgNumber = string.Empty;
-        private string _clientNumber = string.Empty;
-        private string _invoiceSOAPUrl = string.Empty;
-        private string _invoiceSOAPAction = string.Empty;
-        private string _invoiceSOAPAuthCode = string.Empty;
-        private string _invoiceSOAPClientId = string.Empty;
 
         public FactoringServices(IDBRepository<Invoice> invoicesRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
@@ -54,6 +49,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Country> countriesRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<PaymentMethodBankDetail> paymentMethodBankDetailRepository,
+            IDBRepository<FactoringConfiguration> factoringConfigRepository,
+            IDBRepository<PaymentMethod> paymentMethodConfigRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
             ISmtpMailboxServices smtpMailboxServices,
@@ -68,24 +65,31 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = currencyListRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _paymentMethodBankDetailRepository = paymentMethodBankDetailRepository;
+            _factoringConfigRepository = factoringConfigRepository;
+            _paymentMethodConfigRepository = paymentMethodConfigRepository;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
             _smtpMailboxServices = smtpMailboxServices;
             _invoicePdfServices = invoicePdfServices;
             _mapper = mapper;
             _logger = logger;
-
-            _sgNumber = _configuration["Noso_Nordea_SG"];
-            _clientNumber = _configuration["Noso_Customer_Number_For_KID"];
-            _invoiceSOAPUrl = _configuration["InvoiceFactoringSOAPUrl"];
-            _invoiceSOAPAction = _configuration["InvoiceFactoringSOAPAction"];
-            _invoiceSOAPAuthCode = _configuration["InvoiceFactoringSOAPAuthCode"];
-            _invoiceSOAPClientId = _configuration["InvoiceFactoringSOAPClientId"];
         }
 
         public async Task<InvoicesResultForNordea> GetInvoiceForNordeas(List<int> invoiceIds)
         {
             InvoicesResultForNordea result = new InvoicesResultForNordea();
+
+            var factoringPayment = await _paymentMethodConfigRepository.GetSingle(x => x.IsFactoring == true);
+            if (factoringPayment != null)
+            {
+                var paymentBankData = await _paymentMethodBankDetailRepository.GetSingle(x => x.PaymentMethod1Id == factoringPayment.Id);
+                if (paymentBankData != null)
+                {
+                    result.Factoring_Financial_Payment_Identifier_International = paymentBankData.Financial_Payment_Identifier_International;
+                    result.Factoring_Financial_Institution_Branch = paymentBankData.Financial_Institution_Branch;
+                    result.Factoring_Financial_Payment_Identifier = paymentBankData.Financial_Payment_Identifier;
+                }
+            }
 
             var commonSettings = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
             if (commonSettings == null)
@@ -134,6 +138,10 @@ namespace Avalia.Urdal.API.Services
             List<NordeaCustomerModel> customerRecords = new List<NordeaCustomerModel>();
             List<NordeaInvoiceModel> invoiceRecords = new List<NordeaInvoiceModel>();
 
+            var factoringModel = await getFactoringConfiguration();
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            int? customerNumberForKid = systemConfig.CustomerNumberForKidNumberGeneration;
+
             var countries = await _countriesRepository.GetAll();
             var invoicesList = await _invoicesRepository.GetAll();
             var allInvoiceItems = await _invoiceItemsRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
@@ -175,14 +183,14 @@ namespace Avalia.Urdal.API.Services
                             currency = "NOK";
                         }
 
-                        var systemConfig = invoiceObj.PaymentMethodBankDetailData != null ? JsonConvert.DeserializeObject<PaymentMethodBankDetail>(invoiceObj.PaymentMethodBankDetailData) : null;
+                        var systemConfigForBankData = invoiceObj.PaymentMethodBankDetailData != null ? JsonConvert.DeserializeObject<PaymentMethodBankDetail>(invoiceObj.PaymentMethodBankDetailData) : null;
                         string bankAccountNo = string.Empty;
-                        if (systemConfig != null)
+                        if (systemConfigForBankData != null)
                         {
-                            bankAccountNo = systemConfig.Financial_Payment_Identifier_International;
+                            bankAccountNo = systemConfigForBankData.Financial_Payment_Identifier_International;
                             //if (invoiceObj.PaymentMethod1 == Constants.PAYMENTMETHOD1_SG || invoiceObj.PaymentMethod1 == Constants.PAYMENTMETHOD1_SG_LOWERCASE)
                             //{
-                            //    bankAccountNo = systemConfig.SG_Financial_Payment_Identifier_International;
+                            //    bankAccountNo = systemConfigForBankData.SG_Financial_Payment_Identifier_International;
                             //}
                             //else if (
                             //        invoiceObj.PaymentMethod1 == Constants.PAYMENTMETHOD1_DIRECT ||
@@ -191,7 +199,7 @@ namespace Avalia.Urdal.API.Services
                             //        invoiceObj.PaymentMethod1 == Constants.PAYMENTMETHOD1_DIRECT_EN_LOWERCASE
                             //    )
                             //{
-                            //    bankAccountNo = systemConfig.Direct_Financial_Payment_Identifier_International;
+                            //    bankAccountNo = systemConfigForBankData.Direct_Financial_Payment_Identifier_International;
                             //}
                         }
                         // prepare the customer line
@@ -299,7 +307,7 @@ namespace Avalia.Urdal.API.Services
                             totalValue = totalValue.PadRight(totalValue.Length + 2, '0');
                             row.InvoiceTotal = totalValue;  // 11 digits. Position 51-61
 
-                            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
+                            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber, systemConfig);
                             row.KIDNumber = kidNumber;// invoiceObj.KidNumber.PadLeft(16, '0');  // 16 digits. Position 62-77
                             row.OriginalInvoiceNumberForCreditNote = originalInvoiceNumber.PadLeft(11, '0');    // 11 digits. Position 78-88
 
@@ -369,7 +377,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in invoiceRecords)
             {
                 invoicesContent.Append("U");
-                invoicesContent.Append(_clientNumber);
+                invoicesContent.Append(customerNumberForKid);
                 invoicesContent.Append(item.CustomerNumber);    // 9 digits. Position 06-14
                 invoicesContent.Append(item.InvoiceNumber);     // 10 digits. Position 15-24
                 invoicesContent.Append(item.InvoiceDate);       // 6 digits. Position 25-30
@@ -420,14 +428,14 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public bool TestFactoringConnection()
+        public async Task<bool> TestFactoringConnection()
         {
             List<InvoiceFactoringModel> factoringModels = new List<InvoiceFactoringModel>();
             factoringModels.Add(new InvoiceFactoringModel() { FileName = "EMPTY_Customer_File.txt", FileType = Constants.INVOICE_CUSTOMER_TYPE, FileContent = string.Empty });
             factoringModels.Add(new InvoiceFactoringModel() { FileName = "EMPTY_FACTORING_File.txt", FileType = Constants.INVOICE_FACTORING_TYPE, FileContent = string.Empty });
             factoringModels.Add(new InvoiceFactoringModel() { FileName = "EMPTY_FAKTURA_File.pdf", FileType = Constants.INVOICE_FAKTURA_TYPE, FileContent = string.Empty });
             // Sync invoices to Factoring SOAP API
-            SyncInvoiceWithFactoringSOAP(factoringModels);
+            await SyncInvoiceWithFactoringSOAP(factoringModels);
             return true;
         }
 
@@ -439,6 +447,9 @@ namespace Avalia.Urdal.API.Services
             string invoicesLogPdfPath = string.Empty;
 
             List<FactoringInvoiceModel> factoringInvoices = new List<FactoringInvoiceModel>();
+
+            var factoringModel = await getFactoringConfiguration();
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
 
             List<Invoice> allInvoices = new List<Invoice>();
             if (model.InvoiceIds != null && model.InvoiceIds != null)
@@ -596,7 +607,7 @@ namespace Avalia.Urdal.API.Services
                 string finalPath = Path.GetFileName(CreateZipFile(filePath, archiveFiles));
 
                 // Sync invoices to Factoring SOAP API
-                SyncInvoiceWithFactoringSOAP(factoringModels);
+                await SyncInvoiceWithFactoringSOAP(factoringModels);
 
                 // Remove all the files from TEMP!
                 RemoveFile(customersFilePath);
@@ -608,10 +619,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                string subject = $"{_sgNumber} Noso Hydraulics";
-                string body = "Noso Hydraulics AS<br/>Hillerenveien 82<br/>5174 Mathopen<br/>" +
-                    "<a href='www.nosoas.no'>www.nosoas.no</a>";
-
+                string subject = $"{systemConfig.CustomerNumberForKidNumberGeneration} {factoringModel.InvoiceFactoringMail_Subject}";
+                string body = factoringModel.InvoiceFactoringMail_Body;
 
                 var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
@@ -627,7 +636,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 // Sync invoices to Factoring SOAP API
-                SyncInvoiceWithFactoringSOAP(factoringModels);
+                await SyncInvoiceWithFactoringSOAP(factoringModels);
 
                 // Remove all the files from TEMP!
                 RemoveFile(customersFilePath);
@@ -747,57 +756,68 @@ namespace Avalia.Urdal.API.Services
             PdfConvert.Convert(pdfSettings);
         }
 
-        private HttpResponseMessage postXmlRequest(string baseUrl, string xmlString)
+        private HttpResponseMessage postXmlRequest(string baseUrl, string xmlString, FactoringConfiguration factoringConfig)
         {
             using (var httpClient = new HttpClient())
             {
                 var httpContent = new StringContent(xmlString, Encoding.UTF8, "text/xml");
-                httpContent.Headers.Add("SOAPAction", _invoiceSOAPAction);
+                httpContent.Headers.Add("SOAPAction", factoringConfig.InvoiceFactoringSOAPAction);
 
                 return httpClient.PostAsync(baseUrl, httpContent).Result;
             }
         }
 
-        public bool SyncInvoiceWithFactoringSOAP(List<InvoiceFactoringModel> factoringModels)
+        private async Task<FactoringConfiguration> getFactoringConfiguration()
         {
-            var url = $"{_invoiceSOAPUrl}?op=UploadFileDualFilename";
-
-            if (factoringModels != null)
-            {
-                foreach (var invoiceItem in factoringModels)
-                {
-                    try
-                    {
-                        string soapString = CreateSoapEnvelope(invoiceItem);
-                        HttpResponseMessage response = postXmlRequest(url, soapString);
-                        if (response.IsSuccessStatusCode)
-                        {
-                            string content = response.Content.ReadAsStringAsync().Result;
-                        }
-                        else
-                        {
-                            _logger.LogError($"Error while syncing Invoice {invoiceItem.FileType} via SOAP : " + response.Content.ToString());
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _logger.LogError("Error while syncing Invoice via SOAP : " + ex.ToString());
-                    }
-                }
-            }
-            return true;
+            var result = await _factoringConfigRepository.GetSingle(x => x.Id != 0);
+            return result;
         }
 
-        private string CreateSoapEnvelope(InvoiceFactoringModel factoringModel)
+        public async Task<bool> SyncInvoiceWithFactoringSOAP(List<InvoiceFactoringModel> factoringModels)
+        {
+            var factoringModel = await getFactoringConfiguration();
+            if (factoringModel != null)
+            {
+                var url = $"{factoringModel.InvoiceFactoringSOAPUrl}?op=UploadFileDualFilename";
+
+                if (factoringModels != null)
+                {
+                    foreach (var invoiceItem in factoringModels)
+                    {
+                        try
+                        {
+                            string soapString = CreateSoapEnvelope(invoiceItem, factoringModel);
+                            HttpResponseMessage response = postXmlRequest(url, soapString, factoringModel);
+                            if (response.IsSuccessStatusCode)
+                            {
+                                string content = response.Content.ReadAsStringAsync().Result;
+                            }
+                            else
+                            {
+                                _logger.LogError($"Error while syncing Invoice {invoiceItem.FileType} via SOAP : " + response.Content.ToString());
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError("Error while syncing Invoice via SOAP : " + ex.ToString());
+                        }
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
+        private string CreateSoapEnvelope(InvoiceFactoringModel factoringModel, FactoringConfiguration factoringConfiguration)
         {
             string soapContent = @"<?xml version=""1.0"" encoding=""utf-8""?>
                 <soap:Envelope xmlns:xsi=""http://www.w3.org/2001/XMLSchema-instance"" xmlns:xsd=""http://www.w3.org/2001/XMLSchema"" xmlns:soap=""http://schemas.xmlsoap.org/soap/envelope/"">
                   <soap:Body>
                     <UploadFileDualFilename xmlns=""https://www.factolink.no/"">
-                      <authCode>" + _invoiceSOAPAuthCode + @"</authCode>
+                      <authCode>" + factoringConfiguration.InvoiceFactoringSOAPAuthCode + @"</authCode>
                       <fileType>" + factoringModel.FileType + @"</fileType>
                       <fil>" + factoringModel.FileContent + @"</fil>
-                      <clientId>" + _invoiceSOAPClientId + @"</clientId>
+                      <clientId>" + factoringConfiguration.InvoiceFactoringSOAPClientId + @"</clientId>
                       <fileName>" + factoringModel.FileName + @"</fileName>
                     </UploadFileDualFilename>
                   </soap:Body>

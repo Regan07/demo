@@ -1042,6 +1042,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Country>, DBRepository<Country>>();
             services.AddScoped<IPDOData<Country>, PDOData<Country>>();
+
+            services.AddScoped<IDBRepository<FactoringConfiguration>, DBRepository<FactoringConfiguration>>();
+            services.AddScoped<IPDOData<FactoringConfiguration>, PDOData<FactoringConfiguration>>();
+
+            services.AddScoped<IDBRepository<XledgerConfiguration>, DBRepository<XledgerConfiguration>>();
+            services.AddScoped<IPDOData<XledgerConfiguration>, PDOData<XledgerConfiguration>>();
         }
     }
 }
