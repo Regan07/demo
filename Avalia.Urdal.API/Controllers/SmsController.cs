@@ -30,12 +30,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
         public SmsController(ISmsServices smsServices,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<Equipment> equipmentRepository,
-            IDBRepository<SmsSentTrack> smsSentTrackRepository)
+            IDBRepository<SmsSentTrack> smsSentTrackRepository,
+            IDBRepository<Invoice> invoiceRepository)
         {
             _smsServices = smsServices;
             _leadRepo = leadRepo;
@@ -43,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _equipmentRepository = equipmentRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
+            _invoiceRepository = invoiceRepository;
         }
 
         [HttpGet]
@@ -228,6 +231,34 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     recepients.Add(recpient);
+                }
+            }
+            else if (moduleId == (int)ModuleIdConstants.INVOICE)
+            {
+                var records = await _invoiceRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    var customerIds = records.Select(x => x.Customer_Id);
+                    var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                    foreach (var record in records)
+                    {
+                        var recpient = new ModuleReceordAndRecepients()
+                        {
+                            RecordId = record.Id,
+                            PhoneNumbers = new List<GlobalPhoneNumberModel>()
+                        };
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == record.Customer_Id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                        {
+                            recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                            {
+                                DialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode,
+                                PhoneNumber = customerObj.Phone,
+                            });
+                        }
+
+                        recepients.Add(recpient);
+                    }
                 }
             }
             return recepients;
