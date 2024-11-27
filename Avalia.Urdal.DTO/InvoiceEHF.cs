@@ -40,6 +40,7 @@ namespace Avalia.Urdal.DTO
         public string ProjectAddressData { get; set; }
 
         public string Comments { get; set; }
+        public string PaymentMethodBankDetailData { get; set; }
     }
 
     public class InvoiceItemEHF

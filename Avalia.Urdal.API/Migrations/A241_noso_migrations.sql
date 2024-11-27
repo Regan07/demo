@@ -261,18 +261,6 @@ INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled],
 VALUES (N'Delivery terms', N'Delivery terms', N'Delivery terms', N'Delivery terms', 0, N'delivery_terms', '/delivery_terms' ,N'mdi-truck', (Select (Order_No) From WebPage where Path = '/customer_priority'), 0, (Select (Parent_Id) From WebPage where Path = '/customer_priority'), 1, 'order.deliveryTerm')
 GO
 
-CREATE TABLE [dbo].[CustomerIndustry](
-	[Id] [int] IDENTITY(1,1) NOT NULL,
-	[Name] [varchar](max) NULL,
-	[IsActive] [bit] NOT NULL,
-	[IsDefault] [bit] NOT NULL,
- CONSTRAINT [PK_CustomerIndustry] PRIMARY KEY CLUSTERED 
-(
-	[Id] ASC
-)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
-) ON [PRIMARY]
-GO
-
 INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [ModuleId], [Path], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page], [TranslationKey])
 VALUES (N'Customer industry', N'Customer industry', N'Customer industry', N'Customer industry', 0, N'customer_industry', '/customer_industry' ,N'mdi-factory', (Select (Order_No) From WebPage where Path = '/customer_priority'), 0, (Select (Parent_Id) From WebPage where Path = '/customer_priority'), 1, 'customer.industries')
 GO
@@ -348,3 +336,10 @@ GO
 
 ALTER TABLE [OfferStatusList]
 	ADD Probability int;
+
+GO
+
+INSERT INTO [dbo].[ProcedureMigrations]
+           ([ProcedureName] ,[IsExecuted]) VALUES ('P_GetInvoiceEHFResult.sql' ,0);
+
+GO

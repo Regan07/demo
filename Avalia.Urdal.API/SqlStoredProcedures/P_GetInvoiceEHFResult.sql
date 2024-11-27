@@ -21,7 +21,8 @@ SELECT Invoice.Id, Invoice.Customer_Id, Invoice.Number, Invoice.Invoice_Date, In
 	Invoice.DontDoTotalRounding,
 	Invoice.Our_Reference,
 	Parent_Invoice.Number AS Ref_Invoice_Number,
-	Invoice.ProjectAddressData
+	Invoice.ProjectAddressData,
+	Invoice.PaymentMethodBankDetailData
 FROM Invoice
 LEFT JOIN Invoice AS Parent_Invoice ON Parent_Invoice.Id = Invoice.Invoice_Ref
 LEFT JOIN [Order] ON [Order].Id = Invoice.Order_Id
