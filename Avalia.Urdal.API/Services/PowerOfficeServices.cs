@@ -1419,7 +1419,6 @@ namespace Avalia.Urdal.API.Services
                     //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
                     //    vatCode = _powerOfficeConfiguration.CreditVatCode;
                     //}
-
                     invoiceItem.AccountCode = accountCode;//
                     if (item.VatCode != null)
                     {
@@ -1722,7 +1721,6 @@ namespace Avalia.Urdal.API.Services
                     _product.SalesAccount = saleAccountObj.AccountNumber;
                 }
             }
-
             //if
             //var unitObj = _productUnitsRepository.GetById(product.UnitId);
 
