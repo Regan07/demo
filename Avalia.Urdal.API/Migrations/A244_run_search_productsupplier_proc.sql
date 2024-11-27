@@ -1,0 +1,23 @@
+﻿
+INSERT INTO [dbo].[ProcedureMigrations]
+           ([ProcedureName] ,[IsExecuted]) VALUES ('P_GetSupplierProductAndPackages.sql' ,0);
+
+
+ALTER TABLE ProductSupplier 
+	ALTER COLUMN SupplierPrice decimal(18, 3) null;
+
+ALTER TABLE ProductSupplier 
+	ALTER COLUMN SupplierDiscount decimal(18, 3) null;
+
+ALTER TABLE ProductSupplier 
+	ALTER COLUMN Discounted decimal(18, 3) null;
+
+ALTER TABLE ProductSupplier 
+	ALTER COLUMN Other decimal(18, 3) null;
+
+
+ALTER TABLE ProductSupplier 
+	ALTER COLUMN RealCost decimal(18, 3) null;
+
+ALTER TABLE ProductSupplier 
+	ALTER COLUMN RealCostNOK decimal(18, 3) null;
