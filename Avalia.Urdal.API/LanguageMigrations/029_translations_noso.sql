@@ -559,6 +559,21 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableOrderProductOnList', N'View orderproduct order on list', N'View orderproduct order on list', N'View orderproduct order on list', N'View orderproduct order on list')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableOfferProbability')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableOfferProbability', N'Enable offer probability', N'Enable offer probability', N'Enable offer probability', N'Enable offer probability')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableSupplierAddon')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableSupplierAddon', N'Enable supplier addon', N'Enable supplier addon', N'Enable supplier addon', N'Enable supplier addon')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableCustomerNetPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableCustomerNetPrice', N'Enable customer netprice', N'Enable customer netprice', N'Enable customer netprice', N'Enable customer netprice')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableLabelGeneration')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableLabelGeneration', N'Enable label generation', N'Enable label generation', N'Enable label generation', N'Enable label generation')
@@ -587,4 +602,74 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'factoring' AND [Key] = 'soapClientId')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'factoring', N'soapClientId', N'SOAP ClientId', N'SOAP ClientId', N'SOAP ClientId', N'SOAP ClientId')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'turnoverReport' AND [Key] = 'groupby')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'turnoverReport', N'groupby', N'Group by', N'Group by', N'Group by', N'Group by')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'turnoverReport' AND [Key] = 'groupbyYear')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'turnoverReport', N'groupbyYear', N'Group by year', N'Grupper per år', N'Group by year', N'Group by year')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'turnoverReport' AND [Key] = 'groupbyMonth')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'turnoverReport', N'groupbyMonth', N'Group by month', N'Grupper per måned', N'Group by month', N'Group by month')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'turnoverReport' AND [Key] = 'groupbyCustomer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'turnoverReport', N'groupbyCustomer', N'Group by customer', N'Grupper per kunde', N'Group by customer', N'Group by customer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'turnOverReport')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'turnOverReport', N'Turnover report', N'Turnover report', N'Turnover report', N'Turnover report')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'topCustomers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'topCustomers', N'Top customers', N'Top customers', N'Top customers', N'Top customers')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'storeVsWeb')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'storeVsWeb', N'Store vs Web', N'Butikk vs Nett', N'Store vs Web', N'Store vs Web')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orders' AND [Key] = 'store')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orders', N'store', N'Store', N'Butikk', N'Store', N'Store')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orders' AND [Key] = 'web')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orders', N'web', N'Web', N'Nett', N'Web', N'Web')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orders' AND [Key] = 'totalInvoiced')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orders', N'totalInvoiced', N'Total invoiced', N'Totalt fakturert', N'Total invoiced', N'Total invoiced')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orders' AND [Key] = 'totalOrders')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orders', N'totalOrders', N'Total Orders', N'Totalt ordrer', N'Total Orders', N'Total Orders')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableStoreSales')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableStoreSales', N'Enable store sales', N'Enable store sales', N'Enable store sales', N'Enable store sales')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'turnover')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'turnover', N'Turnover', N'Turnover', N'Turnover', N'Turnover')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceSettings' AND [Key] = 'statusOfBankDetails')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceSettings', N'statusOfBankDetails', N'The payment method is enabled, and the banking details are configured <a href="/paymentmethod_bank_settings">here</a>.', N'The payment method is enabled, and the banking details are configured <a href="/paymentmethod_bank_settings">here</a>.', N'The payment method is enabled, and the banking details are configured <a href="/paymentmethod_bank_settings">here</a>.', N'The payment method is enabled, and the banking details are configured <a href="/paymentmethod_bank_settings">here</a>.')
 END;

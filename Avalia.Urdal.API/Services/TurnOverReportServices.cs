@@ -81,7 +81,14 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var allInvoiceItems = await _invoiceItemRepository.GetAll();
+            var invoiceIds = invoices.Select(x => x.Id).ToList();
+            var allInvoiceItems = new List<InvoiceItem>();
+            if (invoiceIds != null)
+            {
+                var list = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
+                allInvoiceItems = list.ToList();
+            }
+
             var monthList = new List<int>() { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
             var yearlyGroupedInvoices = invoices.OrderBy(x => x.Invoice_Date).GroupBy(y => y.Invoice_Date.Value.Year).OrderBy(z => z.Key);
 
@@ -146,8 +153,14 @@ namespace Avalia.Urdal.API.Services
                 invoices = invoices.Where(x => getAllCustomerIds.Contains(x.Customer_Id ?? 0)).ToList();
             }
 
+            var invoiceIds = invoices.Select(x => x.Id).ToList();
+            var allInvoiceItems = new List<InvoiceItem>();
+            if (invoiceIds != null)
+            {
+                var list = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
+                allInvoiceItems = list.ToList();
+            }
 
-            var allInvoiceItems = await _invoiceItemRepository.GetAll();
             var monthList = new List<int>() { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
             var yearlyGroupedInvoices = invoices.OrderBy(x => x.Invoice_Date).GroupBy(y => y.Invoice_Date.Value.Year).OrderBy(z => z.Key);
 
@@ -223,13 +236,19 @@ namespace Avalia.Urdal.API.Services
                 getInvoices = getInvoices.Where(x => getAllCustomerIds.Contains(x.Customer_Id ?? 0)).ToList();
             }
 
-            var allInvoiceItems = await _invoiceItemRepository.GetAll();
+            var invoiceIds = getInvoices.Select(x => x.Id).ToList();
+            var allInvoiceItems = new List<InvoiceItem>();
+            if (invoiceIds != null)
+            {
+                var list = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
+                allInvoiceItems = list.ToList();
+            }
 
             turnoverResult.Start = model.Start;
             turnoverResult.End = model.End;
             if (getInvoices != null)
             {
-                var listOfInvoices = await ConstructInvoiceModel(getInvoices, allInvoiceItems.ToList(), allIndustries.ToList(), allPriorities.ToList());
+                var listOfInvoices = await ConstructInvoiceModel(getInvoices, allInvoiceItems, allIndustries.ToList(), allPriorities.ToList());
 
                 turnoverResult.BasicTurnover = listOfInvoices.Where(x => x.VatRef > 0).Sum(x => x.SumExVatNOK);
                 turnoverResult.BasicTurnoverWithoutVat = listOfInvoices.Where(x => x.Vat == 0).Sum(x => x.SumExVatNOK);
@@ -382,37 +401,42 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<InvoiceConvertModel> getInvoiceValue(Invoice invoice, List<InvoiceItem> invoiceItems)
         {
-            var totalCostOfItems = invoiceItems.Sum(x => x.Cost) ?? 0;
-            var totalDBOfItems = invoiceItems.Sum(x => x.DB) ?? 0;
-            var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == invoice.InvoiceCurrencyId);
-            var currencyName = "NOK";
-            if (currencyObj != null)
-            {
-                currencyName = currencyObj.Name;
-            }
-
-            decimal? exchangeRate = 1;
-            if (currencyName != "NOK")
-            {
-                exchangeRate = invoice.CurrencyRate;
-            }
             InvoiceConvertModel invoiceConvertModel = new InvoiceConvertModel();
-            var totalSum = invoice.Total_Sum ?? 0;
-            decimal invoiceValue = totalSum * (decimal)exchangeRate;
-            invoiceConvertModel.Total_Sum = invoiceValue;
+            if (invoice != null)
+            {
+                var totalCostOfItems = invoiceItems.Any() ? invoiceItems.Sum(x => x.Cost) ?? 0 : 0;
+                var totalDBOfItems = invoiceItems.Any() ? invoiceItems.Sum(x => x.DB) ?? 0 : 0;
+                var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == invoice.InvoiceCurrencyId);
+                var currencyName = "NOK";
+                if (currencyObj != null)
+                {
+                    currencyName = currencyObj.Name;
+                }
 
-            var totalCost = totalCostOfItems * (decimal)exchangeRate;
-            invoiceConvertModel.TotalCostNOK = totalCost;
+                decimal? exchangeRate = 1;
+                if (currencyName != "NOK")
+                {
+                    exchangeRate = invoice.CurrencyRate;
+                }
+                if (exchangeRate == null) exchangeRate = 1;
+                var totalSum = invoice.Total_Sum ?? 0;
+                decimal invoiceValue = totalSum * (decimal)exchangeRate;
+                invoiceConvertModel.Total_Sum = invoiceValue;
 
-            var totalDB = totalDBOfItems * (decimal)exchangeRate;
-            invoiceConvertModel.TotalDBNOK = totalDB;
+                var totalCost = totalCostOfItems * (decimal)exchangeRate;
+                invoiceConvertModel.TotalCostNOK = totalCost;
 
-            var grandTotal = invoice.Grand_Total ?? 0;
-            decimal invoiceValueTotal = (grandTotal + invoice.Rounding_Value ?? 0) * (decimal)exchangeRate;
-            invoiceConvertModel.Grand_Total = invoiceValueTotal;
-            invoiceConvertModel.Currency = currencyName;
-            invoiceConvertModel.TotalDB = totalDBOfItems;
-            return invoiceConvertModel;
+                var totalDB = totalDBOfItems * (decimal)exchangeRate;
+                invoiceConvertModel.TotalDBNOK = totalDB;
+
+                var grandTotal = invoice.Grand_Total ?? 0;
+                decimal invoiceValueTotal = (grandTotal + invoice.Rounding_Value ?? 0) * (decimal)exchangeRate;
+                invoiceConvertModel.Grand_Total = invoiceValueTotal;
+                invoiceConvertModel.Currency = currencyName;
+                invoiceConvertModel.TotalDB = totalDBOfItems;
+                return invoiceConvertModel;
+            }
+            else return invoiceConvertModel; 
         }
 
         private string ConstructTurnoverDataXlsx(TurnoverResultModel turnoverResult,

@@ -661,13 +661,12 @@ namespace Avalia.Urdal.API.Services
             }
 
             //Set ourreference
-            int ourReferenceUserId = 0;
+            int ourReferenceUserId = order.Our_Reference ?? 0;
             if (order.ProjectLead_Id != null && order.ProjectLead_Id != 0)
             {
                 ourReferenceUserId = (int)order.ProjectLead_Id;
             }
-            else
-            {
+            else {
                 ourReferenceUserId = _authServices.GetUserId();
             }
             var ourReferenceUserObj = await _usersRepository.GetById(ourReferenceUserId);
@@ -766,7 +765,15 @@ namespace Avalia.Urdal.API.Services
             }
             invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
 
-            var deliveryTerm = await _deliveryTermRepository.GetSingle(x => x.Id == invoice.DeliveryTerms_Id);
+            invoice.PaymentMethod1 = order.PaymentMethod1;
+            int deliveryTermId = 0;
+            if (order.DeliveryTerms_Id != null)
+            {
+                deliveryTermId = order.DeliveryTerms_Id != null ? (int)order.DeliveryTerms_Id : (int)customerObj.DeliveryTerms_Id;
+            }
+
+            invoice.DeliveryTerms_Id = deliveryTermId;
+            var deliveryTerm = await _deliveryTermRepository.GetSingle(x => x.Id == deliveryTermId);
             if (deliveryTerm != null)
             {
                 invoice.DeliveryTermName = deliveryTerm.Name;
@@ -1299,6 +1306,8 @@ namespace Avalia.Urdal.API.Services
             obj.Duett_Voucher_Id = null;
             obj.TwentyFour7Id = null;
             obj.VismaBusiness_Id = null;
+            obj.ExportedForNordea = false;
+            obj.ExportedForXledger = false;
 
             var newObj = await _invoiceRepository.Add(obj);
 

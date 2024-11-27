@@ -1778,6 +1778,53 @@ namespace Avalia.Urdal.API.Controllers
             return await xledgerServices.SharexLedger(model);
         }
 
+        [HttpPost]
+        [Route("get_turnover_data")]
+        public async Task<ActionResult<TurnoverResultModel>> GetTurnoverRecords(
+            [FromServices] ITurnOverReportServices turnOverReportServices,
+            TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetTurnoverData(model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data_with_grouping")]
+        public async Task<ActionResult<List<TurnOverReportPerYearForDashboard>>> GetTurnOverData([FromServices] ITurnOverReportServices turnOverReportServices,
+                                                                                TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetOverallTurnoverResult(false, model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data_per_customer_with_period")]
+        public async Task<ActionResult<List<TurnOverReportPerYearForCustomerGrouping>>> GetTurnOverDataForCustomerGrouping([FromServices] ITurnOverReportServices turnOverReportServices,
+                                                                                TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetOverallTurnoverResultForCustomerGrouping(model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data_per_customer")]
+        public async Task<ActionResult<List<TurnOverReportPerCustomer>>> GetTurnOverDataPerCustomer([FromServices] ITurnOverReportServices turnOverReportServices,
+                                                                                TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetTurnOverReportPerCustomers(model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("generate_excel_turnover")]
+        public async Task<ActionResult<string>> GenerateExcelTurnover(
+            [FromServices] ITurnOverReportServices turnOverReportServices,
+            TurnoverRequestModel model)
+        {
+            var filePath = await turnOverReportServices.ExportTurnoverData(model);
+            return Path.GetFileName(filePath);
+        }
+
         private async Task<bool> CheckForCustomerCanReceiveEFaktura(Invoice invoiceObj, ICompelloEInvoiceConfiguration compelloEInvoiceConfiguration)
         {
             bool canCustomerReceiveEfaktura = false;

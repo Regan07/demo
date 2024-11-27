@@ -69,5 +69,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void GetAllChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords);
         Task<bool> UpdateCommentFromPackageContents(int materialId, int count);
         Task<List<OrderMaterialParentRow>> GetOrderMaterialParentRows(int orderId);
+        Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
+        Task<bool> CheckIfNetPriceOptionIsEnabled();
     }
 }

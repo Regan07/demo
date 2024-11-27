@@ -34,6 +34,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<OfferHourPricing> _offerHourPricingRepository;
+        private readonly IDBRepository<CustomerNetPrice> _customerNetPriceRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IAuthServices _authServices;
 
         public OfferOrderOverviewService(
@@ -55,6 +57,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<ProductPackage> productPackagesRepository,
             IDBRepository<OfferHourPricing> offerHourPricingRepository,
+            IDBRepository<CustomerNetPrice> customerNetPriceRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IAuthServices authServices)
         {
             _configuration = configuration;
@@ -73,6 +77,8 @@ namespace Avalia.Urdal.API.Services
             _offerAttachmentRepository = offerAttachmentRepository;
             _productSupplierRepository = productSupplierRepository;
             _offerHourPricingRepository = offerHourPricingRepository;
+            _customerNetPriceRepository = customerNetPriceRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
 
             _productPackagesRepository = productPackagesRepository;
             _authServices = authServices;
@@ -896,6 +902,14 @@ namespace Avalia.Urdal.API.Services
                     await _offerProductsRepository.Update(orderProduct);
                 }
             }
+
+            bool isNetPriceEnabled = await CheckIfNetPriceOptionIsEnabled();
+            if (isNetPriceEnabled)
+            {
+                orderOverview = await getSalePriceFromNetPriceUnderCustomer(offerObj, orderOverview, productObj);
+            }
+
+
             //if it is not a rate then set discount #8869
             //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
             //{
@@ -1038,6 +1052,54 @@ namespace Avalia.Urdal.API.Services
 
             orderOverview.CostEarning_Percentage = Math.Round(grossMargin, 2, MidpointRounding.AwayFromZero);
             return orderOverview.CostEarning_Percentage;
+        }
+
+        private async Task<OfferOrderOverview> getSalePriceFromNetPriceUnderCustomer(Offer offerObj, OfferOrderOverview orderOverview, Product productObj)
+        {
+            if (orderOverview.Product_Id != null && orderOverview.Product_Id > 0 && productObj != null)
+            {
+                var customerNetPrice = await GetCustomerNetPriceForSaleOrder(offerObj, orderOverview.Product_Id ?? 0);
+                if (customerNetPrice != null)
+                {
+                    if (customerNetPrice.SalesPrice != 0)
+                    {
+                        orderOverview.Base_Price = customerNetPrice.SalesPrice;
+                        if (orderOverview.Base_Price < productObj.CostPrice)
+                        {
+                            orderOverview.Base_Price = productObj.CostPrice ?? 0;
+                        }
+                        else
+                        {
+                            orderOverview.Discount = 0;// #13141- when taking price from customer price, set discount to 0
+                        }
+                    }
+                }
+            }
+            return orderOverview;
+        }
+
+        public async Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Offer offerObj, int productid)
+        {
+            var netPrices = await _customerNetPriceRepository.GetMultiple(x => x.CustomerId == offerObj.Customer_Id && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date);
+            if (netPrices.Any())
+            {
+                return netPrices.OrderByDescending(x => x.ValidUntil).FirstOrDefault();
+            }
+            return null;
+        }
+
+        public async Task<bool> CheckIfNetPriceOptionIsEnabled()
+        {
+            var systemConfigV2 = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.ENABLE_NETPRICE_OPTION);
+            if (systemConfigV2 != null)
+            {
+                bool result;
+                if (bool.TryParse(systemConfigV2.Value, out result))
+                {
+                    return result;
+                }
+            }
+            return false;
         }
 
         //private async Task<Customer> getInvoiceCustomer(int offer_id)

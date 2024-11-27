@@ -1030,6 +1030,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool IsInternal { get; set; }
         public virtual bool? IsClosed { get; set; }
+        public virtual int? Probability { get; set; }
     }
 
 
@@ -2895,6 +2896,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? StatusUpdatedOn { get; set; }
         public virtual int? ShipmentId { get; set; }
         public virtual int? ProjectAddressId { get; set; }
+        public virtual int? Probability { get; set; }
+        public virtual int? DeliveryTerms_Id { get; set; }
+        public virtual int? PaymentMethod1 { get; set; }
+        public virtual bool? StoreSales { get; set; }
+        public virtual DateTime? DeliveryDate { get; set; }
+        public virtual int? InvoiceTo { get; set; }
     }
 
     /// <summary>
@@ -6200,7 +6207,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeliveryTerms_Id { get; set; }
         public virtual int? PaymentMethod1 { get; set; }
         public virtual bool? StoreSales { get; set; }
-        public virtual int? Probability { get; set; }
         public virtual int? Our_Reference { get; set; }
         public virtual bool? IsUserActionSubmitted { get; set; }
         public virtual DateTime? StatusUpdatedOn { get; set; }

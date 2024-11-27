@@ -6329,20 +6329,20 @@ namespace Avalia.Urdal.API.Services
                               <h4>{TranslationHelper.GetTextByTranslationKey("message.orders.invoiceAddress", locale, allTranslations)}</h4>
                               <div class='information-box address-box'>
                                 <h4>{payload.CustomerName ?? "&nbsp;"}</h4>
-                                <h4>{payload.InvoiceAddressObjData.Address1 ?? "&nbsp;"}</h4>
-                                <h4>{payload.InvoiceAddressObjData.Address2 ?? "&nbsp;"}</h4>
-                                <h4>{payload.InvoiceAddressObjData.PostCode ?? "&nbsp;"} {payload.InvoiceAddressObjData.City ?? "&nbsp;"}</h4>
-                                <h4>{payload.InvoiceAddressObjData.Country ?? "&nbsp;"}</h4>
+                                <h4>{payload.CustomerAddressObjData.Address1 ?? "&nbsp;"}</h4>
+                                <h4>{payload.CustomerAddressObjData.Address2 ?? "&nbsp;"}</h4>
+                                <h4>{payload.CustomerAddressObjData.PostCode ?? "&nbsp;"} {payload.CustomerAddressObjData.City ?? "&nbsp;"}</h4>
+                                <h4>{payload.CustomerAddressObjData.Country ?? "&nbsp;"}</h4>
                               </div>
                             </div>
                             <div class='col-xs-6 noso_info'>
                               <h4>{TranslationHelper.GetTextByTranslationKey("message.orders.deliveryAddress", locale, allTranslations)}</h4>
                               <div class='information-box address-box'>
                                 <h4>{payload.OrderCustomerName ?? "&nbsp;"}</h4>
-                                <h4>{payload.CustomerAddressObjData.Address1 ?? "&nbsp;"}</h4>
-                                <h4>{payload.CustomerAddressObjData.Address2 ?? "&nbsp;"}</h4>
-                                <h4>{payload.CustomerAddressObjData.PostCode ?? "&nbsp;"} {payload.CustomerAddressObjData.City ?? "&nbsp;"}</h4>
-                                <h4>{payload.CustomerAddressObjData.Country ?? "&nbsp;"}</h4>
+                                <h4>{payload.ProjectAddressObjData.Address1 ?? "&nbsp;"}</h4>
+                                <h4>{payload.ProjectAddressObjData.Address2 ?? "&nbsp;"}</h4>
+                                <h4>{payload.ProjectAddressObjData.PostCode ?? "&nbsp;"} {payload.ProjectAddressObjData.City ?? "&nbsp;"}</h4>
+                                <h4>{payload.ProjectAddressObjData.Country ?? "&nbsp;"}</h4>
                               </div>
                             </div>
                           </div>

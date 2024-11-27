@@ -217,6 +217,7 @@ namespace Avalia.Urdal.API.Services
 
             order.DeliveryAddress = offerObj.DeliveryAddress ?? 0;
             order.ProjectAddressId = offerObj.ProjectAddressId ?? 0;
+            order.InvoiceTo = offerObj.InvoiceTo ?? 0;
 
             if (order.CustomerId > 0)
             {
@@ -330,6 +331,9 @@ namespace Avalia.Urdal.API.Services
             order.StartDate = DateTime.Now;
             order.OrderDate = DateTime.Now;
 
+            order.DeliveryTerms_Id = offerObj.DeliveryTerms_Id ?? 0;
+            order.PaymentMethod1 = offerObj.PaymentMethod1;
+            order.DeliveryDate = offerObj.DeliveryDate;
             order.DeliveryTerm = offerObj.DeliveryTerm;
             order.DeliveryTime = offerObj.DeliveryTime;
             order.ShipmentId = offerObj.ShipmentId;

@@ -66,7 +66,8 @@ VALUES
 	('customer', 'shipment', 'message.customer.shipment', 28, 0, 0, 'field'),
 	('customer', 'state', 'message.customer.state', 28, 0, 0, 'field'),
 	('customer', 'paymentmethod1', 'message.customer.paymentmethod1', 28, 0, 0, 'field'),
-	('customer', 'deliveryterms_id', 'message.order.deliveryTerm', 28, 0, 0, 'field');
+	('customer', 'deliveryterms_id', 'message.order.deliveryTerm', 28, 0, 0, 'field'),
+	('customer', 'leadtime', 'message.product.leadTime', 31, 0, 0, 'field');
 GO
 
 ALTER TABLE Product
@@ -83,12 +84,29 @@ ALTER TABLE [Order]
 	ADD DeliveryTerms_Id int,
 		PaymentMethod1 int,
 		StoreSales bit,
-		Probability int,
 		DeliveryDate datetime,
 		Our_Reference int;
 
 GO
 
+ALTER TABLE [Offer]
+	ADD DeliveryTerms_Id int,
+		PaymentMethod1 int,
+		Probability int,
+		StoreSales bit,
+		DeliveryDate datetime,
+		InvoiceTo int;
+
+GO
+
+INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPWA], [Type])
+VALUES 
+	('offer', 'probability', 'message.order.probability', 15, 0, 0, 'field'),
+	('offer', 'deliveryterms_id', 'message.order.deliveryTerm', 13, 0, 0, 'field'),
+	('offer', 'paymentmethod1', 'message.customer.paymentmethod1', 14, 0, 0, 'field'),
+	('offer', 'deliverydate', 'message.order.deliveryDate', 15, 0, 0, 'field'),
+	('offer', 'invoiceto', 'message.customer.invoiceTo', 6, 0, 0, 'field');
+GO
 
 --ORDER
 INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsVisibleInPWA], [Type])
@@ -96,7 +114,6 @@ VALUES
 	('order', 'deliveryterms_id', 'message.order.deliveryTerm', 6, 0, 0, 'field'),
 	('order', 'paymentmethod1', 'message.customer.paymentmethod1', 18, 0, 0, 'field'),
 	('order', 'storesales', 'message.orders.storeSales', 34, 0, 0, 'field'),
-	('order', 'probability', 'message.order.probability', 14, 0, 0, 'field'),
 	('order', 'our_reference', 'message.invoice.ourReference', 7, 0, 0, 'field'),
 	('order', 'deliverydate', 'message.order.deliveryDate', 29, 0, 0, 'field');
 GO
@@ -271,6 +288,10 @@ INSERT INTO [dbo].[SystemConfiguration_V2]
 		   ('EnableOrderProductonList', 'false'),
 		   ('EnableLabelGeneration', 'false'),
 		   ('EnablePaymentMethod1', 'false'),
+		   ('EnableStoreSales', 'false'),
+		   ('EnableCustomerAddon', 'false'),
+		   ('EnableCustomerNetPrice', 'false'),
+		   ('EnableOfferProbability', 'false'),
 		   ('ImageForLabelGeneration', '');
 GO
 
@@ -304,3 +325,26 @@ GO
 
 ALTER TABLE SystemConfiguration_V2
 ALTER COLUMN [Value] varchar(MAX);
+GO
+
+INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [ModuleId], [Path], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page], [TranslationKey])
+VALUES (N'Turnover report', N'Turnover report', N'Turnover report', N'Turnover report', 0, N'turnover_report', '/turnover_report' ,N'mdi-currency-usd', (Select (Order_No) From WebPage where Path = '/invoice_report'), 0, (Select (Parent_Id) From WebPage where Path = '/invoice_report'), 1, 'reports.turnOverReport')
+GO
+
+INSERT INTO [DashboardChart]
+	(ChartName, Title, SortOrder, IsEnabled, Module)
+	VALUES ('topcustomers', 'message.dashboard.topCustomers', 13, 0, 'dashboard');
+GO
+
+INSERT INTO [DashboardChart]
+	(ChartName, Title, SortOrder, IsEnabled, Module)
+	VALUES ('store_vs_web', 'message.dashboard.storeVsWeb', 14, 0, 'dashboard');
+GO
+
+INSERT INTO [DashboardChart]
+	(ChartName, Title, SortOrder, IsEnabled, Module)
+	VALUES ('turnoverreport', 'message.reports.turnOverReport', 15, 0, 'dashboard');
+GO
+
+ALTER TABLE [OfferStatusList]
+	ADD Probability int;
