@@ -2296,7 +2296,7 @@ namespace Avalia.Urdal.API.Services
             }
             bool wasAddedFromServiceContract= false;
             ServiceContract serviceContractObj = null;
-            if (from_module == "servicecontracts" && obj.ServiceContractId > 0)
+            if (from_module == "servicecontracts" || obj.ServiceContractId > 0)
             {
                 var servicecontract = await _serviceContractRepository.GetById((int)obj.ServiceContractId);
                 if (servicecontract != null)
