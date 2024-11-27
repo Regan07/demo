@@ -21,6 +21,21 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
+
+        public static string RemoveDialCodeFromPhoneNumber(string phoneNumber)
+        {
+            // If the phone number always starts with "+XX-" (3 characters)
+            if (!string.IsNullOrEmpty(phoneNumber) && phoneNumber.StartsWith("+"))
+            {
+                // Regular expression to match '+XX-' or '+XX ' at the start
+                phoneNumber = Regex.Replace(phoneNumber, @"^\+\d{1,3}[-\s]?", ""); ;
+
+                // Reomve white spaces
+                phoneNumber = phoneNumber.Replace(" ", "");
+            }
+            return phoneNumber;
+        }
+
         public static string RgbaToHex(string rgba)
         {
             // Remove "rgba(" and ")" from the input string
