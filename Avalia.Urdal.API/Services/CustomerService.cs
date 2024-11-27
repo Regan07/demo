@@ -407,7 +407,8 @@ namespace Avalia.Urdal.API.Services
 
                     existingObj.Agreement_Number = item.Agreement_Number;
                     existingObj.Industry = item.Industry;
-                    existingObj.Phone = item.Phone;
+                    existingObj.Phone = CommonHelper.RemoveDialCodeFromPhoneNumber(item.Phone);
+                    existingObj.Phone_Dialcode = string.IsNullOrEmpty(existingObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : existingObj.Phone_Dialcode;
                     existingObj.Email = item.Email;
                     existingObj.Invoice_Email = item.Invoice_Email;
                     existingObj.Website = item.Website;
@@ -426,6 +427,8 @@ namespace Avalia.Urdal.API.Services
 
                     existingObj.Country = item.Country;
                     existingObj.CustomerClub = item.CustomerClub;
+
+                    existingObj.CustomerType = string.IsNullOrEmpty(existingObj.OrganizationNumber) ? Constants.CUSTOMER_PRIVATE : Constants.CUSTOMER_BUSINESS;
 
                     if (existingObj.Id == 0)
                     {
@@ -449,7 +452,7 @@ namespace Avalia.Urdal.API.Services
 
                     var _address = await _customerAddressRepository.GetSingle(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id);
 
-                    if (_address == null) _address = new CustomerAddress();
+                    _address ??= new CustomerAddress();
 
                     _address.Address1 = item.Address;
                     _address.Address2 = string.Empty;

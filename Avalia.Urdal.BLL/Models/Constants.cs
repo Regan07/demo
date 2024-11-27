@@ -148,6 +148,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int PO_ENV_TEST = 2;
         public const int PO_ENV_PRODUCTION = 3;
 
+        public const string CUSTOMER_PRIVATE = "private";
+        public const string CUSTOMER_BUSINESS = "company";
+
         public const int CUSTOMER_TYPE_PRIVATE = 1;
         public const int CUSTOMER_TYPE_BUSINESS = 2;
 
