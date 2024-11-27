@@ -517,5 +517,6 @@ namespace Avalia.Urdal.BLL.Models
         public static string PAYMENTMETHOD1_DIRECT_EN_LOWERCASE = "direct";
 
         public const string ENABLE_NETPRICE_OPTION = "EnableCustomerNetPrice";
+        public const string ENABLE_PAYMENTMETHOD1 = "EnablePaymentMethod1";
     }
 }
