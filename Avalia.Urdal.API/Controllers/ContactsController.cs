@@ -119,8 +119,32 @@ namespace Avalia.Urdal.API.Controllers
 
         [PublicEndpoint]
         [HttpPost]
-        public async Task<ActionResult<Contact>> Post(Contact obj)
+        public async Task<ActionResult<Contact>> Post(Contact obj, [FromServices] IDBRepository<Customer> customerRepo)
         {
+            if (obj.IsMain == true)
+            {
+                var currentCustomerContacts = await _dBRepository.GetMultiple(x => x.Customer_Id == obj.Customer_Id);
+                if (currentCustomerContacts != null && currentCustomerContacts.Any())
+                {
+                    foreach (var contact in currentCustomerContacts)
+                    {
+                        if (contact.IsMain == true)
+                        {
+                            contact.IsMain = false;
+                            await _dBRepository.Update(contact);
+                        }
+                    }
+                }
+                var customerDetail = await customerRepo.GetSingle(x => x.Name == obj.FirstName);
+                if (customerDetail != null)
+                {
+                    customerDetail.Email = obj.Email;
+                    customerDetail.Name = obj.FirstName;
+                    customerDetail.Phone = obj.MobilePhone;
+                    customerDetail.Phone_Dialcode = obj.Phone_Dialcode;
+                    var newCustomerDetail = await customerRepo.Update(customerDetail);
+                }
+            }
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
             newObj = await _dBRepository.Update(newObj);
@@ -137,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [PublicEndpoint]
         [HttpPut("{id}")]
-        public async Task<ActionResult<Contact>> Put(int id, Contact contactObj)
+        public async Task<ActionResult<Contact>> Put(int id, Contact contactObj, [FromServices] IDBRepository<Customer> customerRepo)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -146,6 +170,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 await UpdateDefaultListItem(newObj);
 
+                var customerObj = await customerRepo.GetSingle(x => x.Name == (newObj.FirstName + " " +newObj.LastName));
+                if (customerObj != null && customerObj.IsPrivateCustomer == true)
+                {
+                    customerObj.Email = newObj.Email;
+                    customerObj.Name = newObj.FirstName+ " " +newObj.LastName;
+                    customerObj.Phone = newObj.MobilePhone;
+                    customerObj.Phone_Dialcode = newObj.Phone_Dialcode;
+                    await customerRepo.Update(customerObj);
+                }
                 //sync to tripletex
                 newObj = await _syncForIntegrations.On_ContactUpdate(newObj);
                 if ((obj.AllowCustomerPortalAccess != null && (bool)obj.AllowCustomerPortalAccess) && (contactObj.AllowCustomerPortalAccess == null || !(bool)contactObj.AllowCustomerPortalAccess))
