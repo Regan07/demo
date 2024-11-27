@@ -380,7 +380,7 @@ namespace Avalia.Urdal.API.Services
 
             vismaInvoice.OurReference = invoice.OurReferenceName ?? String.Empty;
             vismaInvoice.YourReference = invoice.Your_Reference;
-            vismaInvoice.IsCreditInvoice = invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE;
+            vismaInvoice.IsCreditInvoice = invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE;
             vismaInvoice.IncludesVat = true;
             vismaInvoice.EuThirdParty = true;
             vismaInvoice.RotReducedInvoicingType = 0;

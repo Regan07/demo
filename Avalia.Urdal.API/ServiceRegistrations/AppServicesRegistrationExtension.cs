@@ -196,6 +196,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICordelHangfireServices, CordelHangfireServices>();
             services.AddScoped<IOrderProductServices, OrderProductServices>();
             services.AddScoped<IVismaLakksHangfireServices, VismaLakksHangfireServices>();
+            services.AddScoped<ICertificateServices, CertificateServices>();
+            services.AddScoped<ITurnOverReportServices, TurnOverReportServices>();
+            services.AddScoped<IFactoringServices, FactoringServices>();
+            services.AddScoped<IXledgerServices, XledgerServices>();
         }
     }
 }

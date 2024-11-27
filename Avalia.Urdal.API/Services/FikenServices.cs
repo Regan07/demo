@@ -256,7 +256,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
             {
                 FikenInvoice fikenInvoice = new FikenInvoice();
                 var invoiceComments = CommonHelper.StripHTML(invoice.Comments);
@@ -381,7 +381,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 return idStr;
             }
-            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
             {
                 var relatedInvoice = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
                 if (relatedInvoice != null && !string.IsNullOrEmpty(relatedInvoice.Fiken_Id))

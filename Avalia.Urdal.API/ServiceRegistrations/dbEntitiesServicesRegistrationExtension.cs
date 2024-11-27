@@ -1050,6 +1050,39 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ServiceContractHourPricing>, DBRepository<ServiceContractHourPricing>>();
             services.AddScoped<IPDOData<ServiceContractHourPricing>, PDOData<ServiceContractHourPricing>>();
+
+            services.AddScoped<IDBRepository<MaterialSetting>, DBRepository<MaterialSetting>>();
+            services.AddScoped<IPDOData<MaterialSetting>, PDOData<MaterialSetting>>();
+
+            services.AddScoped<IDBRepository<Certificate>, DBRepository<Certificate>>();
+            services.AddScoped<IPDOData<Certificate>, PDOData<Certificate>>();
+
+            services.AddScoped<IDBRepository<CertificateProduct>, DBRepository<CertificateProduct>>();
+            services.AddScoped<IPDOData<CertificateProduct>, PDOData<CertificateProduct>>();
+
+            services.AddScoped<IDBRepository<CertificateNumberTrack>, DBRepository<CertificateNumberTrack>>();
+            services.AddScoped<IPDOData<CertificateNumberTrack>, PDOData<CertificateNumberTrack>>();
+
+            services.AddScoped<IDBRepository<CodeGeneratedMaterial>, DBRepository<CodeGeneratedMaterial>>();
+            services.AddScoped<IPDOData<CodeGeneratedMaterial>, PDOData<CodeGeneratedMaterial>>();
+
+            services.AddScoped<IDBRepository<PaymentMethod>, DBRepository<PaymentMethod>>();
+            services.AddScoped<IPDOData<PaymentMethod>, PDOData<PaymentMethod>>();
+
+            services.AddScoped<IDBRepository<DeliveryTerm>, DBRepository<DeliveryTerm>>();
+            services.AddScoped<IPDOData<DeliveryTerm>, PDOData<DeliveryTerm>>();
+
+            services.AddScoped<IDBRepository<PaymentMethodBankDetail>, DBRepository<PaymentMethodBankDetail>>();
+            services.AddScoped<IPDOData<PaymentMethodBankDetail>, PDOData<PaymentMethodBankDetail>>();
+
+            services.AddScoped<IDBRepository<Country>, DBRepository<Country>>();
+            services.AddScoped<IPDOData<Country>, PDOData<Country>>();
+
+            services.AddScoped<IDBRepository<FactoringConfiguration>, DBRepository<FactoringConfiguration>>();
+            services.AddScoped<IPDOData<FactoringConfiguration>, PDOData<FactoringConfiguration>>();
+
+            services.AddScoped<IDBRepository<XledgerConfiguration>, DBRepository<XledgerConfiguration>>();
+            services.AddScoped<IPDOData<XledgerConfiguration>, PDOData<XledgerConfiguration>>();
         }
     }
 }

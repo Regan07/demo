@@ -728,7 +728,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomerType { get; set; }
         public virtual int? CustomFieldId { get; set; }
         public bool? IsBlacklisted { get; set; }
-
+        public virtual float? Leadtime { get; set; }
+        public virtual int? Customer_Industry { get; set; }
+        public virtual int? ShipmentId { get; set; }
+        public virtual int? State { get; set; }
+        public virtual int? PaymentMethod1 { get; set; }
+        public virtual int? DeliveryTerms_Id { get; set; }
     }
 
     /// <summary>
@@ -1032,6 +1037,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool IsInternal { get; set; }
         public virtual bool? IsClosed { get; set; }
+        public virtual int? Probability { get; set; }
     }
 
 
@@ -1660,6 +1666,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowEmployeeKickback { get; set; }
         public virtual bool? EnableLoggedHours { get; set; }
         public virtual bool? UseOfferSenderSystemEmail { get; set; }
+        public virtual string Certificate_Info { get; set; }
     }
 
     /// <summary>
@@ -2348,6 +2355,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? EmployeeKickback { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? IsFixedPriceRowForCredit { get; set; }
+        public virtual bool? AttachDataSheet { get; set; }
+        public virtual string GeneratedCode { get; set; }
     }
 
     /// <summary>
@@ -2493,6 +2502,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CostAccountId { get; set; }
         public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
         public virtual bool? IsFixedPriceRowForCredit { get; set; }
+        public virtual bool? AttachDataSheet { get; set; }
+        public virtual string GeneratedCode { get; set; }
     }
 
     /// <summary>
@@ -2895,6 +2906,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceContractId { get; set; }
         public virtual int? DepartmentId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual int? Probability { get; set; }
+        public virtual int? DeliveryTerms_Id { get; set; }
+        public virtual int? PaymentMethod1 { get; set; }
+        public virtual bool? StoreSales { get; set; }
+        public virtual DateTime? DeliveryDate { get; set; }
+        public virtual int? InvoiceTo { get; set; }
     }
 
     /// <summary>
@@ -2957,6 +2974,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AllowCustomerPortalAccess { get; set; }
         public virtual string SyncStatus { get; set; }
         public virtual string ErrorMessage { get; set; }
+        public virtual bool? Receive_Certificate { get; set; }
     }
 
     /// <summary>
@@ -3384,6 +3402,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsMain { get; set; }
         public virtual int UniMicro_Id { get; set; }
         public virtual int? PcKasse_Id { get; set; }
+        public virtual string PostBox { get; set; }
+        public virtual string Notes { get; set; }
+        public virtual int? Latitude { get; set; }
+        public virtual int? Longitude { get; set; }
     }
 
     /// <summary>
@@ -4917,6 +4939,13 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string ErrorMessage { get; set; }
         public virtual bool? IsPartialCredit { get; set; }
+        public virtual bool? IsVipps { get; set; }
+        public virtual bool? ExportedForXledger { get; set; }
+        public virtual bool? ExportedForNordea { get; set; }
+        public virtual int? PaymentMethod1 { get; set; }
+        public virtual int? DeliveryTerms_Id { get; set; }
+        public virtual string DeliveryTermName { get; set; }
+        public virtual string PaymentMethodBankDetailData { get; set; }
     }
 
     /// <summary>
@@ -6177,6 +6206,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string BankGuaranteeReminderJobId { get; set; }
         public virtual int? PowerOfficeDepartmentCodeId { get; set; }
         public virtual DateTime? OrderDate { get; set; }
+        public virtual DateTime? DeliveryDate { get; set; }
         public virtual string DeliveryTime { get; set; }
         public virtual string DeliveryTerm { get; set; }
         public virtual string Ordrestyring_Id { get; set; }
@@ -6186,10 +6216,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDeletedOnOutlook { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual int? ShipmentId { get; set; }
+        public virtual string EquipmentSerialNumber { get; set; }
+        public virtual int? DeliveryTerms_Id { get; set; }
+        public virtual int? PaymentMethod1 { get; set; }
+        public virtual bool? StoreSales { get; set; }
+        public virtual int? Our_Reference { get; set; }
         public virtual bool? IsUserActionSubmitted { get; set; }
         public virtual DateTime? StatusUpdatedOn { get; set; }
         public virtual string DeclinedComments { get; set; }
-        public virtual string EquipmentSerialNumber { get; set; }
         public virtual bool? IsCloned { get; set; }
         public virtual int? ServiceContractId { get; set; }
     }
@@ -6912,6 +6946,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NotASaleProduct { get; set; }
         public virtual string AdditionalTaxRateProductIds { get; set; }
         public virtual string OrderLineDescription { get; set; }
+
+        public virtual string Code { get; set; }
+        public virtual string CodeType { get; set; }
+        public virtual int? MaterialId { get; set; }
+        public virtual string Dim { get; set; }
+        public virtual int? CarbonSleeveProductId { get; set; }
+        public virtual int? StainlessSleeveProductId { get; set; }
     }
 
     /// <summary>
@@ -8261,5 +8302,173 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? WorkTypeId { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MaterialSetting table.
+    /// </summary>
+    [Table("MaterialSetting", Schema = "dbo")]
+    public partial class MaterialSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Code { get; set; }
+        public virtual string Name { get; set; }
+        public virtual int MaterialType { get; set; }
+        public virtual bool IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MaterialSetting table.
+    /// </summary>
+    [Table("CodeGeneratedMaterial", Schema = "dbo")]
+    public partial class CodeGeneratedMaterial
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int OrderOverviewId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Certificate table.
+    /// </summary>
+    [Table("Certificate", Schema = "dbo")]
+    public partial class Certificate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual string Supplier { get; set; }
+        public virtual string Signature { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CertificateNumberTrack table.
+    /// </summary>
+    [Table("CertificateNumberTrack", Schema = "dbo")]
+    public partial class CertificateNumberTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? Number { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CertificateProduct table.
+    /// </summary>
+    [Table("CertificateProduct", Schema = "dbo")]
+    public partial class CertificateProduct
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CertificateId { get; set; }
+        public virtual int? LineNumber { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual string BatchNumber { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PaymentMethod table.
+    /// </summary>
+    [Table("PaymentMethod", Schema = "dbo")]
+    public partial class PaymentMethod
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsFactoring { get; set; }
+        public virtual string FactoringDefaultText { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Country table.
+    /// </summary>
+    [Table("Country", Schema = "dbo")]
+    public partial class Country
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Code { get; set; }
+        public virtual int Number { get; set; }
+        public virtual string CurrencyCode { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DeliveryTerm table.
+    /// </summary>
+    [Table("DeliveryTerm", Schema = "dbo")]
+    public partial class DeliveryTerm
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PaymentMethodBankDetail table.
+    /// </summary>
+    [Table("PaymentMethodBankDetail", Schema = "dbo")]
+    public partial class PaymentMethodBankDetail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int PaymentMethod1Id { get; set; }
+        public virtual string Financial_Payment_Identifier { get; set; }
+        public virtual string Financial_Payment_Identifier_International { get; set; }
+        public virtual string Financial_Institution_Branch { get; set; }
+        public virtual bool IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the FactoringConfiguration table.
+    /// </summary>
+    [Table("FactoringConfiguration", Schema = "dbo")]
+    public partial class FactoringConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string InvoiceFactoringMail_Email { get; set; }
+        public virtual string InvoiceFactoringMail_Subject { get; set; }
+        public virtual string InvoiceFactoringMail_Body { get; set; }
+        public virtual string InvoiceFactoringSOAPUrl { get; set; }
+        public virtual string InvoiceFactoringSOAPAction { get; set; }
+        public virtual string InvoiceFactoringSOAPAuthCode { get; set; }
+        public virtual string InvoiceFactoringSOAPClientId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the XledgerConfiguration table.
+    /// </summary>
+    [Table("XledgerConfiguration", Schema = "dbo")]
+    public partial class XledgerConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string InvoiceXledgerMail_Email { get; set; }
+        public virtual string InvoiceXledgerMail_Subject { get; set; }
+        public virtual string InvoiceXledgerMail_Body { get; set; }
     }
 }

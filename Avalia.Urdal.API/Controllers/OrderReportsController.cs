@@ -26,6 +26,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.VisualStudio.Web.CodeGeneration;
+using Spire.Pdf.Fields;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -52,6 +54,11 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<Shipment> _shipmentRepository;
+        private readonly IDBRepository<DeliveryTerm> _deliveryTermsRepository;
+        private readonly ISharePointGraphServices _sharepointGraphServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -72,7 +79,12 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<Product> productRepository,
+            IDBRepository<Shipment> shipmentRepository,
+            IDBRepository<DeliveryTerm> deliveryTermsRepository,
             IDBProcedureRepository dBProcedureRepository,
+            ISharePointGraphServices sharepointGraphServices,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment)
         {
@@ -93,7 +105,12 @@ namespace Avalia.Urdal.API.Controllers
             _projectsRepository = projectsRepository;
             _orderRentalEquipmentsRepository = orderRentalEquipmentsRepository;
             _commonSettingRepository = commonSettingRepository;
+            _productRepository = productRepository;
+            _shipmentRepository = shipmentRepository;
+            _deliveryTermsRepository = deliveryTermsRepository;
+            _orderOverviewRepository = orderOverviewRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _sharepointGraphServices = sharepointGraphServices;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
         }
@@ -215,6 +232,25 @@ namespace Avalia.Urdal.API.Controllers
                     if (shipmentObj != null)
                     {
                         reportInfo.ShipmentMethodName = shipmentObj.Name ?? string.Empty;
+                    }
+                }
+
+                reportInfo.DeliveryTermName = string.Empty;
+                if (orderObj.DeliveryTerms_Id != null)
+                {
+                    var deliveryTermObj = await _deliveryTermsRepository.GetById(orderObj.DeliveryTerms_Id ?? 0);
+                    if (deliveryTermObj != null)
+                    {
+                        reportInfo.DeliveryTermName = deliveryTermObj.Name ?? string.Empty;
+                    }
+                }
+
+                if (orderObj.Responsible_Id != null)
+                {
+                    var responsibleObj = await _usersRepository.GetById(orderObj.Responsible_Id ?? 0);
+                    if (responsibleObj != null)
+                    {
+                        reportInfo.ResponsibleName = responsibleObj.Name ?? string.Empty;
                     }
                 }
 
@@ -344,7 +380,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
-        int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
+            int id, HtmlContentModel model, bool include_checklists, bool? isOverview, bool include_datasheets,
             [FromServices] IDBRepository<DAL.Models.Translation> translationRepo,
             [FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
             [FromServices] IAuthServices authServices,
@@ -391,6 +427,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
                 }
+                else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 15) // noso
+                {
+                    orderConfirmationFooterFileName = "NosoConfimationReportFooterTemplate.txt";
+                }
 
             } 
             else if (model.ReportType == 6) //
@@ -403,8 +443,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
                 }
+                else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 15) // noso
+                {
+                    orderConfirmationFooterFileName = "NosoPackingReportFooterTemplate.txt";
+                }
             }
-
 
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + $"/OrderPDFTemplates/{orderConfirmationFooterFileName}";
@@ -574,6 +617,77 @@ namespace Avalia.Urdal.API.Controllers
 
                     pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
                 }
+            }
+
+            // attach datasheets
+            if (include_datasheets)
+            {
+                var tempPath = CommonHelper.GetTempFolderPath();
+                string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
+                var getOrderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && (x.PackageId == 0));
+                foreach (var item in getOrderMaterials)
+                {
+                    if (item.AttachDataSheet ?? false)
+                    {
+                        if (item.IsPackage ?? false)
+                        {
+                            var getContents = await _orderOverviewRepository.GetMultiple(x => x.PackageId == item.Id);
+                            if (getContents != null & getContents.Count() > 0)
+                            {
+                                foreach (var material in getContents)
+                                {
+                                    var getProduct = await _productRepository.GetSingle(x => x.Id == material.Product_Id);
+                                    if (getProduct != null)
+                                    {
+                                        var getDocuments = await _sharepointGraphServices.GetChildrenDocuments(getProduct.SharePoint_Id);
+                                        if (getDocuments != null)
+                                        {
+                                            foreach (var document in getDocuments)
+                                            {
+                                                var filePath = await _sharepointGraphServices.DownloadFile(document.Id);
+                                                if (System.IO.File.Exists(filePath))
+                                                {
+                                                    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                                    if (System.IO.File.Exists(destFilePath))
+                                                    {
+                                                        System.IO.File.Delete(destFilePath);
+                                                    }
+                                                    System.IO.File.Copy(filePath, destFilePath);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            var getProduct = await _productRepository.GetSingle(x => x.Id == item.Product_Id);
+                            if (getProduct != null)
+                            {
+                                var getDocuments = await _sharepointGraphServices.GetChildrenDocuments(getProduct.SharePoint_Id);
+                                if (getDocuments != null)
+                                {
+                                    foreach (var document in getDocuments)
+                                    {
+                                        var filePath = await _sharepointGraphServices.DownloadFile(document.Id);
+                                        if (System.IO.File.Exists(filePath))
+                                        {
+                                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                            if (System.IO.File.Exists(destFilePath))
+                                            {
+                                                System.IO.File.Delete(destFilePath);
+                                            }
+                                            System.IO.File.Copy(filePath, destFilePath);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
             }
 
             //need to upload the file to sharepoint/azure

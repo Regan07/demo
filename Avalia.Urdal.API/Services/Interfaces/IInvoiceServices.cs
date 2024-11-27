@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IInvoiceServices
     {
-        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, DateTime? invoiceDate = null);
+        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null);
         Task<bool> CanCreateInvoice(int order_id, List<int> specificOrderLines);
 
         Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds, DateTime invoiceDate);
@@ -38,5 +38,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> GetInvoiceSenderEmail(string locale, SmtpConfiguration _smtpConfiguration);
         Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds);
         bool TestFunc(string num);
+        Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items);
     }
 }

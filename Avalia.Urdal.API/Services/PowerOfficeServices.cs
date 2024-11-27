@@ -1316,11 +1316,11 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
             {
                 outgoingInvoice.CustomMatchingReference = invoiceObj.Number.ToString();
             }
-            else if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            else if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
             {
                 var referenceInvoiceObj = await _invoicesRepository.GetById(invoiceObj.Invoice_Ref ?? 0);
                 if (referenceInvoiceObj != null)

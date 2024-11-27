@@ -28,6 +28,12 @@ namespace Avalia.Urdal.BLL.Models
         public string CurrencyName { get; set; }
         public string ProjectLeadName { get; set; }
         public User ProjectLeader { get; set; }
+
+        public Customer InvoiceToCustomer { get; set; }
+        public CustomerAddress InvoiceToAddress { get; set; }
+
+        public string DeliveryTermName { get; set; }
+        public string ShipmentMethodName { get; set; }
     }
 
     public class OfferOpenApiModel
