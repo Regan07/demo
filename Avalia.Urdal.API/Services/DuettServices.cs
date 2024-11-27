@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly IPricesCalculationServices _pricesCalculationServices;
+        private readonly IAuthServices _authServices;
 
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
@@ -41,7 +42,8 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger,
             IWebHostEnvironment hostingEnvironment,
             IInvoicePdfServices invoicePdfServices,
-            IPricesCalculationServices pricesCalculationServices
+            IPricesCalculationServices pricesCalculationServices,
+            IAuthServices authServices
             )
         {
             _duettConfiguration = duettConfiguration;
@@ -54,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             _hostingEnvironment = hostingEnvironment;
             _invoicePdfServices = invoicePdfServices;
             _pricesCalculationServices = pricesCalculationServices;
+            _authServices = authServices;
         }
 
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
@@ -195,6 +198,11 @@ namespace Avalia.Urdal.API.Services
             duettVoucher = new List<DuettVoucher>();
             var duettVoucherItem = new DuettVoucher();
             duettVoucherItem.voucherNumber = null;// invoice.Number;
+
+            if(_authServices.GetDomain() == "loks_no")
+            {
+                duettVoucherItem.voucherNumber = invoice.Number;//for LOKS alone set the voucher number same as invoice number #24077
+            }
             if (invoice.Invoice_Date != null)
             {
                 duettVoucherItem.voucherDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
