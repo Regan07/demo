@@ -570,7 +570,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            if (from_module == "servicecontracts" && newObj.ServiceContractId > 0)
+            if (from_module == "servicecontracts" || newObj.ServiceContractId > 0)
             {
                 var serviceContractObj = await serviceContractRepo.GetById((int)newObj.ServiceContractId);
                 if (serviceContractObj != null)
