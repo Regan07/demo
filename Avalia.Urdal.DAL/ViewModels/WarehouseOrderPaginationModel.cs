@@ -40,5 +40,6 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? WarehouseOrderTotalSum { get; set; }
+        public string Order_CustomerName { get; set; }
     }
 }
