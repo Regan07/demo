@@ -720,6 +720,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? GlobalSettingForMarginAndDiscount { get; set; }
         public virtual string CustomerType { get; set; }
         public virtual int? CustomFieldId { get; set; }
+        public bool? IsBlacklisted { get; set; }
 
     }
 
