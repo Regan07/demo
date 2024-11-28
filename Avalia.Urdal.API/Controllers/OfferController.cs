@@ -846,6 +846,10 @@ namespace Avalia.Urdal.API.Controllers
                     viewModel.ShipmentMethodName = shipmentObj.Name ?? string.Empty;
                 }
             }
+            if (string.IsNullOrEmpty(viewModel.ShipmentMethodName))
+            {
+                viewModel.ShipmentMethodName = " ";
+            }
 
             if (offer.DeliveryTerms_Id != null)
             {
@@ -854,6 +858,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     viewModel.DeliveryTermName = deliveryTermObj.Name ?? string.Empty;
                 }
+            }
+            if (string.IsNullOrEmpty(viewModel.DeliveryTermName))
+            {
+                viewModel.DeliveryTermName = " ";
             }
 
             if (offer.LeadId != null)
