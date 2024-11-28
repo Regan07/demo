@@ -22,18 +22,20 @@ namespace Avalia.Urdal.API.Helpers
     public static class CommonHelper
     {
 
-        public static string RemoveDialCodeFromPhoneNumber(string phoneNumber)
+        public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
         {
-            // If the phone number always starts with "+XX-" (3 characters)
-            if (!string.IsNullOrEmpty(phoneNumber) && phoneNumber.StartsWith("+"))
-            {
-                // Regular expression to match '+XX-' or '+XX ' at the start
-                phoneNumber = Regex.Replace(phoneNumber, @"^\+\d{1,3}[-\s]?", ""); ;
+            var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
 
-                // Reomve white spaces
-                phoneNumber = phoneNumber.Replace(" ", "");
+            if (!string.IsNullOrEmpty(phoneNumber) && match.Success)
+            {
+                return new GlobalPhoneNumberModel
+                {
+                    DialCode = match.Groups[1].Value, // First capturing group is the country code
+                    PhoneNumber = match.Groups[2].Value.Replace(" ", "") // Second capturing group is the phone number (whitespaces removed)
+                };
             }
-            return phoneNumber;
+
+            return null;
         }
 
         public static string RgbaToHex(string rgba)
