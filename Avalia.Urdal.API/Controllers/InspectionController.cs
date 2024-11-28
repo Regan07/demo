@@ -592,8 +592,16 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("has_machine_service_checklist/{id}")]
+        public async Task<ActionResult<bool>> HasMachineServiceChecklist(int id,
+            [FromServices] IInspectionServices inspectionServices)
+        {
+            return await inspectionServices.InspectionHasMachineServiceChecklists(id);
+        }
+
         [HttpPost("finalize_inspection/{id}")]
-        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id,
+        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id, string overwriteStatus,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IInspectionServices inspectionServices)
         {
@@ -672,6 +680,12 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //if no state was found, then set it to not approved
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                    }
+
+                    // this is to make sure if it is not machineservice checklist, then set the value from user.
+                    if (!string.IsNullOrEmpty(overwriteStatus))
+                    {
+                        inspectionStatus = overwriteStatus;
                     }
 
                     existingObj.Status = inspectionStatus;
