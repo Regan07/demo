@@ -269,7 +269,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             string tempPath = CommonHelper.GetTempFolderPath();
-            string fileName = $"xLedger_GL02_{DateTime.Now.ToString("ddMMyyyy")}_NOSO.csv";
+            string fileName = $"xLedger_GL02_{DateTime.Now.ToString("ddMMyyyy")}.csv";
             string filePath = Path.Combine(tempPath, fileName);
             generateCSVFile(filePath, records);
 

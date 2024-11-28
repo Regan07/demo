@@ -2562,11 +2562,18 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> PrintLabels(
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             [FromServices] IDBRepository<SystemConfiguration_V2> systemConfig2Repository,
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
             int id, string type)
         {
             var orderObj = await _dBRepository.GetById(id);
             if (orderObj != null)
             {
+                string tenantName = string.Empty;
+                var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+                if (tenantObj != null)
+                {
+                    tenantName = tenantObj.Name;
+                }
                 string labelForImage = "ImageForLabelGeneration";
                 var list = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
                 var systemConfig2 = await systemConfig2Repository.GetSingle(x => x.KeyName == labelForImage);
@@ -2600,7 +2607,7 @@ namespace Avalia.Urdal.API.Controllers
                         var getContent = string.Empty;
                         if (type == Constants.MATERIAL_HOSE_LABEL)
                         {
-                            getContent = constuctContentForHosePDF(orderObj, materials);
+                            getContent = constuctContentForHosePDF(orderObj, materials, tenantName);
                         }
                         else
                         {
@@ -3529,14 +3536,16 @@ namespace Avalia.Urdal.API.Controllers
             return pdfText.ToString();
         }
 
-        private string constuctContentForHosePDF(Order order, List<OrderOverview> orderMaterials)
+        private string constuctContentForHosePDF(Order order, List<OrderOverview> orderMaterials, string sysName)
         {
             string cmds = "^XA";
             cmds += "^FO120,6^BQN,2,9^FDQA,{{code}}^FS";
             cmds += "^TBN,450,90^LS5";
             cmds += "^CFJ,20";
-            cmds += "^FO10,230^FDNOSO {{orderNo}} {{code}} {{yourRef}}^FS";
+            cmds += "^FO10,230^FD{{sysName}} {{orderNo}} {{code}} {{yourRef}}^FS";
             cmds += "^XZ";
+
+            cmds = cmds.Replace("{{sysName}}", sysName);
 
             StringBuilder pdfText = new StringBuilder();
             foreach (var item in orderMaterials)
