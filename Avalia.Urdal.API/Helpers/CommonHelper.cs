@@ -30,8 +30,8 @@ namespace Avalia.Urdal.API.Helpers
             {
                 return new GlobalPhoneNumberModel
                 {
-                    DialCode = match.Groups[1].Value, // First capturing group is the country code
-                    PhoneNumber = match.Groups[2].Value.Replace(" ", "") // Second capturing group is the phone number (whitespaces removed)
+                    DialCode = "+" + match.Groups[1].Value, // Prepend '+' to the country code
+                    PhoneNumber = match.Groups[2].Value.Replace(" ", "") // Remove spaces from the phone number
                 };
             }
 
