@@ -234,6 +234,10 @@ namespace Avalia.Urdal.API.Controllers
                         reportInfo.ShipmentMethodName = shipmentObj.Name ?? string.Empty;
                     }
                 }
+                if (string.IsNullOrEmpty(reportInfo.ShipmentMethodName))
+                {
+                    reportInfo.ShipmentMethodName = " ";
+                }
 
                 reportInfo.DeliveryTermName = string.Empty;
                 if (orderObj.DeliveryTerms_Id != null)
@@ -244,6 +248,10 @@ namespace Avalia.Urdal.API.Controllers
                         reportInfo.DeliveryTermName = deliveryTermObj.Name ?? string.Empty;
                     }
                 }
+                if (string.IsNullOrEmpty(reportInfo.DeliveryTermName))
+                {
+                    reportInfo.DeliveryTermName = " ";
+                }
 
                 if (orderObj.Responsible_Id != null)
                 {
@@ -252,6 +260,10 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         reportInfo.ResponsibleName = responsibleObj.Name ?? string.Empty;
                     }
+                }
+                if (string.IsNullOrEmpty(reportInfo.ResponsibleName))
+                {
+                    reportInfo.ResponsibleName = " ";
                 }
 
                 if (orderObj.UserWhoChangedToControlled != null)
