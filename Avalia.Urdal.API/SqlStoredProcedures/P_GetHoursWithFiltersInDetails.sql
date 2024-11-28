@@ -64,7 +64,7 @@ BEGIN
     Records.Type,  
     User_Id,  
     Work_Id,  
-    State,  
+    Records.State,  
     Comments,  
     Records.Start_Date,  
     Records.End_Date,  
@@ -108,10 +108,10 @@ BEGIN
 	 [Project].Number as OrderProjectNumber,
 	 ApprovedByUser.[Name] as ApprovedByName,  
     CASE   
-        WHEN State = 'not_delivered' THEN 'Ikke levert'  
-        WHEN State = 'delivered' THEN 'levert'  
-        WHEN State = 'not_approved' THEN 'Ikke godkjent'  
-        WHEN State = 'approved' THEN 'Godkjent'  
+        WHEN Records.State = 'not_delivered' THEN 'Ikke levert'  
+        WHEN Records.State = 'delivered' THEN 'levert'  
+        WHEN Records.State = 'not_approved' THEN 'Ikke godkjent'  
+        WHEN Records.State = 'approved' THEN 'Godkjent'  
     END AS State_Name,
 	Records.OrderHasIncompleteChecklists,
     Records.AddToFixedPriceRow
