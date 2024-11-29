@@ -1735,6 +1735,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
         public virtual string LoggedUserName { get; set; }
+        public virtual bool? IsDnB { get; set; }
     }
 
     /// <summary>
