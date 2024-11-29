@@ -1402,6 +1402,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsHourlyBased { get; set; }
         public virtual bool? HasFixedPrice { get; set; }
         public virtual int? DepartmentId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
     }
 
     /// <summary>
