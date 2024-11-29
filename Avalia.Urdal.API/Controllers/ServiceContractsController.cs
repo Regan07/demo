@@ -24,6 +24,7 @@ using System.Data;
 using Avalia.Urdal.DAL;
 using GoApi.Party;
 using Newtonsoft.Json;
+using GoApi.Client;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -234,6 +235,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@id", paginationRequest.Id ?? 0);
             parameters.Add("@typeid", paginationRequest.TypeId ?? 0);
             parameters.Add("@statusid", paginationRequest.StatusId ?? 0);
+            parameters.Add("@responsibleid", paginationRequest.ResponsibleId ?? 0);
+            parameters.Add("@interval", paginationRequest.Interval ?? 0);
+
+            parameters.Add("@datefrom", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@dateto", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
 
             bool filterFixedPriceAgreement = (paginationRequest.FixedPriceAgreement != null && paginationRequest.FixedPriceAgreement == true);
             parameters.Add("@fixedpriceagreement", filterFixedPriceAgreement);
@@ -245,6 +251,14 @@ namespace Avalia.Urdal.API.Controllers
                 ids = JsonConvert.SerializeObject(paginationRequest.Ids);
             }
             parameters.Add("@ids", ids);
+
+            // Responsible Ids
+            string responsibleIds = string.Empty;
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Any())
+            {
+                responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
+            }
+            parameters.Add("@responsibleids", responsibleIds);
 
             // Types
             string typeIds = string.Empty;
@@ -260,7 +274,15 @@ namespace Avalia.Urdal.API.Controllers
             {
                 statusIds = JsonConvert.SerializeObject(paginationRequest.StatusIds);
             }
-            parameters.Add("@statusIds", statusIds);
+            parameters.Add("@statusids", statusIds);
+
+            // Months
+            string monthIds = string.Empty;
+            if (paginationRequest.MonthIds != null && paginationRequest.MonthIds.Any())
+            {
+                monthIds = JsonConvert.SerializeObject(paginationRequest.MonthIds);
+            }
+            parameters.Add("@monthids", monthIds);
 
             return parameters;
         }
