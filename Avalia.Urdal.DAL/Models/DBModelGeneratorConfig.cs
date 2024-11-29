@@ -6895,6 +6895,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ProvisionRate { get; set; }
+        public virtual string OrderLineDescription { get; set; }
     }
 
     /// <summary>

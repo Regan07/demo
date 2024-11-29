@@ -753,6 +753,7 @@ namespace Avalia.Urdal.API.Services
             {
                 orderOverview.Product_Id = productObj.Id;
 
+                
                 orderOverview.Is_Rate = productObj.Is_Rate;
                 orderOverview.Number = productObj.Number;
                 orderOverview.Description = productObj.Name;
@@ -844,7 +845,7 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Vat = orderProduct.Vat ?? 0;
             }
 
-            orderOverview.Comments = orderProduct.Comments;
+            orderOverview.Comments = productObj.OrderLineDescription ?? orderProduct.Comments;
             orderOverview.Qty = orderProduct.Qty;
             orderOverview.Entered_Qty = orderOverview.Qty;
             orderOverview.To_Invoice = orderProduct.Qty;

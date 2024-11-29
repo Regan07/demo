@@ -1941,9 +1941,9 @@ namespace Avalia.Urdal.API.Controllers
             // pass the ids param to next filter
             ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
             
-            if (isInspectionFilterApplied(paginationRequest.InspectionFilters))
+            if (_inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters))
             {
-                var filterInspectionEquipments = await filterInspecitonDetails(paginationRequest.InspectionFilters);
+                var filterInspectionEquipments = await _inspectionServices.FilterInspecitonDetails(paginationRequest.InspectionFilters, 0);
                 if (filterInspectionEquipments == null)
                 {
                     // no filter applied
@@ -1953,25 +1953,13 @@ namespace Avalia.Urdal.API.Controllers
                     inspectionFilterApplied = true;
                     if (filterInspectionEquipments != null && filterInspectionEquipments.Any())
                     {
-                        paginationRequest.Ids.AddRange(filterInspectionEquipments);
+                        var equipmentIds = filterInspectionEquipments.Select(x => x.EquipmentId);
+                        paginationRequest.Ids.AddRange(equipmentIds);
                     } else
                     {
                         // no record should returned
                     }
                 }
-                //DynamicParameters parameters2 = new DynamicParameters();
-                //var inspectionSettingsFiltersJson = JsonConvert.SerializeObject(paginationRequest.InspectionFilters, Formatting.None);
-
-                //parameters2.Add("@JsonFilter", inspectionSettingsFiltersJson);
-                //parameters2.Add("@ids", ids);
-                //var inspectionSettings = _dBProcedureRepository.GetFilteredEquipmentInspectionDetails(parameters2).Result;
-
-                //if (inspectionSettings != null && inspectionSettings.Any())
-                //{
-                //    var equipmentIds = inspectionSettings.Select(x => x.EquipmentId).Distinct().ToList();
-
-                //    paginationRequest.Ids.AddRange(equipmentIds);
-                //}
             }
 
             ids = paginationRequest.Ids != null && paginationRequest.Ids.Any() ? JsonConvert.SerializeObject(paginationRequest.Ids) : string.Empty;
@@ -1984,103 +1972,7 @@ namespace Avalia.Urdal.API.Controllers
             return parameters;
         }
 
-        private bool isInspectionFilterApplied (List<InspectionSettingFilter> inspectionSettingFilters)
-        {
-            bool filterApplied = false;
-            if (inspectionSettingFilters != null && inspectionSettingFilters.Any())
-            {
-                foreach (var filter in inspectionSettingFilters)
-                {
-                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
-                    {
-                        filterApplied = true;
-                    }
-
-                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
-                    {
-                        filterApplied = true;
-                    }
-
-                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
-                    {
-                        filterApplied = true;
-                    }
-                }
-            }
-
-            return filterApplied;
-        }
-
-        private async Task<List<int>> filterInspecitonDetails(List<InspectionSettingFilter> filters)
-        {
-
-            var allInspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(0);
-
-            bool controlTypeFilterApplied = false;
-
-            var filteredEquipments = new Dictionary<int, List<int>>();
-            var equipmentIds = new List<int>();
-            foreach (var filter in filters)
-            {
-                var controlTypeRecords = allInspectionDetails.Where(x => x.ControlTypeId == filter.InspectionControlTypeId);
-                if (controlTypeRecords != null && controlTypeRecords.Any())
-                {
-                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        if (filter.NextVisitFrom != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
-                                            && x.CalculatedNextVisitDate.Value.Date >= filter.NextVisitFrom.Value.Date);
-                        }
-                        if (filter.NextVisitTo != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
-                                            && x.CalculatedNextVisitDate.Value.Date <= filter.NextVisitTo.Value.Date);
-                        }
-                    }
-
-                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        if (filter.LastVisitFrom != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
-                                            && x.CalculatedLastVisitDate.Value.Date >= filter.LastVisitFrom.Value.Date);
-                        }
-                        if (filter.LastVisitTo != null)
-                        {
-                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
-                                            && x.CalculatedLastVisitDate.Value.Date <= filter.LastVisitTo.Value.Date);
-                        }
-                    }
-
-                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
-                    {
-                        controlTypeFilterApplied = true;
-                        filter.IsFilterApplied = true;
-                        controlTypeRecords = controlTypeRecords.Where(x => !string.IsNullOrEmpty(x.Status) && filter.InspectionStatus.Contains(x.Status));
-                    }
-
-                    if (filter.IsFilterApplied == true && controlTypeRecords != null && controlTypeRecords.Any())
-                    {
-                        // filter.FilteredEquipmentIds = new List<int>() { };
-                        equipmentIds.AddRange(controlTypeRecords.Select(x => x.EquipmentId));
-                    }
-                }
-            }
-
-            if (controlTypeFilterApplied)
-            {
-                return equipmentIds;
-            } 
-            else
-            {
-                return null;
-            }
-        }
+        
 
         private async Task<List<EquipmentViewModel>> GetUnrelatedOrderEquipments(int order_id, bool show_all)
         {

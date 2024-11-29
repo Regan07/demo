@@ -162,58 +162,15 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             InspectionSearchRequest paginationRequest)
         {
-            int start = paginationRequest.page;
-            if (paginationRequest.rowsPerPage < 0) paginationRequest.rowsPerPage = Int32.MaxValue;
-            int length = paginationRequest.rowsPerPage;
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-            string searchTerm = string.Empty;
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", paginationRequest.rowsPerPage);
-
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", paginationRequest.descending);
-
-            parameters.Add("@status", paginationRequest.Status ?? string.Empty);
-
-            parameters.Add("@withoutOrderOnly", paginationRequest.WithoutOrderOnly == true ? 1 : 0);
-
-            parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
-            parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
-            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
-            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
-            parameters.Add("@inspectedBy", paginationRequest.InspectedBy ?? 0);
-
-
-            var orderDepartmentIds = string.Empty;
-            if (paginationRequest.OrderDepartmentIds != null && paginationRequest.OrderDepartmentIds.Any())
-            {
-                orderDepartmentIds = JsonConvert.SerializeObject(paginationRequest.OrderDepartmentIds);
-            }
-            parameters.Add("@orderDepartmentIds", orderDepartmentIds);
-
-            parameters.Add("@inspectionDateFrom", paginationRequest.InspectionDate_From);
-            parameters.Add("@inspectionDateTill", paginationRequest.InspectionDate_Till);
-
-            parameters.Add("@nextInspectionDateFrom", paginationRequest.NextInspectionDate_From);
-            parameters.Add("@nextInspectionDateTill", paginationRequest.NextInspectionDate_Till);
-
+            DynamicParameters parameters = _inspectionServices.GetPaginationParams(paginationRequest);
             PaginationResponse<InspectionPaginationModel> inspectionPaginationResult = new PaginationResponse<InspectionPaginationModel>();
+            
             inspectionPaginationResult.items = await dBProcedureRepository.PaginateInspections(parameters);
-            inspectionPaginationResult.total = inspectionPaginationResult.items != null && inspectionPaginationResult.items.Count() > 0 ? (int)inspectionPaginationResult.items.FirstOrDefault().Total : 0;
+            inspectionPaginationResult.total = inspectionPaginationResult.items != null && inspectionPaginationResult.items.Any() ? (int)inspectionPaginationResult.items.FirstOrDefault().Total : 0;
             return inspectionPaginationResult;
         }
+
+        
 
         [HttpPost]
         [Route("paginate_filter_as_simplified/{inspection_id}")]
