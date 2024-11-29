@@ -508,6 +508,24 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<bool> InspectionHasMachineServiceChecklists(int id)
+        {
+            var existingObj = await _inspectionRepository.GetById(id);
+            if (existingObj != null)
+            {
+                // check if inspection has any machineservice checklist
+                var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
+                if (inspectionChecklists != null && inspectionChecklists.Any())
+                {
+                    var inspectionChecklistIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).Distinct().ToList();
+                    if (inspectionChecklistIds == null) inspectionChecklistIds = new List<int>();
+
+                    var checklists = await _checklistRepository.GetMultipleWithProjection<DTO_ChecklistSimplifiedModel>(x => inspectionChecklistIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
+                    return checklists.Any();
+                }
+            }
+            return false;
+        }
         public bool IsInspectionFilterApplied(List<InspectionSettingFilter> inspectionSettingFilters)
         {
             bool filterApplied = false;
@@ -664,25 +682,6 @@ namespace Avalia.Urdal.API.Services
             {
                 return null;
             }
-        }
-
-        public async Task<bool> InspectionHasMachineServiceChecklists(int id)
-        {
-            var existingObj = await _inspectionRepository.GetById(id);
-            if (existingObj != null)
-            {
-                // check if inspection has any machineservice checklist
-                var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
-                if (inspectionChecklists != null && inspectionChecklists.Any())
-                {
-                    var inspectionChecklistIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).Distinct().ToList();
-                    if (inspectionChecklistIds == null) inspectionChecklistIds = new List<int>();
-
-                    var checklists = await _checklistRepository.GetMultipleWithProjection<DTO_ChecklistSimplifiedModel>(x => inspectionChecklistIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
-                    return checklists.Any();
-                }
-            }
-            return false;
         }
 
         public async Task<UserSignature> SyncUserSignature(int userId, string signature)
