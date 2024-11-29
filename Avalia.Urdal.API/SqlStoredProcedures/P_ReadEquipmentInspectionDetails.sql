@@ -1,6 +1,8 @@
 ﻿CREATE OR ALTER  PROCEDURE [dbo].[P_ReadEquipmentInspectionDetails]
 	-- Add the parameters for the stored procedure here
 	@equipmentId int
+	--@controlTypeId int
+
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -60,7 +62,9 @@ BEGIN
         ON IFS.EquipmentId = EID.EquipmentId
         AND IFS.TypeId = EID.ControlTypeId
         AND IFS.RowNum = 1 -- Only take the latest inspection
-    WHERE @equipmentId = 0 OR @equipmentId = EID.EquipmentId;
+    WHERE 
+	(@equipmentId = 0 OR @equipmentId = EID.EquipmentId);
+	--AND (@controlTypeId = 0 OR EID.ControlTypeId = @controlTypeId);
 
 
 EXEC sp_recompile P_ReadEquipmentInspectionDetails
