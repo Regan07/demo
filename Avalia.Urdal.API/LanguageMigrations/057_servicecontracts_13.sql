@@ -67,3 +67,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'servi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'servicecontract', N'fpa_tooltip', N'Select order type to add the selected product to orders. The description and price will be set on order.', N'Valgt ordretype vil bestemme beskrivelse og pris som blir lagt til fast pris ordre.', N'Select order type to add the selected product to orders. The description and price will be set on order.', N'Select order type to add the selected product to orders. The description and price will be set on order.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'servicecontract' AND [Key] = 'duplicateproduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'servicecontract', N'duplicateproduct', N'Duplicate product found', N'Duplicate product found', N'Duplicate product found', N'Duplicate product found')
+END;
