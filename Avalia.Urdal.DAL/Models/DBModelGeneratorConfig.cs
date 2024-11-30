@@ -2885,6 +2885,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? StatusUpdatedOn { get; set; }
         public virtual int? ShipmentId { get; set; }
         public virtual int? ProjectAddressId { get; set; }
+        public virtual int? DepartmentId { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>
