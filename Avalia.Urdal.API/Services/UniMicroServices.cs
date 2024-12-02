@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.Services
                 new KeyValuePair<string, string>("client_id", model.ClientId),
                 new KeyValuePair<string, string>("code", code),
                 new KeyValuePair<string, string>("grant_type", "authorization_code"),
-                new KeyValuePair<string, string>("client_secret", "f3ca89b6-b488-cead-0b9f-affa69b94b6b"),//model.ClientSecret
+                new KeyValuePair<string, string>("client_secret", model.ClientSecret),//
                 new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
             };
 
