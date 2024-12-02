@@ -3378,6 +3378,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedFromOrderOverviewId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual int? SaleAccountId { get; set; }
 
     }
 
