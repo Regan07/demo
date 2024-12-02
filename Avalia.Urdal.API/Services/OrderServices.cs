@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderType> _orderTypesRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Building> _buildingRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
@@ -83,8 +84,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
         private readonly IDBRepository<BuildingEarningAndDiscount> _buildingEarningAndDiscountRepository;
+        private readonly IDBRepository<ServiceContractEarningAndDiscount> _serviceContractEarningAndDiscountRepository;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
 
         private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
+        private readonly IDBRepository<ServiceContractHourPricing> _serviceContractHourPricingRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
@@ -98,6 +102,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IOrderProductServices _orderProductServices;
         private readonly IOutlookServices _outlookServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IAzureBlobServices _azureBlobServices;
@@ -123,6 +128,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderCategory> orderCategoriesRepository,
             IDBRepository<OrderType> orderTypesRepository,
             IDBRepository<Building> buildingRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
@@ -165,7 +171,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
             IDBRepository<BuildingEarningAndDiscount> buildingEarningAndDiscountRepository,
+            IDBRepository<ServiceContractEarningAndDiscount> serviceContractEarningAndDiscountRepository,
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
+            IDBRepository<ServiceContractHourPricing> serviceContractHourPricingRepository,
+            IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IDBRepository<FieldOfExpertise> fieldOfExpertiseRepository,
@@ -176,6 +185,7 @@ namespace Avalia.Urdal.API.Services
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
+            IOrderProductServices orderProductServices,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             ISmtpMailboxServices smtpMailboxServices,
@@ -198,6 +208,7 @@ namespace Avalia.Urdal.API.Services
             _orderCategoriesRepository = orderCategoriesRepository;
             _orderTypesRepository = orderTypesRepository;
             _buildingRepository = buildingRepository;
+            _serviceContractRepository = serviceContractRepository;
             _productsRepository = productsRepository;
             _equipmentRepository = equipmentRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
@@ -242,8 +253,11 @@ namespace Avalia.Urdal.API.Services
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _buildingEarningAndDiscountRepository = buildingEarningAndDiscountRepository;
+            _serviceContractEarningAndDiscountRepository = serviceContractEarningAndDiscountRepository;
+            _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
 
             _buildingHourPricingRepository = buildingHourPricingRepository;
+            _serviceContractHourPricingRepository = serviceContractHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
             _smsSettingRepository = smsSettingRepository;
             _fieldOfExpertiseRepository = fieldOfExpertiseRepository;
@@ -258,6 +272,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointFolderServices = sharePointFolderServices;
             _smtpMailboxServices = smtpMailboxServices;
             _orderOverviewServices = orderOverviewServices;
+            _orderProductServices = orderProductServices;
             _outlookServices = outlookServices;
             _checklistServices = checklistServices;
             _azureBlobServices = azureBlobServices;
@@ -2296,11 +2311,24 @@ namespace Avalia.Urdal.API.Services
                     wasAddedFromBuilding = true;
                 }
             }
+            bool wasAddedFromServiceContract= false;
+            ServiceContract serviceContractObj = null;
+            if (from_module == "servicecontracts" || obj.ServiceContractId > 0)
+            {
+                var servicecontract = await _serviceContractRepository.GetById((int)obj.ServiceContractId);
+                if (servicecontract != null)
+                {
+                    serviceContractObj = servicecontract;
+                    obj.IsHourlyBased = servicecontract.IsHourlyBased;
+                    obj.HasFixedPrice = servicecontract.HasFixedPrice;
+                    obj.IsFixedPriceOrder = servicecontract.FixedPriceAgreement;
+                    wasAddedFromServiceContract = true;
+                }
+            }
 
             var newObj = await _ordersRepository.Add(obj);
 
             bool pricesWereCopiedFromBuilding = false;
-
             if (wasAddedFromBuilding)
             {
                 // clone pricing options
@@ -2334,7 +2362,57 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (!pricesWereCopiedFromBuilding)
+            bool pricesWereCopiedFromServiceContract = false;
+            if (wasAddedFromServiceContract)
+            {
+                // clone pricing options
+                var serviceContractHourPricings = await _serviceContractHourPricingRepository.GetMultiple(x => x.ServiceContractId == newObj.ServiceContractId);
+                if (serviceContractHourPricings != null && serviceContractHourPricings.Any())
+                {
+                    var orderHourPricings = new List<OrderHourPricing>();
+                    foreach (var serviceContractHourPricing in serviceContractHourPricings)
+                    {
+                        var orderHourPricing = new OrderHourPricing()
+                        {
+                            OrderId = newObj.Id,
+                            Type = serviceContractHourPricing.Type,
+                            ProductId = serviceContractHourPricing.ProductId,
+                            WorkTypeId = serviceContractHourPricing.WorkTypeId,
+                            SalePrice = serviceContractHourPricing.SalePrice
+                        };
+                        orderHourPricings.Add(orderHourPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+
+                    pricesWereCopiedFromServiceContract = true;
+                }
+
+                //clone earning and discounts
+                var earningAndDiscountsCopied = await CloneEarningAndDiscountsFromServiceContract(newObj.Id, (int)newObj.ServiceContractId);
+                if (earningAndDiscountsCopied)
+                {
+                    pricesWereCopiedFromServiceContract = true;
+                }
+
+                // add products to order
+                if (serviceContractObj != null && serviceContractObj.FixedPriceAgreement == true)
+                {
+                    var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                    List<OrderOverview> orderOverviews = await _orderOverviewServices.AddProductsToOrderFromServiceContract((int)newObj.ServiceContractId, newObj.Id, allProducts.ToList(), userId);
+                    await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews);
+
+                    // recalculate
+                    var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == newObj.Id);
+                    var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
+                    if (fixedPriceRow != null)
+                    {
+                        await _orderOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
+                    }
+                }
+            }
+
+            if (!pricesWereCopiedFromBuilding && !pricesWereCopiedFromServiceContract)
             {
                 //quick fix for Blikra's scenario
                 if (newObj.Project_Id > 0)
@@ -2363,8 +2441,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            // update building lastvisitdate
+            var buildingOrderObj = await _buildingRepository.GetById(building_id);
+            if (buildingOrderObj != null && building_id != 0 && newObj != null && (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING))
+            {
+                buildingOrderObj.Last_visit = newObj.StartDate;
+                buildingOrderObj.Planned_Visit = newObj.OrderDate;
+                buildingOrderObj = await _buildingRepository.Update(buildingOrderObj);
+            }
+
             //do auto add products
-            if (!isfrompartialcredit)
+            if (!isfrompartialcredit && from_module != "servicecontracts")
             {
                 if (buildingObj == null && building_id != 0)
                 {
@@ -3220,6 +3307,34 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return pricesCopiedfromBuilding;
+        }
+
+        public async Task<bool> CloneEarningAndDiscountsFromServiceContract(int orderId, int serviceContractId)
+        {
+            bool pricesCopiedfromServiceContract = false;
+            if (serviceContractId > 0)
+            {
+                var customerEarningAndDiscounts = await _serviceContractEarningAndDiscountRepository.GetMultiple(x => x.ServiceContractId == serviceContractId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount()
+                        {
+                            OrderId = orderId,
+                            ModuleType = item.ModuleType,
+                            EarningOrDiscountType = item.EarningOrDiscountType,
+                            GroupIds = item.GroupIds,
+                            PercentageValue = item.PercentageValue
+                        });
+                    }
+
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                    pricesCopiedfromServiceContract = true;
+                }
+            }
+            return pricesCopiedfromServiceContract;
         }
 
         public async Task CloneEarningAndDiscountsFromProject(int orderId, int projectId)

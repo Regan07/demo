@@ -40,7 +40,8 @@
 	@detailFilterApplied int,
 	@inspectionFilterApplied int,
     @latestbookingstatus varchar(MAX),
-    @equipmentareaid int
+    @equipmentareaid int,
+    @servicecontractid int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -178,6 +179,7 @@ BEGIN
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
 		AND (@equipmentareaid = 0 OR @equipmentareaid = EquipmentPaginationView.EquipmentAreaId) -- customer filter
+		AND (@servicecontractid = 0 OR @servicecontractid = EquipmentPaginationView.ServiceContractId) -- service contract filter
 		AND (@customer_customfieldid = 0 OR @customer_customfieldid = Customer.CustomFieldId) -- customer custom field filter
         AND (@responsibleIds = '' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
         AND (@customer_ids_for_cp = '' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
