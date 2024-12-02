@@ -11,7 +11,8 @@
 	@status varchar(MAX),
 	@createdOnFrom datetime,
 	@projectLeadIds varchar(max),
-	@createdOnTill datetime
+	@createdOnTill datetime,
+	@servicecontractid int
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -92,6 +93,7 @@ BEGIN
 						(@customerid = 0 OR @customerid = [Offer].Customer_Id) -- customer filter
 						AND (@leadId = 0 OR @leadId = [Offer].LeadId) -- lead filter
 						AND (@typeId = 0 OR @typeId = [Offer].Type) -- type filter
+						AND (@servicecontractid = 0 OR @servicecontractid = [Offer].ServiceContractId) -- service contract filter
 						AND (@status = '''' OR ([Offer].Status IN (SELECT value FROM OPENJSON(@status))))
 						AND (@projectLeadIds = '''' OR ([Offer].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectLeadIds))))
 						AND (@createdOnFrom IS NULL OR [Offer].Created_On >= @createdOnFrom)
@@ -101,8 +103,8 @@ BEGIN
 					' + @CommonSearchQuery +') as Results_3
 					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)';
 
- EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max)',
-                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @status, @createdOnFrom, @createdOnTill, @projectLeadIds
+ EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @servicecontractid int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max)',
+                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @servicecontractid, @status, @createdOnFrom, @createdOnTill, @projectLeadIds
 
 EXEC sp_recompile P_PaginateOffers
 

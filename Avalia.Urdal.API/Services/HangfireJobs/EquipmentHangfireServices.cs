@@ -898,6 +898,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@orderEquipmentStatusId", paginationRequest.OrderEquipmentStatusId ?? 0);
             parameters.Add("@categoryId", paginationRequest.Category_Id ?? 0);
             parameters.Add("@equipmentareaid", paginationRequest.EquipmentAreaId ?? 0);
+            parameters.Add("@servicecontractid", paginationRequest.ServiceContractId ?? 0);
             parameters.Add("@availableForRental", paginationRequest.AvailableForRental);
 
             parameters.Add("@status", paginationRequest.Status ?? -1);

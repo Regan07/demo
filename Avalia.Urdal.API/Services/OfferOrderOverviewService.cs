@@ -34,6 +34,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<OfferHourPricing> _offerHourPricingRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
         private readonly IAuthServices _authServices;
 
         public OfferOrderOverviewService(
@@ -55,6 +57,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<ProductPackage> productPackagesRepository,
             IDBRepository<OfferHourPricing> offerHourPricingRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IAuthServices authServices)
         {
             _configuration = configuration;
@@ -73,6 +77,8 @@ namespace Avalia.Urdal.API.Services
             _offerAttachmentRepository = offerAttachmentRepository;
             _productSupplierRepository = productSupplierRepository;
             _offerHourPricingRepository = offerHourPricingRepository;
+            _serviceContractRepository = serviceContractRepository;
+            _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
 
             _productPackagesRepository = productPackagesRepository;
             _authServices = authServices;
@@ -186,6 +192,27 @@ namespace Avalia.Urdal.API.Services
 
                 foreach (var orderProduct in orderProducts)
                 {
+                    // if have service contract
+                    if (offerObj.ServiceContractId > 0 && offerObj.IsFixedPriceOffer == true)
+                    {
+                        ServiceContract serviceContractObj = await _serviceContractRepository.GetById((int)offerObj.ServiceContractId);
+                        if (serviceContractObj != null && serviceContractObj.FixedPriceAgreement == true)
+                        {
+                            List<ServiceContractFixedPriceAgreement> fixedPriceAgreements = (List<ServiceContractFixedPriceAgreement>)await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                            if (fixedPriceAgreements.Any() && fixedPriceAgreements.Count > 0)
+                            {
+                                foreach (var fixedPriceAgreement in fixedPriceAgreements)
+                                {
+                                    if (fixedPriceAgreement.ProductId > 0 && orderProduct.ProductId == fixedPriceAgreement.ProductId)
+                                    {
+                                        orderProduct.Price = fixedPriceAgreement.CurrentPrice ?? orderProduct.Price;
+                                        orderProduct.AddToFixedPriceRow = true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     if (orderProduct.IsPackage)
                     {
                         // this is used when a package is added from package!

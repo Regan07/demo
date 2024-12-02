@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IMapper _mapper;
 
@@ -76,6 +77,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IMapper mapper
             )
@@ -107,6 +109,7 @@ namespace Avalia.Urdal.API.Services
             _warehouseOrderRepository = warehouseOrderRepository;
             _inspectionRepository = inspectionRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
+            _serviceContractRepository = serviceContractRepository;
             _tenantsRepository = tenantsRepository;
             _mapper = mapper;
 
@@ -294,6 +297,17 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncLeadFolder(obj);
                             await _leadRepository.Update(obj);
+                            folderId = obj.AzureSharePath;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.SERVICECONTRACT:
+                    {
+                        var obj = await _serviceContractRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncServiceContractFolder(obj);
+                            await _serviceContractRepository.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -668,6 +682,22 @@ namespace Avalia.Urdal.API.Services
             string name = ModuleFolderNamingHelper.GetBuildingFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.FacilityAddressFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
+            return obj;
+        }
+
+        public async Task<ServiceContract> SyncServiceContractFolder(ServiceContract obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetServiceContractFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ServiceContractFolder, name, oldName);
             obj.AzureSharePath = sPFolder.Path;
             return obj;
         }
