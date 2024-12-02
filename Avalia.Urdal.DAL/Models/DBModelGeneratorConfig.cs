@@ -1390,6 +1390,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsHourlyBased { get; set; }
         public virtual bool? HasFixedPrice { get; set; }
         public virtual int? DepartmentId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
     }
 
     /// <summary>
@@ -1735,6 +1736,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
         public virtual string LoggedUserName { get; set; }
+        public virtual bool? IsDnB { get; set; }
     }
 
     /// <summary>
