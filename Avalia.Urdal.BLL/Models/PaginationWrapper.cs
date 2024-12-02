@@ -281,6 +281,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool ShowAvailable { get; set; }
         public bool ShowOnlyAvailable { get; set; }
         public int? CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public bool GlobalSearchCustomerName { get; set; }
 
     }
 

@@ -19,7 +19,8 @@
 	@showAvailable bit, -- Show available - consider primary responsible alone
 	@userId int,
 	@showOnlyAvailable bit,
-	@customerClub int
+	@customerClub int,
+	@globalsearchcustomername bit
 AS  
 BEGIN  
 
@@ -116,20 +117,29 @@ BEGIN
         AND (@meetingstatusid = 0 OR (@meetingstatusid = UpcomingAppointment.[Status]))
         AND (@meetingtypeid = 0 OR (@meetingtypeid = UpcomingAppointment.Type))
 		AND (@havingWithPastIncompleteAppointment = 0 OR (UpcomingAppointment.Id is not null AND UpcomingAppointment.Id > 0))
-        AND (Customer.Name LIKE ''%'' + @search + ''%''
-           OR Customer.Email LIKE ''%'' + @search + ''%''
-           OR Customer.Custom_Number LIKE ''%'' + @search + ''%''
-           OR Customer.Phone LIKE ''%'' + @search + ''%''
-           OR Customer.Website LIKE ''%'' + @search + ''%''
-           OR Customer.PostCode LIKE ''%'' + @search + ''%''
-           OR Customer.Address LIKE ''%'' + @search + ''%''
-           OR Customer.City LIKE ''%'' + @search + ''%''
-           OR Customer.Country LIKE ''%'' + @search + ''%''
-           OR Customer.OrganizationNumber LIKE ''%'' + @search + ''%''
-           OR Customer.Industry LIKE ''%'' + @search + ''%''
-           OR U.Name LIKE ''%'' + @search + ''%''
-		   OR secondaryResponsible.Name LIKE ''%'' + @search + ''%''
-		   OR COALESCE(FORMAT(CustomerLastNote.CreatedOn, ''dd.MM.yyyy HH:mm:ss''), null) LIKE ''%'' + @search + ''%'')
+        AND (
+				(@globalsearchcustomername = 0 AND 
+					(Customer.Name LIKE ''%'' + @search + ''%''
+					   OR Customer.Email LIKE ''%'' + @search + ''%''
+					   OR Customer.Custom_Number LIKE ''%'' + @search + ''%''
+					   OR Customer.Phone LIKE ''%'' + @search + ''%''
+					   OR Customer.Website LIKE ''%'' + @search + ''%''
+					   OR Customer.PostCode LIKE ''%'' + @search + ''%''
+					   OR Customer.Address LIKE ''%'' + @search + ''%''
+					   OR Customer.City LIKE ''%'' + @search + ''%''
+					   OR Customer.Country LIKE ''%'' + @search + ''%''
+					   OR Customer.OrganizationNumber LIKE ''%'' + @search + ''%''
+					   OR Customer.Industry LIKE ''%'' + @search + ''%''
+					   OR U.Name LIKE ''%'' + @search + ''%''
+					   OR secondaryResponsible.Name LIKE ''%'' + @search + ''%''
+					   OR COALESCE(FORMAT(CustomerLastNote.CreatedOn, ''dd.MM.yyyy HH:mm:ss''), null) LIKE ''%'' + @search + ''%'')
+				) 
+			    OR
+			    (
+					@globalsearchcustomername = 1 
+					AND Customer.Name LIKE ''%'' + @search + ''%''
+				)
+		)
     '
 	-- NEXT VISIT FILTER
 
@@ -203,10 +213,10 @@ BEGIN
 
     EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerTypes NVARCHAR(MAX), @status INT, @responsibleIds varchar(MAX), 
 									@customerpriority INT, @nextVisitFrom datetime, @nextVisitTill datetime, @meetingstatusid int, @meetingtypeid int, @havingWithPastIncompleteAppointment int, 
-									@secondaryResponsibleIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @customerClub int',
+									@secondaryResponsibleIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @customerClub int, @globalsearchcustomername int',
                                     @offset, @limit, @search, @SortColumn, @sortOrder, @customerTypes, @status, @responsibleIds,
 									@customerpriority, @nextVisitFrom, @nextVisitTill, @meetingstatusid, @meetingtypeid, @havingWithPastIncompleteAppointment, 
-									@secondaryResponsibleIds, @showRecordsByResponsibleFor, @showAvailable, @userId, @showOnlyAvailable, @customerClub
+									@secondaryResponsibleIds, @showRecordsByResponsibleFor, @showAvailable, @userId, @showOnlyAvailable, @customerClub, @globalsearchcustomername
 
 
     EXEC sp_recompile P_PaginateCustomers

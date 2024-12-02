@@ -648,7 +648,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
             parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
-            parameters.Add("@customerClub", paginationRequest.CustomerClub);
+            parameters.Add("@customerClub", paginationRequest.CustomerClub ?? -1);
+            parameters.Add("@globalsearchcustomername", (bool)paginationRequest.GlobalSearchCustomerName);
 
             parameters.Add("@userId", _authServices.GetUserId());
             return parameters;
