@@ -2833,7 +2833,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Mininum_Hours_To_Break { get; set; }
         public virtual bool? Hide_Resposible_Sign_From_Inspection { get; set; }
         public virtual bool? UseOrderStartAndEndTime { get; set; }
-
+        public virtual bool? Default_Sender_Email_For_Inspection_And_Checklist { get; set; }
+        public virtual string Email_For_Inspection_And_Checklist { get; set; }
 
     }
 
