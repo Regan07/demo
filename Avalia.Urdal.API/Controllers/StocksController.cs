@@ -239,6 +239,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortOrder", sortOrder);
             parameters.Add("@exclusiveSearch", isExclusiveSearchByWarehouse);
 
+            parameters.Add("@groupId", paginationRequest.GroupId ?? 0);
+            parameters.Add("@supplierId", paginationRequest.MainSupplier ?? 0);
+
             return parameters;
         }
 
@@ -918,6 +921,8 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@sortcolumn", "productnumber");
                 parameters.Add("@sortOrder", "ASC");
                 parameters.Add("@exclusiveSearch", isExclusiveSearchByWarehouse);
+                parameters.Add("@groupId", 0);
+                parameters.Add("@supplierId", 0);
 
                 var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
                 var stocks = stocksResponse.ToList();

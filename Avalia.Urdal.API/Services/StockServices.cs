@@ -160,7 +160,7 @@ namespace Avalia.Urdal.API.Services
                 allStocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == filter.Warehouse);
                 isFilterApplied = true;
             }
-            else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
+            else if (filter.WarehouseIds != null && filter.WarehouseIds.Any())
             {
                 allStocks = await _stockManipulations.GetMultiple(x => filter.WarehouseIds.Contains(x.WarehouseId));
             }
@@ -169,7 +169,7 @@ namespace Avalia.Urdal.API.Services
                 allStocks = await _stockManipulations.GetAll();
             }
 
-            if (filter.LocationIds != null && filter.LocationIds.Count() > 0)
+            if (filter.LocationIds != null && filter.LocationIds.Any())
             {
                 allStocks = allStocks.Where(x => filter.LocationIds.Contains(x.LocationId));
             }
