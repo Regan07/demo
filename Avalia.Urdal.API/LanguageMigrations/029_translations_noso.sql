@@ -673,3 +673,58 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceSettings', N'statusOfBankDetails', N'The payment method is enabled, and the banking details are configured <a href="/paymentmethod_bank_settings">here</a>.', N'The payment method is enabled, and the banking details are configured <a href="/paymentmethod_bank_settings">here</a>.', N'The payment method is enabled, and the banking details are configured <a href="/paymentmethod_bank_settings">here</a>.', N'The payment method is enabled, and the banking details are configured <a href="/paymentmethod_bank_settings">here</a>.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'shopify')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'shopify', N'Shopify', N'Shopify', N'Shopify', N'Shopify')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'collections')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'collections', N'Collections', N'Collections', N'Collections', N'Collections')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'isPublished')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'isPublished', N'Is published', N'Is published', N'Is published', N'Is published')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'publishedAt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'publishedAt', N'Published at', N'Published at', N'Published at', N'Published at')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'addCollection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'addCollection', N'Add shopify collection', N'Add shopify collection', N'Add shopify collection', N'Add shopify collection')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'updateCollection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'updateCollection', N'Update shopify collection', N'Update shopify collection', N'Update shopify collection', N'Update shopify collection')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'image')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'image', N'Image', N'Image', N'Image', N'Image')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'shopUrl')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'shopUrl', N'Shop URL', N'Shop URL', N'Shop URL', N'Shop URL')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'accessToken')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'accessToken', N'Access token', N'Access token', N'Access token', N'Access token')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'document' AND [Key] = 'isFirstPicture')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'document', N'isFirstPicture', N'Is first picture', N'Is first picture', N'Is first picture', N'Is first picture')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'document' AND [Key] = 'syncToShopify')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'document', N'syncToShopify', N'Sync to shopify', N'Sync to shopify', N'Sync to shopify', N'Sync to shopify')
+END;

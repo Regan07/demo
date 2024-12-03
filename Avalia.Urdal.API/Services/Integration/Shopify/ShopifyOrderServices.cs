@@ -1,0 +1,335 @@
+﻿using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using ShopifySharp;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Integration.Shopify
+{
+    public class ShopifyOrderServices : IShopifyOrderServices
+    {
+        private readonly IDBRepository<DAL.Models.Product> _productRepository;
+        private readonly IDBRepository<DAL.Models.Order> _orderRepository;
+        private readonly IDBRepository<OrderOverview> _orderMaterialRepository;
+        private readonly IDBRepository<OrderProduct> _orderProductRepository;
+        private readonly IDBRepository<CustomerPriority> _customerPriorityRepository;
+
+        private readonly IDBRepository<DAL.Models.Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<CustomerShipment> _customerShipmentRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+
+        private readonly IShopifyIncomingCustomerServices _shopifyIncomingCustomerServices;
+        private readonly IShopifyProductServices _shopifyProductServices;
+        private readonly IShopifyHelperServices _shopifyHelperServices;
+        private readonly IOrderOverviewServices _overviewServices;
+        private readonly IOrderServices _orderServices;
+
+        public ShopifyOrderServices(IDBRepository<DAL.Models.Product> productRepository,
+                IDBRepository<DAL.Models.Order> orderRepository,
+                IDBRepository<OrderOverview> orderMaterialRepository,
+                IDBRepository<OrderProduct> orderProductRepository,
+                IDBRepository<DAL.Models.Customer> customerRepository,
+                IDBRepository<Contact> contactRepository,
+                IDBRepository<CustomerShipment> customerShipmentRepository,
+                IDBRepository<CustomerAddress> customerAddressRepository,
+                IShopifyIncomingCustomerServices shopifyIncomingCustomerServices,
+                IShopifyProductServices shopifyProductServices,
+                IShopifyHelperServices shopifyHelperServices,
+                IOrderOverviewServices overviewServices,
+                IOrderServices orderServices)
+        {
+            _productRepository = productRepository;
+            _orderRepository = orderRepository;
+            _orderMaterialRepository = orderMaterialRepository;
+            _orderProductRepository = orderProductRepository;
+
+            _customerRepository = customerRepository;
+            _contactRepository = contactRepository;
+            _customerShipmentRepository = customerShipmentRepository;
+            _customerAddressRepository = customerAddressRepository;
+
+            _shopifyIncomingCustomerServices = shopifyIncomingCustomerServices;
+            _shopifyHelperServices = shopifyHelperServices;
+            _shopifyProductServices = shopifyProductServices;
+            _overviewServices = overviewServices;
+            _orderServices = orderServices;
+        }
+
+        public async Task<DAL.Models.Order> SyncOrderFromShopify(ShopifySharp.Order shoppifyOrder, bool isDelete = false)
+        {
+            if (shoppifyOrder != null && shoppifyOrder.Id != null && shoppifyOrder.Id > 0)
+            {
+
+                var config = await _shopifyHelperServices.GetConfiguration();
+                FulfillmentOrderService fulfillmentService = new FulfillmentOrderService(config.ShopUrl, config.AccessToken);
+
+                if (isDelete)
+                {
+                    var nosoOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shoppifyOrder.Id);
+                    if (nosoOrder != null)
+                    {
+                        await _orderRepository.Delete(nosoOrder);
+                    }
+                }
+                else
+                {
+                    var nosoOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shoppifyOrder.Id);
+                    if (nosoOrder == null)
+                    {
+                        nosoOrder = new DAL.Models.Order();
+                    }
+
+                    nosoOrder.ShopifyId = shoppifyOrder.Id;
+                    nosoOrder.Created_On = shoppifyOrder.CreatedAt != null ? shoppifyOrder.CreatedAt.Value.DateTime : DateTime.Now;
+
+                    nosoOrder.Updated_On = shoppifyOrder.UpdatedAt != null ? shoppifyOrder.UpdatedAt.Value.DateTime : DateTime.Now;
+
+                    nosoOrder.ShopifyOrderName = shoppifyOrder.Name;
+                    nosoOrder.StandardOrderText = shoppifyOrder.Note;
+
+                    if (nosoOrder.OrderDate == null && shoppifyOrder.CreatedAt != null)
+                    {
+                        nosoOrder.OrderDate = shoppifyOrder.CreatedAt.Value.DateTime;
+                    }
+
+                    var shopifyShippingMethod = string.Empty;
+                    if (shoppifyOrder.ShippingLines != null && shoppifyOrder.ShippingLines.Any())
+                    {
+                        shopifyShippingMethod = shoppifyOrder.ShippingLines.FirstOrDefault().Code;
+                    }
+
+                    if (!string.IsNullOrEmpty(shopifyShippingMethod))
+                    {
+                        var customerShipping = await _customerShipmentRepository.GetSingle(x => x.Name == shopifyShippingMethod);
+                        if (customerShipping != null)
+                        {
+                            nosoOrder.ShipmentId = customerShipping.Id;
+                        }
+                    }
+
+                    if (nosoOrder.Id == 0)
+                    {
+                        nosoOrder.ShopifyShippingMethod = shopifyShippingMethod;
+                        //nosoOrder.PaymentMethod1 = "direct";
+                        nosoOrder.PaymentMethod = Constants.PAYMENTMETHOD1_SHOPIFY;
+                        nosoOrder = await _orderServices.CreateOrder(nosoOrder, 0, 0, null, false);
+                    }
+
+
+                    var customerName = string.Empty;
+
+                    // order customer id and contact id udpated inside sync customer from shopify
+                    await _shopifyIncomingCustomerServices.SyncCustomerFromShopify(nosoOrder, shoppifyOrder.Customer, shoppifyOrder.BillingAddress);
+                    nosoOrder = await _orderRepository.GetById(nosoOrder.Id);
+
+                    var customerObj = await _customerRepository.GetById(nosoOrder.CustomerId);
+
+                    if (customerObj != null)
+                    {
+                        if (string.IsNullOrEmpty(nosoOrder.Your_Reference))
+                        {
+                            nosoOrder.Your_Reference = customerName;
+                        }
+
+                        if (customerObj.PaymentTerm != null && customerObj.PaymentTerm > 0 && (nosoOrder.Payment_Term == null || nosoOrder.Payment_Term == 0))
+                        {
+                            nosoOrder.Payment_Term = customerObj.PaymentTerm;
+                        }
+                    }
+
+                    if (shoppifyOrder.FinancialStatus == "paid")
+                    {
+                        nosoOrder.Payment_Term = 0;
+                    }
+                    else
+                    {
+                        nosoOrder.Payment_Term = 14; // requested by vitali
+
+                        if (customerObj.PaymentTerm != null)
+                        {
+                            nosoOrder.Payment_Term = customerObj.PaymentTerm;
+                        }
+                    }
+
+                    if (shoppifyOrder.ShippingAddress != null)
+                    {
+                        var shippingAddress = shoppifyOrder.ShippingAddress;
+                        var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                        if (customerAddresses != null)
+                        {
+                            var selectedShippingAddress = customerAddresses.FirstOrDefault(x => !string.IsNullOrEmpty(x.Address1) && x.Address1 == shippingAddress.Address1
+                                                                                            && !string.IsNullOrEmpty(x.City) && x.City == shippingAddress.City
+                                                                                            && !string.IsNullOrEmpty(x.PostCode) && x.PostCode == shippingAddress.Zip);
+
+                            if (selectedShippingAddress != null)
+                            {
+                                nosoOrder.DeliveryAddress = selectedShippingAddress.Id;
+                            }
+                        }
+                    }
+
+                    // update the order again
+                    nosoOrder = await _orderRepository.Update(nosoOrder);
+
+                    var fulFilmentOrders = await fulfillmentService.ListAsync(shoppifyOrder.Id ?? 0);
+
+                    if (shoppifyOrder.LineItems != null && shoppifyOrder.LineItems.Any())
+                    {
+                        foreach (var lineItem in shoppifyOrder.LineItems)
+                        {
+                            await SyncOrderItemFromShopify(lineItem, nosoOrder, fulFilmentOrders.ToList());
+                        }
+                    }
+
+                    if (shoppifyOrder.ShippingLines != null && shoppifyOrder.ShippingLines.Any())
+                    {
+                        foreach (var shippingline in shoppifyOrder.ShippingLines)
+                        {
+                            await SyncOrderItemFromShopifyShippingLine(shippingline, nosoOrder);
+                        }
+                    }
+
+                    return nosoOrder;
+                }
+            }
+
+            return null;
+        }
+
+        public async Task<OrderOverview> SyncOrderItemFromShopify(LineItem lineItem, DAL.Models.Order nosoOrder, List<FulfillmentOrder> fulfillmentOrders)
+        {
+            if (lineItem != null && lineItem.Id != null && lineItem.Id > 0)
+            {
+                List<OrderProduct> orderProducts = new List<OrderProduct>();
+
+
+                var config = await _shopifyHelperServices.GetConfiguration();
+                ProductService productService = new ProductService(config.ShopUrl, config.AccessToken);
+
+                var orderProduct = await _orderProductRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == lineItem.Id);
+                if (orderProduct == null)
+                {
+                    orderProduct = new OrderProduct();
+                }
+
+                orderProduct.ShopifyId = lineItem.Id;
+                orderProduct.OrderId = nosoOrder.Id;
+                orderProduct.Product_Text = lineItem.Title;
+
+                if (lineItem.ProductId != null && lineItem.ProductId > 0)
+                {
+                    var nosoProductObj = await _productRepository.GetSingle(x => x.ShopifyId == lineItem.ProductId);
+                    if (nosoProductObj == null)
+                    {
+                        var productObj = await productService.GetAsync(lineItem.ProductId ?? 0);
+                        if (productObj != null)
+                        {
+                            nosoProductObj = await _shopifyProductServices.SyncProductFromShopify(productObj);
+                        }
+                    }
+
+                    if (nosoProductObj != null && nosoProductObj.Id > 0)
+                    {
+                        orderProduct.ProductId = nosoProductObj.Id;
+                        orderProduct.ProductNumber = nosoProductObj.Number;
+                        orderProduct.Cost = nosoProductObj.CostPrice ?? 0;
+                    }
+                }
+
+                // need to check how to configure the vat
+                orderProduct.Vat = 0; // for now set it as 0
+
+                orderProduct.Qty = lineItem.Quantity ?? 0;
+                orderProduct.Price = lineItem.Price;
+                orderProduct.Discount = lineItem.TotalDiscount ?? 0;
+
+                orderProducts.Add(orderProduct);
+
+                var listOfOrderOverviews = await _overviewServices.AddOrUpdateFromProduct(orderProducts, null);
+
+                var orderOverview = listOfOrderOverviews.Find(x => x.Entry_Id ==  orderProduct.Id);
+                if (orderOverview != null)
+                {
+                    if (orderOverview.ShopifyFulFillmentOrderId == null || orderOverview.ShopifyFulFillmentOrderId == 0)
+                    {
+                        var fulFilmentOrderRelatedToThisLine = findFulFillmentOrderForOrderLine(lineItem, fulfillmentOrders);
+                        if (fulFilmentOrderRelatedToThisLine != null)
+                        {
+                            // these reference will be used for shipping and filling
+                            orderOverview.ShopifyFulFillmentOrderId = fulFilmentOrderRelatedToThisLine.Id;
+                            var fulFilmentOrderLineItem = fulFilmentOrderRelatedToThisLine.FulfillmentOrderLineItems.FirstOrDefault(x => x.LineItemId == lineItem.Id);
+                            if (fulFilmentOrderLineItem != null)
+                            {
+                                orderOverview.ShopifyFulfillmentOrderLineItemId = fulFilmentOrderLineItem.Id;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        public async Task<OrderOverview> SyncOrderItemFromShopifyShippingLine(ShippingLine lineItem, DAL.Models.Order nosoOrder)
+        {
+            if (lineItem != null && lineItem.Id != null && lineItem.Id > 0)
+            {
+                List<OrderProduct> orderProducts = new List<OrderProduct>();
+
+                OrderProduct orderProduct = new OrderProduct();
+
+                orderProduct = await _orderProductRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == lineItem.Id);
+                if (orderProduct == null)
+                {
+                    orderProduct = new OrderProduct();
+                }
+
+                orderProduct.ShopifyId = lineItem.Id;
+                orderProduct.OrderId = nosoOrder.Id;
+                orderProduct.Product_Text = lineItem.Title;
+
+                // need to check how to configure the vat
+                orderProduct.Vat = 0; // for now set it as 0
+                orderProduct.Qty = 1; // always it will be 1
+                orderProduct.Cost = lineItem.Price;
+                orderProduct.Price = lineItem.Price;
+                orderProduct.Discount = 0;
+
+                orderProducts.Add(orderProduct);
+
+                await _overviewServices.AddOrUpdateFromProduct(orderProducts, null);
+            }
+
+            return null;
+        }
+
+        private FulfillmentOrder findFulFillmentOrderForOrderLine(LineItem lineItem, IEnumerable<FulfillmentOrder> fulfillmentOrders)
+        {
+            // Check if fulfillmentOrders is null or empty
+            if (fulfillmentOrders == null || !fulfillmentOrders.Any())
+            {
+                return null;
+            }
+
+            // Iterate through each FulfillmentOrder
+            foreach (var fulfillmentOrder in fulfillmentOrders)
+            {
+                // Check if FulfillmentOrderLineItems is not null
+                if (fulfillmentOrder.FulfillmentOrderLineItems != null && fulfillmentOrder.FulfillmentOrderLineItems.Any()
+                    && fulfillmentOrder.FulfillmentOrderLineItems.Any(x => x.LineItemId == lineItem.Id))
+                {
+                    return fulfillmentOrder;
+                }
+            }
+
+            // If no matching FulfillmentOrder is found, return null
+            return null;
+        }
+    }
+}

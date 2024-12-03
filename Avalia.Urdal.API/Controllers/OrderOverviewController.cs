@@ -384,6 +384,14 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.Supplier_InvoiceNumber = null;
             orderOverViewClone.IsSentForPriceRequest = null;
             orderOverViewClone.IsSupplierOrderCreatedByBackOrder = null;
+            orderOverViewClone.ShopifyId = null;
+            orderOverViewClone.StockNotAdjustedDuringCredit = null;
+            orderOverViewClone.IsFixedPriceRowForCredit = null;
+            orderOverViewClone.AttachDataSheet = null;
+            orderOverViewClone.GeneratedCode = null;
+            orderOverViewClone.ShopifyId = null;
+            orderOverViewClone.ShopifyFulFillmentOrderId = null;
+            orderOverViewClone.ShopifyFulfillmentOrderLineItemId = null;
             return orderOverViewClone;
         }
 
@@ -731,6 +739,14 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.CopiedToOrderId = 0;
             newOrderlineObj.IsSentForPriceRequest = null;
             newOrderlineObj.IsSupplierOrderCreatedByBackOrder = null;
+            newOrderlineObj.ShopifyId = null;
+            newOrderlineObj.StockNotAdjustedDuringCredit = null;
+            newOrderlineObj.IsFixedPriceRowForCredit = null;
+            newOrderlineObj.AttachDataSheet = null;
+            newOrderlineObj.GeneratedCode = null;
+            newOrderlineObj.ShopifyId = null;
+            newOrderlineObj.ShopifyFulFillmentOrderId = null;
+            newOrderlineObj.ShopifyFulfillmentOrderLineItemId = null;
             return newOrderlineObj;
         }
 

@@ -518,5 +518,20 @@ namespace Avalia.Urdal.BLL.Models
 
         public const string ENABLE_NETPRICE_OPTION = "EnableCustomerNetPrice";
         public const string ENABLE_PAYMENTMETHOD1 = "EnablePaymentMethod1";
+
+
+        public const int CUSTOMER_STATE_BUYING_CUSTOMER = 1;
+        public const int CUSTOMER_STATE_POTENTIAL_CUSTOMER = 2;
+        public const int CUSTOMER_STATE_SUPPLIER = 3;
+
+        public const string LANGUAGE_EN = "en";
+        public const string LANGUAGE_NO = "no";
+
+        public const string LOCATION_NORWEGIAN = "norwegian";
+        public const string LOCATION_FOREIGN = "foreign";
+
+        public static int? PAYMENTMETHOD1_SAVE_AND_MAIL = 1;
+        public static int? PAYMENTMETHOD1_SAVE_AND_EHF = 2;
+        public static int? PAYMENTMETHOD1_SHOPIFY = 3;
     }
 }

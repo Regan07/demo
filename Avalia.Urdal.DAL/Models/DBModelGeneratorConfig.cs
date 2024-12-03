@@ -579,6 +579,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DateOn { get; set; }
         public virtual int? PackedBy { get; set; }
         public virtual int? Number { get; set; }
+        public virtual string TrackingNumber { get; set; }
+        public virtual long? ShopifyFulfilmentOrderId { get; set; }
     }
 
     /// <summary>
@@ -726,6 +728,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? State { get; set; }
         public virtual int? PaymentMethod1 { get; set; }
         public virtual int? DeliveryTerms_Id { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual int? PrivateContactId { get; set; }
+        public virtual string Location { get; set; }
 
     }
 
@@ -2350,6 +2355,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceRowForCredit { get; set; }
         public virtual bool? AttachDataSheet { get; set; }
         public virtual string GeneratedCode { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual long? ShopifyFulFillmentOrderId { get; set; }
+        public virtual long? ShopifyFulfillmentOrderLineItemId { get; set; }
     }
 
     /// <summary>
@@ -2497,6 +2505,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFixedPriceRowForCredit { get; set; }
         public virtual bool? AttachDataSheet { get; set; }
         public virtual string GeneratedCode { get; set; }
+        public virtual long? ShopifyId { get; set; }
     }
 
     /// <summary>
@@ -2965,6 +2974,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SyncStatus { get; set; }
         public virtual string ErrorMessage { get; set; }
         public virtual bool? Receive_Certificate { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -3396,6 +3407,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Notes { get; set; }
         public virtual int? Latitude { get; set; }
         public virtual int? Longitude { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
+        public virtual long? ShopifyId { get; set; }
     }
 
     /// <summary>
@@ -6212,6 +6225,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? StatusUpdatedOn { get; set; }
         public virtual string DeclinedComments { get; set; }
         public virtual bool? IsCloned { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual string ShopifyOrderName { get; set; }
+        public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
     }
 
     /// <summary>
@@ -6936,6 +6952,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Dim { get; set; }
         public virtual int? CarbonSleeveProductId { get; set; }
         public virtual int? StainlessSleeveProductId { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual long? ShopifyVarientId { get; set; }
+        public virtual string ShopifyCollectionIds { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
+        public virtual string ShopifyMetaFieldsData { get; set; }
     }
 
     /// <summary>
@@ -8310,5 +8331,86 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceXledgerMail_Email { get; set; }
         public virtual string InvoiceXledgerMail_Subject { get; set; }
         public virtual string InvoiceXledgerMail_Body { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MaterialSetting table.
+    /// </summary>
+    [Table("ShopifyCollection", Schema = "dbo")]
+    public partial class ShopifyCollection
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual bool? IsPublished { get; set; }
+        public virtual DateTime? PublishedAt { get; set; }
+        public virtual string ImagePath { get; set; }
+        public virtual long? ShopifyId { get; set; }
+    }
+
+
+    /// <summary>
+    /// A class which represents the MaterialSetting table.
+    /// </summary>
+    [Table("ShopifyCustomField", Schema = "dbo")]
+    public partial class ShopifyCustomField
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string Key { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Ref { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string Validations { get; set; }
+        public virtual int? SortOrder { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ContactAddressRelation table.
+    /// </summary>
+    [Table("ContactAddressRelation", Schema = "dbo")]
+    public partial class ContactAddressRelation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int ContactId { get; set; }
+        public virtual int CustomerAddressId { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
+
+    }
+
+    /// <summary>
+    /// A class which represents the ShopifyConfiguration table.
+    /// </summary>
+    [Table("ShopifyConfiguration", Schema = "dbo")]
+    public partial class ShopifyConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ShopUrl { get; set; }
+        public virtual string AccessToken { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ShopifyProductImage table.
+    /// </summary>
+    [Table("ShopifyProductImage", Schema = "dbo")]
+    public partial class ShopifyProductImage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual long ShopifyId { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual bool? IsMainThumbnail { get; set; }
+        public virtual bool? SyncToShoppify { get; set; }
     }
 }
