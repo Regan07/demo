@@ -21,5 +21,6 @@
         string ProductionFolder { get; set; }
         string ProcessFolder { get; set; }
         string InspectionFolder { get; set; }
+        string ServiceContractFolder { get; set; }
     }
 }

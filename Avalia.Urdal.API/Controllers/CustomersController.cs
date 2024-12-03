@@ -627,6 +627,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerTypes", customerTypes);
 
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
+            if (paginationRequest.Status == null) paginationRequest.Status = -1;
             parameters.Add("@status", paginationRequest.Status);
 
             parameters.Add("@meetingstatusid", paginationRequest.MeetingStatusId ?? 0);

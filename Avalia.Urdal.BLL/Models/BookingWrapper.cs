@@ -16,7 +16,11 @@ namespace Avalia.Urdal.BLL.Models
         public string QueryFrom { get; set; }
         public List<string> QueryIds { get; set; }
     }
-
+    public class BookingCustomerFilter
+    {
+        public int? Accepted { get; set; }
+        public virtual string DeclinedOptions { get; set; }
+    }
     public class BookingCustomerAndModuleModel
     {
         public int Id { get; set; }
@@ -46,6 +50,11 @@ namespace Avalia.Urdal.BLL.Models
         public string EquipmentSerialNumber { get; set; }
         public string OrderName { get; set; }
         public int? OrderNumber { get; set; }
+        public virtual bool? DecOptServWant { get; set; }
+        public virtual bool? DecOptDontNeedServ { get; set; }
+        public virtual bool? DecOptDontWantOfferNewEq { get; set; }
+        public virtual bool? DecOptMovedAddr { get; set; }
+        public virtual bool? DecOptOther { get; set; }
     }
     public class BookingDetails
     {
@@ -99,6 +108,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Accepted { get; set; }
         public DateTime? DateTime { get; set; }
         public string? Comment { get; set; }
+        public string? DeclinedOptions { get; set; }
     }
 
     public class BookingAppointmentResponse

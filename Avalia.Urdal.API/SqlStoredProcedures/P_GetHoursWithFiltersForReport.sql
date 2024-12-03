@@ -88,6 +88,8 @@ BEGIN
 		[Order].Participant, 
 		[Order].ProjectLead_Id,
 		[Order].Status,
+		[Order].Type_Id AS OrderTypeId,
+		[Order].OrderDate,
 		Customer.Name AS CustomerName,
 		Customer.Id AS CustomerId,
 		DATEPART(WK, Hour.Start_Date) AS StartDateWeekNr,
@@ -118,7 +120,7 @@ BEGIN
     Records.Type,
     User_Id,
 	Work_Id,
-    State,
+    Records.State,
     Comments,
 	Records.StartDateWeekNr,
     Records.Start_Date,
@@ -146,6 +148,8 @@ BEGIN
 	Records.OrderNumber,
     Records.OrderName,
     Records.OrderDescription,
+	Records.OrderTypeId,
+	Records.OrderDate,
 	Records.SharePoint_Id as SharePoint_Id,
 	Records.Responsible_Id,
 	Records.Participant, 
@@ -176,10 +180,10 @@ BEGIN
 	OrderDepartment.Name as Order_Department_Name,
 	OrderDepartment.Number as Order_Department_Number,
     CASE 
-        WHEN State = 'not_delivered' THEN 'Ikke levert'
-        WHEN State = 'delivered' THEN 'levert'
-        WHEN State = 'not_approved' THEN 'Ikke godkjent'
-        WHEN State = 'approved' THEN 'Godkjent'
+        WHEN Records.State = 'not_delivered' THEN 'Ikke levert'
+        WHEN Records.State = 'delivered' THEN 'levert'
+        WHEN Records.State = 'not_approved' THEN 'Ikke godkjent'
+        WHEN Records.State = 'approved' THEN 'Godkjent'
     END AS State_Name
     From
     Records

@@ -108,6 +108,8 @@ BEGIN
 			Equipment.EquipmentAreaId,
 			EquipmentArea.Name As EquipmentAreaName,
 
+			Equipment.ServiceContractId,
+
 			Refrigerant.Name as Refrigerant_Name,
 
 			Building.Zip As Building_Zip,
@@ -298,6 +300,8 @@ BEGIN
 			Target.EquipmentAreaId = Source.EquipmentAreaId,
 			Target.EquipmentAreaName = Source.EquipmentAreaName,
 
+			Target.ServiceContractId = Source.ServiceContractId,
+
 			Target.Responsible_Name = Source.Responsible_Name,
 			Target.Responsible_Id = Source.Responsible_Id,
 
@@ -328,7 +332,7 @@ BEGIN
 			Model_Id, Fabricate_Id, Status_Id, 
 
 			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName, 
-			Responsible_Id, Responsible_Name,
+			Responsible_Id, Responsible_Name, ServiceContractId,
 			
 			Building_Zip, Building_City, Building_Name,
 			
@@ -356,7 +360,7 @@ BEGIN
 			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id,
 
 			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName, 
-			Source.Responsible_Id, Source.Responsible_Name,
+			Source.Responsible_Id, Source.Responsible_Name, Source.ServiceContractId,
 			Source.Building_Zip,  Source.Building_City, Source.Building_Name, 
 
 			Source.Customer_Name, Source.Customer_Custom_Number, Source.Customer_Phone, 
