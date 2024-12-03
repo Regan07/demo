@@ -16,6 +16,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -68,6 +69,39 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await _dBRepository.GetMultiple(x => customer_ids.Contains(x.Customer_Id));
             return result.OrderBy(x => x.FirstName).ToList();
+        }
+
+        [PublicEndpoint]
+        [HttpPost]
+        [Route("copy_contacts_another_customer/{customer_id}")]
+        public async Task<ActionResult<bool>> CopyContactsToAnotherCustomer(
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromBody] List<int> contact_ids, int customer_id)
+        {
+            var customerObj = await customerRepo.GetById(customer_id);
+            if (customerObj == null)
+            {
+                throw new Exception("Customer not found...");
+            }
+
+            if (contact_ids != null && contact_ids.Any())
+            {
+                var contacts = await _dBRepository.GetMultiple(x => contact_ids.Contains(x.Id));
+                if (contacts != null && contacts.Any())
+                {
+                    foreach (var contact in contacts) 
+                    {
+                        var clonedContact = CommonHelper.Clone(contact);
+                        clonedContact.Id = 0;
+                        clonedContact.Customer_Id = customer_id;
+
+                        clonedContact = await _dBRepository.Add(clonedContact);
+                    }
+                }
+            }
+
+
+            return true;
         }
 
         [HttpPost]
