@@ -78,7 +78,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await _dBProcedureRepository.GetOfferImages(filter);
 
-            if (result != null && result.Count() > 0)
+            if (result != null && result.Any())
             {
                 result = result.OrderByDescending(x => x.Id).ToList();
             }
@@ -345,6 +345,11 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> UploadRepotToDMS(
             [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
             [FromServices] IDBRepository<Offer> offerRepository,
+            //[FromServices] IDBRepository<Customer> customerRepository,
+            //[FromServices] IDBRepository<Contact> contactRepository,
+            //[FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
+            //[FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            //[FromServices] IDBRepository<Translation> translationRepository,
             [FromServices] IDocumentManagementServices documentManagementServices,
             int record_id,
             [FromBody] HtmlContentModel htmlContent,
@@ -355,6 +360,44 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return null;
             }
+
+            //var images = await _dBProcedureRepository.GetOfferImages(new ModuleImageSearchFilter() {  Record_Id = record_id });
+            //if (htmlContent.Ids != null && htmlContent.Ids.Any())
+            //{
+            //    images = images.Where(x => htmlContent.Ids.Contains(x.Id));
+            //}
+
+            //var imagesModel = new List<CommonImageProps>();
+            //foreach (var image in images) 
+            //{
+            //    imagesModel.Add(new CommonImageProps()
+            //    {
+            //        Image_Url = image.Image_Url,
+            //        File_Path = image.File_Path,
+            //        File_Name = image.File_Name,
+            //        Comment = image.Comment,
+            //        UploadedBy = image.Name,
+            //        Created_On = image.Created_On,
+            //        Taken_Date = image.Taken_Date,
+            //        Taken_With = image.Taken_With,
+            //    });
+            //}
+
+            //var customerObj = await customerRepository.GetById(recordObj.Customer_Id ?? 0);
+            //var customerName = customerObj != null ? (customerObj.Name ?? string.Empty) : string.Empty;
+
+            //var commonSettingObj = await commonSettingRepository.GetSingle(x => x.Id != 0);
+            //var contactObj = await contactRepository.GetById(recordObj.Contact_Id ?? 0);
+            //var customerAddressObj = await customerAddressRepository.GetSingle(x => x.Customer_Id == (recordObj.Customer_Id ?? 0));
+
+            //var allTranslations = await translationRepository.GetAll();
+
+            //var lang = _authServices.GetSystemLang();
+
+            //string apiUrl = _configuration["WebAPIUrl"];
+
+            // var content = ModuleImagesHelper.GeneratePdfContent(imagesModel, customerName, customerAddressObj, contactObj, commonSettingObj, lang, allTranslations, apiUrl);
+            // string pdfFile = await htmlToPdfConverter.GeneratePdfReport(CommonHelper.Base64Encode(content), htmlContent.IsLandscape, htmlContent.FileName);
 
             string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName);
 
