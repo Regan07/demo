@@ -94,7 +94,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     DBRepository<EquipmentArea> equipmentAreaRepo = new DBRepository<EquipmentArea>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     DBRepository <Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     DBRepository <User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                    DBRepository <DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                    DBRepository <DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                                     var allFabricates = await equipmentFabricateRepo.GetAll();
                                     var allModels = await equipmentModelRepo.GetAll();
