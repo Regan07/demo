@@ -94,11 +94,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     DBRepository<EquipmentArea> equipmentAreaRepo = new DBRepository<EquipmentArea>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     DBRepository <Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                     DBRepository <User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                                    DBRepository <DAL.Models.Translation> translationRepo = new DBRepository<DAL.Models.>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                                     var allFabricates = await equipmentFabricateRepo.GetAll();
                                     var allModels = await equipmentModelRepo.GetAll();
                                     var allAreas = await equipmentAreaRepo.GetAll();
                                     var allUsers = await userRepo.GetAll();
+                                    var allTranslations = await translationRepo.GetAll();
 
                                     //
                                     var customerIds = allEquipments.Select(x => x.Customer_Id).Distinct().ToList();  
@@ -132,7 +134,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                         var sameAreaSameControlTypeInspectionDetails = sameControlTypeInspectionDetails.Where(x => sameAreaEquipmentIds.Contains(x.EquipmentId));
                                                         if (sameAreaSameControlTypeInspectionDetails != null && sameAreaSameControlTypeInspectionDetails.Any())
                                                         {
-                                                            var mailsent = sendSummaryMail(controlType, sameControlTypeInspectionDetails, sameAreaEquipments, customers, allModels, allFabricates, equipmentArea, allUsers, nextMonthStartDate, nextMonthEndDate);
+                                                            var mailsent = sendSummaryMail(controlType, sameControlTypeInspectionDetails, sameAreaEquipments, customers, allModels, allFabricates, equipmentArea, allUsers, allTranslations, nextMonthStartDate, nextMonthEndDate);
 
                                                             if (mailsent)
                                                             {
@@ -169,6 +171,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IEnumerable<EquipmentFabricate> allFabricates,
                                     EquipmentArea equipmentArea,
                                     IEnumerable<User> allUsers,
+                                    IEnumerable<DAL.Models.Translation> allTranslations,
                                     DateTime nextMonthStartDate,
                                     DateTime nextMonthEndDate)
         {
@@ -199,6 +202,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (to != null && to.Any())
             {
+                string lang = "en";
 
                 string subject = $"Utstyr med frist innen {nextMonthEndDate.ToString("dd.MM.yyyy")}";
 
@@ -224,14 +228,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 $"<p>{controlType.Name}</p>"
                                 + @"
                                 <table>
-                                    <tr>
-                                        <th width='25%'> Customer name </th>
-                                        <th> Equipment Fabricate Model </th>
-                                        <th> Equipment serial number </th>
-                                        <th> Equipment number </th>
-                                        <th> Inspection due date </th>
-                                        <th> Last control date </th>
-                                    </tr>";
+                                    <tr>"
+                                        +$"<th width='25%'> {TranslationHelper.GetTextByTranslationKey("message.customer.customerName", lang, allTranslations)} </th>"
+                                        +$"<th> {TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentFabricateModel", lang, allTranslations)} </th>"
+                                        +$"<th> {TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentSerialNumber", lang, allTranslations)}</th>"
+                                        +$"<th> {TranslationHelper.GetTextByTranslationKey("message.common.equipmentNumber", lang, allTranslations)} </th>"
+                                        +$"<th> {TranslationHelper.GetTextByTranslationKey("message.inspection.inspectionDueDate", lang, allTranslations)} </th>"
+                                        +$"<th> {TranslationHelper.GetTextByTranslationKey("message.inspection.lastControlDate", lang, allTranslations)} </th>"
+                                    + "</tr>";
 
                 string webUrl = _configuration["WebUrl"];
 
