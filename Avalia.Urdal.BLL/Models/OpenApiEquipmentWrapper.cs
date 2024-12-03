@@ -42,6 +42,8 @@ namespace Avalia.Urdal.BLL.Models
         public IEnumerable<RelatedEquipmentType> RelatedTypes { get; set; }
         public IEnumerable<RelatedEquipmentParts> RelatedParts { get; set; }//
         public IEnumerable<EquipmentInspectionDetailViewModel> InspectionDetails { get; set; }
+        public string InspectionCompanyName { get; set; }
+        public string InspectionCompanyLogo { get; set; }
     }
 
     public class RentalEquipmentModelView : OpenApiEquipmentRequestModel
