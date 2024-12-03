@@ -475,6 +475,8 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Invoice_Item_Id = null;
                     orderOverview.Is_Excluded = null;
 
+                    if (copySubModuleRecordsSelect.set_cost_as_zero) orderOverview.Net_Price = 0;
+
                     //set the saleaccountId
                     var productObj = await _productsRepository.GetById(orderOverview.Product_Id ?? 0);
                     if (productObj != null)
@@ -503,7 +505,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderOverview.IsPackage == true)
                     {
                         // copy it's nested as well!
-                        await copyNestedItemFromOffer(overviewPackageContents, offerOverviewObj, 0, order.Id, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj);
+                        await copyNestedItemFromOffer(overviewPackageContents, offerOverviewObj, 0, order.Id, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, copySubModuleRecordsSelect.set_cost_as_zero);
                     }
                     else
                     {
@@ -609,7 +611,7 @@ namespace Avalia.Urdal.API.Services
         }
         private async Task copyNestedItemFromOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId,
                 IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses,
-                IEnumerable<WarehouseLocation> allWarehouseLocations, SalesAccount defaultSaleAccount, CostAccount defaultCostAccount, CustomerSaleType customerSaleTypeObj)
+                IEnumerable<WarehouseLocation> allWarehouseLocations, SalesAccount defaultSaleAccount, CostAccount defaultCostAccount, CustomerSaleType customerSaleTypeObj, bool setCostAsZero)
         {
             var newOrderlineObj = _mapper.Map<OrderOverview>(ownOrderOverview);
             newOrderlineObj.Id = 0;
@@ -646,7 +648,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (childItem.IsPackage == true)
                 {
-                    await copyNestedItemFromOffer(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj);
+                    await copyNestedItemFromOffer(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, setCostAsZero);
                 }
                 else
                 {
@@ -672,6 +674,10 @@ namespace Avalia.Urdal.API.Services
                         childItemObj.SaleAccountId = customerSaleTypeObj.SalesAccountId;
                     }
 
+                    if (setCostAsZero)
+                    {
+                        childItemObj.Net_Price = 0;
+                    }
 
                     await _orderOverviewRepository.Add(childItemObj);
                 }
