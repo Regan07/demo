@@ -91,11 +91,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var contact in contacts) 
                     {
-                        var clonedContact = CommonHelper.Clone(contact);
-                        clonedContact.Id = 0;
-                        clonedContact.Customer_Id = customer_id;
+                        if (contact.Customer_Id != customer_id) // avoid duplications
+                        {
+                            var clonedContact = CommonHelper.Clone(contact);
+                            clonedContact.Id = 0;
+                            clonedContact.Customer_Id = customer_id;
 
-                        clonedContact = await _dBRepository.Add(clonedContact);
+                            clonedContact = await _dBRepository.Add(clonedContact);
+                        }
                     }
                 }
             }
