@@ -506,7 +506,7 @@ namespace Avalia.Urdal.API.Services
 
             orderProducts.Add(orderProduct);
 
-            await _orderProductServices.BulkAddProductsToOrderOverview(order.Id, orderProducts, false, false);
+            await _orderProductServices.BulkAddProductsToOrderOverview(order.Id, orderProducts, false, false, false);
         }
 
         private async Task autoAddProductAttachmentsAsInvoiceAttachments(int invoiceId, List<int> productIds)
@@ -1681,7 +1681,7 @@ namespace Avalia.Urdal.API.Services
                     packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
                 }
                 int orderId = packedRows.FirstOrDefault().Order_Id;
-                await _orderOverviewServices.SavePackingList(orderId, packedProducts, true);
+                await _orderOverviewServices.SavePackingList(orderId, 0, packedProducts);
             }
 
             // Stock handling for Drain & Fill!

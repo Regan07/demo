@@ -3771,7 +3771,7 @@ namespace Avalia.Urdal.API.Services
 
         #region PackingList
 
-        public async Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models, bool fromInvoiceSave = false)
+        public async Task<PackingList> SavePackingList(int orderId, int packedId, List<PackingListSaveModel> models)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
 
@@ -3813,14 +3813,22 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         packingList = new PackingList();
-                        bool canCreateNewList = await canCreateNewPackingList(packModels.ToList());
-                        if (canCreateNewList)
+
+                        if (packedId != 0) // this is used for AutoPick purpose!
                         {
-                            packingList.OrderId = orderId;
-                            packingList.DateOn = DateTime.Now;
-                            packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
-                            packingList.Number = await getNextPackingListNumber();
-                            packingList = await _packingListRepository.Add(packingList);
+                            packingList = await _packingListRepository.GetById(packedId);
+                        }
+                        else
+                        {
+                            bool canCreateNewList = await canCreateNewPackingList(packModels.ToList());
+                            if (canCreateNewList)
+                            {
+                                packingList.OrderId = orderId;
+                                packingList.DateOn = DateTime.Now;
+                                packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
+                                packingList.Number = await getNextPackingListNumber();
+                                packingList = await _packingListRepository.Add(packingList);
+                            }
                         }
 
                         var orderHasFixedPriceLines = orderHasFixedPriceRowsEnabled(orderObj);
@@ -3926,8 +3934,6 @@ namespace Avalia.Urdal.API.Services
                         if (overviewIds.Any())
                         {
                             var materials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && overviewIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-
-                            // if (!fromInvoiceSave) materials = materials.Where(x => x.Invoice_Id == null).ToList(); // skipping this, if it is called from Invoice Update!
 
                             materials = materials.Where(x => x.IsPackedAndStockAdjusted != true);
 
