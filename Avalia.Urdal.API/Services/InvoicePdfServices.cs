@@ -6574,6 +6574,7 @@ namespace Avalia.Urdal.API.Services
                 reminderDueDate = payload.Reminder_Due_Date.Value.ToString("dd.MM.yyyy");
             }
             var customerCountry = payload.CustomerAddressObjData?.Country ?? payload.CustomerObjData?.Country;
+            var deliveryCountry = payload.ProjectAddressObjData?.Country ?? payload.ProjectAddressObjData?.Country;
 
             string content = @"<!DOCTYPE html><html>
                         <head>
@@ -6725,16 +6726,16 @@ namespace Avalia.Urdal.API.Services
                                     <b>" + translation.shipToAddress + @"</b>
                                     </div>
                                     <div class='col-xs-12 pl-3'>
-                                    " + payload.CustomerObjData.Name + @"
+                                    " + payload.OrderCustomerObjData.Name + @"
                                     </div>
                                     <div class='col-xs-12 pl-3'>
-                                        " + payload.CustomerAddressObjData.Address1 + @"<br/>
+                                        " + payload.ProjectAddressObjData.Address1 + @"<br/>
                                     </div>
                                     <div class='col-xs-12 pl-3'>
-                                        " + payload.CustomerAddressObjData.Address2 + @"
+                                        " + payload.ProjectAddressObjData.Address2 + @"
                                     </div>
                                     <div class='col-xs-12 pl-3'>
-                                        NO-" + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
+                                        NO-" + payload.ProjectAddressObjData.PostCode + " " + payload.ProjectAddressObjData.City + " " + deliveryCountry + @"
                                     </div>
                                     <div class='col-xs-12 pl-3'>
                                         " + translation.uppercaseMVA + "-Nr NO " + vatNr + @" " + translation.uppercaseMVA + @"
@@ -6745,9 +6746,19 @@ namespace Avalia.Urdal.API.Services
                             <div class='col-xs-6 invoice_details_container'>
                                 <br>
                                 <div class='col-xs-12 pl-0'>
-                                    <b>" + translation.billToAddress + @"</b><br/>"
-                                    + payload.CommonSettingObjData.PartyName + @"<br/>"
-                                    + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"<br/>
+                                    <b>" + translation.billToAddress + @"</b><br/>
+                                    <div class='col-xs-12 pl-0'>
+                                    " + payload.CustomerObjData.Name + @"
+                                    </div>
+                                    <div class='col-xs-12 pl-0'>
+                                        " + payload.CustomerAddressObjData.Address1 + @"<br/>
+                                    </div>
+                                    <div class='col-xs-12 pl-3'>
+                                        " + payload.CustomerAddressObjData.Address2 + @"
+                                    </div>
+                                    <div class='col-xs-12 pl-0'>
+                                        NO-" + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + customerCountry + @"
+                                    </div>
                                 </div>
                             </div>
                             <div class='col-xs-12'>
