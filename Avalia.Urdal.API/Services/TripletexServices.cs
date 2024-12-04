@@ -1288,6 +1288,21 @@ namespace Avalia.Urdal.API.Services
             return tripletexContact;
         }
 
+
+        public async Task DeleteContact(Contact contact)
+        {
+            var tripletexConfiguration = await getTripletexConfiguration();
+            if (!string.IsNullOrEmpty(contact.Tripletex_Id))
+            {
+                int id = 0;
+                if (int.TryParse(contact.Tripletex_Id, out id))
+                {
+                    string url = tripletexConfiguration.Api_Url + "/contact/" + id;
+                    MakeDELETERequest(url, await returnSessionToken());
+                }
+            }
+        }
+
         #endregion CustomerContact
 
         #region HourEntry
