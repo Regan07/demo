@@ -200,6 +200,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ITurnOverReportServices, TurnOverReportServices>();
             services.AddScoped<IFactoringServices, FactoringServices>();
             services.AddScoped<IXledgerServices, XledgerServices>();
+            services.AddScoped<IFIFOCostCalculationServices, FIFOCostCalculationServices>();
         }
     }
 }

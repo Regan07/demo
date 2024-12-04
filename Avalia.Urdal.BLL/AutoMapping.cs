@@ -99,6 +99,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<ToDo, TaskView>();
             CreateMap<InvoicePaginationModel, InvoiceReportModelPerInvoiceRow>();
             CreateMap<InvoiceItem, InvoiceItemForNordea>();
+            CreateMap<WarehouseReceivedOrder, WarehouseReceivedOrderWrapperForCost>();
         }
     }
 }

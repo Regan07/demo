@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductWarehouseLocation> _productDefaultLocationRepository;
         private readonly IStockServices _stockServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
         private readonly ILoggerManager _logger;
 
         public StocksController(IDBRepository<Stock> commonManipulations,
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductWarehouseLocation> productDefaultLocationRepository,
             IStockServices stockServices,
             IOrderOverviewServices orderOverviewServices,
+            IFIFOCostCalculationServices fifoCostCalculationServices,
             ILoggerManager logger)
         {
             _commonManipulations = commonManipulations;
@@ -69,6 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             _productDefaultLocationRepository = productDefaultLocationRepository;
             _stockServices = stockServices;
             _orderOverviewServices = orderOverviewServices;
+            _fifoCostCalculationServices = fifoCostCalculationServices;
             _logger = logger;
         }
 
@@ -492,25 +495,26 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in groupedList)
             {
                 decimal costValue = 0;
-                decimal positiveStock = 0;
                 decimal productStock = 0;
-                foreach (var currentReceivedItem in item)
-                {
-                    decimal receivedQties = currentReceivedItem.ReceivedQty;
-                    decimal adjustedQties = currentReceivedItem.AdjustedQty != null ? currentReceivedItem.AdjustedQty ?? 0 : 0;
-                    var stock = receivedQties + adjustedQties;
-                    if (stock != 0)
-                    {
-                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
-                        if (stock > 0)
-                        {
-                            costValue = costValue + (stock * costPrice);
-                            positiveStock += stock;
-                        }
-                        productStock = productStock + stock;
-                    }
 
+                var listOfStocks = item.ToList();
+
+                var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.WarehouseId == warehouse_id && x.Product_Id == product_id && x.LocationId == item.Key.LocationId);
+                var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                var stockAndCost = new FIFOStockValue();
+                if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts)
+                {
+                    // This is to remove the reserved stock from the calculation logic!
+                    stockAndCost = _fifoCostCalculationServices.CalculateWeightedAvgCost(listOfStocks, true, getCustomerOrderMaterials.ToList());
                 }
+                else
+                {
+                    stockAndCost = _fifoCostCalculationServices.CalculateWeightedAvgCost(listOfStocks, false, null);
+                }
+
+                productStock = stockAndCost.StockQty ?? 0;
+                costValue = stockAndCost.CostPrice ?? 0;
+
                 ProductInStockModel productInStock = new ProductInStockModel();
                 productInStock.Id = product_id;
                 productInStock.Warehouse_Id = warehouse_id;
@@ -518,22 +522,17 @@ namespace Avalia.Urdal.API.Controllers
                 var getLocation = getAllLocations.Find(x => x.Id == item.Key.LocationId);
                 if (getLocation != null) productInStock.Location_Name = getLocation.Name;
                 else productInStock.Location_Name = "";
-                productInStock.On_Stock = productStock;
 
-                var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.WarehouseId == warehouse_id && x.Product_Id == product_id);
-                var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
-
-                //calculate the available always before the below code
-                productInStock.Available = productStock - reservedQty;
-
-                if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts && productInStock.On_Stock != 0)
+                if (ccSheetObj.IncludeReservedProducts != true)
                 {
-                    productInStock.On_Stock = productInStock.On_Stock - reservedQty;
+                    productInStock.Available = productStock - reservedQty;
                 }
+
+                productInStock.On_Stock = productStock;
 
                 decimal onStockVal = productInStock.On_Stock ?? 0;
 
-                productInStock.CostPrice = Math.Round(costValue / (positiveStock == 0 ? 1 : positiveStock), 2, MidpointRounding.AwayFromZero);
+                productInStock.CostPrice = Math.Round(costValue, 2, MidpointRounding.AwayFromZero);
 
                 if (productInStock.CostPrice == 0)
                 {
@@ -640,24 +639,27 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in groupedList)
                 {
                     decimal costValue = 0;
-                    decimal positiveStock = 0;
                     decimal productStock = 0;
-                    foreach (var currentReceivedItem in item)
+
+                    var listOfStocks = item.ToList();
+
+                    var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == locationid && x.Product_Id == product_id);
+                    var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+
+                    var stockAndCost = new FIFOStockValue();
+                    if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts)
                     {
-                        decimal receivedQties = currentReceivedItem.ReceivedQty;
-                        decimal adjustedQties = currentReceivedItem.AdjustedQty != null ? currentReceivedItem.AdjustedQty ?? 0 : 0;
-                        var stock = receivedQties + adjustedQties;
-                        if (stock != 0)
-                        {
-                            decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0; // currentReceivedItem.CostPriceNOK ?? 0;
-                            if (stock > 0)
-                            {
-                                costValue = costValue + (stock * costPrice);
-                                positiveStock += stock;
-                            }
-                            productStock = productStock + stock;
-                        }
+                        // This is to remove the reserved stock from the calculation logic!
+                        stockAndCost = _fifoCostCalculationServices.CalculateWeightedAvgCost(listOfStocks, true, getCustomerOrderMaterials.ToList());
                     }
+                    else
+                    {
+                        stockAndCost = _fifoCostCalculationServices.CalculateWeightedAvgCost(listOfStocks, false, null);
+                    }
+
+                    productStock = stockAndCost.StockQty ?? 0;
+                    costValue = stockAndCost.CostPrice ?? 0;
+
                     ProductInStockModel productInStock = new ProductInStockModel();
                     productInStock.Id = product_id;
                     productInStock.Warehouse_Id = warehouse_id;
@@ -666,25 +668,13 @@ namespace Avalia.Urdal.API.Controllers
                     if (getLocation != null) productInStock.Location_Name = getLocation.Name;
                     else productInStock.Location_Name = "";
                     productInStock.BatchNumber = item.Key.BatchNumber;
-                    if (productStock != 0)
+
+                    if (ccSheetObj.IncludeReservedProducts != true)
                     {
-                        productInStock.On_Stock = productStock;
-
-                        var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == locationid && x.Product_Id == product_id);
-                        var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
-
-                        //calculate the available always before the below code
                         productInStock.Available = productStock - reservedQty;
-
-                        if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts && productInStock.On_Stock != 0)
-                        {
-                            productInStock.On_Stock = productInStock.On_Stock - reservedQty;
-                        }
-
-                        productInStock.BatchNumber = item.Key.BatchNumber;
-                        decimal onStockVal = productInStock.On_Stock ?? 0;
-                        productInStock.CostPrice = Math.Round(costValue / (positiveStock == 0 ? 1 : positiveStock), 2, MidpointRounding.AwayFromZero);
                     }
+                    productInStock.On_Stock = productStock;
+                    productInStock.CostPrice = Math.Round(costValue, 2, MidpointRounding.AwayFromZero);
                     if (productInStock.CostPrice == 0)
                     {
                         productInStock.CostPrice = productObj.CostPrice ?? 0;
