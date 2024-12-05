@@ -1071,7 +1071,7 @@ namespace Avalia.Urdal.API.Services
                         sheetItem.Created_On = DateTime.Now;
 
                         sheetItem.CostPrice = Math.Round(costValue, 2, MidpointRounding.AwayFromZero);
-                        if (sheetItem.CostPrice == 0)
+                        if (sheetItem.CostPrice <= 0)
                         {
                             sheetItem.CostPrice = getProductObj.CostPrice;
                         }
