@@ -19,6 +19,7 @@ namespace Avalia.Urdal.BLL.Models
         //
         public int? ModuleId { get; set; }
         public int? RecordId { get; set; }
+        public bool? CompressToZip { get; set; }
     }
 
     public class OrderPriceRequestShare : ShareAttachment
@@ -34,5 +35,10 @@ namespace Avalia.Urdal.BLL.Models
     {
         public bool? RememberRecepients { get; set; }
         public string DefaultMailTemplateAction { get; set; }
+    }
+
+    public class ShareInspectionChecklistAttachment : ShareAttachment
+    {
+        public List<int> Inspection_Ids { get; set; }
     }
 }

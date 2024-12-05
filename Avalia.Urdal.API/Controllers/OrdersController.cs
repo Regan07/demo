@@ -32,6 +32,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.AspNetCore.Hosting;
 using System.Text;
 using Avalia.Urdal.API.Services;
+using System.IO.Compression;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -2284,6 +2285,28 @@ namespace Avalia.Urdal.API.Controllers
                 getOrder = new Order();
             }
 
+            if (share.CompressToZip == true)
+            {
+                List<ArchiveFile> archiveFiles = new List<ArchiveFile>();
+                foreach (var item in attachments)
+
+                {
+
+                    var getFile = getArchiveFile(item.PhysicalPath);
+
+                    archiveFiles.Add(getFile);
+
+                }
+                var rootDirectory = _configuration["FilesStorageLocation"];
+                string filename = "InspectionChecklist_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
+                string uploadFilePath = GetInspectionChecklistFolderPath(_authServices.GetDomain(), rootDirectory, filename);
+                string finalPath = Path.GetFileName(CreateZipFile(uploadFilePath, archiveFiles));
+                string domain = _authServices.GetDomain();
+                string mailPath = _configuration["WebAPIUrl"] + domain + "/OrderChecklistArchievedMailAttachments/" + finalPath;
+                body = body.Replace("{mailPath}", mailPath);
+                attachments = new List<AttachmentModel>();
+            }
+
             var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
 
@@ -2330,6 +2353,53 @@ namespace Avalia.Urdal.API.Controllers
                 Directory.Delete(storagePathSP, true);
             }
             return true;
+        }
+        private ArchiveFile getArchiveFile(string filePath)
+        {
+            return new ArchiveFile
+            {
+                Name = Path.GetFileNameWithoutExtension(filePath),
+                Extension = Path.GetExtension(filePath).Replace(".", ""),
+                FileBytes = System.IO.File.ReadAllBytes(filePath)
+            };
+        }
+
+        public static string GetInspectionChecklistFolderPath(string domain, string webRootPath, string fileName)
+        {
+            string mainPath = Path.Combine(webRootPath, domain, "OrderChecklistArchievedMailAttachments");
+
+            if (!Directory.Exists(mainPath))
+            {
+                Directory.CreateDirectory(mainPath);
+            }
+
+            string path = Path.Combine(mainPath, fileName);
+            return path;
+        }
+
+        private string CreateZipFile(string zipPath, List<ArchiveFile> fileList)
+        {
+            byte[] result;
+
+            using (var packageStream = new MemoryStream())
+            {
+                using (var archive = new ZipArchive(packageStream, ZipArchiveMode.Create, true))
+                {
+                    foreach (var virtualFile in fileList)
+                    {
+                        //Create a zip entry for each attachment
+                        var zipFile = archive.CreateEntry(virtualFile.Name + "." + virtualFile.Extension);
+                        using (var sourceFileStream = new MemoryStream(virtualFile.FileBytes))
+                        using (var zipEntryStream = zipFile.Open())
+                        {
+                            sourceFileStream.CopyTo(zipEntryStream);
+                        }
+                    }
+                }
+                result = packageStream.ToArray();
+            }
+            System.IO.File.WriteAllBytes(zipPath, result);
+            return zipPath;
         }
 
         [HttpPost]

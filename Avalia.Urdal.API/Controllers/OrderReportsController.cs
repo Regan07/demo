@@ -55,6 +55,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IDBRepository<Inspection> _inspectionsRepository;
+        private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistory;
         public OrderReportsController(IDBRepository<Order> ordersRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<Customer> customersRepository,
@@ -74,7 +77,10 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration,
-            IWebHostEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment,
+            IDBRepository<Inspection> inspectionsRepository,
+            IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+            IDBRepository<InspectionHistory> inspectionHistory)
         {
             _ordersRepository = ordersRepository;
             _usersRepository = usersRepository;
@@ -96,6 +102,9 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
+            _inspectionsRepository = inspectionsRepository;
+            _inspectionChecklistRepository = inspectionChecklistRepository;
+            _inspectionHistory = inspectionHistory;
         }
 
         [HttpGet]
@@ -509,8 +518,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == id && !string.IsNullOrEmpty(x.SharePoint_Id));
                 var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == id);
+                var orderInspections = await _inspectionsRepository.GetMultiple(x => x.OrderId == id);
                 if ((orderChecklists != null && orderChecklists.Any()) ||
-                    (equipmentChecklists != null && equipmentChecklists.Any()))
+                    (equipmentChecklists != null && equipmentChecklists.Any()) ||
+                    (orderInspections != null && orderInspections.Any()))
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
@@ -523,6 +534,40 @@ namespace Avalia.Urdal.API.Controllers
                         System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
                     }
                     System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+
+                    var inspectionHistories = await _inspectionHistory.GetAll();
+
+                    if (orderInspections != null && orderInspections.Any())
+                    {
+                        foreach (var orderInspection in orderInspections)
+                        {
+                            var inspectionHistory = inspectionHistories
+                                                        .Where(x => x.Inspection_Id == orderInspection.Id)
+                                                        .OrderByDescending(x => x.CreatedAt)
+                                                        .FirstOrDefault();
+                            if (inspectionHistory != null)
+                            {
+                                string docSharePointId = inspectionHistory.SharePointId;
+                                string azureFilePath = inspectionHistory.AzurePath;
+
+                                if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                                {
+                                    var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
+                                    if (System.IO.File.Exists(filePath))
+                                    {
+                                        string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                        if (System.IO.File.Exists(destFilePath))
+                                        {
+                                            System.IO.File.Delete(destFilePath);
+                                        }
+                                        System.IO.File.Copy(filePath, destFilePath);
+                                    }
+                                   
+                                }
+                            }
+                        }
+                    }
+
                     foreach (var item in orderChecklists)
                     {
                         string docSharePointId = item.SharePoint_Id;
