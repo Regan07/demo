@@ -1271,6 +1271,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (minStock != 0 && finalStockValue < minStock)
                 {
+                    packageProduct.OnOrderQty = onOrderQty;
                     packageProduct.OnCustomerOrder = onCustomerOrderQty;
                     var isGenerateWIN = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
                     if (isGenerateWIN != null && isGenerateWIN.Is_Generate_WIN != null && (bool)isGenerateWIN.Is_Generate_WIN)
