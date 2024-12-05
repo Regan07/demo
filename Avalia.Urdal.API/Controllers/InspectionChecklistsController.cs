@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InspectionChecklist> _dBRepository;
         private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -40,7 +41,8 @@ namespace Avalia.Urdal.API.Controllers
             IConfiguration configuration,
             IDBRepository<InspectionHistory> inspectionHistoryRepository,
             IAuthServices authServices,
-            IDBRepository<Inspection> inspectionRepository)
+            IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<DefaultMailContent> defaultMailContentRepository)
         {
             _dBRepository = dBRepository;
             _logger = logger;
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionHistoryRepository = inspectionHistoryRepository;
             _authServices = authServices;
             _inspectionRepository = inspectionRepository;
+            _defaultMailContentRepository = defaultMailContentRepository;
         }
 
         [HttpGet]
@@ -386,7 +389,15 @@ namespace Avalia.Urdal.API.Controllers
                 body = model.Body;
             }
 
+            var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
+            var standardFooter = "";
+            if (standardFooterObj != null)
+            {
+                standardFooter = standardFooterObj.Content;
+            }
+
             body = body.Replace("{LinkOrButtonToDownloadFile}", mailPath);
+            body = body.Replace("{standard_footer}", standardFooter);
 
             var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
 
