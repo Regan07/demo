@@ -8,6 +8,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? HeaderId { get; set; }
         public int? FooterId { get; set; }
         public bool? EnableVersion { get; set; }
+        public int InspectionId { get; set; }
     }
 
     public enum SignatureType

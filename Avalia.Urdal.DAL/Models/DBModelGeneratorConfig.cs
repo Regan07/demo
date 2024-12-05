@@ -7727,6 +7727,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InspectorSignature { get; set; }
         public virtual string ResponsibleSignature { get; set; }
         public virtual int? TypeId { get; set; }
+        public virtual DateTime? LastMailSent { get; set; }
 
     }
     /// <summary>
