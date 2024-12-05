@@ -1723,6 +1723,7 @@ namespace Avalia.Urdal.API.Services
                             var recOrder = item.ReceivedOrders[i];
                             // Update WarehouseReceivedOrder price details!
                             var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
+                            decimal oldDiscountedNOKPrice = obj.DiscountedNOK ?? 0;
                             if (obj != null)
                             {
                                 obj.Discount = recOrder.Discount;
@@ -1736,6 +1737,7 @@ namespace Avalia.Urdal.API.Services
                             // Update the productstockhistory if exists and price is not same!
                             var stockHistory = productStockHistory.FirstOrDefault(x =>
                                 x.OrderId == item.OrderId &&
+                                x.DiscountedNOK == oldDiscountedNOKPrice && // to differentitate, if it is from same orderitem but has split!
                                 x.OrderItemId == recOrder.OrderItemId &&
                                 x.Qty == recOrder.ReceivedQty &&
                                 x.ProductId == recOrder.ProductId &&
