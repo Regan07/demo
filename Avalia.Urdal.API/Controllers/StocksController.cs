@@ -531,7 +531,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 productInStock.CostPrice = Math.Round(costValue, 2, MidpointRounding.AwayFromZero);
 
-                if (productInStock.CostPrice == 0)
+                if (productInStock.CostPrice <= 0)
                 {
                     productInStock.CostPrice = productObj.CostPrice;
                 }
@@ -672,7 +672,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     productInStock.On_Stock = productStock;
                     productInStock.CostPrice = Math.Round(costValue, 2, MidpointRounding.AwayFromZero);
-                    if (productInStock.CostPrice == 0)
+                    if (productInStock.CostPrice <= 0)
                     {
                         productInStock.CostPrice = productObj.CostPrice ?? 0;
                     }
