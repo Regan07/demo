@@ -138,6 +138,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         throw new Exception("No sharepoint setting found!");
                     }
 
+                    sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
                     if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
                     {
                         throw new Exception("No super admin sharepoint token found! Please contact the administrator");
