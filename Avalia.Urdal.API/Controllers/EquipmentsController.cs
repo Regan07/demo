@@ -1107,7 +1107,9 @@ namespace Avalia.Urdal.API.Controllers
 
             if (!string.IsNullOrEmpty(filter.Search))
             {
-                equipments = equipments.Where(x => (!string.IsNullOrEmpty(x.Title) && x.Title.ToLower().Contains(filter.Search.ToLower())) || (!string.IsNullOrEmpty(x.Location) && x.Location.ToLower().Contains(filter.Search.ToLower())));
+                equipments = equipments.Where(x => 
+                                                    (!string.IsNullOrEmpty(x.Title) && x.Title.ToLower().Contains(filter.Search.ToLower())) 
+                                                    || (!string.IsNullOrEmpty(x.Location) && x.Location.ToLower().Contains(filter.Search.ToLower())));
             }
 
             if (filter.SortDescending == true)

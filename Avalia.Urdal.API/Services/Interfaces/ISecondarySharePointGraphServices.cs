@@ -24,5 +24,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Microsoft.Graph.Event> GetEvent(string accessToken, string id);
         Task<List<Microsoft.Graph.Event>> ReadEventsBetweenDates(string accessToken, DateTime startDateTime, DateTime endDateTime);
         Task<List<Microsoft.Graph.Event>> ReadAllOccurrences(string accessToken, Microsoft.Graph.Event eventObj, string username);
+        Task<List<SharePointDocument>> UploadFile(string accessToken, SharePointSetting sharePointSetting, string parent_id, List<string> filePaths,
+            Dictionary<string, object> properties);
     }
 }
