@@ -398,7 +398,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return pdfPath;
         }
 
-
+        [AutomaticRetry(Attempts = 0)]
         public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(Tenant tenant, User userObj, string pdfPath, int orderId, string sharePointOrAzurePath)
         {
             NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
