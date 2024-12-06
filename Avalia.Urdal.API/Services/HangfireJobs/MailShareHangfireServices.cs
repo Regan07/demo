@@ -30,7 +30,7 @@ using AutoMapper;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
-    public class InspectionHangfireServices : IInspectionHangfireServices
+    public class MailShareHangfireServices : IMailShareHangfireServices
     {
         private readonly IConfiguration _configuration;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
@@ -42,7 +42,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         private readonly IMapper _mapper;
 
-        public InspectionHangfireServices(IConfiguration configuration,
+        public MailShareHangfireServices(IConfiguration configuration,
                                             IDBBackgroundActionsManager backgroundActionsManager,
                                             IConnectionStringProvider connectionStringProvider,
                                             ISmtpConfiguration smtpConfiguration,

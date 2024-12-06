@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
 {
-    public interface IInspectionHangfireServices
+    public interface IMailShareHangfireServices
     {
         Task DoBulkInspectionChecklistsShare(ShareInspectionChecklistAttachment model, string dbName, int userId);
     }
