@@ -3521,6 +3521,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isoName', N'ISO Name', N'ISO Name', N'ISO Name', N'ISO Name')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'orderLineDescription')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'orderLineDescription', N'Orderline description', N'Orderline description', N'Orderline description', N'Orderline description')
+
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'camera')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'camera', N'Camera', N'Camera', N'Camera', N'Camera')
@@ -3573,4 +3579,16 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'reportPrepareAndSendMailRequestInitiated')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'reportPrepareAndSendMailRequestInitiated', N'Your request initiated, Mail will sent once report preparation is done', N'Your request initiated, Mail will sent once report preparation is done', N'Your request initiated, Mail will sent once report preparation is done', N'Your request initiated, Mail will sent once report preparation is done')
+END;
+----------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'translations')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'translations', N'Translations', N'Translations', N'Translations', N'Translations')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'isoName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isoName', N'ISO Name', N'ISO Name', N'ISO Name', N'ISO Name')
 END;
