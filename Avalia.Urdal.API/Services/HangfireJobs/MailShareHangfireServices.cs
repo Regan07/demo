@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IMapper _mapper;
+        private readonly ISendMailHangfireServices _sendMailHangfireServices;
 
         public MailShareHangfireServices(IConfiguration configuration,
                                         IDBBackgroundActionsManager backgroundActionsManager,
@@ -53,7 +54,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         ILoggerManager loggerManager,
                                         IMapper mapper,
                                         IPdfMergerServices pdfMergerServices,
-                                        ISecondarySharePointGraphServices secondarySharePointGraphServices)
+                                        ISecondarySharePointGraphServices secondarySharePointGraphServices,
+                                        ISendMailHangfireServices sendMailHangfireServices)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _mapper = mapper;
             _pdfMergerServices = pdfMergerServices;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
+            _sendMailHangfireServices = sendMailHangfireServices;
         }
 
 
@@ -667,10 +670,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         Directory.CreateDirectory(destDirectory);
                                     }
                                     System.IO.File.Copy(filePath, destFilePath);
-
-                                    //var inspectionObj = await _inspectionRepository.GetSingle(x => x.Id == inspection_id);
-                                    //inspectionObj.LastMailSent = DateTime.Now;
-                                    //await _inspectionRepository.Update(inspectionObj);
                                     
                                     pdfFilePaths.Add(filePath);
                                 }
@@ -691,12 +690,27 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 archiveFiles.Add(getFile);
             }
 
-            var rootDirectory = _configuration["FilesStorageLocation"];
+
+            string domain = tenant.Domain;
+            //copy the file into temp storage
+            string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
+            var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
+
+            if (!Directory.Exists(tempFolderPath))
+            {
+                Directory.CreateDirectory(tempFolderPath);
+            }
+
             string filename = "InspectionChecklist_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
-            string uploadFilePath = GetInspectionChecklistFolderPath(tenant.Domain, rootDirectory, filename);
-            string finalPath = Path.GetFileName(CreateZipFile(uploadFilePath, archiveFiles));
-            // string domain = _authServices.GetDomain();
-            string fileUrl = _configuration["WebAPIUrl"] + tenant.Domain + "/ArchievedMailAttachments/" + finalPath;
+
+            string tempFilePath = Path.Combine(tempFolderPath, filename);
+
+            //copy the file to temppath
+            CreateZipFile(tempFilePath, archiveFiles);
+
+
+            string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + filename;
+            string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
 
             // var _smtpConfiguration = await _sm.GetSmtpConfiguration();
 
@@ -719,13 +733,27 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 standardFooter = standardFooterObj.Content;
             }
 
-            body = body.Replace("{LinkOrButtonToDownloadFile}", fileUrl);
+            body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
             body = body.Replace("{standard_footer}", standardFooter);
 
-            var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, null);
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, null);
 
             //add notification
             await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
+
+            var inspections = await _inspectionRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Id));
+            if (inspections != null && inspections.Any())
+            {
+                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+                foreach (var inspection in inspections)
+                {
+                    inspection.LastMailSent = DateTime.Now;
+                    await _inspectionRepository.Update(inspection);
+
+                    //log the mail sent history
+                    await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INSPECTION, inspection.Id, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, mailId, 0, null, 0);
+                }
+            }
         }
 
         public int getDMSType(Tenant tenantObj)
