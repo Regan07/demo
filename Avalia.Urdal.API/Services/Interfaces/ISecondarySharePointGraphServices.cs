@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Microsoft.Graph.User> GetCurrentUser(string accessToken);
         Task<List<SharePointDomain>> GetDomains(string accessToken);
         Task GetCurrentUserMemberOf(string accessToken);
+        Task<string> DownloadFile(string id, string accessToken, SharePointSetting sharePointSetting, string downloadDir = null, string fileNamePrefix = null);
         Task<List<SharePointIdAndNameModel>> GetLists(string accessToken, string _siteId);
         Task<List<SharePointIdAndNameModel>> GetListsForUserList(string accessToken, string _siteId);
         Task<List<SharePointFolder>> GetRootFolders(string accessToken, string _siteId, string _listId);

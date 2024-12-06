@@ -14,6 +14,8 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Globalization;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.DAL.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -30,6 +32,8 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _graphAPIConfiguration = graphAPIConfiguration;
         }
+
+        
 
         public async Task<SharePointSiteModel> GetSiteId(string accessToken, string baseUrl, string siteUrl)
         {
@@ -188,6 +192,32 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return listsResult;
+        }
+
+        public async Task<string> DownloadFile(string id, string accessToken, SharePointSetting sharePointSetting, string downloadDir = null, string fileNamePrefix = null)
+        {
+            var _graphClient = getClient(accessToken);
+            var item = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Request().GetAsync();
+            var itemContent = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Content.Request().GetAsync();
+            if (item == null) return null;
+            if (string.IsNullOrEmpty(downloadDir))
+            {
+                downloadDir = CommonHelper.GetTempFolderPath();
+            }
+            if (!System.IO.Directory.Exists(downloadDir))
+            {
+                System.IO.Directory.CreateDirectory(downloadDir);
+            }
+            var fileName = string.IsNullOrEmpty(fileNamePrefix) ? item.Name : $"{fileNamePrefix}{item.Name}";
+            string dskFilePath = Path.Combine(downloadDir, fileName);
+            using (FileStream Local_stream = System.IO.File.Open(dskFilePath, FileMode.Create, FileAccess.ReadWrite))
+            {
+                var Sp_Stream = itemContent;
+                //open the file stream and write the file 
+                Sp_Stream.CopyTo(Local_stream);
+            }
+
+            return dskFilePath;
         }
 
         public async Task<List<SharePointItem>> GetFolderItems(string id, string accessToken, SharePointSetting sharePointSetting)

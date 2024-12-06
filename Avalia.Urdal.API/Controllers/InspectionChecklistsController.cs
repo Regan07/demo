@@ -20,6 +20,7 @@ using System.Threading.Tasks;
 using System.IO;
 using Microsoft.Extensions.Configuration;
 using System.IO.Compression;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -304,152 +305,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("send_inspection_archive_file_link")]
-        public async Task<ActionResult<bool>> SendInspectionArchiveFileLink(ShareInspectionChecklistAttachment model,
-            [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
-            [FromServices] IDocumentManagementServices documentManagementServices)
+        public ActionResult<bool> SendInspectionArchiveFileLink(ShareInspectionChecklistAttachment model,
+            [FromServices] IInspectionHangfireServices inspectionHangfireServices)
         {
-            var pdfFilePaths = new List<string>();
-            if (model.Inspection_Ids != null && model.Inspection_Ids.Any())
-            {
-                var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
-                
-                var tempPath = CommonHelper.GetTempFolderPath();
-                string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
-                
-                foreach (var inspection_id in model.Inspection_Ids)
-                {
-                    var inspectionHistory = inspectionHistories
-                                                        .Where(x => x.Inspection_Id == inspection_id)
-                                                        .OrderByDescending(x => x.Id)
-                                                        .FirstOrDefault();
-                    if (inspectionHistory != null)
-                    {
-                        string docSharePointId = inspectionHistory.SharePointId;
-                        string azureFilePath = inspectionHistory.AzurePath;
-
-                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
-                        {
-                            try 
-                            {
-                                var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
-                                if (System.IO.File.Exists(filePath))
-                                {
-                                    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                                    if (System.IO.File.Exists(destFilePath))
-                                    {
-                                        System.IO.File.Delete(destFilePath);
-                                    }
-                                    string destDirectory = Path.GetDirectoryName(destFilePath);
-                                    if (!Directory.Exists(destDirectory))
-                                    {
-                                        Directory.CreateDirectory(destDirectory);
-                                    }
-                                    System.IO.File.Copy(filePath, destFilePath);
-                                    var inspectionObj = await _inspectionRepository.GetSingle(x => x.Id == inspection_id);
-                                    inspectionObj.LastMailSent = DateTime.Now;
-                                    await _inspectionRepository.Update(inspectionObj);
-                                    pdfFilePaths.Add(filePath);
-                                }
-                            } 
-                            catch (Exception ex) 
-                            { 
-                                //
-                            }
-                        }
-                    }
-                }
-            }
-
-            List<ArchiveFile> archiveFiles = new List<ArchiveFile>();
-            foreach (var filePath in pdfFilePaths)
-            {
-                var getFile = getArchiveFile(filePath);
-                archiveFiles.Add(getFile);
-            }
-
-            var rootDirectory = _configuration["FilesStorageLocation"];
-            string filename = "InspectionChecklist_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
-            string uploadFilePath = GetInspectionChecklistFolderPath(_authServices.GetDomain(), rootDirectory, filename);
-            string finalPath = Path.GetFileName(CreateZipFile(uploadFilePath, archiveFiles));
-            string domain = _authServices.GetDomain();
-            string mailPath = _configuration["WebAPIUrl"] + domain + "/ArchievedMailAttachments/" + finalPath;
-
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-
-            var fromUser = model.FromMailAddress;
-            if (string.IsNullOrEmpty(fromUser))
-            {
-                fromUser = _smtpConfiguration.From;
-            }
-
-            string body = string.Empty;
-            if (!string.IsNullOrEmpty(model.Body))
-            {
-                body = model.Body;
-            }
-
-            var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-            var standardFooter = "";
-            if (standardFooterObj != null)
-            {
-                standardFooter = standardFooterObj.Content;
-            }
-
-            body = body.Replace("{LinkOrButtonToDownloadFile}", mailPath);
-            body = body.Replace("{standard_footer}", standardFooter);
-
-            var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
+            Hangfire.BackgroundJob.Enqueue(() => inspectionHangfireServices.DoBulkInspectionChecklistsShare(model, _authServices.GetDbName(), _authServices.GetUserId()));
 
             return true;
-        }
-
-        private string CreateZipFile(string zipPath, List<ArchiveFile> fileList)
-        {
-            byte[] result;
-
-            using (var packageStream = new MemoryStream())
-            {
-                using (var archive = new ZipArchive(packageStream, ZipArchiveMode.Create, true))
-                {
-                    foreach (var virtualFile in fileList)
-                    {
-                        //Create a zip entry for each attachment
-                        var zipFile = archive.CreateEntry(virtualFile.Name + "." + virtualFile.Extension);
-                        using (var sourceFileStream = new MemoryStream(virtualFile.FileBytes))
-                        using (var zipEntryStream = zipFile.Open())
-                        {
-                            sourceFileStream.CopyTo(zipEntryStream);
-                        }
-                    }
-                }
-                result = packageStream.ToArray();
-            }
-            System.IO.File.WriteAllBytes(zipPath, result);
-            return zipPath;
-        }
-
-        private ArchiveFile getArchiveFile(string filePath)
-        {
-            return new ArchiveFile
-            {
-                Name = Path.GetFileNameWithoutExtension(filePath),
-                Extension = Path.GetExtension(filePath).Replace(".", ""),
-                FileBytes = System.IO.File.ReadAllBytes(filePath)
-            };
-        }
-
-        public static string GetInspectionChecklistFolderPath(string domain, string webRootPath, string fileName)
-        {
-            string mainPath = Path.Combine(webRootPath, domain, "ArchievedMailAttachments");
-
-            if (!System.IO.Directory.Exists(mainPath))
-            {
-                System.IO.Directory.CreateDirectory(mainPath);
-            }
-
-            string path = Path.Combine(mainPath, fileName);
-            return path;
         }
 
         [HttpPut("{id}")]
