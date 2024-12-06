@@ -48,6 +48,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                             ISmtpConfiguration smtpConfiguration,
                                             IGraphAPIConfiguration graphAPIConfiguration,
                                             ILoggerManager loggerManager,
+                                            IMapper mapper,
                                             ISecondarySharePointGraphServices secondarySharePointGraphServices)
         {
             _configuration = configuration;
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _smtpConfiguration = smtpConfiguration;
             _graphAPIConfiguration = graphAPIConfiguration;
             _loggerManager = loggerManager;
+            _mapper = mapper;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
         }
 
@@ -126,7 +128,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var dmsType = getDMSType(tenant);
 
                 var sharepointAccessToken = "";
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
 
                 if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
@@ -167,17 +169,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     if (!string.IsNullOrEmpty(docSharePointId))
                                     {
                                         sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-                                        await _secondarySharePointGraphServices.DownloadFile(docSharePointId, sharepointAccessToken, sharePointSetting);
+                                        filePath = await _secondarySharePointGraphServices.DownloadFile(docSharePointId, sharepointAccessToken, sharePointSetting);
                                     }
                                 } else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
                                 {
                                     if (!string.IsNullOrEmpty(azureFilePath))
                                     {
-                                        await azureStorageServices.DownloadFile(tenant.Domain, azureFilePath, null);
+                                        filePath = await azureStorageServices.DownloadFileWithOptionalDownloadPath(tenant.Domain, azureFilePath);
                                     }
                                 }
 
-                                // filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
                                 if (!string.IsNullOrEmpty(filePath) && System.IO.File.Exists(filePath))
                                 {
                                     string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
