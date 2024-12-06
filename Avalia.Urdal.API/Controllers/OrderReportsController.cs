@@ -523,6 +523,8 @@ namespace Avalia.Urdal.API.Controllers
                     (equipmentChecklists != null && equipmentChecklists.Any()) ||
                     (orderInspections != null && orderInspections.Any()))
                 {
+                    var azureOrSharepointFileRefs = new List<DMSFileRefModel>();
+                    
                     var tempPath = CommonHelper.GetTempFolderPath();
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
                     if (!Directory.Exists(filesLocation))
@@ -545,25 +547,9 @@ namespace Avalia.Urdal.API.Controllers
                                                         .Where(x => x.Inspection_Id == orderInspection.Id)
                                                         .OrderByDescending(x => x.CreatedAt)
                                                         .FirstOrDefault();
-                            if (inspectionHistory != null)
+                            if (inspectionHistory != null && (!string.IsNullOrEmpty(inspectionHistory.SharePointId) || !string.IsNullOrEmpty(inspectionHistory.AzurePath)))
                             {
-                                string docSharePointId = inspectionHistory.SharePointId;
-                                string azureFilePath = inspectionHistory.AzurePath;
-
-                                if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
-                                {
-                                    var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
-                                    if (System.IO.File.Exists(filePath))
-                                    {
-                                        string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                                        if (System.IO.File.Exists(destFilePath))
-                                        {
-                                            System.IO.File.Delete(destFilePath);
-                                        }
-                                        System.IO.File.Copy(filePath, destFilePath);
-                                    }
-                                   
-                                }
+                               azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = inspectionHistory.SharePointId, SharePoint_Id = inspectionHistory.AzurePath });
                             }
                         }
                     }
@@ -575,16 +561,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                         {
-                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
-                            if (System.IO.File.Exists(filePath))
-                            {
-                                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                                if (System.IO.File.Exists(destFilePath))
-                                {
-                                    System.IO.File.Delete(destFilePath);
-                                }
-                                System.IO.File.Copy(filePath, destFilePath);
-                            }
+                            azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
                         }
                     }
 
@@ -595,7 +572,14 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                         {
-                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
+                            azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                        }
+                    }
+                    if (azureOrSharepointFileRefs != null && azureOrSharepointFileRefs.Any())
+                    {
+                        foreach(var item in azureOrSharepointFileRefs)
+                        {
+                            var filePath = await documentManagementServices.DownloadFile(item.SharePoint_Id, item.AzureSharePath);
                             if (System.IO.File.Exists(filePath))
                             {
                                 string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
@@ -606,9 +590,9 @@ namespace Avalia.Urdal.API.Controllers
                                 System.IO.File.Copy(filePath, destFilePath);
                             }
                         }
-                    }
 
-                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                        pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                    }
                 }
             }
 
