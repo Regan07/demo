@@ -542,14 +542,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (!string.IsNullOrEmpty(sharePointOrAzurePath))
                 {
                     var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-                    await _secondarySharePointGraphServices.UploadFile(sharepointAccessToken, sharePointSetting, sharePointOrAzurePath, new List<string>() { filePath }, new Dictionary<string, object>());
+                    await _secondarySharePointGraphServices.UploadFile(sharepointAccessToken, sharePointSetting, sharePointOrAzurePath, new List<string>() { pdfPath }, new Dictionary<string, object>());
                 }
             }
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 if (!string.IsNullOrEmpty(sharePointOrAzurePath))
                 {
-                    await azureStorageServices.UploadFile(tenant.Domain, sharePointOrAzurePath, filePath, new Dictionary<string, string>());
+                    await azureStorageServices.UploadFile(tenant.Domain, sharePointOrAzurePath, pdfPath, new Dictionary<string, string>());
                 }
             }
 
