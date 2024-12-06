@@ -1,9 +1,12 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -24,6 +27,9 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Azure;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -42,10 +48,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IInspectionServices _inspectionServices;
+        private readonly IAzureBlobServices _azureBlobServices;
+        private readonly IConfiguration _configuration;
         IDBRepository<Equipment> _equipmentRepository;
         public InspectionController(
             IDBRepository<Inspection> dbRepository,
             IAuthServices authServices,
+            IAzureBlobServices azureBlobServices,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetialRepository,
@@ -53,10 +62,12 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<Equipment> equipmentRepository,
             IChecklistApiServices checklistApiServices,
-            IInspectionServices inspectionServices)
+            IInspectionServices inspectionServices,
+            IConfiguration configuration)
         {
             _dbRepository = dbRepository;
             _authServices = authServices;
+            _azureBlobServices = azureBlobServices;
             _sharePointFolderServices = sharePointFolderServices;
             _checklistRepository = checklistRepository;
             _equipmentInspectionDetialRepository = equipmentInspectionDetialRepository;
@@ -65,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentRepository = equipmentRepository;
             _checklistApiServices = checklistApiServices;
             _inspectionServices = inspectionServices;
+            _configuration = configuration;
         }
         [HttpGet]
         public async Task<IEnumerable<Inspection>> Get()
@@ -205,88 +217,136 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_signatures/{inspection_id}/{signatureType}")]
-        public async Task<ActionResult<string>> UploadProfile([FromServices] IAzureBlobServices azureBlobServices, int inspection_id, SignatureType signatureType)
+        public async Task<ActionResult<string>> SaveEditedImage(EditImageModel inspectionSign, int inspection_id, SignatureType signatureType)
         {
-            var obj = await _dbRepository.GetById(inspection_id);
-            if (obj != null)
+            var inspection = await _dbRepository.GetById(inspectionSign.id);
+            if (inspection != null)
             {
-                var files = Request.Form.Files;
-                if (files != null && files.Any())
+                var oldSign = "";
+                bool saveEmptySign = string.IsNullOrEmpty(inspectionSign.base64content);
+                var filePath = saveEmptySign ? "" : ModuleImagesHelper.SaveImageFromBase64(inspectionSign.base64content);
+                var newUrl = saveEmptySign ? "" : await _azureBlobServices.UploadFile(filePath);
+                
+                // Handle deletion and update based on signatureType enum
+                switch (signatureType)
                 {
-                    var file = files[0];
-                    if (file.Length > 0)
-                    {
-                        string storagePath = CommonHelper.GetTempFolderPath();
-                        if (!Directory.Exists(storagePath))
-                        {
-                            Directory.CreateDirectory(storagePath);
-                        }
+                    case SignatureType.customersignature:
+                        oldSign = inspection.CustomerSignature;
+                        inspection.CustomerSignature = newUrl;
+                        break;
 
-                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
-                        string fullPath = Path.Combine(storagePath, newFileName);
+                    case SignatureType.inspectorsignature:
+                        oldSign = inspection.InspectorSignature;
+                        inspection.InspectorSignature = newUrl;
+                        break;
 
-                        using (var stream = new FileStream(fullPath, FileMode.Create))
-                        {
-                            await file.CopyToAsync(stream);
-                        }
+                    case SignatureType.responsiblesignature:
+                        oldSign = inspection.ResponsibleSignature;
+                        inspection.ResponsibleSignature = newUrl;
+                        break;
 
-                        if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath))
-                        {
-                            // Handle deletion and update based on signatureType enum
-                            switch (signatureType)
-                            {
-                                case SignatureType.customersignature:
-                                    //if (!string.IsNullOrEmpty(obj.CustomerSignature) && !IsBase64Image(obj.CustomerSignature))
-                                    //{
-                                    //    await azureBlobServices.DeleteFile(obj.CustomerSignature);
-                                    //}
-                                    obj.CustomerSignature = await azureBlobServices.UploadFile(fullPath);
-                                    break;
-
-                                case SignatureType.inspectorsignature:
-                                    //if (!string.IsNullOrEmpty(obj.InspectorSignature) && !IsBase64Image(obj.InspectorSignature))
-                                    //{
-                                    //    await azureBlobServices.DeleteFile(obj.InspectorSignature);
-                                    //}
-                                    obj.InspectorSignature = await azureBlobServices.UploadFile(fullPath);
-                                    break;
-
-                                case SignatureType.responsiblesignature:
-                                    //if (!string.IsNullOrEmpty(obj.ResponsibleSignature) && !IsBase64Image(obj.ResponsibleSignature))
-                                    //{
-                                    //    await azureBlobServices.DeleteFile(obj.ResponsibleSignature);
-                                    //}
-                                    obj.ResponsibleSignature = await azureBlobServices.UploadFile(fullPath);
-                                    break;
-
-                                default:
-                                    throw new ArgumentOutOfRangeException();
-                            }
-
-                            await _dbRepository.Update(obj);
-
-                            return signatureType switch
-                            {
-                                SignatureType.customersignature => obj.CustomerSignature,
-                                SignatureType.inspectorsignature => obj.InspectorSignature,
-                                SignatureType.responsiblesignature => obj.ResponsibleSignature,
-                                _ => null
-                            };
-                        }
-                        else
-                        {
-                            throw new Exception("Uploaded image is corrupted.");
-                        }
-                    }
+                    default:
+                        throw new ArgumentOutOfRangeException();
                 }
-                else
+
+                if (!string.IsNullOrEmpty(oldSign) && oldSign.StartsWith("https"))
                 {
-                    throw new Exception("No file provided.");
+                    // delete the existing file
+                    await _azureBlobServices.DeleteFile(oldSign);
                 }
+
+                await _dbRepository.Update(inspection);
+
+                return newUrl;
             }
-            return NotFound();
+
+            return null;
         }
+
+        //[HttpPost, DisableRequestSizeLimit]
+        //[Route("upload_signatures/{inspection_id}/{signatureType}")]
+        //public async Task<ActionResult<string>> UploadProfile([FromServices] IAzureBlobServices azureBlobServices, int inspection_id, SignatureType signatureType)
+        //{
+        //    var obj = await _dbRepository.GetById(inspection_id);
+        //    if (obj != null)
+        //    {
+        //        var files = Request.Form.Files;
+        //        if (files != null && files.Any())
+        //        {
+        //            var file = files[0];
+        //            if (file.Length > 0)
+        //            {
+        //                string storagePath = CommonHelper.GetTempFolderPath();
+        //                if (!Directory.Exists(storagePath))
+        //                {
+        //                    Directory.CreateDirectory(storagePath);
+        //                }
+
+        //                string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+        //                string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+        //                string fullPath = Path.Combine(storagePath, newFileName);
+
+        //                using (var stream = new FileStream(fullPath, FileMode.Create))
+        //                {
+        //                    await file.CopyToAsync(stream);
+        //                }
+
+        //                if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath))
+        //                {
+        //                    // Handle deletion and update based on signatureType enum
+        //                    switch (signatureType)
+        //                    {
+        //                        case SignatureType.customersignature:
+        //                            //if (!string.IsNullOrEmpty(obj.CustomerSignature) && !IsBase64Image(obj.CustomerSignature))
+        //                            //{
+        //                            //    await azureBlobServices.DeleteFile(obj.CustomerSignature);
+        //                            //}
+        //                            obj.CustomerSignature = await azureBlobServices.UploadFile(fullPath);
+        //                            break;
+
+        //                        case SignatureType.inspectorsignature:
+        //                            //if (!string.IsNullOrEmpty(obj.InspectorSignature) && !IsBase64Image(obj.InspectorSignature))
+        //                            //{
+        //                            //    await azureBlobServices.DeleteFile(obj.InspectorSignature);
+        //                            //}
+        //                            obj.InspectorSignature = await azureBlobServices.UploadFile(fullPath);
+        //                            break;
+
+        //                        case SignatureType.responsiblesignature:
+        //                            //if (!string.IsNullOrEmpty(obj.ResponsibleSignature) && !IsBase64Image(obj.ResponsibleSignature))
+        //                            //{
+        //                            //    await azureBlobServices.DeleteFile(obj.ResponsibleSignature);
+        //                            //}
+        //                            obj.ResponsibleSignature = await azureBlobServices.UploadFile(fullPath);
+        //                            break;
+
+        //                        default:
+        //                            throw new ArgumentOutOfRangeException();
+        //                    }
+
+        //                    await _dbRepository.Update(obj);
+
+        //                    return signatureType switch
+        //                    {
+        //                        SignatureType.customersignature => obj.CustomerSignature,
+        //                        SignatureType.inspectorsignature => obj.InspectorSignature,
+        //                        SignatureType.responsiblesignature => obj.ResponsibleSignature,
+        //                        _ => null
+        //                    };
+        //                }
+        //                else
+        //                {
+        //                    throw new Exception("Uploaded image is corrupted.");
+        //                }
+        //            }
+        //        }
+        //        else
+        //        {
+        //            throw new Exception("No file provided.");
+        //        }
+        //    }
+        //    return NotFound();
+        //}
 
         [HttpGet("get_sign_base64/{inspection_id}/{signatureType}")]
         public async Task<ActionResult<string>> GetBase64ContentForSign(int inspection_id, SignatureType signatureType)
