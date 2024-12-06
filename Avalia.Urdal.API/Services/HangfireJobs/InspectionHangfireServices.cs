@@ -102,6 +102,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+        [AutomaticRetry(Attempts = 0)]
         public async Task DoBulkInspectionChecklistsShare(ShareInspectionChecklistAttachment model, string dbName, int userId)
         {
             var tenant = await getTenantByDbName(dbName);
