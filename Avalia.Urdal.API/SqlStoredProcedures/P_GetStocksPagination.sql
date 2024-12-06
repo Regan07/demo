@@ -7,7 +7,9 @@
 	@limit int,
 	@sortcolumn NVARCHAR(MAX),
 	@sortOrder NVARCHAR(MAX),
-	@exclusiveSearch bit
+	@exclusiveSearch bit,
+	@groupId int,
+	@supplierId int
 AS
 BEGIN
 
@@ -81,6 +83,8 @@ BEGIN
 									LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
 									Where StockItem = 1
 									AND (@productid = 0 or Product.Id = @productid) 
+									AND (@groupId = 0 OR (@groupId = Product.Group_Id))
+									AND (@supplierId = 0 OR (@supplierId = Supplier.Id))
 						)
 						As ProductsWithStocks
 			' + IIF((@exclusiveSearch = 1 AND @warehouseIds != '') OR @locationIds != '', @CommonSearchQuery_1, @CommonSearchQuery_2) + '
@@ -95,8 +99,9 @@ BEGIN
     -- SET @SqlQuery = @SqlQuery
 
 	--QUERY TO GET TOTAL COUNT
-	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @searchterm NVARCHAR(255), @sortColumn NVARCHAR(50), @sortOrder NVARCHAR(4), @warehouseIds varchar(max), @productid int, @locationIds varchar(max), @exclusiveSearch bit', 
-									@offset, @limit, @searchterm, @sortColumn, @sortOrder, @warehouseIds, @productid, @locationIds, @exclusiveSearch
+	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @searchterm NVARCHAR(255), @sortColumn NVARCHAR(50), @sortOrder NVARCHAR(4), @warehouseIds varchar(max), @productid int,
+									@locationIds varchar(max), @exclusiveSearch bit, @groupId int, @supplierId int', 
+									@offset, @limit, @searchterm, @sortColumn, @sortOrder, @warehouseIds, @productid, @locationIds, @exclusiveSearch, @groupId, @supplierId
 
 	EXEC sp_recompile P_GetStocksPagination
 
