@@ -86,12 +86,19 @@ namespace Avalia.Urdal.API.Controllers
 
             if (contact_ids != null && contact_ids.Any())
             {
+                var existingContacts = await _dBRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                 var contacts = await _dBRepository.GetMultiple(x => contact_ids.Contains(x.Id));
                 if (contacts != null && contacts.Any())
                 {
                     foreach (var contact in contacts) 
                     {
-                        if (contact.Customer_Id != customer_id) // avoid duplications
+                        var sameEmailContactAlreadyExists = false;
+                        if (!string.IsNullOrEmpty(contact.Email) && existingContacts != null && existingContacts.Any())
+                        {
+                            sameEmailContactAlreadyExists = existingContacts.Any(x => !string.IsNullOrEmpty(x.Email) && x.Email == contact.Email);
+                        }
+
+                        if (contact.Customer_Id != customer_id && !sameEmailContactAlreadyExists) // avoid duplications
                         {
                             var clonedContact = CommonHelper.Clone(contact);
                             clonedContact.Id = 0;
