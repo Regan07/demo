@@ -120,7 +120,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
 
                 //add notification
-                await notificationSaverServices.AddNotification("Multiple Inspections sending initialized", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+                await notificationSaverServices.AddNotification("Multiple Inspections mail sending initialized", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
 
                 var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
 
@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             string uploadFilePath = GetInspectionChecklistFolderPath(tenant.Domain, rootDirectory, filename);
             string finalPath = Path.GetFileName(CreateZipFile(uploadFilePath, archiveFiles));
             // string domain = _authServices.GetDomain();
-            string mailPath = _configuration["WebAPIUrl"] + tenant.Domain + "/ArchievedMailAttachments/" + finalPath;
+            string fileUrl = _configuration["WebAPIUrl"] + tenant.Domain + "/ArchievedMailAttachments/" + finalPath;
 
             // var _smtpConfiguration = await _sm.GetSmtpConfiguration();
 
@@ -247,10 +247,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 standardFooter = standardFooterObj.Content;
             }
 
-            body = body.Replace("{LinkOrButtonToDownloadFile}", mailPath);
+            body = body.Replace("{LinkOrButtonToDownloadFile}", fileUrl);
             body = body.Replace("{standard_footer}", standardFooter);
 
             var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, null);
+
+            //add notification
+            await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
         }
 
         public int getDMSType(Tenant tenantObj)
