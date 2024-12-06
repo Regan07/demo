@@ -4,6 +4,7 @@
     public class HtmlContentModel : PDFHeaderFooter
     {
         public string Content { get; set; }
+        public List<int> Ids { get; set; }
         public string VisibleFileName { get; set; }
         public bool IsLandscape { get; set; }
         public string FileName { get; set; }
