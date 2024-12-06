@@ -90,6 +90,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> LocationIds { get; set; }
         public int? ProductId { get; set; }
         public string LocationSearchTerm { get; set; }
+        public int? MainSupplier { get; set; }
+        public int? GroupId { get; set; }
         //public int Limit { get; set; }
         //public int Offset { get; set; }
         //public int Order { get; set; }
