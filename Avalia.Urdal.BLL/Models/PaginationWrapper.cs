@@ -177,6 +177,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> TypeIds { get; set; }
         public int? Order_Id { get; set; }
         public int? Offer_Id { get; set; }
+        public int? CustomerPriorityId { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
         public DateTime? LastVisitFromDate { get; set; }

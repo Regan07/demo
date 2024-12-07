@@ -19,6 +19,7 @@ BEGIN
 		(TableName = 'Customer' 
 		OR TableName = 'Order' 
 		OR TableName = 'EquipmentFabricate' 
+		OR TableName = 'CustomerPriority' 
 		OR TableName = 'EquipmentModel' 
 		OR TableName = 'EquipmentCategory' 
 		OR TableName = 'Building' 
@@ -121,6 +122,9 @@ BEGIN
 			Customer.Phone As Customer_Phone,
 			Customer.Email As Customer_Email,
 			Customer.PostCode As Customer_Zip,
+
+			Customer.Priority As CustomerPriorityId,
+			CustomerPriority.Name As CustomerPriorityName,
 			
 			EquipmentFabricate.Name As Fabricate_Name,
 			EquipmentModel.Name AS Model_Name,
@@ -158,6 +162,7 @@ BEGIN
 		LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
 		LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
 		LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
+		LEFT JOIN CustomerPriority ON Customer.Priority = CustomerPriority.Id
 		LEFT JOIN Building ON Equipment.Building_Id = Building.Id
 		LEFT JOIN EquipmentArea ON Equipment.EquipmentAreaId = EquipmentArea.Id
 		LEFT JOIN [USER] As ResponsibleUser ON Equipment.Responsible_Id = ResponsibleUser.Id
@@ -289,6 +294,9 @@ BEGIN
 			Target.Customer_Phone = Source.Customer_Phone,
 			Target.Customer_Email = Source.Customer_Email,
 			Target.Customer_Zip = Source.Customer_Zip,
+
+			Target.CustomerPriorityName = Source.CustomerPriorityName,
+			Target.CustomerPriorityId = Source.CustomerPriorityId,
 			
 			Target.Fabricate_Name = Source.Fabricate_Name,
 			Target.Model_Name = Source.Model_Name,
@@ -337,9 +345,9 @@ BEGIN
 			Building_Zip, Building_City, Building_Name,
 			
 			Customer_Name, Customer_Custom_Number, Customer_Phone, 
-			Customer_Email, Customer_Zip, Fabricate_Name, 
+			Customer_Email, Customer_Zip, CustomerPriorityName, CustomerPriorityId,
 			
-			Model_Name, Category_Name, Type_Name, 
+			Fabricate_Name,  Model_Name, Category_Name, Type_Name, 
 			Status_Name, EquipmentOwnStatus_Color, 
 			LastNoteAddedAt, Customer_District_Address, 
 
@@ -364,9 +372,9 @@ BEGIN
 			Source.Building_Zip,  Source.Building_City, Source.Building_Name, 
 
 			Source.Customer_Name, Source.Customer_Custom_Number, Source.Customer_Phone, 
-			Source.Customer_Email, Source.Customer_Zip, Source.Fabricate_Name, 
-
-			Source.Model_Name, Source.Category_Name, Source.Type_Name, 
+			Source.Customer_Email, Source.Customer_Zip, Source.CustomerPriorityName, Source.CustomerPriorityId,
+			
+			Source.Fabricate_Name,  Source.Model_Name, Source.Category_Name, Source.Type_Name, 
 			Source.Status_Name, Source.EquipmentOwnStatus_Color, 
 			Source.LastNoteAddedAt, Source.Customer_District_Address, 
 
@@ -542,6 +550,10 @@ BEGIN
 					target.Customer_Zip = CASE 
 											WHEN source.OperationType IN ('U', 'I') THEN source.Customer_PostCode 
 											ELSE ''
+										 END,
+					target.CustomerPriorityId = CASE 
+											WHEN source.OperationType IN ('U', 'I') THEN source.CustomerPriorityId 
+											ELSE null
 										 END
 				FROM EquipmentPaginationView AS target
 				JOIN (
@@ -551,12 +563,30 @@ BEGIN
 						c.Custom_Number AS Customer_Custom_Number, 
 						c.Phone AS Customer_Phone, 
 						c.Email AS Customer_Email, 
+						c.Priority AS CustomerPriorityId, 
 						c.PostCode AS Customer_PostCode, 
 						cl.OperationType
 					FROM Customer c
 					JOIN @Changes cl ON c.Id = cl.PrimaryKeyValue
 					WHERE cl.TableName = 'Customer'
 				) AS source ON target.Customer_Id = source.CustomerId;
+
+	-- Update the materialized view based on the changes in 'EquipmentType'
+    UPDATE target
+			SET target.CustomerPriorityName = CASE 
+										WHEN source.OperationType IN ('U', 'I') THEN source.PriorityName 
+										ELSE ''
+									 END
+			FROM EquipmentPaginationView AS target
+			JOIN (
+				SELECT 
+					cp.Id AS CustomerPriorityId,
+					cp.Name AS PriorityName,
+					cl.OperationType
+				FROM CustomerPriority cp
+				JOIN @Changes cl ON cp.Id = cl.PrimaryKeyValue
+				WHERE cl.TableName = 'CustomerPriority'
+			) AS source ON target.CustomerPriorityId = source.CustomerPriorityId;
 
 
 	-- Update the materialized view based on the changes in 'Building'
