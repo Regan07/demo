@@ -608,7 +608,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> checkCustomerBlackListed(int customerId)
         {
             var customerObj = await _customersRepository.GetById(customerId);
-            if (customerObj.IsBlacklisted == true)
+            if (customerObj != null && customerObj.IsBlacklisted == true)
             {
                 return true;
             }
@@ -637,6 +637,11 @@ namespace Avalia.Urdal.API.Services
             if (customerSaleTypeObj != null && customerSaleTypeObj.SalesAccountId != null && customerSaleTypeObj.SalesAccountId != 0)
             {
                 newOrderlineObj.SaleAccountId = customerSaleTypeObj.SalesAccountId;
+            }
+
+            if (setCostAsZero)
+            {
+                newOrderlineObj.Net_Price = 0;
             }
 
             var addedRow = await _orderOverviewRepository.Add(newOrderlineObj);
