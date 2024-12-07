@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
             services.AddTransient<IBookingRecurringJobServices, BookingRecurringJobServices>();
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
-            services.AddScoped<IInspectionRecurringHangfireServices, InspectionRecurringHangfireServices>();
+            services.AddTransient<IInspectionRecurringHangfireServices, InspectionRecurringHangfireServices>();
 
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();

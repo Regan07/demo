@@ -148,6 +148,8 @@ BEGIN
 						OR InvoiceReference LIKE ''%''+@search+''%''
 						OR OrderStatusList.Name LIKE ''%''+@search+''%''
 						OR [Order].Description LIKE ''%''+@search+''%''
+						OR [Order].CustomerEmail LIKE ''%''+@search+''%''
+						OR [Order].CustomerPhone LIKE ''%''+@search+''%''
 						OR Tasks_Performed LIKE ''%''+@search+''%''
 						OR ProjectLead.Name LIKE ''%''+@search+''%''
 						OR Project.Number LIKE ''%''+@search+''%''
@@ -258,6 +260,9 @@ BEGIN
 			[Order].Project_Id,
 			[Order].InvoiceReference,
 			[Order].Your_Reference,
+			[Order].CustomerPhone_Dialcode,
+			[Order].CustomerPhone,
+			[Order].CustomerEmail,
 			Project.Number as ProjectNumber,
 			Project.Name as ProjectName,
 			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)

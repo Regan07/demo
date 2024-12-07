@@ -85,6 +85,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 DBRepository<Equipment> equipmentRepo = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                                 var allEquipments = await equipmentRepo.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerIdWithAreaId>(x => x.EquipmentAreaId != null && x.EquipmentAreaId > 0 
+                                                                                                                                                                                            && x.IsActive == true
+                                                                                                                                                                                            && (x.DeactivateNotification == null || x.DeactivateNotification == false)
                                                                                                                                                                                             && allEquipmentIds.Contains(x.Id));
                                 if (allEquipments != null && allEquipments.Any())
                                 {
