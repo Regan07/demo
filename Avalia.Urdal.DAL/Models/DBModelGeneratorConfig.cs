@@ -8038,6 +8038,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceInterval { get; set; }
         public virtual DateTime? CalculatedLastVisitDate { get; set; }
         public virtual DateTime? CalculatedNextVisitDate { get; set; }
+        public virtual DateTime? SummaryMailSentAt { get; set; }
 
     }
 
@@ -8114,6 +8115,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual string Responsible { get; set; }
     }
 
     /// <summary>
