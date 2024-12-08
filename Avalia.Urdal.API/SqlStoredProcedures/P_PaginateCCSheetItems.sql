@@ -43,8 +43,7 @@ BEGIN
 	)
 
 	SELECT *,
-	((Select SUM(IIF((WRO.ReceivedQty + WRO.AdjustedQty) IS NULL, 0, (WRO.ReceivedQty + WRO.AdjustedQty))) FROM WarehouseReceivedOrder WRO where WRO.ProductId = FinalRecords.ProductId and WRO.LocationId = FinalRecords.LocationId and (WRO.ReceivedQty + WRO.AdjustedQty > 0)
-		AND (WRO.BatchNumber = FinalRecords.BatchNumber OR FinalRecords.BatchNumber IS NULL)) 
+	(OnStock 
 		- 
 		COALESCE((SELECT SUM(OrderOverview.Qty)
 	FROM OrderOverview 
@@ -55,6 +54,10 @@ BEGIN
 					(OrderOverview.Invoice_Id IS NULL OR OrderOverview.Invoice_Id = 0) OR
 					(OrderOverview.Invoice_Id IS NOT NULL AND OrderOverview.Invoice_Id IN (Select Invoice.Id FROM Invoice where Invoice.Type = 1 -- 1 => invoice type
 																														AND Invoice.Status = 'draft'))
+				)
+				AND
+				(
+					(OrderOverview.IsPackedAndStockAdjusted IS NULL OR OrderOverview.IsPackedAndStockAdjusted = 0)
 				)
 			AND (
 					OrderOverview.Order_Id IN (Select [Order].Id FROM [Order] WHERE [Order].Status NOT IN (Select OrderStatusList.Id FROM OrderStatusList Where OrderStatusList.IsClosed = 1))
