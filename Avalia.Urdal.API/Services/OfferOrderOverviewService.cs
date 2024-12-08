@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<OfferHourPricing> _offerHourPricingRepository;
+        private readonly IDBRepository<SalesAccount> _saleAccountRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
         private readonly IAuthServices _authServices;
@@ -57,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<ProductPackage> productPackagesRepository,
             IDBRepository<OfferHourPricing> offerHourPricingRepository,
+            IDBRepository<SalesAccount> saleAccountRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IAuthServices authServices)
@@ -77,6 +79,7 @@ namespace Avalia.Urdal.API.Services
             _offerAttachmentRepository = offerAttachmentRepository;
             _productSupplierRepository = productSupplierRepository;
             _offerHourPricingRepository = offerHourPricingRepository;
+            _saleAccountRepository = saleAccountRepository;
             _serviceContractRepository = serviceContractRepository;
             _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
 
@@ -1168,6 +1171,7 @@ namespace Avalia.Urdal.API.Services
             if (result != null)
             {
                 var allUnits = await _unitsRepository.GetAll();
+                var allSaleAccounts = await _saleAccountRepository.GetAll();
                 var productIds = result.Select(x => x.Product_Id);
                 var products = new List<Product>();
                 if (productIds != null)
@@ -1190,7 +1194,14 @@ namespace Avalia.Urdal.API.Services
                             offerOverview.Product_Available = productObj.Available;
                         }
                     }
-                    var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+
+                    var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == (item.SaleAccountId ?? 0));
+                    if (saleAccountObj != null)
+                    {
+                        offerOverview.SaleAccountNumber = saleAccountObj.AccountNumber;
+                    }
+
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == (item.Unit_Id ?? 0));
                     if (unitObj != null)
                     {
                         offerOverview.UnitName = unitObj.Name;
