@@ -521,48 +521,44 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId && !string.IsNullOrEmpty(x.SharePoint_Id));
             var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == orderId);
             var orderInspections = await _inspectionsRepository.GetMultiple(x => x.OrderId == orderId);
-            if ((orderChecklists != null && orderChecklists.Any()) ||
-                (equipmentChecklists != null && equipmentChecklists.Any()) ||
-                (orderInspections != null && orderInspections.Any()))
+
+            if (orderInspections != null && orderInspections.Any())
             {
-                if (orderInspections != null && orderInspections.Any())
-                {
-                    var inspectionIds = orderInspections.Select(x => x.Id).Distinct().ToList();
-                    var inspectionHistories = await _inspectionHistory.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+                var inspectionIds = orderInspections.Select(x => x.Id).Distinct().ToList();
+                var inspectionHistories = await _inspectionHistory.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
 
-                    foreach (var orderInspection in orderInspections)
+                foreach (var orderInspection in orderInspections)
+                {
+                    var inspectionHistory = inspectionHistories
+                                                .Where(x => x.Inspection_Id == orderInspection.Id)
+                                                .OrderByDescending(x => x.CreatedAt)
+                                                .FirstOrDefault();
+                    if (inspectionHistory != null && (!string.IsNullOrEmpty(inspectionHistory.SharePointId) || !string.IsNullOrEmpty(inspectionHistory.AzurePath)))
                     {
-                        var inspectionHistory = inspectionHistories
-                                                    .Where(x => x.Inspection_Id == orderInspection.Id)
-                                                    .OrderByDescending(x => x.CreatedAt)
-                                                    .FirstOrDefault();
-                        if (inspectionHistory != null && (!string.IsNullOrEmpty(inspectionHistory.SharePointId) || !string.IsNullOrEmpty(inspectionHistory.AzurePath)))
-                        {
-                            azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = inspectionHistory.SharePointId, SharePoint_Id = inspectionHistory.AzurePath });
-                        }
+                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = inspectionHistory.AzurePath, SharePoint_Id = inspectionHistory.SharePointId });
                     }
                 }
+            }
 
-                foreach (var item in orderChecklists)
+            foreach (var item in orderChecklists)
+            {
+                string docSharePointId = item.SharePoint_Id;
+                string azureFilePath = item.AzureSharePath;
+
+                if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                 {
-                    string docSharePointId = item.SharePoint_Id;
-                    string azureFilePath = item.AzureSharePath;
-
-                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
-                    {
-                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
-                    }
+                    azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
                 }
+            }
 
-                foreach (var item in equipmentChecklists)
+            foreach (var item in equipmentChecklists)
+            {
+                string docSharePointId = item.SharePoint_Id;
+                string azureFilePath = item.AzureSharePath;
+
+                if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                 {
-                    string docSharePointId = item.SharePoint_Id;
-                    string azureFilePath = item.AzureSharePath;
-
-                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
-                    {
-                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
-                    }
+                    azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
                 }
             }
 
