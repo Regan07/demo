@@ -553,7 +553,8 @@ BEGIN
 										 END,
 					target.CustomerPriorityId = CASE 
 											WHEN source.OperationType IN ('U', 'I') THEN source.CustomerPriorityId 
-											ELSE null,
+											ELSE null
+										END,
 					target.CustomerPriorityName = CASE 
 											WHEN source.OperationType IN ('U', 'I') THEN source.CustomerPriorityName 
 											ELSE null
