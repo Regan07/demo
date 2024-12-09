@@ -651,14 +651,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null);
                 }
 
-                //add notification
-                await notificationSaverServices.AddNotification("Order confirmation is ready for download", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
-
-
-
                 if (share != null)
                 {
                     await sharePdf(share, orderObj, tenant, userObj.Id, pdfPath);
+                }
+                else
+                {
+                    // notification should send only for download
+                    await notificationSaverServices.AddNotification("Order confirmation is ready for download", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
                 }
             }
             catch (Exception ex)
