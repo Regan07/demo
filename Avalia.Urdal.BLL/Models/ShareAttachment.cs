@@ -18,6 +18,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? Send_Invoice_Link_With_Tracking { get; set; }
         //
         public int? ModuleId { get; set; }
+        public int? Type { get; set; }
         public int? RecordId { get; set; }
         public bool? CompressToZip { get; set; }
     }

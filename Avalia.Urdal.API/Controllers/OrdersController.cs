@@ -33,6 +33,7 @@ using Microsoft.AspNetCore.Hosting;
 using System.Text;
 using Avalia.Urdal.API.Services;
 using System.IO.Compression;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -2199,11 +2200,23 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("pdf_share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailShareHangfireServices mailShareHangfireServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
              int order_id,
              ShareAttachment share)
         {
+            var dbName = _authServices.GetDbName();
+            var userId = _authServices.GetUserId();
+            var lang = _authServices.GetSystemLang();
+            var webRootPath = _hostingEnvironment.WebRootPath;
+            bool include_checklists = share.Type == 3;
+
+            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists);
+
+            return result;
+
+
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + share.FileName;
@@ -2639,7 +2652,7 @@ namespace Avalia.Urdal.API.Controllers
                     FileId = item.FilePath,
                     FileName = item.FileName,
                     Position = item.Position ?? 0
-                });
+                });1
             }
             return moduleAttachments;
         }
