@@ -426,7 +426,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Agreement_Number = item.Agreement_Number;
                     existingObj.Industry = item.Industry;
                     existingObj.Phone = item.Phone;
-                    existingObj.Phone_Dialcode = string.IsNullOrEmpty(item.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : existingObj.Phone_Dialcode;
+                    existingObj.Phone_Dialcode = string.IsNullOrEmpty(item.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : item.Phone_Dialcode;
                     existingObj.Email = item.Email;
                     existingObj.Invoice_Email = item.Invoice_Email;
                     existingObj.Website = item.Website;
