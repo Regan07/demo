@@ -30,6 +30,8 @@ using AutoMapper;
 using Spire.Pdf.Graphics;
 using Shark.PdfConvert;
 using System.Text;
+using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -77,7 +79,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return tenantObj;
         }
 
-        public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists)
+        public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)
@@ -93,10 +95,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             string pdfPath = tempDir + reportFileName;
 
-            if (System.IO.File.Exists(pdfPath))
+            try
             {
-                System.IO.File.Delete(pdfPath);
+                if (System.IO.File.Exists(pdfPath))
+                {
+                    System.IO.File.Delete(pdfPath);
+                }
+            } 
+            catch
+            {
+                pdfPath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf"; ;
             }
+
 
             string htmlContent = CommonHelper.Base64Decode(model.Content);
             PdfConvert pdfConvert = new PdfConvert();
@@ -267,7 +277,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null)
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant, userObj, pdfPath, orderId, sharePointOrAzurePath));
+                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant, userObj, pdfPath, orderObj, sharePointOrAzurePath, share));
                 }
                 else
                 {
@@ -279,9 +289,208 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 resultModel.FileName = Path.GetFileName(pdfPath);
 
                 await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
+
+                if (share != null)
+                {
+                    await sharePdf(share, orderObj, tenant, userId, pdfPath);
+                }
             }
 
             return resultModel;
+        }
+
+        private string getSaleOrderTempLocation(int orderId, string type, string domain)
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], domain, type, orderId.ToString());
+            if (!Directory.Exists(storagePath))
+            {
+                Directory.CreateDirectory(storagePath);
+            }
+            return storagePath;
+        }
+
+        private async  Task<bool> sharePdf(ShareAttachment share, Order getOrder, Tenant tenant, int userId, string filePath) 
+        {
+            string domain = tenant.Domain;
+
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            AttachmentModel attachment = new AttachmentModel();
+            attachment.OriginalFileName = Path.GetFileName(filePath);
+            if (!string.IsNullOrEmpty(share.VisibleFileName))
+            {
+                attachment.OriginalFileName = share.VisibleFileName;
+            }
+
+            attachment.PhysicalPath = filePath;
+            attachments.Add(attachment);
+            // add attached files to mail
+            string storagePath = getSaleOrderTempLocation(getOrder.Id, Constants.ATTACHMENT_SALE, domain);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
+            // to be included on mail attachment
+            if (Directory.Exists(storagePathSP))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePathSP))
+                {
+                    AttachmentModel attachmentSub = new AttachmentModel();
+                    attachmentSub.OriginalFileName = Path.GetFileName(file);
+                    attachmentSub.PhysicalPath = file;
+                    attachments.Add(attachmentSub);
+                }
+            }
+
+            var _attachmentFiles = await GetInvoiceAttachmentFile(getOrder.Id, tenant);
+            if (_attachmentFiles != null && _attachmentFiles.Any())
+            {
+                var tempPath = CommonHelper.GetTempFolderPath();
+
+                var dmsType = getDMSType(tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
+
+                foreach (var item in _attachmentFiles)
+                {
+                    var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                    if (System.IO.File.Exists(filePath))
+                    {
+                        AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
+                        attachments.Add(spAttachment);
+                    }
+                }
+            }
+
+            // to be included on sharepoint while sync
+            List<string> filePaths = new List<string>();
+            if (Directory.Exists(storagePath))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePath))
+                {
+                    filePaths.Add(file);
+                }
+            }
+
+            string body = string.Empty;
+            if (!string.IsNullOrEmpty(share.Body))
+            {
+                body = share.Body;
+            }
+
+            var fromUser = share.FromMailAddress;
+            if (string.IsNullOrEmpty(fromUser))
+            {
+                fromUser = _smtpConfiguration.From;
+            }
+
+            string fileUrl = createZipAndGetDownloadUrl(attachments.Select(x => x.PhysicalPath).ToList(), domain);
+            string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
+
+            body = body.Replace("{mailPath}", downloadUrl);
+            attachments = new List<AttachmentModel>();
+
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
+
+            //add history
+            string receipents = share.To != null ? JsonConvert.SerializeObject(share.To) : null;
+            await AddOrderHistory(getOrder, userId, tenant, "SentConfirmation", receipents, mailId);
+
+            //add mail history tracking
+            IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+            await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, getOrder.Id, fromUser, share.To, null, null, share.Subject, body, mailId, 0);
+
+
+            //need to upload the file to sharepoint/azure
+            string sharePointOrAzurePath = getOrder.SharePoint_Id;
+            if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(getOrder.AzureSharePath))
+            {
+                sharePointOrAzurePath = getOrder.AzureSharePath;
+            }
+
+            if (filePaths != null && filePaths.Any())
+            {
+                // Sync files to sharepoint/azure
+                foreach (var currentFilePath in filePaths)
+                {
+                    await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, currentFilePath);
+                }
+
+                // delete files from order after uploading them to sharepoint
+                CommonHelper.DeleteDirectoryFiles(storagePath);
+                Directory.Delete(storagePath, true);
+
+                CommonHelper.DeleteDirectoryFiles(storagePathSP);
+                Directory.Delete(storagePathSP, true);
+            }
+
+            return true;
+        }
+
+        public string createZipAndGetDownloadUrl(List<string> filePaths, string domain)
+        {
+            List<ArchiveFile> archiveFiles = new List<ArchiveFile>();
+            foreach (var item in filePaths)
+            {
+                var getFile = getArchiveFile(item);
+                archiveFiles.Add(getFile);
+            }
+
+            //copy the file into temp storage
+            string tempFolderBasePath = $"TempStore/{domain}/";
+            var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
+
+            if (!Directory.Exists(tempFolderPath))
+            {
+                Directory.CreateDirectory(tempFolderPath);
+            }
+
+            string filename = "Checklists_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
+            string tempFilePath = Path.Combine(tempFolderPath, filename);
+
+            //copy the file to temppath
+            CreateZipFile(tempFilePath, archiveFiles);
+
+
+            string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + filename;
+            return fileUrl;
+        }
+
+        public async Task AddOrderHistory(Order obj, int userId, Tenant tenant, string comments = null, string recipients = null, string mailId = null)
+        {
+            IDBRepository<OrderHistory> _orderHistoriesRepository = new DBRepository<OrderHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            if (string.IsNullOrEmpty(comments))
+            {
+                comments = "Updated";
+            }
+            OrderHistory orderHistory = new OrderHistory
+            {
+                OrderId = obj.Id,
+                Status = obj.Status,
+                UpdatedOn = DateTime.Now,
+                Comments = comments,
+                UpdatedBy = userId,
+                Recipients = recipients,
+                MailId = mailId
+            };
+            await _orderHistoriesRepository.Add(orderHistory);
+        }
+
+        private async Task<List<ModuleAttachments>> GetInvoiceAttachmentFile(int offerId, Tenant tenant)
+        {
+            List<ModuleAttachments> attachments = new List<ModuleAttachments>();
+             IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository = new DBRepository<ModuleAttachmentFile>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == offerId);
+            var _data = _datas.OrderBy(x => x.Position);
+            foreach (var item in _data)
+            {
+                attachments.Add(new ModuleAttachments
+                {
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = item.Position ?? 0
+                });
+            }
+            return attachments;
         }
 
         private async Task<bool> uploadedGeneretedPdfToDMS(string sharePointOrAzurePath, Tenant tenant, string pdfPath)
@@ -319,7 +528,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (orderInspections != null && orderInspections.Any())
                 {
                     var inspectionIds = orderInspections.Select(x => x.Id).Distinct().ToList();
-                    var inspectionHistories = await _inspectionHistory.GetMultiple(x => inspectionIds.Contains(x.Id));
+                    var inspectionHistories = await _inspectionHistory.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
 
                     foreach (var orderInspection in orderInspections)
                     {
@@ -399,7 +608,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(Tenant tenant, User userObj, string pdfPath, int orderId, string sharePointOrAzurePath)
+        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(Tenant tenant, User userObj, string pdfPath, Order orderObj, string sharePointOrAzurePath, ShareAttachment share = null)
         {
             NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
             try
@@ -407,7 +616,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //add notification
                 await notificationSaverServices.AddNotification("Order confirmation request is initiated!", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
 
-                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderId);
+                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id);
 
                 await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
 
@@ -444,6 +653,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 //add notification
                 await notificationSaverServices.AddNotification("Order confirmation is ready for download", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
+
+
+
+                if (share != null)
+                {
+                    await sharePdf(share, orderObj, tenant, userObj.Id, pdfPath);
+                }
             }
             catch (Exception ex)
             {
@@ -709,7 +925,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             CreateZipFile(tempFilePath, archiveFiles);
 
 
-            string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + filename;
+            // string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + filename;
+
+            string fileUrl = createZipAndGetDownloadUrl(pdfFilePaths, domain);
             string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
 
             // var _smtpConfiguration = await _sm.GetSmtpConfiguration();

@@ -21,6 +21,10 @@ namespace Avalia.Urdal.BLL.Models
         public int? Type { get; set; }
         public int? RecordId { get; set; }
         public bool? CompressToZip { get; set; }
+
+        // HTml model
+        public string Content { get; set; }
+        public int? ReportType { get; set; } // service, orderconfirmation
     }
 
     public class OrderPriceRequestShare : ShareAttachment
