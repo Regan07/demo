@@ -553,6 +553,9 @@ BEGIN
 										 END,
 					target.CustomerPriorityId = CASE 
 											WHEN source.OperationType IN ('U', 'I') THEN source.CustomerPriorityId 
+											ELSE null,
+					target.CustomerPriorityName = CASE 
+											WHEN source.OperationType IN ('U', 'I') THEN source.CustomerPriorityName 
 											ELSE null
 										 END
 				FROM EquipmentPaginationView AS target
@@ -563,11 +566,13 @@ BEGIN
 						c.Custom_Number AS Customer_Custom_Number, 
 						c.Phone AS Customer_Phone, 
 						c.Email AS Customer_Email, 
-						c.Priority AS CustomerPriorityId, 
+						c.[Priority] AS CustomerPriorityId, 
+						CustomerPriority.Name As CustomerPriorityName,
 						c.PostCode AS Customer_PostCode, 
 						cl.OperationType
 					FROM Customer c
 					JOIN @Changes cl ON c.Id = cl.PrimaryKeyValue
+					LEFT JOIN CustomerPriority ON CustomerPriority.Id = c.[Priority]
 					WHERE cl.TableName = 'Customer'
 				) AS source ON target.Customer_Id = source.CustomerId;
 
