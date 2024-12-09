@@ -2533,10 +2533,14 @@ namespace Avalia.Urdal.API.Services
                                 [Order].Your_Reference,
                                 [Order].Main_Order_Id,
                                 [Order].HoursEstimation As HoursEstimation,
+                                [Order].OrderDate,
+                                [User].Name as ResponsibleName,
+                                [Order].VismaBusiness_Id As Visma_Order_Number,
                                 (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged
                                 from [Order]
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
+                                LEFT JOIN [User] ON [User].Id = [Order].Responsible_Id
                                 where [Order].Id = @recordId";
                             }
 
