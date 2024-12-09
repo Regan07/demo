@@ -3798,7 +3798,7 @@ namespace Avalia.Urdal.API.Services
                         // check for the material is selected with Warehouse, Location and if Batch
 
                         var allProductIds = validationOnWarehouseLines.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
-                        var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+                        var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && (bool)x.StockItem && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingWarehouseLocation = validationOnWarehouseLines.Any(line =>
                                         allProducts.Any(product => product.Id == line.Product_Id &&

@@ -2303,7 +2303,7 @@ namespace Avalia.Urdal.API.Services
                     if (systemConfig != null && systemConfig.WarehouseEnabled == true)
                     {
                         var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
-                        var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+                        var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && x.StockItem == true && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingWarehouseLocation = orderOverviews.Any(line =>
                                         products.Any(product => product.Id == line.Product_Id &&
