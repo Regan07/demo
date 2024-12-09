@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
 {
     public interface IMailShareHangfireServices
     {
-        Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists);
+        Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, ShareAttachment share = null);
         Task DoBulkInspectionChecklistsShare(ShareInspectionChecklistAttachment model, string dbName, int userId);
     }
 }
