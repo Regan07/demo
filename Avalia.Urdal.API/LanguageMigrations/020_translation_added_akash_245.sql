@@ -3374,5 +3374,5 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'reportPrepareAndSendMailRequestInitiated')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'reportPrepareAndSendMailRequestInitiated', N'Your request initiated, Mail will sent once report preparation is done', N'Your request initiated, Mail will sent once report preparation is done', N'Your request initiated, Mail will sent once report preparation is done', N'Your request initiated, Mail will sent once report preparation is done')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'reportPrepareAndSendMailRequestInitiated', N'Your request initiated, Mail will be sent once report preparation is done', N'Your request initiated, Mail will be sent once report preparation is done', N'Your request initiated, Mail will be sent once report preparation is done', N'Your request initiated, Mail will be sent once report preparation is done')
 END;
