@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -33,17 +34,20 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly ILoggerManager _logger;
+        private readonly IChecklistServices _checklistServices;
         public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
             IConfiguration configuration,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IChecklistServices checklistServices)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
             _drainFillRepository = drainFillRepository;
             _logger = logger;
             _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
+            _checklistServices = checklistServices;
         }
 
         [HttpGet]
@@ -594,6 +598,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("precreateupdateequipment")]
+        public async Task<ActionResult<PostCreateEquipmentModel>> PreCreateUpdateEquipment(PreCreateUpdateEquipmentModel model)//, Query query
+        {
+            return await _checklistServices.PreCreateUpdateEquipmentValues(model);
         }
     }
 }
