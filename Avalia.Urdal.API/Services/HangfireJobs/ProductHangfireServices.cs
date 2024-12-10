@@ -601,6 +601,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Dim";
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.CarbonSleeveProductId);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.StainlessSleeveProductId);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
                 }
 
                 // store product meta data 
@@ -954,6 +962,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Dim?.ToString();
                         columnIndex++;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].CarbonSleeveProductId.ToString();
+                        columnIndex++;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].StainlessSleeveProductId?.ToString();
+                        columnIndex++;
                     }
                 }
 
@@ -1184,6 +1198,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.Code = product.Code;
                     existingObj.CodeType = product.CodeType;
                     existingObj.Dim = product.Dim;
+                    existingObj.CarbonSleeveProductId = product.CarbonSleeveProductId;
+                    existingObj.StainlessSleeveProductId = product.StainlessSleeveProductId;
 
                     // Prices
                     if (canDoThePricesUpdateNow)
@@ -1843,6 +1859,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                             //Dim
                             model.Dim = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+
+                            //CarbonSleeveProductId
+                            model.CarbonSleeveProductId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                            columnIndex++;
+
+                            //StainlessSleeveProductId
+                            model.StainlessSleeveProductId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         }
 
                         // model.IsActive = true;
