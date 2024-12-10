@@ -438,10 +438,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             // delete files from order after uploading them to sharepoint
             CommonHelper.DeleteDirectoryFiles(storagePath);
-            Directory.Delete(storagePath, true);
+            if (Directory.Exists(storagePath)) Directory.Delete(storagePath, true);
 
             CommonHelper.DeleteDirectoryFiles(storagePathSP);
-            Directory.Delete(storagePathSP, true);
+            if (Directory.Exists(storagePathSP))  Directory.Delete(storagePathSP, true);
 
             return true;
         }
