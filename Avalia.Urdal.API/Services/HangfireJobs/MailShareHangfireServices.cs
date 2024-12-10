@@ -385,7 +385,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
 
             body = body.Replace("{mailPath}", downloadUrl);
-            attachments = new List<AttachmentModel>();
+            if (share.ReportType == 3)
+            {
+                attachments = new List<AttachmentModel>();
+            }
+
 
             var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
