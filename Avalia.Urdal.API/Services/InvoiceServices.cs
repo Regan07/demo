@@ -2952,6 +2952,8 @@ namespace Avalia.Urdal.API.Services
                 string invoiceTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.invoice", lang, translations);
                 string creditNoteTranslationText = TranslationHelper.GetTextByTranslationKey("message.invoice.creditNote", lang, translations);
 
+                string avaliaPrint = "Print";
+
                 row++;
                 var columnIndex = 0;
 
@@ -3143,6 +3145,9 @@ namespace Avalia.Urdal.API.Services
                             break;
                         case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND:
                             statusText = emailTypeTranslationText;
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE:
+                            statusText = avaliaPrint;
                             break;
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusText; // completion type

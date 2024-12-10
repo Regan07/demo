@@ -278,6 +278,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 sharePointOrAzurePath = orderObj.AzureSharePath;
             }
 
+            if (share != null) share.Content = string.Empty;
             ProductExportResultModel resultModel = new ProductExportResultModel();
             if (include_checklists)
             {
@@ -285,7 +286,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null)
                 {
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant, userObj, pdfPath, orderObj, sharePointOrAzurePath, share));
+
+                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, share));
                 }
                 else
                 {
@@ -322,15 +324,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             string domain = tenant.Domain;
 
             List<AttachmentModel> attachments = new List<AttachmentModel>();
-            AttachmentModel attachment = new AttachmentModel();
-            attachment.OriginalFileName = Path.GetFileName(filePath);
-            if (!string.IsNullOrEmpty(share.VisibleFileName))
-            {
-                attachment.OriginalFileName = share.VisibleFileName;
-            }
 
-            attachment.PhysicalPath = filePath;
-            attachments.Add(attachment);
+            if (share.ReportType != 3)
+            {
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(filePath);
+                if (!string.IsNullOrEmpty(share.VisibleFileName))
+                {
+                    attachment.OriginalFileName = share.VisibleFileName;
+                }
+
+                attachment.PhysicalPath = filePath;
+                attachments.Add(attachment);
+            }
             // add attached files to mail
             string storagePath = getSaleOrderTempLocation(getOrder.Id, Constants.ATTACHMENT_SALE, domain);
             string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
@@ -389,11 +395,26 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 fromUser = _smtpConfiguration.From;
             }
 
-            string fileUrl = createZipAndGetDownloadUrl(attachments.Select(x => x.PhysicalPath).ToList(), domain);
+
+            //copy the file into temp storage
+            string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
+            var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
+
+            if (!System.IO.Directory.Exists(tempFolderPath))
+            {
+                System.IO.Directory.CreateDirectory(tempFolderPath);
+            }
+
+            string tempFilePath = Path.Combine(tempFolderPath, Path.GetFileName(filePath));
+
+            //copy the file to temppath
+            File.Copy(filePath, tempFilePath, true);
+
+            string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
             string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
 
             body = body.Replace("{mailPath}", downloadUrl);
-            attachments = new List<AttachmentModel>();
+
 
             var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
@@ -612,9 +633,26 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(Tenant tenant, User userObj, string pdfPath, Order orderObj, string sharePointOrAzurePath, ShareAttachment share = null)
+        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, ShareAttachment share = null)
         {
+            var tenant = await getTenantByDbName(dbName);
+
+            if (tenant == null) return;
+
             NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+            IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var orderObj = await orderRepository.GetById(orderId);
+
+            if (orderObj == null)
+            {
+                return;
+            }
+
+            IDBRepository<User> userRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var userObj = await userRepository.GetById(userId);
+
+            if (userObj == null) userObj = new User();
+
             try
             {
                 //add notification
@@ -622,45 +660,39 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id);
 
-                await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
-
-                string domain = tenant.Domain;
-                //copy the file into temp storage
-                string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
-                var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
-
-                if (!System.IO.Directory.Exists(tempFolderPath))
-                {
-                    System.IO.Directory.CreateDirectory(tempFolderPath);
-                }
-
-                string tempFilePath = Path.Combine(tempFolderPath, Path.GetFileName(filePath));
-
-                //copy the file to temppath
-                File.Copy(filePath, tempFilePath, true);
-
-
-                //AttachmentModel attachmentModel = new AttachmentModel();
-                //attachmentModel.OriginalFileName = Path.GetFileName(filePath);
-                //attachmentModel.PhysicalPath = filePath;
-
-                string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
-                string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
-
-
-                string body = constructMailBodyForFileShare(downloadUrl);
+               
                 
-                if (!string.IsNullOrEmpty(userObj.Email))
-                {
-                    MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null);
-                }
-
                 if (share != null)
                 {
-                    await sharePdf(share, orderObj, tenant, userObj.Id, pdfPath);
+                    await sharePdf(share, orderObj, tenant, userObj.Id, filePath);
                 }
                 else
                 {
+                    await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
+
+                    string domain = tenant.Domain;
+                    //copy the file into temp storage
+                    string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
+                    var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
+
+                    if (!System.IO.Directory.Exists(tempFolderPath))
+                    {
+                        System.IO.Directory.CreateDirectory(tempFolderPath);
+                    }
+                    string tempFilePath = Path.Combine(tempFolderPath, Path.GetFileName(filePath));
+
+                    //copy the file to temppath
+                    File.Copy(filePath, tempFilePath, true);
+
+                    string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + Path.GetFileName(filePath);
+                    string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
+
+                    string body = constructMailBodyForFileShare(downloadUrl);
+                    if (!string.IsNullOrEmpty(userObj.Email))
+                    {
+                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { userObj.Email }, null, null, "Order confirmation", body, null);
+                    }
+
                     // notification should send only for download
                     await notificationSaverServices.AddNotification("Order confirmation is ready for download", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
                 }
