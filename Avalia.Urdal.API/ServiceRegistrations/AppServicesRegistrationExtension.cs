@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
         public static void RegisterAppServices(this IServiceCollection services)
         {
             services.AddTransient<IBoligmappaTokenServices, BoligmappaTokenServices>();
+            services.AddTransient<IMailShareHangfireServices, MailShareHangfireServices>();
             services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
             services.AddTransient<IBookingRecurringJobServices, BookingRecurringJobServices>();
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
