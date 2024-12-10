@@ -134,6 +134,12 @@ namespace Avalia.Urdal.BLL.Models
 
     }
 
+    public class DMSFileRefModel
+    {
+        public string SharePoint_Id { get; set; }
+        public string AzureSharePath { get; set; }
+    }
+
     public class AllModuleChecklistCommonModule
     {
         public int Id { get; set; }
