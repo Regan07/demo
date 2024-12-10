@@ -615,7 +615,9 @@ namespace Avalia.Urdal.API.Services
                         postalAddress.addressLine2 = addressObj.Address2;
                         postalAddress.city = addressObj.City;
                         postalAddress.postalCode = addressObj.PostCode;
-                        if(physicalAddressCountryName == addressObj.Country)
+                        if(physicalAddressCountryName == addressObj.Country 
+                            && tripletexCustomer.physicalAddress != null 
+                            && tripletexCustomer.physicalAddress.country != null)
                         {
                             postalAddress.country = tripletexCustomer.physicalAddress.country;
                         }

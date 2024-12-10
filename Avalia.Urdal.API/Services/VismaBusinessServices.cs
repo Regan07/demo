@@ -281,9 +281,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 var vismaOrder = await mapInvoiceToVismaOrder(invoice, configModel, orderCategory, newCustomerSyncedToVisma);
 
-                _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaOrder));
                 var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
-                _logger.LogInfo("Response: " + response);
                 vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
                 if (vismaOrder != null && vismaOrder.id > 0)
                 {
@@ -292,6 +290,8 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
+                    _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaOrder));
+                    _logger.LogInfo("Response: " + response);
                     var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
                     if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
                     {
@@ -401,10 +401,10 @@ namespace Avalia.Urdal.API.Services
                         orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
                         orderEquipmentModel.Equipment_Number = equipmentObj.Serial_Number;
 
-                        if(equipmentObj.Model_Id != null)
+                        if (equipmentObj.Model_Id != null)
                         {
                             var equipmentModelObj = await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id);
-                            if(equipmentModelObj != null)
+                            if (equipmentModelObj != null)
                             {
                                 orderEquipmentModel.EquipmentModelName = equipmentModelObj.Name;
                             }
@@ -439,10 +439,10 @@ namespace Avalia.Urdal.API.Services
             }
 
             //make sure the serial number exists on OrgNum7 on Visma
-            if(!string.IsNullOrEmpty(singleSerialNumberForOrgNo7))
+            if (!string.IsNullOrEmpty(singleSerialNumberForOrgNo7))
             {
                 singleSerialNumberForOrgNo7 = singleSerialNumberForOrgNo7.Trim();
-                await makeSureEquipmentSerialNumberOn_Orgnum7(singleSerialNumberForOrgNo7, equipmentModelName);
+                await Sync_EquipmentSerialNumberOn_Orgnum7(singleSerialNumberForOrgNo7, equipmentModelName);
             }
 
             string description = string.Empty;
@@ -829,10 +829,17 @@ namespace Avalia.Urdal.API.Services
             return vismaBatch;
         }
 
-        private async Task makeSureEquipmentSerialNumberOn_Orgnum7(string number, string name)
+        public async Task Sync_EquipmentSerialNumberOn_Orgnum7(string number, string name)
         {
             if (!string.IsNullOrEmpty(number))
             {
+                var existingRecord = await _equipmentRepository.GetSingle(x => x.VismaBusinessOrg7Id == number);
+                if (existingRecord != null)
+                {
+                    //the record is in sync already
+                    return;
+                }
+
                 var response = await MakeAPIRequest("GET", $"OrgUnits7");
                 List<VismaBusinessOrgUnitModel> units = new List<VismaBusinessOrgUnitModel>();
                 if (!string.IsNullOrEmpty(response))
@@ -854,7 +861,26 @@ namespace Avalia.Urdal.API.Services
                 VismaBusinessOrgUnitModel vismaBusinessOrgUnitModel = new VismaBusinessOrgUnitModel();
                 vismaBusinessOrgUnitModel.id = number;
                 vismaBusinessOrgUnitModel.name = name;
-                await MakeAPIRequest("POST", "OrgUnits7", vismaBusinessOrgUnitModel);
+                var responseStr = await MakeAPIRequest("POST", "OrgUnits7", vismaBusinessOrgUnitModel);
+                var responseModel = JsonConvert.DeserializeObject<VismaBusinessOrgUnitModel>(responseStr);
+                if (responseModel != null && !string.IsNullOrEmpty(responseModel.id))
+                {
+                    return;
+                }
+                else
+                {
+                    _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaBusinessOrgUnitModel));
+                    _logger.LogInfo("Response: " + response);
+                    var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
+                    if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
+                    {
+                        throw new Exception(errorObj.detail);
+                    }
+                    else
+                    {
+                        throw new Exception(response);
+                    }
+                }
             }
         }
 
