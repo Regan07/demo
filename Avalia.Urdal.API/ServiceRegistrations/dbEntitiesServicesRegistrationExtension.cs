@@ -1083,6 +1083,21 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<XledgerConfiguration>, DBRepository<XledgerConfiguration>>();
             services.AddScoped<IPDOData<XledgerConfiguration>, PDOData<XledgerConfiguration>>();
+
+            services.AddScoped<IDBRepository<ShopifyCollection>, DBRepository<ShopifyCollection>>();
+            services.AddScoped<IPDOData<ShopifyCollection>, PDOData<ShopifyCollection>>();
+
+            services.AddScoped<IDBRepository<ShopifyCustomField>, DBRepository<ShopifyCustomField>>();
+            services.AddScoped<IPDOData<ShopifyCustomField>, PDOData<ShopifyCustomField>>();
+
+            services.AddScoped<IDBRepository<ContactAddressRelation>, DBRepository<ContactAddressRelation>>();
+            services.AddScoped<IPDOData<ContactAddressRelation>, PDOData<ContactAddressRelation>>();
+
+            services.AddScoped<IDBRepository<ShopifyConfiguration>, DBRepository<ShopifyConfiguration>>();
+            services.AddScoped<IPDOData<ShopifyConfiguration>, PDOData<ShopifyConfiguration>>();
+
+            services.AddScoped<IDBRepository<ShopifyProductImage>, DBRepository<ShopifyProductImage>>();
+            services.AddScoped<IPDOData<ShopifyProductImage>, PDOData<ShopifyProductImage>>();
         }
     }
 }

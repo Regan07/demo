@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -28,6 +29,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ICordelServices _cordelServices;
         private readonly IVismaLakksServices _vismaLakksServices;
         private readonly IVismaEAccountingServices _vismaEAccountingServices;
+        private readonly IShopifyCustomerServices _shopifyCustomerServices;
+        private readonly IShopifyProductServices _shopifyProductServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -62,6 +65,8 @@ namespace Avalia.Urdal.API.Services
             ICordelServices cordelServices,
             IVismaLakksServices vismaLakksServices,
             IVismaEAccountingServices vismaEAccountingServices,
+            IShopifyCustomerServices shopifyCustomerServices,
+            IShopifyProductServices shopifyProductServices,
 
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
@@ -98,6 +103,8 @@ namespace Avalia.Urdal.API.Services
             _cordelServices = cordelServices;
             _vismaLakksServices = vismaLakksServices;
             _vismaEAccountingServices = vismaEAccountingServices;
+            _shopifyCustomerServices = shopifyCustomerServices;
+            _shopifyProductServices = shopifyProductServices;
 
             _systemConfigRepository = systemConfigRepository;
             _customersRepository = customersRepository;
@@ -390,6 +397,19 @@ namespace Avalia.Urdal.API.Services
                     catch (Exception ex)
                     {
                         errorMessages.Add(Integrations.CORDEL, ex.Message);
+                        _logger.LogError(ex.ToString());
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        await _shopifyCustomerServices.SyncCustomer(customer);
+                    }
+                    catch (Exception ex)
+                    {
+                        errorMessages.Add(Integrations.SHOPIFY, ex.Message);
                         _logger.LogError(ex.ToString());
                     }
                 }
@@ -772,6 +792,27 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError(ex.ToString());
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        await _shopifyCustomerServices.SyncCustomer(customer);
+                    }
+                    catch (Exception ex)
+                    {
+                        //updateNeeded = true;
+                        //if (integrationErrors.ContainsKey(Integrations.SHOPIFY))
+                        //{
+                        //    integrationErrors[Integrations.CORDEL] = ex.Message;
+                        //}
+                        //else
+                        //{
+                        //    integrationErrors.Add(Integrations.CORDEL, ex.Message);
+                        //}
+                        _logger.LogError(ex.ToString());
+                    }
+                }
             }
             if (updateNeeded)
             {
@@ -937,6 +978,27 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError(ex.ToString());
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        await _shopifyCustomerServices.SyncCustomerAddress(customerAddress);
+                    }
+                    catch (Exception ex)
+                    {
+                        //updateNeeded = true;
+                        //if (integrationErrors.ContainsKey(Integrations.TWENTY_FOUR_SEVEN))
+                        //{
+                        //    integrationErrors[Integrations.TWENTY_FOUR_SEVEN] = ex.Message;
+                        //}
+                        //else
+                        //{
+                        //    integrationErrors.Add(Integrations.TWENTY_FOUR_SEVEN, ex.Message);
+                        //}
+                        _logger.LogError(ex.ToString());
+                    }
+                }
             }
             if (updateNeeded)
             {
@@ -991,6 +1053,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     var newAddressObj = await _duettServices.SyncCustomer(customerObj);
                 }
+            }
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                    await _shopifyCustomerServices.DeleteCustomerAddress(customerAddress);
             }
             return customerAddress;
         }
@@ -1059,6 +1125,14 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(customer.VismaBusiness_Id) && Guid.Empty.ToString() != customer.VismaBusiness_Id)
                 {
                     await _vismaEAccountingServices.DeleteCustomer(customer);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (customer.ShopifyId != null)
+                {
+                    await _shopifyCustomerServices.DeleteCustomer(customer);
                 }
             }
 
@@ -1343,6 +1417,10 @@ namespace Avalia.Urdal.API.Services
                     var newContactObj = await _duettServices.SyncCustomer(customerObj);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyCustomerServices.SyncContact(contact);
+            }
             return contact;
         }
 
@@ -1416,6 +1494,11 @@ namespace Avalia.Urdal.API.Services
                 var newContactObj = await _duettServices.SyncCustomer(customerObj);
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyCustomerServices.SyncContact(contact);
+            }
+
             if (updateNeeded)
             {
                 contact = await _contactsRepository.Update(contact);
@@ -1468,6 +1551,12 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
                 // there is no endpoint provided in the documentation link
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyCustomerServices.DeleteContact(contact);
+                await _shopifyCustomerServices.SyncContactAddressRelations(contact.Customer_Id);
             }
             return contact;
         }
@@ -1583,6 +1672,11 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyProductServices.AddOrUpdateProduct(product);
+            }
+
             return product;
         }
 
@@ -1695,6 +1789,11 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyProductServices.AddOrUpdateProduct(product);
+            }
+
 
             return product;
         }
@@ -1738,6 +1837,14 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
                 {
                     await _vismaEAccountingServices.DeleteProduct(product);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (product.ShopifyId != null && product.ShopifyId != 0)
+                {
+                    await _shopifyProductServices.DeleteProduct(product.ShopifyId ?? 0);
                 }
             }
 

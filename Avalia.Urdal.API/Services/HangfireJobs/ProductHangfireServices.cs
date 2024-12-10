@@ -238,8 +238,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<MaterialSetting> _materialSettingRepository = new DBRepository<MaterialSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<SystemConfiguration_V2> _systemConfigV2 = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var getCurrencyList = await _currencyManipulations.GetAll();
             var currencyNames = await _currencyNamesRepository.GetAll();
@@ -254,6 +256,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
             var allProductEarningGroups = await _productEarningGroupRepository.GetAll();
             var allCostAccounts = await _costAccountRepository.GetAll();
+            var allMaterialSettings = await _materialSettingRepository.GetAll();
+            var systemConfig = await _systemConfigV2.GetSingle(x => x.KeyName == Constants.ENABLEHOSE_GENERATION);
+
+            bool hoseEnabled = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
 
             var shopboxEnabled = false;
             var openCartEnabled = false;
@@ -577,6 +583,25 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Earning Group";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+
+                if (hoseEnabled)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Code for type";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Material";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Code";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Dim";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
 
                 // store product meta data 
                 for (int i = 0; i < products.Count; i++)
@@ -909,6 +934,27 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = earningGroupName;
                     columnIndex++;
+
+                    if (hoseEnabled)
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].CodeType?.ToString();
+                        columnIndex++;
+
+                        string materialName = String.Empty;
+                        if (products[i].MaterialId != null && products[i].MaterialId != 0)
+                        {
+                            materialName = allMaterialSettings.FirstOrDefault(x => x.Id == products[i].MaterialId)?.Name;
+                        }
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = materialName;
+                        columnIndex++;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Code?.ToString();
+                        columnIndex++;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Dim?.ToString();
+                        columnIndex++;
+                    }
                 }
 
                 for (int i = 1; i <= columnIndex; i++)
@@ -1134,6 +1180,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.Operation_Type = product.Operation_Type;
                     existingObj.SyncToOpencart = product.SyncToOpencart;
                     existingObj.SyncToShopbox = product.SyncToShopbox;
+                    existingObj.MaterialId = product.MaterialId;
+                    existingObj.Code = product.Code;
+                    existingObj.CodeType = product.CodeType;
+                    existingObj.Dim = product.Dim;
 
                     // Prices
                     if (canDoThePricesUpdateNow)
@@ -1373,6 +1423,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<SystemConfiguration_V2> _systemConfigV2 = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<MaterialSetting> _materialSettingRepository = new DBRepository<MaterialSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var allCurrencyList = await _currencyManipulations.GetAll();
             var allCurrencyNames = await _currencyNamesRepository.GetAll();
@@ -1388,6 +1440,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
             var allProductCategories = await _productCategoryRepository.GetAll();
             var allProductEarningGroups = await _productEarningGroupRepository.GetAll();
+            var allMaterials = await _materialSettingRepository.GetAll();
+
+            var systemConfig = await _systemConfigV2.GetSingle(x => x.KeyName == Constants.ENABLEHOSE_GENERATION);
+
+            bool hoseEnabled = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
 
             var shopboxEnabled = false;
             var openCartEnabled = false;
@@ -1762,6 +1819,31 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
                         }
 
+                        if (hoseEnabled)
+                        {
+                            //CodeForType
+                            var codeForType = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(codeForType))
+                            {
+                                model.CodeType = Constants.HOSE_CODE_TYPES.FirstOrDefault(x => x == codeForType.Trim());
+                            }
+
+                            //MaterialId
+                            var materialName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(materialName))
+                            {
+                                model.MaterialId = allMaterials.FirstOrDefault(x => x.Name == materialName.Trim())?.Id;
+                            }
+
+                            //Code
+                            model.Code = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+
+                            //Dim
+                            model.Dim = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        }
 
                         // model.IsActive = true;
                         ProductWithSupplier productWithSupplier = new ProductWithSupplier();

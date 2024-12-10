@@ -3356,6 +3356,14 @@ namespace Avalia.Urdal.API.Services
             neworderOverview.CopiedFromOrderOverviewId = null;
             neworderOverview.CopiedToOrderId = null;
             neworderOverview.SupplierOrderItemIdRef = null;
+            neworderOverview.ShopifyId = null;
+            neworderOverview.StockNotAdjustedDuringCredit = null;
+            neworderOverview.IsFixedPriceRowForCredit = null;
+            neworderOverview.AttachDataSheet = null;
+            neworderOverview.GeneratedCode = null;
+            neworderOverview.ShopifyId = null;
+            neworderOverview.ShopifyFulFillmentOrderId = null;
+            neworderOverview.ShopifyFulfillmentOrderLineItemId = null;
             return neworderOverview;
         }
 

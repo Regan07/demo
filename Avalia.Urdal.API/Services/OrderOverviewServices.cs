@@ -1001,6 +1001,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.IsFixedPriceRowForCredit = orderProduct.IsFixedPriceRowForCredit;
             orderOverview.AttachDataSheet = orderProduct.AttachDataSheet;
             orderOverview.GeneratedCode = orderProduct.GeneratedCode;
+            orderOverview.ShopifyId = orderProduct.ShopifyId;
 
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
@@ -4565,6 +4566,14 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.PcKasse_Id = null;
                         newOrderLine.Cordel_Id = null;
                         newOrderLine.VismaBusiness_Id = null;
+                        newOrderLine.ShopifyId = null;
+                        newOrderLine.StockNotAdjustedDuringCredit = null;
+                        newOrderLine.IsFixedPriceRowForCredit = null;
+                        newOrderLine.AttachDataSheet = null;
+                        newOrderLine.GeneratedCode = null;
+                        newOrderLine.ShopifyId = null;
+                        newOrderLine.ShopifyFulFillmentOrderId = null;
+                        newOrderLine.ShopifyFulfillmentOrderLineItemId = null;
 
                         newOrderLine.FieldOfExpertiseId = userFieldOfExpertiseId;
 

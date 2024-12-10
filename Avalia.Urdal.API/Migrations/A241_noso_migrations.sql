@@ -63,7 +63,7 @@ VALUES
 	('customer', 'homepage', 'message.customer.homepage', 28, 0, 0, 'field'),
 	('customer', 'location', 'message.deviations.location', 28, 0, 0, 'field'),
 	('customer', 'customer_industry', 'message.customer.industry', 28, 0, 0, 'field'),
-	('customer', 'shipment', 'message.customer.shipment', 28, 0, 0, 'field'),
+	('customer', 'shipmentid', 'message.customer.shipment', 28, 0, 0, 'field'),
 	('customer', 'state', 'message.customer.state', 28, 0, 0, 'field'),
 	('customer', 'paymentmethod1', 'message.customer.paymentmethod1', 28, 0, 0, 'field'),
 	('customer', 'deliveryterms_id', 'message.order.deliveryTerm', 28, 0, 0, 'field'),
