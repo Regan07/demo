@@ -644,8 +644,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             try
             {
-                //add notification
-                await notificationSaverServices.AddNotification("Order confirmation request is initiated!", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+                bool isForShare = IsforPdfShare || share != null;
+
+                if (!isForShare)
+                {
+                    //add notification
+                    await notificationSaverServices.AddNotification("Order confirmation request is initiated!", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+                }
 
                 var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id);
 
