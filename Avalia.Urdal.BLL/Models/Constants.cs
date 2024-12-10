@@ -533,5 +533,10 @@ namespace Avalia.Urdal.BLL.Models
         public static int? PAYMENTMETHOD1_SAVE_AND_MAIL = 1;
         public static int? PAYMENTMETHOD1_SAVE_AND_EHF = 2;
         public static int? PAYMENTMETHOD1_SHOPIFY = 3;
+
+        // ENABLE/DISABLE MODULE
+        public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
+        public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
+
     }
 }
