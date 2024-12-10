@@ -134,6 +134,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Shipment> shipmentRepository,
             [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Offer> _offerRepo,
+            [FromServices] ICurrencyServices _currencyServices,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -396,6 +397,11 @@ namespace Avalia.Urdal.API.Controllers
                 reportInfo.CommonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
 
                 reportInfo.CurrencyName = reportInfo.OrderOverviews != null && reportInfo.OrderOverviews.Any() ? reportInfo.OrderOverviews.FirstOrDefault().CurrencyName : " ";
+
+                if (string.IsNullOrEmpty(reportInfo.CurrencyName) || reportInfo.CurrencyName == " ")
+                {
+                    reportInfo.CurrencyName = await _currencyServices.GetDefaultCurrency();
+                }
             }
             return reportInfo;
         }
@@ -823,6 +829,10 @@ namespace Avalia.Urdal.API.Controllers
             if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 2) // df wiig
             {
                 invoiceTemplateFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+            } 
+            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 3) // powermec
+            {
+                invoiceTemplateFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
             }
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;

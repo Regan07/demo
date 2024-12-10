@@ -287,7 +287,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (userObj != null)
                 {
 
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, share));
+                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, share));
                 }
                 else
                 {
@@ -442,14 +442,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, currentFilePath);
                 }
-
-                // delete files from order after uploading them to sharepoint
-                CommonHelper.DeleteDirectoryFiles(storagePath);
-                Directory.Delete(storagePath, true);
-
-                CommonHelper.DeleteDirectoryFiles(storagePathSP);
-                Directory.Delete(storagePathSP, true);
             }
+
+            // delete files from order after uploading them to sharepoint
+            CommonHelper.DeleteDirectoryFiles(storagePath);
+            if (Directory.Exists(storagePath)) Directory.Delete(storagePath, true);
+
+            CommonHelper.DeleteDirectoryFiles(storagePathSP);
+            if (Directory.Exists(storagePathSP))  Directory.Delete(storagePathSP, true);
 
             return true;
         }
@@ -472,13 +472,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 Directory.CreateDirectory(tempFolderPath);
             }
 
-            string filename = "Checklists_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
+            string filename = "Kontrollrapporter_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
             string tempFilePath = Path.Combine(tempFolderPath, filename);
-
-            //copy the file to temppath
             CreateZipFile(tempFilePath, archiveFiles);
-
-
+            
             string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + filename;
             return fileUrl;
         }
@@ -633,7 +630,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, ShareAttachment share = null)
+        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
 
@@ -655,16 +652,25 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             try
             {
-                //add notification
-                await notificationSaverServices.AddNotification("Order confirmation request is initiated!", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+                bool isForShare = IsforPdfShare || share != null;
+
+                if (!isForShare)
+                {
+                    //add notification
+                    await notificationSaverServices.AddNotification("Order confirmation request is initiated!", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+                }
 
                 var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id);
 
                
-                
                 if (share != null)
                 {
                     await sharePdf(share, orderObj, tenant, userObj.Id, filePath);
+                }
+
+                if (IsforPdfShare || share != null)
+                {
+                    // No nneed to notify the user
                 }
                 else
                 {
@@ -935,38 +941,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            List<ArchiveFile> archiveFiles = new List<ArchiveFile>();
-            foreach (var filePath in pdfFilePaths)
-            {
-                var getFile = getArchiveFile(filePath);
-                archiveFiles.Add(getFile);
-            }
-
-
-            string domain = tenant.Domain;
-            //copy the file into temp storage
-            string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
-            var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
-
-            if (!Directory.Exists(tempFolderPath))
-            {
-                Directory.CreateDirectory(tempFolderPath);
-            }
-
-            string filename = "InspectionChecklist_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
-
-            string tempFilePath = Path.Combine(tempFolderPath, filename);
-
-            //copy the file to temppath
-            CreateZipFile(tempFilePath, archiveFiles);
-
-
-            // string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + filename;
-
-            string fileUrl = createZipAndGetDownloadUrl(pdfFilePaths, domain);
+            string fileUrl = createZipAndGetDownloadUrl(pdfFilePaths, tenant.Domain);
             string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
-
-            // var _smtpConfiguration = await _sm.GetSmtpConfiguration();
 
             var fromUser = model.FromMailAddress;
             if (string.IsNullOrEmpty(fromUser))

@@ -10,6 +10,7 @@
         public string FileName { get; set; }
         public string Locale { get; set; }
         public bool IsPdfForPrint { get; set; }
+        public bool? IsforPdfShare { get; set; }
         public int? ReportType { get; set; } // service, orderconfirmation
     }
 
