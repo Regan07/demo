@@ -279,7 +279,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (userObj != null)
                 {
 
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, share));
+                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, share));
                 }
                 else
                 {
@@ -625,7 +625,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, ShareAttachment share = null)
+        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
 
@@ -653,10 +653,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id);
 
                
-                
                 if (share != null)
                 {
                     await sharePdf(share, orderObj, tenant, userObj.Id, filePath);
+                }
+
+                if (IsforPdfShare)
+                {
+                    // No nneed to notify the user
                 }
                 else
                 {
@@ -927,38 +931,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            List<ArchiveFile> archiveFiles = new List<ArchiveFile>();
-            foreach (var filePath in pdfFilePaths)
-            {
-                var getFile = getArchiveFile(filePath);
-                archiveFiles.Add(getFile);
-            }
-
-
-            string domain = tenant.Domain;
-            //copy the file into temp storage
-            string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
-            var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
-
-            if (!Directory.Exists(tempFolderPath))
-            {
-                Directory.CreateDirectory(tempFolderPath);
-            }
-
-            string filename = "InspectionChecklist_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
-
-            string tempFilePath = Path.Combine(tempFolderPath, filename);
-
-            //copy the file to temppath
-            CreateZipFile(tempFilePath, archiveFiles);
-
-
-            // string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + filename;
-
-            string fileUrl = createZipAndGetDownloadUrl(pdfFilePaths, domain);
+            string fileUrl = createZipAndGetDownloadUrl(pdfFilePaths, tenant.Domain);
             string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
-
-            // var _smtpConfiguration = await _sm.GetSmtpConfiguration();
 
             var fromUser = model.FromMailAddress;
             if (string.IsNullOrEmpty(fromUser))
