@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
 using ShopifySharp;
 using System;
 using System.Collections.Generic;
@@ -118,7 +119,10 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         nosoOrder.ShopifyShippingMethod = shopifyShippingMethod;
                         //nosoOrder.PaymentMethod1 = "direct";
                         nosoOrder.PaymentMethod = Constants.PAYMENTMETHOD1_SHOPIFY;
-                        nosoOrder = await _orderServices.CreateOrder(nosoOrder, 0, 0, null, false);
+
+                        var createModel = JsonConvert.SerializeObject(nosoOrder);
+                        var createOrderModel = JsonConvert.DeserializeObject<CreateOrderModel>(createModel);
+                        nosoOrder = await _orderServices.CreateOrder(createOrderModel, 0, 0, null, false);
                     }
 
 
