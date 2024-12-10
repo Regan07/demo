@@ -434,14 +434,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, currentFilePath);
                 }
-
-                // delete files from order after uploading them to sharepoint
-                CommonHelper.DeleteDirectoryFiles(storagePath);
-                Directory.Delete(storagePath, true);
-
-                CommonHelper.DeleteDirectoryFiles(storagePathSP);
-                Directory.Delete(storagePathSP, true);
             }
+
+            // delete files from order after uploading them to sharepoint
+            CommonHelper.DeleteDirectoryFiles(storagePath);
+            Directory.Delete(storagePath, true);
+
+            CommonHelper.DeleteDirectoryFiles(storagePathSP);
+            Directory.Delete(storagePathSP, true);
 
             return true;
         }
