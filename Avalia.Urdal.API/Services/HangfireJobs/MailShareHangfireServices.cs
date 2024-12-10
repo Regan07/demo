@@ -464,13 +464,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 Directory.CreateDirectory(tempFolderPath);
             }
 
-            string filename = "Checklists_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
+            string filename = "Kontrollrapporter_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".zip";
             string tempFilePath = Path.Combine(tempFolderPath, filename);
-
-            //copy the file to temppath
             CreateZipFile(tempFilePath, archiveFiles);
-
-
+            
             string fileUrl = $"file/download_from_tempstore?domain={domain}&fileName=" + filename;
             return fileUrl;
         }
@@ -658,7 +655,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await sharePdf(share, orderObj, tenant, userObj.Id, filePath);
                 }
 
-                if (IsforPdfShare)
+                if (IsforPdfShare || share != null)
                 {
                     // No nneed to notify the user
                 }
