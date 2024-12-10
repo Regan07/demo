@@ -316,15 +316,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             string domain = tenant.Domain;
 
             List<AttachmentModel> attachments = new List<AttachmentModel>();
-            AttachmentModel attachment = new AttachmentModel();
-            attachment.OriginalFileName = Path.GetFileName(filePath);
-            if (!string.IsNullOrEmpty(share.VisibleFileName))
-            {
-                attachment.OriginalFileName = share.VisibleFileName;
-            }
 
-            attachment.PhysicalPath = filePath;
-            attachments.Add(attachment);
+            if (share.ReportType != 3)
+            {
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(filePath);
+                if (!string.IsNullOrEmpty(share.VisibleFileName))
+                {
+                    attachment.OriginalFileName = share.VisibleFileName;
+                }
+
+                attachment.PhysicalPath = filePath;
+                attachments.Add(attachment);
+            }
             // add attached files to mail
             string storagePath = getSaleOrderTempLocation(getOrder.Id, Constants.ATTACHMENT_SALE, domain);
             string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
