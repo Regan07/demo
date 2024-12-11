@@ -22,6 +22,8 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
+using ProcessDrive.Libs.PDOData.Models;
+using System.ServiceModel.Channels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -2698,6 +2700,116 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
+        public async Task<bool> UpdatePriceFromSource(int orderId, string source)
+        {
+            Order order = await _ordersRepository.GetById(orderId);
+            if (order != null)
+            {
+                await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == order.Id);
+                await _orderHourPricingRepository.DeleteMultiple(x => x.OrderId == order.Id);
+
+                switch (source)
+                {
+                    case "servicecontract":
+                        ServiceContract serviceContractObj = await _serviceContractRepository.GetById((int)order.ServiceContractId);
+
+                        if (serviceContractObj != null)
+                        {
+                            order.IsHourlyBased = serviceContractObj.IsHourlyBased;
+                            order.HasFixedPrice = serviceContractObj.HasFixedPrice;
+                            await _ordersRepository.Update(order);
+
+                            // clone pricing options
+                            var serviceContractHourPricings = await _serviceContractHourPricingRepository.GetMultiple(x => x.ServiceContractId == order.ServiceContractId);
+                            if (serviceContractHourPricings != null && serviceContractHourPricings.Any())
+                            {
+                                var orderHourPricings = new List<OrderHourPricing>();
+                                foreach (var serviceContractHourPricing in serviceContractHourPricings)
+                                {
+                                    var orderHourPricing = new OrderHourPricing()
+                                    {
+                                        OrderId = order.Id,
+                                        Type = serviceContractHourPricing.Type,
+                                        ProductId = serviceContractHourPricing.ProductId,
+                                        WorkTypeId = serviceContractHourPricing.WorkTypeId,
+                                        SalePrice = serviceContractHourPricing.SalePrice
+                                    };
+                                    orderHourPricings.Add(orderHourPricing);
+                                }
+
+                                await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+                            }
+
+                            //clone earning and discounts
+                            await CloneEarningAndDiscountsFromServiceContract(order.Id, (int)order.ServiceContractId);
+                        }
+
+                        break;
+                    case "building":
+                        OrderBuilding orderBldgObj = await _orderBuildingsRepository.GetSingle(x => x.Order_Id == order.Id);
+
+                        if (orderBldgObj != null)
+                        {
+                            Building bldgObj = await _buildingRepository.GetById(orderBldgObj.Building_Id);
+                            if (bldgObj != null)
+                            {
+                                order.IsHourlyBased = bldgObj.IsHourlyBased;
+                                order.HasFixedPrice = bldgObj.HasFixedPrice;
+                                order.ExpectedCost = bldgObj.ExpectedCost;
+                                order.ExpectedEarning = bldgObj.ExpectedEarning;
+                                order.ExpectedSale = bldgObj.ExpectedSale;
+                                order.HoursEstimation = bldgObj.HoursEstimation;
+                                order.HoursNotifyPercentage = bldgObj.HoursNotifyPercentage;
+                                order.NotifyWhenHoursReach = bldgObj.NotifyWhenHoursReach;
+                                order.SumEstimation = bldgObj.SumEstimation;
+                                order.SumNotifyPercentage = bldgObj.SumNotifyPercentage;
+                                order.NotifyWhenSumReach = bldgObj.NotifyWhenSumReach;
+                                order.RoundTrip_Km = bldgObj.RoundTrip_Km;
+                                await _ordersRepository.Update(order);
+
+                                // clone pricing options
+                                var buildingHourPricings = await _buildingHourPricingRepository.GetMultiple(x => x.BuildingId == bldgObj.Id);
+                                if (buildingHourPricings != null && buildingHourPricings.Any())
+                                {
+                                    var orderHourPricings = new List<OrderHourPricing>();
+                                    foreach (var buildingHourPricing in buildingHourPricings)
+                                    {
+                                        var offerHourPricing = new OrderHourPricing()
+                                        {
+                                            OrderId = order.Id,
+                                            Type = buildingHourPricing.Type,
+                                            ProductId = buildingHourPricing.ProductId,
+                                            WorkTypeId = buildingHourPricing.WorkTypeId,
+                                            SalePrice = buildingHourPricing.SalePrice
+                                        };
+                                        orderHourPricings.Add(offerHourPricing);
+                                    }
+
+                                    await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+                                }
+
+                                //clone earning and discounts
+                                await CloneEarningAndDiscountsFromBuilding(order.Id, bldgObj.Id);
+                            }
+                        }
+                        break;
+                    case "customer":
+                        Customer customerObj = await _customersRepository.GetById(order.CustomerId);
+
+                        if (customerObj != null)
+                        {
+                            order.HasFixedPrice = customerObj.HasFixedPrice;
+                            order.IsHourlyBased = customerObj.IsHourlyBased;
+                            await _ordersRepository.Update(order);
+                        }
+
+                        await CloneEarningAndDiscountsFromCustomer(order.Id, order.CustomerId);
+                        await CloneFixedPricingFromCustomerIntoOrder(order.Id, order.CustomerId);
+                        break;
+                }
+            }
+            return true;
+        }
 
         public async Task<Order> CreateOrderFromProject(Project projectObj)
         {
