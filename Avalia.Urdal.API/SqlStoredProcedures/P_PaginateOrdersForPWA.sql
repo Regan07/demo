@@ -149,7 +149,12 @@ BEGIN
 				AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 	'
 
-	SET @SqlQuery = N'SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
+	SET @SqlQuery = N'
+			SELECT OrderRecords_3.*,
+			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
+				IN (Select TOP 1 OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = OrderRecords_3.Id) FOR JSON AUTO
+			) AS Buildings
+			FROM (SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
             [Order].Id,
             [Order].Number,
             [Order].Name,
@@ -214,7 +219,7 @@ BEGIN
 			
 			) AS OrderRecords --just adding some content here
 			WHERE '+ @CommonSearchQuery_2 + N') AS OrderRecords_2
-			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)) AS OrderRecords_3
 			'
 
 	EXEC sp_executesql @SqlQuery, 
