@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
 
-            if (model.ReportType == 1)
+            if (model.ReportType == 1) // Order confirmation
             {
                 if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
                 {
@@ -144,7 +144,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
 
             }
-            else if (model.ReportType == 6) //
+            else if (model.ReportType == 6) // Packing slip
+            {
+                if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
+                {
+                    orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+                }
+                else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 12) // df wiig
+                {
+                    orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+                }
+            }
+            else if (model.ReportType == 8) // Picking List
             {
                 if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
                 {
