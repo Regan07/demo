@@ -490,7 +490,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (listOfInvoiceItems != null && listOfInvoiceItems.Count() > 0)
                 {
-                    var templatesToIncludeDiscountColumn = new int[] { Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH, Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM, Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE, Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER, Constants.INVOICE_PDF_TEMPLATE_ANDHEIM, Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN }; /* Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL, as of this case #21180, for df rental don't include discount column if no row have discount value*/
+                    var templatesToIncludeDiscountColumn = new int[] { Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH, Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM, Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE, Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER, Constants.INVOICE_PDF_TEMPLATE_ANDHEIM, Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN, Constants.INVOICE_PDF_TEMPLATE_NOSO }; /* Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL, as of this case #21180, for df rental don't include discount column if no row have discount value*/
                     if (!templatesToIncludeDiscountColumn.Contains(invoiceFileType)) // Discount and Vat columns should be always shown in the above 3 templates, even if all rows are having value "0"
                     {
                         bool anyHasDiscount = listOfInvoiceItems.Where(x => x.Discount > 0).Count() > 0;
@@ -676,7 +676,8 @@ namespace Avalia.Urdal.API.Services
                                 if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN)
                                 {
                                     translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "product" && x.Key == "unitPrice");
-                                } else
+                                }
+                                else
                                 {
                                     translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "products" && x.Key == "price");
                                 }
@@ -704,7 +705,8 @@ namespace Avalia.Urdal.API.Services
                                 break;
                         }
                     }
-                } else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_POWERMEC)
+                }
+                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_POWERMEC)
                 {
                     var columnsToHide = new string[] { "Price", "ProductUnitName", "Vat" };
                     headers = headers.Where(x => !columnsToHide.Contains(x.Value)).ToList();
@@ -729,7 +731,7 @@ namespace Avalia.Urdal.API.Services
                                 head.ReportWidth = "23%";
                                 break;
                             case "Qty":
-                                DAL.Models.Translation translatedKey2= null;
+                                DAL.Models.Translation translatedKey2 = null;
                                 translatedKey2 = allTranslations.ToList().Find(x => x.SectionKey == "invoicePdf" && x.Key == "quantity");
                                 if (translatedKey2 != null)
                                 {
@@ -763,6 +765,82 @@ namespace Avalia.Urdal.API.Services
 
                                     head.Text = (string)propertyValue;
                                 }
+                                break;
+                        }
+                    }
+                }
+                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_NOSO)
+                {
+                    var columnsToHide = new string[] { "Price", "ProductUnitName", "Vat" };
+                    headers = headers.Where(x => !columnsToHide.Contains(x.Value)).ToList();
+
+                    foreach (var head in headers)
+                    {
+                        switch (head.Value)
+                        {
+                            case "Number":
+                                var productNrTransalationKey = allTranslations.ToList().Find(x => x.SectionKey == "invoiceReport" && x.Key == "line");
+                                if (productNrTransalationKey != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = productNrTransalationKey.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(productNrTransalationKey);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                head.ReportWidth = "120px";
+                                break;
+                            case "Description":
+                                var productNameTransalationKey = allTranslations.ToList().Find(x => x.SectionKey == "invoiceReport" && x.Key == "productDescription");
+                                if (productNameTransalationKey != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = productNameTransalationKey.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(productNameTransalationKey);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                break;
+                            case "Qty":
+                                var qtyTransKey = allTranslations.ToList().Find(x => x.SectionKey == "invoiceReport" && x.Key == "qty");
+                                if (qtyTransKey != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = qtyTransKey.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(qtyTransKey);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                head.ReportWidth = "70px";
+                                break;
+                            case "Base_Price":
+                                DAL.Models.Translation translatedKey = null;
+                                translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "confirmationReport" && x.Key == "price");
+                                if (translatedKey != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = translatedKey.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(translatedKey);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                head.ReportWidth = "90px";
+                                break;
+                            case "Discount":
+                                head.ReportWidth = "65px";
+                                break;
+                            case "Sum_Ex_Vat":
+                                DAL.Models.Translation sumTranslatedKey = null;
+                                sumTranslatedKey = allTranslations.ToList().Find(x => x.SectionKey == "invoiceReport" && x.Key == "sum");
+                                if (sumTranslatedKey != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = sumTranslatedKey.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(sumTranslatedKey);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                head.ReportWidth = "90px";
                                 break;
                         }
                     }
@@ -6231,6 +6309,17 @@ namespace Avalia.Urdal.API.Services
             decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
             decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
+            // Show rounding value from 27.08.2024 for NOSO!
+            var invoiceDateForCal = payload.Invoice_Date;
+            var startDate = new DateTime(2022, 12, 01);
+            var endDate = new DateTime(2024, 08, 27);
+            bool isBetween = invoiceDateForCal >= startDate && invoiceDateForCal <= endDate;
+            bool isNotEHFAndDateRange = isBetween && (payload.Completion_Type ?? 0) != 3;
+            if (!isNotEHFAndDateRange)
+            {
+                invoiceTotalAndRoundValue.GrandTotal = getTotalAmount;
+            }
+
             string dueDate = string.Empty;
             if (payload.Due_Date != null)
             {
@@ -6242,10 +6331,19 @@ namespace Avalia.Urdal.API.Services
                 invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
             }
             string orderDate = string.Empty;
-            if (payload.Reminder_Invoice_Date != null)
+            if (payload.OrderObj.OrderDate != null)
             {
                 orderDate = payload.OrderObj.OrderDate.Value.ToString("dd.MM.yyyy");
             }
+
+            string roundingSection = $@"<div class='row'>
+                                <div class='col-xs-6'>
+                                  <b>{TranslationHelper.GetTextByTranslationKey("message.invoiceReport.roundOff", locale, allTranslations)}:</b>
+                                </div>
+                                <div class='col-xs-6'>
+                                {CommonHelper.FormatNumberToNorwegianFormat(roundValue, true)} {payload.CurrencyName ?? "&nbsp;"}
+                                </div>
+                              </div>";
 
             string content = $@"<html>
                         <head>
@@ -6352,7 +6450,7 @@ namespace Avalia.Urdal.API.Services
                               <div class='information-box info-box-height'>
                                 <div class='row'>
                                   <div class='col-xs-5'>
-                                    {translation.our_ref}
+                                    {TranslationHelper.GetTextByTranslationKey("message.invoiceReport.ourRef", locale, allTranslations)}:
                                   </div>
                                   <div class='col-xs-7'>
                                     {(string.IsNullOrEmpty(payload.OurReferenceName) ? "&nbsp;" : payload.OurReferenceName)}
@@ -6360,19 +6458,19 @@ namespace Avalia.Urdal.API.Services
                                 </div>
                                 <div class='row'>
                                   <div class='col-xs-5'>
-                                    {translation.yourContact}
+                                    {TranslationHelper.GetTextByTranslationKey("message.invoiceReport.yourContact", locale, allTranslations)}:
                                   </div>
                                   <div class='col-xs-7'>
                                     {(!string.IsNullOrEmpty(payload.Your_Contact) ? payload.Your_Contact : "&nbsp;")}
                                   </div>
                                   <div class='col-xs-5'>
-                                    {TranslationHelper.GetTextByTranslationKey("message.invoiceReport.mobile", locale, allTranslations)}
+                                    {TranslationHelper.GetTextByTranslationKey("message.invoiceReport.mobile", locale, allTranslations)}:
                                   </div>
                                   <div class='col-xs-7'>
                                     {(string.IsNullOrEmpty(payload.CustomerObjData.Phone) ? "&nbsp;" : payload.CustomerObjData.Phone)}
                                   </div>
                                   <div class='col-xs-4'>
-                                    {TranslationHelper.GetTextByTranslationKey("message.offerReport.email", locale, allTranslations)}
+                                    {TranslationHelper.GetTextByTranslationKey("message.invoiceReport.email", locale, allTranslations)}:
                                   </div>
                                   <div class='col-xs-8'>
                                     {(string.IsNullOrEmpty(payload.CustomerObjData.Email) ? "&nbsp;" : payload.CustomerObjData.Email)}
@@ -6396,13 +6494,13 @@ namespace Avalia.Urdal.API.Services
                                     {payload.Order_DeliveryTerm ?? "&nbsp;"}
                                   </div>
                                   <div class='col-xs-4'>
-                                    {translation.custom_number}:
+                                    {TranslationHelper.GetTextByTranslationKey("message.invoiceReport.customerNo", locale, allTranslations)}:
                                   </div>
                                   <div class='col-xs-8'>
                                     {(payload.CustomerObjData.Custom_Number != null ? payload.CustomerObjData.Custom_Number : "&nbsp;")}
                                   </div>
                                   <div class='col-xs-4'>
-                                    {translation.your_ref}:
+                                    {TranslationHelper.GetTextByTranslationKey("message.invoiceReport.yourRef", locale, allTranslations)}:
                                   </div>
                                   <div class='col-xs-8'>
                                     {(string.IsNullOrEmpty(payload.Your_Reference) ? "&nbsp;" : payload.Your_Reference)}
@@ -6427,7 +6525,7 @@ namespace Avalia.Urdal.API.Services
                                     {(string.IsNullOrEmpty(invoiceDate) ? "&nbsp;" : invoiceDate)}
                                   </div>
                                   <div class='col-xs-6'>
-                                    {translation.dueDate}:
+                                    {TranslationHelper.GetTextByTranslationKey("message.invoiceReport.dueDate", locale, allTranslations)}:
                                   </div>
                                   <div class='col-xs-6'>
                                     {(string.IsNullOrEmpty(dueDate) ? "&nbsp;" : dueDate)}
@@ -6459,7 +6557,7 @@ namespace Avalia.Urdal.API.Services
                             <div class='col-xs-4 text-right'>
                               <div class='row'>
                                 <div class='col-xs-6'>
-                                  <b>{translation.sumExclMva}:</b>
+                                  <b>{TranslationHelper.GetTextByTranslationKey("message.invoiceReport.totalExVat", locale, allTranslations)}:</b>
                                 </div>
                                 <div class='col-xs-6'>
                                 {CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true)} {payload.CurrencyName ?? "&nbsp;"}
@@ -6467,20 +6565,13 @@ namespace Avalia.Urdal.API.Services
                               </div>
                               <div class='row'>
                                 <div class='col-xs-6'>
-                                  <b>{translation.sumMva}:</b>
+                                  <b>{TranslationHelper.GetTextByTranslationKey("message.invoiceReport.vat", locale, allTranslations)}:</b>
                                 </div>
                                 <div class='col-xs-6'>
                                 {CommonHelper.FormatNumberToNorwegianFormat(sumMva, true)} {payload.CurrencyName ?? "&nbsp;"}
                                 </div>
                               </div>
-                              <div class='row'>
-                                <div class='col-xs-6'>
-                                  <b>{translation.rounding}:</b>
-                                </div>
-                                <div class='col-xs-6'>
-                                {CommonHelper.FormatNumberToNorwegianFormat(roundValue, true)} {payload.CurrencyName ?? "&nbsp;"}
-                                </div>
-                              </div>
+                              {(isNotEHFAndDateRange ? "" : roundingSection)}
                               <div class='row'>
                                 <div class='col-xs-6'>
                                   <b>{translation.totalInclVat}:</b>
@@ -6503,7 +6594,7 @@ namespace Avalia.Urdal.API.Services
                                 {payload.KidNumber ?? "&nbsp;"}
                               </div>
                               <div class='col-xs-6'>
-                                <b>{translation.totalPay}:</b>
+                                <b>{TranslationHelper.GetTextByTranslationKey("message.invoiceReport.amountToPay", locale, allTranslations)}:</b>
                               </div>
                               <div class='col-xs-6'>
                               {CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true)} {payload.CurrencyName ?? "&nbsp;"}
