@@ -128,30 +128,35 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
 
-            if (model.ReportType == 1)
+            if (model.ReportType != null && model.ReportType > 0)
             {
-                if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
+                if (model.ReportType == 6) // Packing slip
                 {
-                    orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
-                }
-                else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
+                    if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
+                    {
+                        orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+                    }
+                    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 12) // df wiig
+                    {
+                        orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+                    }
+                } 
+                else // Order confirmation
                 {
-                    orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+                    if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
+                    {
+                        orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+                    }
+                    else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
+                    {
+                        orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+                    }
+                    else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 15) // noso
+                    {
+                        orderConfirmationFooterFileName = "NosoConfimationReportFooterTemplate.txt";
+                    }
                 }
-
             }
-            else if (model.ReportType == 6) //
-            {
-                if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
-                {
-                    orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
-                }
-                else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 12) // df wiig
-                {
-                    orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
-                }
-            }
-
 
 
             var footerTemplateFile = webRootPath + $"/OrderPDFTemplates/{orderConfirmationFooterFileName}";
