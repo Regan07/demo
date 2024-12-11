@@ -44,6 +44,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int? LocationId { get; set; }
         public string LocationName { get; set; }
+        public string DefaultLocationName { get; set; }
         public string ProductName { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ProductCostPrice { get; set; }
@@ -275,4 +276,15 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? Qty { get; set; }
     }
 
+    public class BatchExistsWrapper
+    {
+        public int OrderId { get; set; }
+        public int ProductId { get; set; }
+        public string BatchNumber { get; set; }
+        public int? WarehouseId { get; set; }
+        public string WarehouseName { get; set; }
+        public int? LocationId { get; set; }
+        public string LocationName { get; set; }
+        public decimal? OnStock { get; set; }
+    }
 }

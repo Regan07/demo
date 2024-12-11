@@ -1935,3 +1935,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overv
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'scanBatch', N'Scan batch number', N'Scan batch number', N'Scan batch number', N'Scan batch number')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'batchExistsHere')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'batchExistsHere', N'Batch exists here', N'Batch exists here', N'Batch exists here', N'Batch exists here')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'useIt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'useIt', N'Use it', N'Use it', N'Use it', N'Use it')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'receive')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'receive', N'Receive', N'Motta', N'Receive', N'Receive')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'transferToMe')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'transferToMe', N'Transfer to me', N'Overfør til mitt lager', N'Transfer to me', N'Transfer to me')
+END;
