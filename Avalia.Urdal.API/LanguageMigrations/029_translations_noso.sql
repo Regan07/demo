@@ -509,12 +509,14 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'pickedDate')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'pickedDate', N'Picked date', N'Picked date', N'Picked date', N'Picked date')
-END;
+END
+     UPDATE [dbo].[Translation] SET [No_Value] = 'Plukket' where [SectionKey] = 'order' AND [Key] = 'pickedDate';
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'deliveredQty')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'deliveredQty', N'Delivered', N'Delivered', N'Delivered', N'Delivered')
-END;
+END
+   UPDATE [dbo].[Translation] SET [No_Value] = 'Levert' where [SectionKey] = 'order' AND [Key] = 'deliveredQty';
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'factoringText')
 BEGIN
@@ -859,4 +861,9 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceReport' AND [Key] = 'totalExVat')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceReport', N'totalExVat', N'Total Ex VAT', N'Totalt eks mva', N'Total Ex VAT', N'Total Ex VAT')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'confirmationReport' AND [Key] = 'packList')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'confirmationReport', N'packList', N'Packing list', N'Pakkseddel', N'Packing list', N'Packing list')
 END;
