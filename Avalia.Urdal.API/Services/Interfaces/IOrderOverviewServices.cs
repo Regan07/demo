@@ -35,7 +35,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         DynamicParameters GetOrderOverviewProcedureParams(int order_id, OrderOverviewGetViewFilter filter);
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
-        Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building);
+        Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building, bool setCostAsZero = false);
         Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false);
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
 
