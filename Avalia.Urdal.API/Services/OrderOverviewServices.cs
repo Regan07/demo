@@ -1679,18 +1679,18 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building)
+        public async Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building, bool setCostAsZero = false)
         {
             var productsCanBeAutoAdded = await _productsRepository.GetMultiple(x => x.AutoAddToOrder != null && (bool)x.AutoAddToOrder);
             if (building != null && !string.IsNullOrEmpty(building.ProductGroupIds))
             {
                 var productGroupIds = JsonConvert.DeserializeObject<List<int>>(building.ProductGroupIds);
-                if (productGroupIds != null && productGroupIds.Count > 0)
+                if (productGroupIds != null && productGroupIds.Any())
                 {
                     productsCanBeAutoAdded = productsCanBeAutoAdded.Where(x => x.Group_Id != null && productGroupIds.Contains((int)x.Group_Id));
                 }
             }
-            if (productsCanBeAutoAdded != null && productsCanBeAutoAdded.Count() > 0)
+            if (productsCanBeAutoAdded != null && productsCanBeAutoAdded.Any())
             {
                 // var allWarehouses = await _warehousesRepository.GetAll();
                 var allWarehouses = await _warehouseServices.GetMyWarehouses();
@@ -1712,7 +1712,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         OrderProduct orderProduct = new OrderProduct();
                         orderProduct.ProductId = item.Id;
-                        orderProduct.Cost = item.CostPrice ?? 0;
+                        orderProduct.Cost = setCostAsZero == true ? 0 : (item.CostPrice ?? 0);
                         orderProduct.Price = item.SalesPrice ?? 0;
                         orderProduct.Qty = 1;
                         orderProduct.ProductNumber = item.Number;
