@@ -57,6 +57,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     if (packingItems != null && packingItems.Any())
                     {
                         var selectedOrderMaterialIds = packingItems.Select(x => x.OrderOverviewId).ToList();
+
                         var orderMaterials = await _orderMaterialRepository.GetMultiple(x => orderObj.Id == x.Order_Id && selectedOrderMaterialIds.Contains(x.Id));
                         if (orderMaterials != null && orderMaterials.Any())
                         {
@@ -84,7 +85,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                                             // udpate all the rows fullfillment referenece
                                             foreach (var shopifyOrderMaterial in shopifyOrderMaterials)
                                             {
-                                                shopifyOrderMaterial.ShopifyFulFillmentOrderId = mergedOrderShopifyId;
+                                                // shopifyOrderMaterial.ShopifyFulFillmentOrderId = mergedOrderShopifyId;
                                                 // _orderMaterialRepository.Update(shopifyOrderMaterial);
                                             }
 
@@ -149,7 +150,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     };
 
                     // Create the fulfillment to close the fulfillment order
-                    var createdFulfillment = await fulfillmentService.CreateAsync(fulfillmentShip);
+                    await fulfillmentService.CreateAsync(fulfillmentShip);
                 }
                 catch (Exception ex)
                 {
@@ -234,69 +235,69 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
         public async Task CreateFulFillmentOrderForSplitRows(int orderId)
         {
-            var orderMaterials = await _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderId);
-            if (orderMaterials != null && orderMaterials.Any())
-            {
-                foreach (var material in orderMaterials)
-                {
-                    // i'm going to sync only 
-                    // if (material.ShopifyFulfillmentOrderLineItemId == null || material.ShopifyFulfillmentOrderLineItemId == 0)
-                    {
-                        bool isShopifyRow = false;
+            //var orderMaterials = await _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderId);
+            //if (orderMaterials != null && orderMaterials.Any())
+            //{
+            //    foreach (var material in orderMaterials)
+            //    {
+            //        // i'm going to sync only 
+            //        // if (material.ShopifyFulfillmentOrderLineItemId == null || material.ShopifyFulfillmentOrderLineItemId == 0)
+            //        {
+            //            bool isShopifyRow = false;
 
-                        if (material.ShopifyId != null && material.ShopifyId > 0)
-                        {
-                            isShopifyRow = true;
-                        }
+            //            if (material.ShopifyId != null && material.ShopifyId > 0)
+            //            {
+            //                isShopifyRow = true;
+            //            }
 
-                        if (isShopifyRow)
-                        {
-                            // parent row
-                            // these rows always synced from the shopfiy
-                            // we have to make sure its already splited in shopify, to avoid unwanted api calls
-                            if (material.Qty > 0)
-                            {
-                                var fulfillmentOrderSplit = await SplitFulFillmentOrder(material.ShopifyFulFillmentOrderId ?? 0, material.ShopifyFulfillmentOrderLineItemId ?? 0, material.Qty ?? 0);
+            //            if (isShopifyRow)
+            //            {
+            //                // parent row
+            //                // these rows always synced from the shopfiy
+            //                // we have to make sure its already splited in shopify, to avoid unwanted api calls
+            //                if (material.Qty > 0)
+            //                {
+            //                    var fulfillmentOrderSplit = await SplitFulFillmentOrder(material.ShopifyFulFillmentOrderId ?? 0, material.ShopifyFulfillmentOrderLineItemId ?? 0, material.Qty ?? 0);
 
-                                if (fulfillmentOrderSplit != null)
-                                {
-                                    if (fulfillmentOrderSplit.fulfillmentOrder != null)
-                                    {
-                                        var lineItem = fulfillmentOrderSplit.fulfillmentOrder.lineItems.edges.FirstOrDefault().node;
+            //                    if (fulfillmentOrderSplit != null)
+            //                    {
+            //                        if (fulfillmentOrderSplit.fulfillmentOrder != null)
+            //                        {
+            //                            var lineItem = fulfillmentOrderSplit.fulfillmentOrder.lineItems.edges.FirstOrDefault().node;
 
-                                        var lineItemIdStr = fulfillmentOrderSplit.fulfillmentOrder.lineItems.edges.FirstOrDefault().node.id;
-                                        var fulfilmentOrderIdStr = fulfillmentOrderSplit.fulfillmentOrder.id;
+            //                            var lineItemIdStr = fulfillmentOrderSplit.fulfillmentOrder.lineItems.edges.FirstOrDefault().node.id;
+            //                            var fulfilmentOrderIdStr = fulfillmentOrderSplit.fulfillmentOrder.id;
 
-                                        var lineItemId = _shopifyHelperServices.ExtractShopifyId(lineItemIdStr);
-                                        var fulfilmentOrderId = _shopifyHelperServices.ExtractShopifyId(fulfilmentOrderIdStr);
+            //                            var lineItemId = _shopifyHelperServices.ExtractShopifyId(lineItemIdStr);
+            //                            var fulfilmentOrderId = _shopifyHelperServices.ExtractShopifyId(fulfilmentOrderIdStr);
 
-                                        //parentObj.ShopifyFulfillmentOrderLineItemId = lineItemId;
-                                        //parentObj.ShopifyFulFillmentOrderId = fulfilmentOrderId;
+            //                            //parentObj.ShopifyFulfillmentOrderLineItemId = lineItemId;
+            //                            //parentObj.ShopifyFulFillmentOrderId = fulfilmentOrderId;
 
-                                        //_orderMaterialRepository.Update(parentObj);
-                                    }
+            //                            //_orderMaterialRepository.Update(parentObj);
+            //                        }
 
-                                    if (fulfillmentOrderSplit.remainingFulfillmentOrder != null)
-                                    {
-                                        var lineItem = fulfillmentOrderSplit.remainingFulfillmentOrder.lineItems.edges.FirstOrDefault().node;
+            //                        if (fulfillmentOrderSplit.remainingFulfillmentOrder != null)
+            //                        {
+            //                            var lineItem = fulfillmentOrderSplit.remainingFulfillmentOrder.lineItems.edges.FirstOrDefault().node;
 
-                                        var lineItemIdStr = fulfillmentOrderSplit.remainingFulfillmentOrder.lineItems.edges.FirstOrDefault().node.id;
-                                        var fulfilmentOrderIdStr = fulfillmentOrderSplit.remainingFulfillmentOrder.id;
+            //                            var lineItemIdStr = fulfillmentOrderSplit.remainingFulfillmentOrder.lineItems.edges.FirstOrDefault().node.id;
+            //                            var fulfilmentOrderIdStr = fulfillmentOrderSplit.remainingFulfillmentOrder.id;
 
-                                        var lineItemId = _shopifyHelperServices.ExtractShopifyId(lineItemIdStr);
-                                        var fulfilmentOrderId = _shopifyHelperServices.ExtractShopifyId(fulfilmentOrderIdStr);
+            //                            var lineItemId = _shopifyHelperServices.ExtractShopifyId(lineItemIdStr);
+            //                            var fulfilmentOrderId = _shopifyHelperServices.ExtractShopifyId(fulfilmentOrderIdStr);
 
-                                        material.ShopifyFulfillmentOrderLineItemId = lineItemId;
-                                        material.ShopifyFulFillmentOrderId = fulfilmentOrderId;
+            //                            material.ShopifyFulfillmentOrderLineItemId = lineItemId;
+            //                            material.ShopifyFulFillmentOrderId = fulfilmentOrderId;
 
-                                        await _orderMaterialRepository.Update(material);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            //                            await _orderMaterialRepository.Update(material);
+            //                        }
+            //                    }
+            //                }
+            //            }
+            //        }
+            //    }
+            //}
         }
 
         public async Task<ShopifyFulfillmentOrderSplit2> SplitFulFillmentOrder(long fulFillmentOrderId, long fulFillmentOrderItemId, decimal pickedQty)

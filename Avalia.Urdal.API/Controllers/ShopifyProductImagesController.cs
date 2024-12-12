@@ -17,10 +17,10 @@ namespace Avalia.Urdal.API.Controllers
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
-    public class ShoppifyProductImagesController : Controller
+    public class ShopifyProductImagesController : Controller
     {
         private readonly IDBRepository<ShopifyProductImage> _commonManipulations;
-        public ShoppifyProductImagesController(IDBRepository<ShopifyProductImage> commonManipulations)
+        public ShopifyProductImagesController(IDBRepository<ShopifyProductImage> commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (productObj.ShopifyId == null || productObj.ShopifyId == 0)
                     {
-                        throw new Exception("Product not synced to shoppify");
+                        throw new Exception("Product not synced to shopify");
                     }
 
                     var record = await _commonManipulations.GetSingle(x => obj.SharePointId == x.SharePointId);
@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         record.Id = record.Id;
-                        record.SyncToShoppify = obj.SyncToShoppify;
+                        record.SyncToShopify = obj.SyncToShopify;
                         record.IsMainThumbnail = obj.IsMainThumbnail;
                         record = await _commonManipulations.Update(record);
                     }
@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     var userId = authServices.GetUserId();
 
-                    if (record.SyncToShoppify == true)
+                    if (record.SyncToShopify == true)
                     {
                         if (!string.IsNullOrEmpty(record.SharePointId))
                         {
@@ -79,11 +79,11 @@ namespace Avalia.Urdal.API.Controllers
                                 var documentPath = await sharePointServices.DownloadFile(record.SharePointId);
                                 if (!string.IsNullOrEmpty(documentPath) && System.IO.File.Exists(documentPath))
                                 {
-                                    var shoppifyProductImage = await shopifyServices.AddProductImage(productObj.ShopifyId ?? 0, documentPath);
+                                    var shopifyProductImage = await shopifyServices.AddProductImage(productObj.ShopifyId ?? 0, documentPath);
                                     // update the existing record                                
-                                    if (shoppifyProductImage != null && shoppifyProductImage.Id > 0)
+                                    if (shopifyProductImage != null && shopifyProductImage.Id > 0)
                                     {
-                                        record.ShopifyId = shoppifyProductImage.Id ?? 0;
+                                        record.ShopifyId = shopifyProductImage.Id ?? 0;
                                         await _commonManipulations.Update(record);
                                     }
                                 }

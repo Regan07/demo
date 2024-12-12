@@ -8412,6 +8412,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long ShopifyId { get; set; }
         public virtual string SharePointId { get; set; }
         public virtual bool? IsMainThumbnail { get; set; }
-        public virtual bool? SyncToShoppify { get; set; }
+        public virtual bool? SyncToShopify { get; set; }
     }
 }

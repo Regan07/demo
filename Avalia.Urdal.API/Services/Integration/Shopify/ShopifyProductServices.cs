@@ -350,7 +350,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     }
                     catch
                     {
-                        // sometime product deleted on shoppify
+                        // sometime product deleted on shopify
                         product = new ShopifySharp.Product();
                         nosoProduct.ShopifyId = null;
                         nosoProduct.ShopifyVarientId = null;
@@ -600,18 +600,18 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                             }
                             else if (shopifyField.Type == "date_time")
                             {
-                                key = $"{key}_date";
+                                var dateKey = $"{key}_date";
                                 var timeKey = $"{key}_time";
-                                value = shopifyMetaFieldsData.ContainsKey(key) ? shopifyMetaFieldsData[key] : string.Empty;
+                                value = shopifyMetaFieldsData.ContainsKey(dateKey) ? shopifyMetaFieldsData[dateKey] : string.Empty;
                                 if (!string.IsNullOrEmpty(value))
                                 {
-                                    var date = shopifyMetaFieldsData[key];
+                                    var date = shopifyMetaFieldsData[dateKey];
                                     var time = shopifyMetaFieldsData[timeKey];
                                     if (string.IsNullOrEmpty(time)) time = "00:00";
 
                                     var datetime = CommonHelper.ParseStringToDate($"{date}T{time}", "yyyy-MM-ddTHH:mm");
 
-                                    value = datetime != null ? datetime.Value.ToString("yyyy-MM-ddTHH:mm:ssZ") : string.Empty;
+                                    value = datetime != null ? datetime.Value.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
 
                                     valueUpdated = true;
                                 }

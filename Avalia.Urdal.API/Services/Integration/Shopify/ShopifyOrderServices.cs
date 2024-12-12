@@ -253,24 +253,24 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                 var listOfOrderOverviews = await _overviewServices.AddOrUpdateFromProduct(orderProducts, null);
 
-                var orderOverview = listOfOrderOverviews.Find(x => x.Entry_Id ==  orderProduct.Id);
-                if (orderOverview != null)
-                {
-                    if (orderOverview.ShopifyFulFillmentOrderId == null || orderOverview.ShopifyFulFillmentOrderId == 0)
-                    {
-                        var fulFilmentOrderRelatedToThisLine = findFulFillmentOrderForOrderLine(lineItem, fulfillmentOrders);
-                        if (fulFilmentOrderRelatedToThisLine != null)
-                        {
-                            // these reference will be used for shipping and filling
-                            orderOverview.ShopifyFulFillmentOrderId = fulFilmentOrderRelatedToThisLine.Id;
-                            var fulFilmentOrderLineItem = fulFilmentOrderRelatedToThisLine.FulfillmentOrderLineItems.FirstOrDefault(x => x.LineItemId == lineItem.Id);
-                            if (fulFilmentOrderLineItem != null)
-                            {
-                                orderOverview.ShopifyFulfillmentOrderLineItemId = fulFilmentOrderLineItem.Id;
-                            }
-                        }
-                    }
-                }
+                //var orderOverview = listOfOrderOverviews.Find(x => x.Entry_Id ==  orderProduct.Id);
+                //if (orderOverview != null)
+                //{
+                //    if (orderOverview.ShopifyFulFillmentOrderId == null || orderOverview.ShopifyFulFillmentOrderId == 0)
+                //    {
+                //        var fulFilmentOrderRelatedToThisLine = findFulFillmentOrderForOrderLine(lineItem, fulfillmentOrders);
+                //        if (fulFilmentOrderRelatedToThisLine != null)
+                //        {
+                //            // these reference will be used for shipping and filling
+                //            orderOverview.ShopifyFulFillmentOrderId = fulFilmentOrderRelatedToThisLine.Id;
+                //            var fulFilmentOrderLineItem = fulFilmentOrderRelatedToThisLine.FulfillmentOrderLineItems.FirstOrDefault(x => x.LineItemId == lineItem.Id);
+                //            if (fulFilmentOrderLineItem != null)
+                //            {
+                //                orderOverview.ShopifyFulfillmentOrderLineItemId = fulFilmentOrderLineItem.Id;
+                //            }
+                //        }
+                //    }
+                //}
             }
 
             return null;

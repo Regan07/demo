@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify.Interfaces
         Task<ShopifyConfiguration> GetConfiguration();
         Task<dynamic> SendGraphQLRequestAsync(string jsonPayload);
         Dictionary<string, List<string>> UpdateErrors(List<string> errors, string existingErrors);
-        Task<List<Webhook>> CreateSubscription();
+        Task<List<Webhook>> CreateSubscription(string accessToken);
         Task<List<Webhook>> GetSubscriptionInfo();
         long? ExtractShopifyId(string gid);
     }
