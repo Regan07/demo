@@ -858,7 +858,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
             }
-            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 3) // noso
+            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 4) // noso
             {
                 invoiceTemplateFooterFileName = "NosoConfimationReportFooterTemplate.txt";
             }
