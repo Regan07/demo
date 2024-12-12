@@ -863,13 +863,14 @@ namespace Avalia.Urdal.API.Controllers
                 postAddress = Regex.Replace(commonSettingForInvoiceRendering.Post_Address, @"\r\n?|\n", "<br />");
             }
 
-
             string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
             string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
 
             footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
             footerText = footerText.Replace("{{party_name}}", commonSettingForInvoiceRendering.PartyName);
 
+            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
+            footerText = footerText.Replace("{{party_name}}", commonSettingForInvoiceRendering.PartyName);
             // Get invoice total
             footerText = footerText.Replace("{{standard_invoice_text}}", commonSettingForInvoiceRendering.Standard_Invoice_Text);
             footerText = footerText.Replace("{{phone}}", commonSettingForInvoiceRendering.ContactTelephone);
