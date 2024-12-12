@@ -169,6 +169,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (result.NotUsingSharePoint == true)
                 {
                     // azure
+                    result.HasDocuments = true;
                 }
                 else
                 {
@@ -195,7 +196,8 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-            } catch
+            }
+            catch
             {
 
             }
