@@ -34,6 +34,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int InspectionChecklistsCount { get; set; }
         public int NotCompletedChecklistsCount { get; set; }
         public string EquipmentFacilityAddress { get; set; }
+        public int? AttachmentsCount { get; set; }
     }
 
 
