@@ -867,3 +867,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'confi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'confirmationReport', N'packList', N'Packing list', N'Pakkseddel', N'Packing list', N'Packing list')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'confirmationReport' AND [Key] = 'commercialInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'confirmationReport', N'commercialInvoice', N'Commercial Invoice', N'Commercial Inv.', N'Commercial Invoice', N'Commercial Invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'products' AND [Key] = 'isHosePackage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'products', N'isHosePackage', N'Is hose package', N'Is hose package', N'Is hose package', N'Is hose package')
+END;

@@ -6957,6 +6957,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShopifyCollectionIds { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string ShopifyMetaFieldsData { get; set; }
+        public virtual bool? IsHosePackage { get; set; }
     }
 
     /// <summary>

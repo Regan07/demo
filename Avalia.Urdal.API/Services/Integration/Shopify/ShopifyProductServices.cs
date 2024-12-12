@@ -327,7 +327,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         public async Task<ShopifySharp.Product> AddOrUpdateProduct(DAL.Models.Product nosoProduct)
         {
             List<string> errors = new List<string>();
-            var integrationName = "Shopify";
+            var integrationName = "shopify";
             ShopifySharp.Product product = new ShopifySharp.Product();
 
             try
@@ -537,7 +537,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             MetaFieldService metaFieldService = new MetaFieldService(config.ShopUrl, config.AccessToken);
 
             List<string> errors = new List<string>();
-            var integrationName = "Shopify";
+            var integrationName = "shopify";
 
             var shopifyMetaFields = await _shopifyCustomFieldRepository.GetMultiple(x => x.Module == "product");
             if (shopifyMetaFields != null && shopifyMetaFields.Any())
