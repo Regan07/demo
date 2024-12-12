@@ -27,6 +27,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             IDBRepository<Contact> contactRepository,
             IDBRepository<CustomerPriority> customerPriorityRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<ContactAddressRelation> contactAddressRelationRepository,
             IShopifyHelperServices shopifyHelperServices,
             IShopifyCustomerHelperServices shopifyCustomerHelperServices)
         {
@@ -34,6 +35,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _contactRepository = contactRepository;
             _customerPriorityRepository = customerPriorityRepository;
             _customerAddressRepository = customerAddressRepository;
+            _contactAddressRelationRepository = contactAddressRelationRepository;
 
             _shopifyHelperServices = shopifyHelperServices;
             _shopifyCustomerHelperServices = shopifyCustomerHelperServices;
@@ -205,7 +207,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         address2 = string.Empty,
                         city = nosoCustomer.City,
                         zip = nosoCustomer.PostCode,
-                        countryCode = "CA"  // Set a valid country code
+                        countryCode = "IN"  // Set a valid country code
                     },
                     billingSameAsShipping = true
                 }

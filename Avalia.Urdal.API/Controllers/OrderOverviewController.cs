@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<Translation> _translationRepo;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
@@ -65,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<Translation> translationRepo,
+            IDBRepository<Product> productRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices,
@@ -87,6 +89,7 @@ namespace Avalia.Urdal.API.Controllers
             _translationRepo = translationRepo;
             _stockServices = stockServices;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
+            _productRepository = productRepository;
             _loggerManager = loggerManager;
 
             //delete temp files older than 1 hr
@@ -966,10 +969,18 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<OrderProduct> orderProducts = new List<OrderProduct>();
 
+            int hosePackageId = 0;
+            var hosePackage = await _productRepository.GetSingle(x => x.IsHosePackage == true);
+            if (hosePackage != null)
+            {
+                hosePackageId = hosePackage.Id;
+            }
+
             OrderProduct orderProduct = new OrderProduct();
             orderProduct.OrderId = orderId;
             orderProduct.Cost = 0;
             orderProduct.Price = 0;
+            orderProduct.ProductId = hosePackageId;
             orderProduct.Product_Text = model.HosePackageModel.Name;
             orderProduct.Comments = model.HosePackageModel.Comments;
             orderProduct.Qty = 1;

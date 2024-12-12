@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
         public Dictionary<string, List<string>> UpdateErrors(List<string> errors, string existingErrors)
         {
-            string integrationName = "Shopify";
+            string integrationName = "shopify";
 
             var integrationErrors = new Dictionary<string, List<string>>();
 

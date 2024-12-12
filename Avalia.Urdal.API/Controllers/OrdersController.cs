@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<PackingListItem> _packingListItemRepository;
 
         private readonly ICurrencyServices _currencyServices;
 
@@ -123,7 +124,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
-            IDBRepository<Inspection> inspectionRepository
+            IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<PackingListItem> packingListItemRepository
            )
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
@@ -163,6 +165,7 @@ namespace Avalia.Urdal.API.Controllers
             _settingsRepository = settingsRepository;
             _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _inspectionRepository = inspectionRepository;
+            _packingListItemRepository = packingListItemRepository;
         }
 
         [HttpGet]
@@ -2462,7 +2465,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         else
                         {
-                            getContent = ConstuctContentForPDF(address, materials, customer, orderObj, systemConfig2);
+                            getContent = await ConstuctContentForPDF(address, materials, customer, orderObj, systemConfig2);
                         }
                         if (i == 0)
                         {
@@ -3309,9 +3312,13 @@ namespace Avalia.Urdal.API.Controllers
 
         #endregion PriceRequest
 
-        private string ConstuctContentForPDF(CustomerAddress address,
+        private async Task<string> ConstuctContentForPDF(CustomerAddress address,
             List<OrderOverview> orderMaterials, Customer customer, Order orderObj, SystemConfiguration_V2 systemConfig2)
         {
+
+            var overviewIds = orderMaterials.Select(x => x.Id).ToList();
+            var allPackedProducts = await _packingListItemRepository.GetMultiple(x => overviewIds.Contains(x.OrderOverviewId));
+
             string addressFirstLine = string.Empty;
             string addressSecondLine = string.Empty;
             if (address != null)
@@ -3370,19 +3377,27 @@ namespace Avalia.Urdal.API.Controllers
                 currentRecord = currentRecord.Replace("{{description}}", item.Description);
 
                 string qty = string.Empty;
-                if (item.IsPackage != null && (bool)item.IsPackage)
+                if (allPackedProducts.Any())
                 {
-                    var childItems = orderMaterials.Where(x => x.PackageId == item.Id).ToList();
-                    if (childItems != null && childItems.Count > 0)
+                    if (item.IsPackage != null && (bool)item.IsPackage)
                     {
-                        decimal pickedQty = childItems.Sum(x => x.Qty ?? 0);
-                        qty = CommonHelper.FormatNumberToNorwegianFormat((double)pickedQty);
+                        var childItems = orderMaterials.Where(x => x.PackageId == item.Id).ToList();
+                        var childPackedIds = childItems.Select(x => x.Id).ToList();
+                        var childrenPackedItems = allPackedProducts.Where(x => childPackedIds.Contains(x.OrderOverviewId));
+                        if (childrenPackedItems.Any())
+                        {
+                            decimal pickedQty = childrenPackedItems.Sum(x => x.PackedQty ?? 0);
+                            qty = CommonHelper.FormatNumberToNorwegianFormat((double)pickedQty);
+                        }
                     }
-
-                }
-                else if (item.Qty != null)
-                {
-                    qty = CommonHelper.FormatNumberToNorwegianFormat((double)item.Qty);
+                    else if (item.Qty != null)
+                    {
+                        var packedItem = allPackedProducts.FirstOrDefault(x => x.OrderOverviewId == item.Id);
+                        if (packedItem != null)
+                        {
+                            qty = CommonHelper.FormatNumberToNorwegianFormat((double)packedItem.PackedQty);
+                        }
+                    }
                 }
 
                 currentRecord = currentRecord.Replace("{{qty}}", qty);

@@ -436,13 +436,18 @@ namespace Avalia.Urdal.API.Services
             }
 
             bool updateNeeded = false;
-            Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
-            if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
-            {
-                integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
-            }
 
             var _enabledIntegrations = await GetEnabledIntegrations();
+
+            Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
+            if (!_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
+                {
+                    integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
+                }
+            }
+
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -801,15 +806,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     catch (Exception ex)
                     {
-                        //updateNeeded = true;
-                        //if (integrationErrors.ContainsKey(Integrations.SHOPIFY))
-                        //{
-                        //    integrationErrors[Integrations.CORDEL] = ex.Message;
-                        //}
-                        //else
-                        //{
-                        //    integrationErrors.Add(Integrations.CORDEL, ex.Message);
-                        //}
+                        // Since they are handled inside!
                         _logger.LogError(ex.ToString());
                     }
                 }

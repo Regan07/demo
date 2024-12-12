@@ -834,6 +834,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
             }
+            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 3) // noso
+            {
+                invoiceTemplateFooterFileName = "NosoConfimationReportFooterTemplate.txt";
+            }
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
