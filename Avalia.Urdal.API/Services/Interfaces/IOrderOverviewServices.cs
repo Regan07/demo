@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         Task SetOrderIndexForNewRows(OrderOverview orderOverview);
+        Task<bool> DeleteOrderOverviews(IEnumerable<OrderOverview> objs, bool delete_fixed_row_with_content = false, bool delete_only_parent_row = false);
 
         Task<bool> ImportFromEHFXml(int orderId, string filePath, int userId);
 
