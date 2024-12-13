@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
                     var _events = result.Where(x => x.resourceId == item.id && !invalidOrderStatusIdsForCalendar.Contains(x.status ?? 0));
                     foreach (var subItem in _events)
                     {
-                        if (!addedEventIds.Contains(subItem.eventId))
+                        //  if (!addedEventIds.Contains(subItem.eventId))
                         {
                             addedEventIds.Add(subItem.eventId);
 
