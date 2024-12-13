@@ -160,6 +160,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> ids { get; set; }
         public string Body { get; set; }
         public List<string> Phone_Numbers { get; set; }
+        public int? SmsTemplateId { get; set; }
     }
 
     public class EquipmentDetailSelectOption

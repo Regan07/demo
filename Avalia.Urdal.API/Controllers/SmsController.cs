@@ -31,13 +31,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<Offer> _offerRepository;
         public SmsController(ISmsServices smsServices,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<SmsSentTrack> smsSentTrackRepository,
-            IDBRepository<Invoice> invoiceRepository)
+            IDBRepository<Invoice> invoiceRepository,
+            IDBRepository<Offer> offerRepository)
         {
             _smsServices = smsServices;
             _leadRepo = leadRepo;
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentRepository = equipmentRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
             _invoiceRepository = invoiceRepository;
+            _offerRepository = offerRepository;
         }
 
         [HttpGet]
@@ -257,6 +260,42 @@ namespace Avalia.Urdal.API.Controllers
                             });
                         }
 
+                        recepients.Add(recpient);
+                    }
+                }
+            }
+            else if (moduleId == (int)ModuleIdConstants.OFFER)
+            {
+                var records = await _offerRepository.GetMultiple(x => recordIds.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    var customerIds = records.Select(x => x.Customer_Id);
+                    var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                    foreach (var record in records)
+                    {
+                        var recpient = new ModuleReceordAndRecepients()
+                        {
+                            RecordId = record.Id,
+                            PhoneNumbers = new List<GlobalPhoneNumberModel>()
+                        };
+                        /*if (!string.IsNullOrEmpty(record.CustomerPhone))
+                        {
+                            recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                            {
+                                DialCode = string.IsNullOrEmpty(record.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : record.CustomerPhone_Dialcode,
+                                PhoneNumber = record.CustomerPhone,
+                            });
+                        }*/
+
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == record.Customer_Id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                        {
+                            recpient.PhoneNumbers.Add(new GlobalPhoneNumberModel()
+                            {
+                                DialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode,
+                                PhoneNumber = customerObj.Phone
+                            });
+                        }
                         recepients.Add(recpient);
                     }
                 }

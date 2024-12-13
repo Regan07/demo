@@ -549,5 +549,8 @@ namespace Avalia.Urdal.BLL.Models
         public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
 
+        //Offer History Type
+        public const string OFFER_HISTORY_TYPE_MAIL = "Mail";
+        public const string OFFER_HISTORY_TYPE_SMS = "Sms";
     }
 }
