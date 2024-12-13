@@ -1804,7 +1804,7 @@ namespace Avalia.Urdal.API.Services
                     List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
                     foreach (var item in packedRows)
                     {
-                        packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0 });
+                        packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, ReturnQty = item.Qty ?? 0 });
                     }
                     await _orderOverviewServices.ReversePackingList(invoice.Order_Id, packedProducts, true, true);
                 }
