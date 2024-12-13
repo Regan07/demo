@@ -4469,20 +4469,21 @@ namespace Avalia.Urdal.API.Services
         {
             bool isFullyReturned = false;
             List<int> deletedItems = new List<int>();
+            decimal returnedQty = item.ReturnQty;
 
-            if (packedItems.Any() == true && item.ReturnQty > 0)
+            if (packedItems.Any() == true && returnedQty > 0)
             {
                 foreach (var packedItem in packedItems)
                 {
                     var packedQty = packedItem.PackedQty ?? 0;
 
-                    if (packedQty > 0 && item.ReturnQty > 0)
+                    if (packedQty > 0 && returnedQty > 0)
                     {
-                        var toBeReduced = Math.Min(packedQty, item.ReturnQty);
+                        var toBeReduced = Math.Min(packedQty, returnedQty);
 
                         packedItem.PackedQty -= toBeReduced;
 
-                        item.ReturnQty -= toBeReduced;
+                        returnedQty -= toBeReduced;
 
                         if (packedItem.PackedQty <= 0)
                         {
@@ -4494,7 +4495,7 @@ namespace Avalia.Urdal.API.Services
                             await _packingListItemsRepository.Update(packedItem);
                         }
 
-                        if (item.ReturnQty == 0)
+                        if (returnedQty == 0)
                         {
                             break;
                         }
