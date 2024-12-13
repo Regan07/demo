@@ -47,7 +47,11 @@ BEGIN
 
 
 	-- QUERY TO RETURN RECORDS
-	SET @SqlQuery = 'select * from (
+	SET @SqlQuery = 'select Results_3.*,
+				offerHistory.UpdatedOn As OfferSentAt,
+				offerHistory2.Type As FollowupSentType,
+				offerHistory2.UpdatedOn As FollowupSent
+			from (
 			select *, 
 				ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum,
 				count(Id) over() as Total
@@ -101,7 +105,14 @@ BEGIN
 						' +  + '
 					)) as Results_2
 					' + @CommonSearchQuery +') as Results_3
-					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)';
+					LEFT JOIN (
+						SELECT OfferId, UpdatedOn FROM (SELECT OfferId, UpdatedOn, ROW_NUMBER() OVER (PARTITION BY OfferId ORDER BY UpdatedOn DESC) AS rn FROM OfferHistory WHERE IsFollowUp IS NULL) AS RankedMail WHERE rn = 1
+					) AS offerHistory ON offerHistory.OfferId = Results_3.Id
+					LEFT JOIN (
+						SELECT OfferId, UpdatedOn, Type FROM (SELECT OfferId, UpdatedOn, Type, ROW_NUMBER() OVER (PARTITION BY OfferId ORDER BY UpdatedOn DESC) AS rn FROM OfferHistory WHERE IsFollowUp = 1 ) AS RankedMail WHERE rn = 1
+					) AS offerHistory2 ON offerHistory2.OfferId = Results_3.Id
+					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+					';
 
  EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @servicecontractid int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max)',
                                 @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @servicecontractid, @status, @createdOnFrom, @createdOnTill, @projectLeadIds

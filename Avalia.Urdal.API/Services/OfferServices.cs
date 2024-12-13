@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Offer> _offersRepository;
         private readonly IDBRepository<OfferOrderOverview> _offerOverviewRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
-
+        private readonly IDBRepository<OfferHistory> _offerHistoryRepo;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
 
@@ -130,7 +130,8 @@ namespace Avalia.Urdal.API.Services
             IWebHostEnvironment hostingEnvironment,
             IChecklistServices checklistServices,
             IWarehouseServices warehouseServices,
-            IOrderServices orderServices)
+            IOrderServices orderServices,
+            IDBRepository<OfferHistory> offerHistoryRepo)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -191,7 +192,7 @@ namespace Avalia.Urdal.API.Services
             _azureBlobServices = azureBlobServices;
             _checklistServices = checklistServices;
             _orderServices = orderServices;
-
+            _offerHistoryRepo = offerHistoryRepo;
             userId = _authServices.GetUserId();
         }
 
@@ -1746,6 +1747,36 @@ namespace Avalia.Urdal.API.Services
             }
 
             return results;
+        }
+
+        public async Task addHistory(Offer obj, string comments = null, string receipents = null, string mailId = null, bool isfollowup = false, int? templateId = 0, string offerHistoryType = "")
+        {
+            OfferHistory offerHistory = new OfferHistory();
+            offerHistory.OfferId = obj.Id;
+            offerHistory.Status = obj.Status;
+            offerHistory.UpdatedOn = DateTime.Now;
+            offerHistory.UpdatedBy = _authServices.GetUserId();
+            if (!string.IsNullOrEmpty(receipents))
+            {
+                offerHistory.Recipients = receipents;
+            }
+
+            if (!string.IsNullOrEmpty(comments))
+            {
+                offerHistory.Comments = comments;
+            }
+            else
+            {
+                offerHistory.Comments = "Updated";
+            }
+            offerHistory.MailId = mailId;
+            if (isfollowup)
+            {
+                offerHistory.IsFollowup = isfollowup;
+                offerHistory.TemplateId = templateId;
+                offerHistory.Type = offerHistoryType;
+            }
+            await _offerHistoryRepo.Add(offerHistory);
         }
     }
 }

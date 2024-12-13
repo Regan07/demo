@@ -45,6 +45,7 @@ namespace Avalia.Urdal.BLL.Models
         // pass either to or phoneNumbers
         // public string To { get; set; }
         public List<string> PhoneNumbers { get; set; }
+        public int? ModuleRecordId { get; set; }
     }
 
 }
