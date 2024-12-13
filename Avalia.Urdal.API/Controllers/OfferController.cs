@@ -440,6 +440,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "OfferNameNumber";
+
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
