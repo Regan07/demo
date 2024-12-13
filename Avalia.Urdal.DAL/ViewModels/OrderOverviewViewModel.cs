@@ -2,6 +2,7 @@
 using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -21,9 +22,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? Equipment { get; set; }
         public bool? IsEquipmentCreated { get; set; }
 
-        public int? PackingListId { get; set; }
-        public int? PackingListNumber { get; set; }
-
         [JsonConverter(typeof(NumericConverter<float>))]
         public float Product_OnStock { get; set; }
 
@@ -33,8 +31,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Product_Akonto { get; set; }
         public int? ProductWorkflowId { get; set; }
-        public DateTime? PackedOn { get; set; }
-
         public int? CopiedToOrderNumber { get; set; }
         public DateTime? SupplierInvoiceDate { get; set; }
         public string ProductGroupName { get; set; }
@@ -54,15 +50,23 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string FieldOfExpertise_Name { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? PackedQty { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Product_Available { get; set; }
+        public string PackingListData { get; set; }
+        public decimal? TotalPackedQty { get; set; }
+        public List<OrderOverviewWithPackModel> PackingListDataModel { get; set; }
     }
 
     public class OrderOverviewViewModelForRentalApprovalPage : OrderOverviewViewModel
     {
         public virtual string OrderRentalProductType { get; set; }
         public virtual string RentalTypeTranslationKey { get; set; }
+    }
+
+    public class OrderOverviewWithPackModel
+    {
+        public int? PackingListId { get; set; }
+        public int? PackingListNumber { get; set; }
+        public decimal? PackedQty { get; set; }
+        public DateTime? PackedOn { get; set; }
     }
 }

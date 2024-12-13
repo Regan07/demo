@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PackingListItem> _packingListItemsRepository;
         private readonly IDBRepository<DAL.Models.DeliveryTerm> _deliveryTermRepository;
         private readonly IDBRepository<PaymentMethodBankDetail> _paymentMethodBankRepository;
+        private readonly IDBRepository<PackingList> _packingListsRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -105,6 +106,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<PackingListItem> packingListItemsRepository,
+            IDBRepository<PackingList> packingListsRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -160,6 +162,7 @@ namespace Avalia.Urdal.API.Services
             _orderProductServices = orderProductServices;
             _deliveryTermRepository = deliveryTermRepository;
             _paymentMethodBankRepository = paymentMethodBankRepository;
+            _packingListsRepository = packingListsRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -341,7 +344,7 @@ namespace Avalia.Urdal.API.Services
 
                     var orderLineIds = orderOverviews.Select(x => x.Id).ToList();
                     if (orderLineIds == null) orderLineIds = new List<int>();
-                    var packedItems = await _packingListItemsRepository.GetMultiple(x => orderLineIds.Contains(x.OrderOverviewId) && x.RestQty != null && x.RestQty > 0);
+                    var packedItems = await _packingListItemsRepository.GetMultiple(x => orderLineIds.Contains(x.OrderOverviewId));
 
                     Dictionary<int, int> parentRows = new Dictionary<int, int>();
 
@@ -350,22 +353,29 @@ namespace Avalia.Urdal.API.Services
                         var item = CommonHelper.Clone(orderItem);
                         // check if it has any partially picked qty!
                         // If YES, then make a split!
-                        var packedObj = packedItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
-                        if (packedObj != null && packedObj.RestQty != null && packedObj.RestQty > 0)
+                        var packedObjs = packedItems.Where(x => x.OrderOverviewId == item.Id);
+                        if (packedObjs.Any())
                         {
-                            await splitNewRowFromUnPacked(order, item, packedObj.RestQty ?? 0, exchangeRate);
+                            decimal totalPacked = packedObjs.Sum(x => x.PackedQty) ?? 0;
+                            decimal restQty = ((item.Qty ?? 0) - totalPacked);
 
-                            // update the packitem as well!
-                            packedObj.Qty = packedObj.PackedQty;
-                            packedObj.RestQty = 0;
-                            await _packingListItemsRepository.Update(packedObj);
+                            if (restQty > 0)
+                            {
+                                await splitNewRowFromUnPacked(order, item, restQty, exchangeRate);
 
-                            item.Qty = packedObj.PackedQty;
-                            item.To_Invoice = packedObj.PackedQty;
-                            item.IsPackedAndStockAdjusted = true; // Setting it to true! because whatever packed will be fully packed now!
-                            item = _orderOverviewServices.DoAllSummingForOrderOverview(item, 0, exchangeRate);
+                                // update the packitem with no rest as it has split!
+                                foreach (var packedItem in packedObjs)
+                                {
+                                    packedItem.Qty = packedItem.PackedQty;
+                                    await _packingListItemsRepository.Update(packedItem);
+                                }
+
+                                item.Qty = totalPacked;
+                                item.To_Invoice = totalPacked;
+                                item.IsPackedAndStockAdjusted = true; // Setting it to true! because whatever packed will be fully packed now!
+                                item = _orderOverviewServices.DoAllSummingForOrderOverview(item, 0, exchangeRate);
+                            }
                         }
-
 
                         //NOTE: any business logic changes here must be implemented in 
                         var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts, enabledIntegrations);
@@ -1983,10 +1993,10 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             childRecord.Qty = childRecord.OriginalQty * invoiceQty;
 
-                                            var packedItem = packingListItems.FirstOrDefault(x => x.OrderOverviewId == childRecord.Id);
-                                            if (packedItem != null)
+                                            var packedItems = packingListItems.Where(x => x.OrderOverviewId == childRecord.Id).OrderByDescending(x => x.Id);
+                                            if (packedItems != null)
                                             {
-                                                await reverseThePackedQty(childRecord.Qty ?? 0, packedItem);
+                                                await reverseThePackedQty(childRecord.Qty ?? 0, childRecord, packedItems.ToList());
                                             }
                                         }
                                     }
@@ -1994,14 +2004,14 @@ namespace Avalia.Urdal.API.Services
                                 else
                                 {
                                     // If it is not package content!
-                                    var packedItem = packingListItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
-                                    if (packedItem != null)
+                                    var packedItems = packingListItems.Where(x => x.OrderOverviewId == item.Id).OrderByDescending(x => x.Id);
+                                    if (packedItems != null)
                                     {
-                                        var getOriginalCreditedRow = toBeReversedRecords.FirstOrDefault(x => x.RelatedInvoice_OrderOverviewId == packedItem.OrderOverviewId);
+                                        var getOriginalCreditedRow = toBeReversedRecords.FirstOrDefault(x => x.RelatedInvoice_OrderOverviewId == item.Id);
                                         if (getOriginalCreditedRow != null)
                                         {
                                             decimal qty = (getOriginalCreditedRow.Qty ?? 0) * -1;
-                                            await reverseThePackedQty(qty, packedItem);
+                                            await reverseThePackedQty(qty, getOriginalCreditedRow, packedItems.ToList());
                                         }
                                     }
                                 }
@@ -2086,31 +2096,77 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task reverseThePackedQty(decimal qty, PackingListItem packedItem)
+        private async Task reverseThePackedQty(decimal qty, OrderOverview orderOverview, List<PackingListItem> packedItems)
         {
             decimal partialQty = qty;
-            decimal actualPacked = (packedItem.PackedQty ?? 0) - partialQty;
-            packedItem.PackedQty = actualPacked;
-            packedItem.RestQty = packedItem.Qty - packedItem.PackedQty;
-            await _packingListItemsRepository.Update(packedItem);
+            List<int> deletedItems = new List<int>();
 
-            if (packedItem.PackedQty <= 0)
+            if (packedItems.Any() && partialQty > 0)
             {
-                var packedRow = await _orderOverviewRepository.GetById(packedItem.OrderOverviewId);
-                if (packedRow != null && packedRow.IsPacked == true)
+                foreach (var packedItem in packedItems)
+                {
+                    var packedQty = packedItem.PackedQty ?? 0;
+
+                    if (packedQty > 0 && partialQty > 0)
+                    {
+                        var toBeReduced = Math.Min(packedQty, partialQty);
+
+                        packedItem.PackedQty -= toBeReduced;
+
+                        partialQty -= toBeReduced;
+
+                        if (packedItem.PackedQty <= 0)
+                        {
+                            deletedItems.Add(packedItem.PackingListId);
+                            await _packingListItemsRepository.Delete(packedItem);
+                        }
+                        else
+                        {
+                            await _packingListItemsRepository.Update(packedItem);
+                        }
+
+                        if (partialQty == 0)
+                        {
+                            break;
+                        }
+                    }
+                }
+            }
+
+            var totalPackedQty = packedItems.Sum(x => x.PackedQty ?? 0);
+            var packedRow = await _orderOverviewRepository.GetById(orderOverview.Id);
+
+            if (packedRow != null)
+            {
+                if (totalPackedQty <= 0 && packedRow.IsPacked == true)
                 {
                     packedRow.IsPacked = false;
                     await _orderOverviewRepository.Update(packedRow);
                 }
-            }
 
-            if (packedItem.RestQty > 0)
-            {
-                var packedRow = await _orderOverviewRepository.GetById(packedItem.OrderOverviewId);
-                if (packedRow != null && packedRow.IsPackedAndStockAdjusted == true)
+                // Check and update the IsPackedAndStockAdjusted flag
+                var totalRestQty = orderOverview.Qty - totalPackedQty;
+                if (totalRestQty > 0 && packedRow.IsPackedAndStockAdjusted == true)
                 {
                     packedRow.IsPackedAndStockAdjusted = null;
                     await _orderOverviewRepository.Update(packedRow);
+                }
+            }
+
+            // Removed the packing slip itself if all the items are removed!
+            if (deletedItems.Any())
+            {
+                var allPackedItems = await _packingListItemsRepository.GetMultiple(x => deletedItems.Contains(x.PackingListId));
+                var allPackedSlips = await _packingListsRepository.GetMultiple(x => deletedItems.Contains(x.Id));
+                foreach (var packedId in deletedItems)
+                {
+                    var itemsExists = allPackedItems.Any(x => x.PackingListId == packedId);
+                    if (!itemsExists)
+                    {
+                        // delete the slip!
+                        var packedSlip = allPackedSlips.FirstOrDefault(x => x.Id == packedId);
+                        await _packingListsRepository.Delete(packedSlip);
+                    }
                 }
             }
         }

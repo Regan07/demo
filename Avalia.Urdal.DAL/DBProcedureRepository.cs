@@ -634,6 +634,17 @@ namespace Avalia.Urdal.DAL
                     records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0));
                 }
+                if (records.Any())
+                {
+                    foreach (var item in records)
+                    {
+                        if (!string.IsNullOrEmpty(item.PackingListData))
+                        {
+                            item.PackingListDataModel = JsonConvert.DeserializeObject<List<OrderOverviewWithPackModel>>(item.PackingListData);
+                            item.TotalPackedQty = item.PackingListDataModel.Sum(x => x.PackedQty);
+                        }
+                    }
+                }
                 return records;
             }
         }
