@@ -45,6 +45,7 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderOverview_Comments { get; set; }
         public int PackinglistId { get; set; }
         public string ProductUnit_Translations { get; set; }
+        public DateTime? Packinglist_DateOn { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Qty { get; set; }

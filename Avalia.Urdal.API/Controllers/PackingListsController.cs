@@ -112,6 +112,7 @@ namespace Avalia.Urdal.API.Controllers
                     OrderOverview_Batchnumber = material.BatchNumber,
                     OrderOverview_Comments = material.Comments,
                     PackinglistId = packedObj.Id,
+                    Packinglist_DateOn = packedObj.DateOn,
                     Qty = material.Qty ?? 0,
                     PackedQty = packedQty,
                     RestQty = restQty,
