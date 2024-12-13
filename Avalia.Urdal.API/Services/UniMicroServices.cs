@@ -103,7 +103,13 @@ namespace Avalia.Urdal.API.Services
             };
 
             var content = new FormUrlEncodedContent(pairs);
-            var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+            string baseUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
+
+            if(model.IsDnB != null && (bool)model.IsDnB)
+            {
+                baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
+            }
+            var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
             var resposnseText = await result.Content.ReadAsStringAsync();
             var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
             if (string.IsNullOrEmpty(tokenObj.access_token))
@@ -131,8 +137,15 @@ namespace Avalia.Urdal.API.Services
                     new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
                 };
 
-                var content = new FormUrlEncodedContent(pairs);
-                var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+                var content = new FormUrlEncodedContent(pairs); 
+
+                string baseUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
+
+                if (model.IsDnB != null && (bool)model.IsDnB)
+                {
+                    baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
+                }
+                var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
                 var resposnseText = await result.Content.ReadAsStringAsync();
                 var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
                 return await updateTokenValues(model, tokenObj);

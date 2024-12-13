@@ -203,6 +203,11 @@ namespace Avalia.Urdal.API.Services
                 return null;
             }
 
+            if ((offerObj.Customer_Id == null || offerObj.Customer_Id == 0) && (offerObj.LeadId != null && offerObj.LeadId > 0))
+            {
+                throw new Exception("Order creation failed because the offer is associated with a lead.");
+            }
+
             CustomerSaleType customerSaleTypeObj = null;
 
             Order order = new Order();
@@ -360,7 +365,11 @@ namespace Avalia.Urdal.API.Services
             {
                 order.InvoiceCurrencyId = nokCurrency.Id;
             }
-
+            var blacklistedCustomer = await checkCustomerBlackListed(order.CustomerId);
+            if (blacklistedCustomer)
+            {
+                throw new Exception("Related customer is blacklisted. Can't create order.");
+            }
             order = await _ordersRepository.Add(order);
 
             await _orderServices.SendOrderNotificationFromSmsSetting(order, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
@@ -594,6 +603,15 @@ namespace Avalia.Urdal.API.Services
             return order;
         }
 
+        private async Task<bool> checkCustomerBlackListed(int customerId)
+        {
+            var customerObj = await _customersRepository.GetById(customerId);
+            if (customerObj.IsBlacklisted == true)
+            {
+                return true;
+            }
+            return false;
+        }
         private async Task copyNestedItemFromOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId,
                 IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses,
                 IEnumerable<WarehouseLocation> allWarehouseLocations, SalesAccount defaultSaleAccount, CostAccount defaultCostAccount, CustomerSaleType customerSaleTypeObj)

@@ -278,5 +278,15 @@ namespace Avalia.Urdal.API.Helpers
             string name = obj.Number;
             return name;
         }
+
+        public static string GetServiceContractFolderName(ServiceContract obj)
+        {
+            string name = obj.Number.ToString();
+            if (obj.Name != null)
+            {
+                name = name + "-" + obj.Name;
+            }
+            return name;
+        }
     }
 }

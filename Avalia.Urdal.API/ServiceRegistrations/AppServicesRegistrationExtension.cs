@@ -33,9 +33,11 @@ namespace Avalia.Urdal.API.ServiceRegistrations
         public static void RegisterAppServices(this IServiceCollection services)
         {
             services.AddTransient<IBoligmappaTokenServices, BoligmappaTokenServices>();
+            services.AddTransient<IMailShareHangfireServices, MailShareHangfireServices>();
             services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
             services.AddTransient<IBookingRecurringJobServices, BookingRecurringJobServices>();
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
+            services.AddTransient<IInspectionRecurringHangfireServices, InspectionRecurringHangfireServices>();
 
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
@@ -181,6 +183,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             
             services.AddScoped<IBookingServices, BookingServices>();
             services.AddScoped<IBookingMailContentServices, BookingMailContentServices>();
+            services.AddScoped<IServiceContractServices, ServiceContractServices>();
 
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
@@ -208,6 +211,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IShopifyOrderServices, ShopifyOrderServices>();
             services.AddScoped<IShopifyPickingServices, ShopifyPickingServices>();
             services.AddScoped<IShopifyProductServices, ShopifyProductServices>();
+            services.AddScoped<IFIFOCostCalculationServices, FIFOCostCalculationServices>();
         }
     }
 }

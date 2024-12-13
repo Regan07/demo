@@ -555,6 +555,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 }
 
                 var created_at_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateCreated", lang, translations);
+                var updated_at_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateUpdated", lang, translations);
                 var start_date_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateOfWork", lang, translations);
                 var startdateweeknr_transText = TranslationHelper.GetTextByTranslationKey("message.common.week", lang, translations);
 
@@ -627,6 +628,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                     break;
                                 case "created_at":
                                     title = created_at_transText;
+                                    break;
+                                case "updated_at":
+                                    title = updated_at_transText;
                                     break;
                                 case "startdateweeknr":
                                     title = startdateweeknr_transText;
@@ -702,6 +706,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                         break;
                                     case "created_at":
                                         value = hour.Created_At != null ? Convert.ToDateTime(hour.Created_At).ToString("dd.MM.yyyy") : string.Empty;
+                                        break;
+                                    case "updated_at":
+                                        value = hour.Updated_At != null ? Convert.ToDateTime(hour.Updated_At).ToString("dd.MM.yyyy") : string.Empty;
                                         break;
                                     case "startdateweeknr":
                                         value = hour.StartDateWeekNr;

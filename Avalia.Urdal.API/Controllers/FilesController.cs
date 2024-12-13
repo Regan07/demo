@@ -16,6 +16,9 @@ using System.Web;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Interfaces;
+using System.IO.Compression;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -27,14 +30,23 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly ILoggerManager _logger;
+        private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<Inspection> _inspectionRepo;
 
         public FileController(IConfiguration configuration,
             IChecklistApiConfiguration checklistApiConfiguration,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IDBRepository<DefaultMailContent> defaultMailContentManipulations,
+            IAuthServices authServices,
+            IDBRepository<Inspection> inspectionRepo)
         {
             _configuration = configuration;
             _checklistApiConfiguration = checklistApiConfiguration;
             _logger = logger;
+            _defaultMailContentManipulations = defaultMailContentManipulations;
+            _authServices = authServices;
+            _inspectionRepo = inspectionRepo;
 
             CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null);
         }
@@ -134,6 +146,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 fromUser = _smtpConfiguration.From;
             }
+            var inspectionObj = await _inspectionRepo.GetSingle(x => x.Id == share.RecordId);
+            if (inspectionObj != null)
+            {
+                inspectionObj.LastMailSent = DateTime.Now;
+                await _inspectionRepo.Update(inspectionObj);
+            }
 
             var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
 
@@ -145,6 +163,52 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        private string CreateZipFile(string zipPath, List<ArchiveFile> fileList)
+        {
+            byte[] result;
+
+            using (var packageStream = new MemoryStream())
+            {
+                using (var archive = new ZipArchive(packageStream, ZipArchiveMode.Create, true))
+                {
+                    foreach (var virtualFile in fileList)
+                    {
+                        //Create a zip entry for each attachment
+                        var zipFile = archive.CreateEntry(virtualFile.Name + "." + virtualFile.Extension);
+                        using (var sourceFileStream = new MemoryStream(virtualFile.FileBytes))
+                        using (var zipEntryStream = zipFile.Open())
+                        {
+                            sourceFileStream.CopyTo(zipEntryStream);
+                        }
+                    }
+                }
+                result = packageStream.ToArray();
+            }
+            System.IO.File.WriteAllBytes(zipPath, result);
+            return zipPath;
+        }
+
+        public static string GetInspectionChecklistFolderPath(string domain, string webRootPath, string fileName)
+        {
+            string mainPath = Path.Combine(webRootPath, domain, "ArchievedMailAttachments");
+
+            if (!Directory.Exists(mainPath))
+            {
+                Directory.CreateDirectory(mainPath);
+            }
+
+            string path = Path.Combine(mainPath, fileName);
+            return path;
+        }
+        private ArchiveFile getArchiveFile(string filePath)
+        {
+            return new ArchiveFile
+            {
+                Name = Path.GetFileNameWithoutExtension(filePath),
+                Extension = Path.GetExtension(filePath).Replace(".", ""),
+                FileBytes = System.IO.File.ReadAllBytes(filePath)
+            };
+        }
         private string GeneratePdfReport(HtmlContentModel contentModel)
         {
             string tempDir = CommonHelper.GetTempFolderPath();

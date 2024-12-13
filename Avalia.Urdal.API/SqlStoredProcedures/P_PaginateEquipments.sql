@@ -40,7 +40,8 @@
 	@detailFilterApplied int,
 	@inspectionFilterApplied int,
     @latestbookingstatus varchar(MAX),
-	@equipmentareaid int
+	@equipmentareaid int,
+	@servicecontractid int
 AS
 BEGIN
     
@@ -121,6 +122,8 @@ BEGIN
 		EquipmentPaginationView.EquipmentAreaId,
 		EquipmentPaginationView.EquipmentAreaName,
 
+		EquipmentPaginationView.ServiceContractId,
+
 		Refrigerant.Name as Refrigerant_Name,
 		IIF(OrderRentalEquipment.OrderId is null, 0, 1) as RentedOut,
 		
@@ -158,7 +161,9 @@ BEGIN
 			    When LastCustomerBooking.Accepted = 0 Then 3
 				When LastCustomerBooking.Accepted = 2 Then 4
 		    End
-	    ), 0) As LatestBookingStatus
+	    ), 0) As LatestBookingStatus,
+		ServiceContract.Number AS ServiceContractNumber,
+		ServiceContract.Name AS ServiceContractName
 
     FROM EquipmentPaginationView
     
@@ -177,6 +182,7 @@ BEGIN
 	    ORDER BY [CustomerBooking].Id DESC
     )
     LEFT JOIN Booking ON Booking.Id = LastCustomerBooking.MainBookingId
+	LEFT JOIN ServiceContract ON ServiceContract.Id = EquipmentPaginationView.ServiceContractId
 	LEFT JOIN OrderRentalEquipment ON OrderRentalEquipment.Id = (SELECT TOP(1) OrderRentalEquipment.Id FROM OrderRentalEquipment WHERE OrderRentalEquipment.EquipmentId = EquipmentPaginationView.EquipmentId AND (OrderRentalEquipment.RentEnd IS NULL OR CAST(OrderRentalEquipment.RentEnd AS DATE) >= CAST(GETDATE() AS DATE)))
 	LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
 	LEFT JOIN [Customer] ON [Customer].Id = EquipmentPaginationView.Customer_Id -- its added only for customfiedlId
@@ -187,6 +193,7 @@ BEGIN
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
 		AND (@equipmentareaid = 0 OR @equipmentareaid = EquipmentPaginationView.EquipmentAreaId) -- Area filter
+		AND (@servicecontractid = 0 OR @servicecontractid = EquipmentPaginationView.ServiceContractId) -- Area filter
 		AND (@customer_customfieldid = 0 OR @customer_customfieldid = Customer.CustomFieldId) -- customer custom field filter
         AND (@responsibleIds = '''' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
         AND (@customer_ids_for_cp = '''' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
@@ -271,6 +278,7 @@ BEGIN
 		Responsible_Name,
 		EquipmentAreaName,
 		EquipmentAreaId,
+		ServiceContractId,
 
         IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
         IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderBuilding.Order_Id FROM OrderBuilding Where OrderBuilding.Building_Id = Building_Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
@@ -278,7 +286,9 @@ BEGIN
             )) AS PlannedIn3MonthsCount,
         BookingId,
         CustomerBookingId,
-        LatestBookingStatus
+        LatestBookingStatus,
+		ServiceContractNumber,
+		ServiceContractName
 
 
         FROM EquipmentRecords
@@ -397,9 +407,12 @@ BEGIN
                 Responsible_Name,
 				EquipmentAreaName,
 				EquipmentAreaId,
+				ServiceContractId,
                 BookingId,
                 CustomerBookingId,
-                LatestBookingStatus
+                LatestBookingStatus,
+				ServiceContractNumber,
+				ServiceContractName
             FROM Records
             WHERE
             ((@followupFrom = ''1950-01-01 00:00:00'' AND @followupTo = ''9999-01-01 00:00:00'') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
@@ -472,11 +485,11 @@ EXEC sp_executesql @SqlQuery,
         N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @lastVisitFromDate varchar(50), @lastVisitToDate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @hasnodefaultchecklistonly bit, @zipfrom int, @zipto int,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_customfieldid int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
-        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX), @equipmentareaid int',
+        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX), @equipmentareaid int, @servicecontractid int',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid;
 
 EXEC sp_recompile P_PaginateEquipments
 

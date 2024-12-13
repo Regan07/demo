@@ -82,6 +82,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? FromPwa { get; internal set; }
         public List<int> LatestBookingStatus { get; set; }
         public int? BookingSentConfirmation { get; set; }
+        public int? ServiceContractId { get; set; }
 
         //
         public string OrderListType { get; set; }
@@ -129,6 +130,9 @@ namespace Avalia.Urdal.BLL.Models
 
         // For excel export
         public List<RecordIdAndModuleId> ChecklistsSelected { get; set; }
+        // public int? ControlTypeId { get; set; }
+        public List<int> ControlTypeIds { get; set; }
+        public List<InspectionSettingFilter> InspectionFilters { get; set; }
         public string Locale { get; set; }
     }
     public class RecordIdAndModuleId
@@ -189,6 +193,7 @@ namespace Avalia.Urdal.BLL.Models
         public string DistrictSearchTerm { get; set; }
         public bool AvailableForRental { get; set; }
         public int? EquipmentAreaId { get; set; }
+        public int? ServiceContractId { get; set; }
         public int? Status { get; set; } // 1 : active, 0 : in active, -1 : all
         public List<int> Ids { get; set; }
         public List<string> InspectionStatuses { get; set; }
@@ -230,6 +235,7 @@ namespace Avalia.Urdal.BLL.Models
         public int CustomerId { get; set; }
         public int? LeadId { get; set; }
         public int TypeId { get; set; }
+        public int? ServiceContractId { get; set; }
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
@@ -261,7 +267,7 @@ namespace Avalia.Urdal.BLL.Models
     public class CustomerPaginationRequest : PaginationRequest
     {
         public List<int> ContactTypes { get; set; } // -1 - All, 1 - Enterprice customer, 2 - Supplier, 3- Private customer
-        public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public int? Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
         public List<int> ResponsibleIds { get; set; }
         public List<int> Ids { get; set; }
         public int CustomerPriority { get; set; }
@@ -274,7 +280,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? ShowRecordsByResponsibleFor { get; set; }
         public bool ShowAvailable { get; set; }
         public bool ShowOnlyAvailable { get; set; }
-        public int CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public int? CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public bool GlobalSearchCustomerName { get; set; }
 
     }
 
@@ -315,6 +322,7 @@ namespace Avalia.Urdal.BLL.Models
         public string TotalExVatTo { get; set; }
         public int? Completion_Type { get; set; }
         public string MailStatus { get; set; }
+        public List<int> SalesAccountIds { get; set; }
     }
 
 
@@ -457,10 +465,11 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int? EquipmentId { get; set; }
         public int? OrderId { get; set; }
-        public string Status { get; set; }
+        // public string Status { get; set; }
         public int? CustomerId { get; set; }
         public int? InspectedBy { get; set; }
         public List<int> OrderDepartmentIds { get; set; }
+        public List<string> Status { get; set; }
         public bool? WithoutOrderOnly { get; set; }
 
         public DateTime? InspectionDate_From { get; set; }

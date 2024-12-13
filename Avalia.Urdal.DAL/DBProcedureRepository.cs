@@ -634,6 +634,17 @@ namespace Avalia.Urdal.DAL
                     records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0));
                 }
+                if (records.Any())
+                {
+                    foreach (var item in records)
+                    {
+                        if (!string.IsNullOrEmpty(item.PackingListData))
+                        {
+                            item.PackingListDataModel = JsonConvert.DeserializeObject<List<OrderOverviewWithPackModel>>(item.PackingListData);
+                            item.TotalPackedQty = item.PackingListDataModel.Sum(x => x.PackedQty);
+                        }
+                    }
+                }
                 return records;
             }
         }
@@ -800,13 +811,32 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<BookingPaginationModel>("P_PaginateBookings", parameters, commandType: CommandType.StoredProcedure);
             }
         }
-
         public async Task<IEnumerable<CertificateProductView>> GetOrderCertificateProducts(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 await _con.OpenAsync();
                 return await _con.QueryAsync<CertificateProductView>("P_GetOrderCertificateProducts", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<ServiceContractPaginationModel>> PaginateServiceContracts(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ServiceContractPaginationModel>("P_PaginateServiceContracts", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<int> GetPaginateServiceContractCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                string procedure = "P_GetServiceContractPaginationTotalCount";
+                var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
             }
         }
 
@@ -821,33 +851,6 @@ namespace Avalia.Urdal.DAL
                 await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentInspectionDetailViewModel>("P_ReadEquipmentInspectionDetails", parameters, commandType: CommandType.StoredProcedure);
             }
-
-            //var query = @"Select 
-			         //           EID.Id,
-			         //           EID.EquipmentId,
-			         //           EID.ControlTypeId,
-			         //           EID.CalculatedLastVisitDate,
-			         //           EID.ServiceInterval,
-			         //           EID.ChecklistId,
-			         //           IIF(EID.CalculatedNextVisitDate IS NULL AND EID.CalculatedLastVisitDate IS NOT NULL, 
-					       //                     IIF(InspectionControlType.SetDueDateToEndOfMonth = 1, EOMONTH(DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), 
-					       //                     EID.CalculatedNextVisitDate) 
-							     //                       As CalculatedNextVisitDate,
-            //                    InspectionControlType.Name As ControlTypeName,
-            //                    InspectionForStatus.Id As InspectionId,
-			         //           IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
-			         //       from EquipmentInspectionDetail As EID
-            //                    LEFT JOIN InspectionControlType ON InspectionControlType.Id = EID.ControlTypeId
-			         //           LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
-					       //         SELECT TOP 1 Inspection.Id
-					       //         FROM Inspection
-					       //         Where EquipmentId = EID.EquipmentId and TypeId = EID.ControlTypeId
-					       //         ORDER BY Inspection.Date DESC)
-
-            //                Where @equipmentId = 0 OR @equipmentId = EID.EquipmentId";
-            //var allInspectionDetails = await ExecuteCustomScript<EquipmentInspectionDetailViewModel>(query, parameters2);
-
-            //return allInspectionDetails;
         }
 
         #endregion

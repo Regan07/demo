@@ -159,6 +159,10 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<BookingPaginationModel>> PaginateBookings(DynamicParameters parameters);
         Task<IEnumerable<CertificateProductView>> GetOrderCertificateProducts(DynamicParameters parameters);
 
+        Task<IEnumerable<ServiceContractPaginationModel>> PaginateServiceContracts(DynamicParameters parameters);
+
+        Task<int> GetPaginateServiceContractCount(DynamicParameters parameters);
+
         #region Production
         Task<List<string>> SearchForWINNumber(DynamicParameters parameters);
         Task<List<PackageProductWinNumberModel>> GetPackageProductWinNumbers(DynamicParameters parameters);

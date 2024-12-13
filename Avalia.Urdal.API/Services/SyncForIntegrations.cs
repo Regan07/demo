@@ -1521,7 +1521,7 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-
+                await _tripletexServices.DeleteContact(contact);
             }
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))

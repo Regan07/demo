@@ -408,6 +408,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@leadId", paginationRequest.LeadId ?? 0);
             parameters.Add("@typeId", paginationRequest.TypeId);
+            parameters.Add("@servicecontractid", paginationRequest.ServiceContractId ?? 0);
             parameters.Add("@search", searchTerm);
             parameters.Add("@createdOnFrom", paginationRequest.CreatedOnFrom);
             parameters.Add("@createdOnTill", paginationRequest.CreatedOnTill);
@@ -458,10 +459,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Offer>> Post(
             [FromServices] IDBRepository<BuildingHourPricing> buildingHourPricingRepo,
+            [FromServices] IDBRepository<ServiceContractHourPricing> serviceContractHourPricingRepo,
             [FromServices] IDBRepository<OfferHourPricing> offerHourPricingRepo,
             [FromServices] IDBRepository<Building> buildingRepo,
+            [FromServices] IDBRepository<ServiceContract> serviceContractRepo,
             [FromServices] IDBRepository<Event> eventsRepository,
-            Offer obj, int equipment_id, int building_id)
+            Offer obj, int equipment_id, int building_id, string from_module)
         {
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
@@ -537,7 +540,7 @@ namespace Avalia.Urdal.API.Controllers
                 await _offerOrderOverviewService.AddProductsToOfferFromEquipment(equipment_id, newObj.Id, userId);
             }
 
-            if (building_id > 0)
+            if (from_module == "buildings" && building_id > 0)
             {
 
                 var buildingObj = await buildingRepo.GetById(building_id);
@@ -575,7 +578,39 @@ namespace Avalia.Urdal.API.Controllers
                         await offerHourPricingRepo.AddMultiple(offerHourPricings);
                     }
                 }
+            }
 
+            if (from_module == "servicecontracts" || newObj.ServiceContractId > 0)
+            {
+                var serviceContractObj = await serviceContractRepo.GetById((int)newObj.ServiceContractId);
+                if (serviceContractObj != null)
+                {
+                    newObj.HasFixedPrice = serviceContractObj.HasFixedPrice;
+                    newObj.IsHourlyBased = serviceContractObj.IsHourlyBased;
+                    newObj.IsFixedPriceOffer = serviceContractObj.FixedPriceAgreement;
+                    newObj = await _offerRepository.Update(obj);
+
+                    // clone pricing options
+                    var serviceContractHourPricings = await serviceContractHourPricingRepo.GetMultiple(x => x.ServiceContractId == (int)newObj.ServiceContractId);
+                    if (serviceContractHourPricings != null && serviceContractHourPricings.Any())
+                    {
+                        var offerHourPricings = new List<OfferHourPricing>();
+                        foreach (var serviceContractHourPricing in serviceContractHourPricings)
+                        {
+                            var offerHourPricing = new OfferHourPricing()
+                            {
+                                OfferId = newObj.Id,
+                                Type = serviceContractHourPricing.Type,
+                                ProductId = serviceContractHourPricing.ProductId,
+                                WorkTypeId = serviceContractHourPricing.WorkTypeId,
+                                SalePrice = serviceContractHourPricing.SalePrice
+                            };
+                            offerHourPricings.Add(offerHourPricing);
+                        }
+
+                        await offerHourPricingRepo.AddMultiple(offerHourPricings);
+                    }
+                }
             }
 
             //set offer reference to deviation

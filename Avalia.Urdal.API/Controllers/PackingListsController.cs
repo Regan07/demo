@@ -35,12 +35,12 @@ namespace Avalia.Urdal.API.Controllers
             return await _orderOverviewServices.SavePackingList(order_id, models);
         }
 
-        [HttpPost]
-        [Route("reverse_packing/{order_id}")]
-        public async Task ReversePacking(int order_id, bool putBackStock, [FromBody] List<PackingListSaveModel> models)
-        {
-            await _orderOverviewServices.ReversePackingList(order_id, models, putBackStock);
-        }
+        //[HttpPost]
+        //[Route("reverse_packing/{order_id}")]
+        //public async Task ReversePacking(int order_id, bool putBackStock, [FromBody] List<PackingListSaveModel> models)
+        //{
+        //    await _orderOverviewServices.ReversePackingList(order_id, models, putBackStock);
+        //}
 
         [HttpPost]
 
@@ -64,41 +64,107 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("packinglist_items/{id}")]
+        public async Task<ActionResult<List<PackingListItemReportModel>>> GetPack(
+            [FromServices] IDBRepository<PackingList> packingListRepository,
+            [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            [FromServices] IDBRepository<ProductUnit> unitRepository,
+            int id)
+        {
+            List<PackingListItemReportModel> list = new List<PackingListItemReportModel>();
+
+            var packedObj = await packingListRepository.GetSingle(x => x.Id == id);
+            if (packedObj == null) return list;
+
+            // Fetch related data
+            var packListItemObjs = await packingListItemRepository.GetMultiple(x => x.PackingListId == packedObj.Id);
+            var allMaterialIds = packListItemObjs.Select(x => x.OrderOverviewId).ToList();
+
+            var materials = await orderOverviewRepository.GetMultiple(x => allMaterialIds.Contains(x.Id));
+            var alreadyPackedItems = await packingListItemRepository.GetMultiple(x => allMaterialIds.Contains(x.OrderOverviewId)) ?? new List<PackingListItem>();
+
+            var packedIds = alreadyPackedItems.Select(x => x.PackingListId).ToList();
+            var allSlips = await packingListRepository.GetMultiple(x => packedIds.Contains(x.Id));
+
+            var getSlipsAfterTheCurrenOne = allSlips.Where(x => x.DateOn < packedObj.DateOn).ToList();
+            var availableAlreadyPackedSlips = getSlipsAfterTheCurrenOne.Select(x => x.Id).ToList();
+
+            var allUnitIds = materials.Select(x => x.Unit_Id).ToList();
+            var allUnits = await unitRepository.GetMultiple(x => allUnitIds.Contains(x.Id));
+
+            // Process materials
+            foreach (var material in materials)
+            {
+                var getAlreadyPacked = alreadyPackedItems
+                    .Where(x => availableAlreadyPackedSlips.Contains(x.PackingListId) && x.OrderOverviewId == material.Id);
+
+                var alreadyPackedQty = getAlreadyPacked.Sum(x => x.PackedQty ?? 0);
+                var packedQty = packListItemObjs.Where(x => x.OrderOverviewId == material.Id).Sum(x => x.PackedQty ?? 0);
+                var restQty = material.Qty - (alreadyPackedQty + packedQty) ?? 0;
+
+                var packingListItem = new PackingListItemReportModel
+                {
+                    Id = packedObj.Id,
+                    OrderOverviewId = material.Id,
+                    OrderOverview_Number = material.Number,
+                    OrderOverview_Description = material.Description,
+                    OrderOverview_Batchnumber = material.BatchNumber,
+                    OrderOverview_Comments = material.Comments,
+                    PackinglistId = packedObj.Id,
+                    Packinglist_DateOn = packedObj.DateOn,
+                    Qty = material.Qty ?? 0,
+                    PackedQty = packedQty,
+                    RestQty = restQty,
+                    AlreadyPackedQty = alreadyPackedQty
+                };
+
+                // Add unit translations
+                var unitObj = allUnits.FirstOrDefault(x => x.Id == material.Unit_Id);
+                if (unitObj != null)
+                {
+                    packingListItem.ProductUnit_Translations = unitObj.Translations;
+                }
+
+                list.Add(packingListItem);
+            }
+
+            return list;
+        }
+
+        [HttpGet]
         [Route("get_pack/{orderoverview_id}")]
-        public async Task<ActionResult<PackingList>> GetPack(
+        public async Task<ActionResult<List<PackingListViewModel>>> GetPack(
             [FromServices] IDBRepository<PackingList> packingListRepository,
             [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IMapper mapper,
             int orderoverview_id)
         {
-            var packListObj = await packingListItemRepository.GetSingle(x => x.OrderOverviewId == orderoverview_id);
-            if (packListObj != null)
+            List<PackingListViewModel> list = new List<PackingListViewModel>();
+            var packListObjs = await packingListItemRepository.GetMultiple(x => x.OrderOverviewId == orderoverview_id);
+            if (packListObjs.Any())
             {
-                var packObj = await packingListRepository.GetSingle(x => x.Id == packListObj.PackingListId);
-                if (packObj != null)
+                foreach (var pack in packListObjs)
                 {
-                    var result = mapper.Map<PackingListViewModel>(packObj);
-
-                    if (result.PackedBy != null)
+                    var packObj = await packingListRepository.GetSingle(x => x.Id == pack.PackingListId);
+                    if (packObj != null)
                     {
-                        var userObj = await usersRepository.GetById((int)result.PackedBy);
-                        if (userObj != null)
+                        var result = mapper.Map<PackingListViewModel>(packObj);
+
+                        if (result.PackedBy != null)
                         {
-                            result.PackedByName = userObj.Name;
+                            var userObj = await usersRepository.GetById((int)result.PackedBy);
+                            if (userObj != null)
+                            {
+                                result.PackedByName = userObj.Name;
+                            }
                         }
+                        list.Add(result);
                     }
-                    return result;
-                }
-                else
-                {
-                    return NotFound();
                 }
             }
-            else
-            {
-                return NotFound();
-            }
+            return list;
         }
 
         [HttpGet]

@@ -162,58 +162,15 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             InspectionSearchRequest paginationRequest)
         {
-            int start = paginationRequest.page;
-            if (paginationRequest.rowsPerPage < 0) paginationRequest.rowsPerPage = Int32.MaxValue;
-            int length = paginationRequest.rowsPerPage;
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-            string searchTerm = string.Empty;
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", paginationRequest.rowsPerPage);
-
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", paginationRequest.descending);
-
-            parameters.Add("@status", paginationRequest.Status ?? string.Empty);
-
-            parameters.Add("@withoutOrderOnly", paginationRequest.WithoutOrderOnly == true ? 1 : 0);
-
-            parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
-            parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
-            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
-            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
-            parameters.Add("@inspectedBy", paginationRequest.InspectedBy ?? 0);
-
-
-            var orderDepartmentIds = string.Empty;
-            if (paginationRequest.OrderDepartmentIds != null && paginationRequest.OrderDepartmentIds.Any())
-            {
-                orderDepartmentIds = JsonConvert.SerializeObject(paginationRequest.OrderDepartmentIds);
-            }
-            parameters.Add("@orderDepartmentIds", orderDepartmentIds);
-
-            parameters.Add("@inspectionDateFrom", paginationRequest.InspectionDate_From);
-            parameters.Add("@inspectionDateTill", paginationRequest.InspectionDate_Till);
-
-            parameters.Add("@nextInspectionDateFrom", paginationRequest.NextInspectionDate_From);
-            parameters.Add("@nextInspectionDateTill", paginationRequest.NextInspectionDate_Till);
-
+            DynamicParameters parameters = _inspectionServices.GetPaginationParams(paginationRequest);
             PaginationResponse<InspectionPaginationModel> inspectionPaginationResult = new PaginationResponse<InspectionPaginationModel>();
+            
             inspectionPaginationResult.items = await dBProcedureRepository.PaginateInspections(parameters);
-            inspectionPaginationResult.total = inspectionPaginationResult.items != null && inspectionPaginationResult.items.Count() > 0 ? (int)inspectionPaginationResult.items.FirstOrDefault().Total : 0;
+            inspectionPaginationResult.total = inspectionPaginationResult.items != null && inspectionPaginationResult.items.Any() ? (int)inspectionPaginationResult.items.FirstOrDefault().Total : 0;
             return inspectionPaginationResult;
         }
+
+        
 
         [HttpPost]
         [Route("paginate_filter_as_simplified/{inspection_id}")]
@@ -592,8 +549,16 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("has_machine_service_checklist/{id}")]
+        public async Task<ActionResult<bool>> HasMachineServiceChecklist(int id,
+            [FromServices] IInspectionServices inspectionServices)
+        {
+            return await inspectionServices.InspectionHasMachineServiceChecklists(id);
+        }
+
         [HttpPost("finalize_inspection/{id}")]
-        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id,
+        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id, string overwriteStatus,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IInspectionServices inspectionServices)
         {
@@ -627,24 +592,44 @@ namespace Avalia.Urdal.API.Controllers
                     // Set status based on the checklist's defect status
                     var inpsectionChecklits = inspectionChecklists.Where(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
                     string inspectionStatus = string.Empty;
-                    if (inpsectionChecklits != null && inpsectionChecklits.Any()) // One or more checklist has defects
-                    {
-                        var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
-                        inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
-
-                        if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                        {
-                            if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                            {
-                                var isHavingSmallDefects = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
+                    
+                    var havingDefects3 = inspectionChecklists.Any(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
+                    var havingDefects1Or2 = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
                                                                                         || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
 
-                                if (isHavingSmallDefects)
-                                {
-                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
-                                }
+                    var havingDefects = havingDefects1Or2 || havingDefects3;
+
+                    if (havingDefects) // One or more checklist has defects
+                    {
+                        var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
+                        if (havingDefects3 && !isAllDefectsApproved)
+                        {
+                            inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                        } 
+                        else
+                        {
+                            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+
+                            if (havingDefects1Or2)
+                            {
+                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
                             }
                         }
+                        //inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
+
+                        //if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                        //{
+                        //    if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                        //    {
+                        //        var isHavingSmallDefects = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
+                        //                                                                || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
+
+                        //        if (isHavingSmallDefects)
+                        //        {
+                        //            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                        //        }
+                        //    }
+                        //}
                     }
                     else // No defects in checklists
                     {
@@ -672,6 +657,12 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //if no state was found, then set it to not approved
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                    }
+
+                    // this is to make sure if it is not machineservice checklist, then set the value from user.
+                    if (!string.IsNullOrEmpty(overwriteStatus))
+                    {
+                        inspectionStatus = overwriteStatus;
                     }
 
                     existingObj.Status = inspectionStatus;

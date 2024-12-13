@@ -21,6 +21,23 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
+
+        public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
+        {
+            var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
+
+            if (!string.IsNullOrEmpty(phoneNumber) && match.Success)
+            {
+                return new GlobalPhoneNumberModel
+                {
+                    DialCode = "+" + match.Groups[1].Value, // Prepend '+' to the country code
+                    PhoneNumber = match.Groups[2].Value.Replace(" ", "") // Remove spaces from the phone number
+                };
+            }
+
+            return null;
+        }
+
         public static string RgbaToHex(string rgba)
         {
             // Remove "rgba(" and ")" from the input string

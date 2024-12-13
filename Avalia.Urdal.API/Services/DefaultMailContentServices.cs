@@ -34,6 +34,10 @@ namespace Avalia.Urdal.API.Services
             {
                 string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
                 body = defaultMailContent.Content;
+                if (obj.Action == "order_service_report_with_checklists")
+                {
+                    body += "<a href='{mailPath}'>Klikk for å laste ned fil</a>";
+                }
                 if (body.Contains(footerPlaceholder))
                 {
                     body = body.Replace(footerPlaceholder, standardFooterContent);

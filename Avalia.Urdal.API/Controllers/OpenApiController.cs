@@ -199,6 +199,10 @@ namespace Avalia.Urdal.API.Controllers
             {
 
             }
+            IDBRepository<CommonSetting> commonSettingRepo= new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var commonSetting = await commonSettingRepo.GetSingle(x => x.Id != 0);
+            result.InspectionCompanyName = commonSetting.CaseBusiness;
+            result.InspectionCompanyLogo = systemConfig.Certification_Logo;
 
             return result;
         }

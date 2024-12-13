@@ -20,6 +20,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Equipment> SyncEquipmentFolder(Equipment obj);
         Task<ToDo> SyncTodoFolder(ToDo obj);
         Task<Building> SyncBuildingFolder(Building obj);
+        Task<ServiceContract> SyncServiceContractFolder(ServiceContract obj);
         Task BulkSyncBuildingFolders(List<Building> objs);
         Task BulkSyncProjectFolders(List<Project> objs);
         Task<ChemicalList> SyncChemicalListFolder(ChemicalList obj);
