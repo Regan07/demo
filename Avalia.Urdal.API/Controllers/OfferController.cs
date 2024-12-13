@@ -516,7 +516,7 @@ namespace Avalia.Urdal.API.Controllers
             cloneFixedPricingFromCustomerIntoOffer(newObj.Id, newObj.Customer_Id);
 
             //add history
-            await addHistory(newObj, "Created");
+            await _offerServices.addHistory(newObj, "Created");
 
             if (equipment_id > 0)
             {
@@ -661,7 +661,7 @@ namespace Avalia.Urdal.API.Controllers
                 newObj = await _offerRepository.Update(newObj);
 
                 //add history
-                await addHistory(newObj);
+                await _offerServices.addHistory(newObj);
 
                 if (newObj.Customer_Id != null && newObj.Customer_Id > 0 && oldCustomerId != newObj.Customer_Id)
                 {
@@ -688,7 +688,7 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copySubModuleRecordsSelect);
 
             //add history
-            await addHistory(newObj, "Created from order");
+            await _offerServices.addHistory(newObj, "Created from order");
 
             return newObj;
         }
@@ -1086,7 +1086,7 @@ namespace Avalia.Urdal.API.Controllers
                 await _offerRepository.Update(obj);
                 //add history
                 string receipents = model.To != null ? JsonConvert.SerializeObject(model.To) : null;
-                await addHistory(obj, "Sent", receipents, mailId);
+                await _offerServices.addHistory(obj, "Sent", receipents, mailId);
 
                 //add mail history tracking
                 await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.OFFER, obj.Id, fromUser, model.To, null, null, subject, bodyContent, mailId, 0);
@@ -1321,7 +1321,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //add history
             string receipents = shareReportModel.To != null ? JsonConvert.SerializeObject(shareReportModel.To) : null;
-            await addHistory(offerObj, "SentConfirmation", receipents, mailId);
+            await _offerServices.addHistory(offerObj, "SentConfirmation", receipents, mailId);
 
             //add mail history tracking
             await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.OFFER, offerObj.Id, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, mailId, 0);
@@ -1523,28 +1523,57 @@ namespace Avalia.Urdal.API.Controllers
             return _list;
         }
 
-        private async Task addHistory(Offer obj, string comments = null, string receipents = null, string mailId = null)
+        [HttpPost]
+        [Route("send_sms_to_customers")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
         {
-            OfferHistory offerHistory = new OfferHistory();
-            offerHistory.OfferId = obj.Id;
-            offerHistory.Status = obj.Status;
-            offerHistory.UpdatedOn = DateTime.Now;
-            offerHistory.UpdatedBy = _authServices.GetUserId();
-            if (!string.IsNullOrEmpty(receipents))
+            if (model.ids != null && model.ids.Any())
             {
-                offerHistory.Recipients = receipents;
-            }
+                var objs = await _offerRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Any())
+                {
+                    var customerIds = objs.Select(x => x.Customer_Id);
+                    var allCustomers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                        {
+                            var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                            var smsModel = new SmsSendModel();
+                            smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
+                            smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                            smsModel.RecordId = customerObj.Id;
+                            smsModel.ScheduleType = model.ScheduleType;
+                            smsModel.SendAfterHours = model.SendAfterHours;
+                            smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
+                            smsModel.ModuleRecordId = obj.Id;
+                            smsList.Add(smsModel);
+                        }
+                    }
 
-            if (!string.IsNullOrEmpty(comments))
-            {
-                offerHistory.Comments = comments;
+                    if (smsList.Any())
+                    {
+                        await smsServices.SendMessage(smsList);
+                        foreach (var sms in smsList)
+                        {
+                            var offerObj = await _offerRepository.GetSingle(x => x.Id == sms.ModuleRecordId);
+                            if (offerObj != null)
+                            {
+                                string receipents = sms.PhoneNumbers != null ? JsonConvert.SerializeObject(sms.PhoneNumbers) : null;
+                                await _offerServices.addHistory(offerObj, "Followup Sms Sent", receipents, null, true, model.SmsTemplateId, Constants.OFFER_HISTORY_TYPE_SMS);
+                            }
+                        }
+                    }
+                }
             }
-            else
-            {
-                offerHistory.Comments = "Updated";
-            }
-            offerHistory.MailId = mailId;
-            await _offerHistoriesRepository.Add(offerHistory);
+            return true;
         }
 
         private async void cloneEarningAndDiscountsFromCustomer(int offerId, int? customerId)

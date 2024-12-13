@@ -1206,6 +1206,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recipients { get; set; }
         public virtual string MailId { get; set; }
         public virtual string MailStatus { get; set; }
+        public virtual bool? IsFollowup { get; set; }
+        public string Type { get; set; }
+        public int? TemplateId { get; set; }
     }
 
     /// <summary>

@@ -37,12 +37,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
+        private readonly IDBRepository<Offer> _offerRepo;
         private readonly ISendMailHangfireServices _sendMailHangfireServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IAuthServices _authServices;
         private readonly ILeadService _leadService;
         private readonly IConfiguration _configuration;
+        private readonly IOfferServices _offerService;
         public MailSenderController(IDBRepository<MailTemplate> dBRepository,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
@@ -50,12 +52,14 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
             IDBRepository<LeadHistory> leadHistoryRepo,
+            IDBRepository<Offer> offerRepo,
             ISendMailHangfireServices sendMailHangfireServices,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices,
             IAuthServices authServices,
             ILeadService leadService,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IOfferServices offerService)
         {
             _dBRepository = dBRepository;
             _leadRepo = leadRepo;
@@ -64,12 +68,14 @@ namespace Avalia.Urdal.API.Controllers
             _leadHistoryRepo = leadHistoryRepo;
             _equipmentRepository = equipmentRepository;
             _mailSentHistoryRepo = mailSentHistoryRepo;
+            _offerRepo = offerRepo;
             _sendMailHangfireServices = sendMailHangfireServices;
             _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _defaultMailContentServices = defaultMailContentServices;
             _authServices = authServices;
             _leadService = leadService;
             _configuration = configuration;
+            _offerService = offerService;
         }
 
         [HttpPost]
@@ -245,6 +251,34 @@ namespace Avalia.Urdal.API.Controllers
                     recepients.Add(recpient);
                 }
             }
+            else if (moduleId == (int)ModuleIdConstants.OFFER)
+            {
+                var records = await _offerRepo.GetMultiple(x => recordIds.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    var customerIds = records.Select(x => x.Customer_Id);
+                    var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                    foreach (var record in records)
+                    {
+                        var recpient = new ModuleReceordAndRecepients()
+                        {
+                            RecordId = record.Id,
+                            Emails = new List<string>()
+                        };
+                        /*if (!string.IsNullOrEmpty(record.CustomerEmail))
+                        {
+                            recpient.Emails.Add(record.CustomerEmail);
+                        }*/
+
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == record.Customer_Id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                        {
+                            recpient.Emails.Add(customerObj.Email);
+                        }
+                        recepients.Add(recpient);
+                    }
+                }
+            }
             return recepients;
         }
 
@@ -353,7 +387,7 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (string address in toAddress)
                     {
                         var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, null);
-
+                        
                         if (share.ModuleId > 0 && share.RecordId > 0)
                         {
                             //log the mail sent history
@@ -405,6 +439,12 @@ namespace Avalia.Urdal.API.Controllers
 
                         await _leadRepo.Update(obj);
                     }
+                }
+                else if (share.ModuleId == (int)ModuleIdConstants.OFFER)
+                {
+                    var offerObj = await _offerRepo.GetById(share.RecordId);
+                    string receipents = toAddress != null ? JsonConvert.SerializeObject(toAddress) : null;
+                    await _offerService.addHistory(offerObj, "Followup Mail Sent", receipents, null, true, share.TemplateId, Constants.OFFER_HISTORY_TYPE_MAIL);
                 }
             }
 
