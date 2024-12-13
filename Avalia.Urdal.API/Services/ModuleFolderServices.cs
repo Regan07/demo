@@ -17,8 +17,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Reflection;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Services
 {

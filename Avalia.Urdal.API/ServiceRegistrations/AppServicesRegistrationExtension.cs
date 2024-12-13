@@ -190,7 +190,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
             services.AddScoped<ITripletexHangfireServices,  TripletexHangfireServices>();
             services.AddScoped<IMailHistoryHangfireServices, MailHistoryHangfireServices>();
-            services.AddScoped<ISendMailHangfireServices, SendMailHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
             services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
             services.AddScoped<IEquipmentHangfireServices, EquipmentHangfireServices>();
