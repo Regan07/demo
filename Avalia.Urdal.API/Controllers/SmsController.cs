@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> orderRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<SmsSentTrack> smsSentTrackRepository,
-            IDBRepository<Invoice> invoiceRepository)
+            IDBRepository<Invoice> invoiceRepository,
             IDBRepository<Offer> offerRepository)
         {
             _smsServices = smsServices;
