@@ -17,8 +17,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Reflection;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -389,6 +387,17 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncLeadFolder(obj);
                             await _leadRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.INSPECTION:
+                    {
+                        var obj = await _inspectionRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncInspectionFolder(obj);
+                            await _inspectionRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
