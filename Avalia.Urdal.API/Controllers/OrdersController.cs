@@ -2463,7 +2463,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<List<ModuleAttachments>> GetModuleAttachments(int recordId)
         {
             List<ModuleAttachments> moduleAttachments = new List<ModuleAttachments>();
-            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId);
+            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId && x.Module_Id == (int)ModuleIdConstants.ORDER);
             var _data = _datas.OrderBy(x => x.Position);
             foreach (var item in _data)
             {
