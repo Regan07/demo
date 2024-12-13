@@ -47,7 +47,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IMapper _mapper;
-        private readonly ISendMailHangfireServices _sendMailHangfireServices;
 
         public MailShareHangfireServices(IConfiguration configuration,
                                         IDBBackgroundActionsManager backgroundActionsManager,
@@ -57,8 +56,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         ILoggerManager loggerManager,
                                         IMapper mapper,
                                         IPdfMergerServices pdfMergerServices,
-                                        ISecondarySharePointGraphServices secondarySharePointGraphServices,
-                                        ISendMailHangfireServices sendMailHangfireServices)
+                                        ISecondarySharePointGraphServices secondarySharePointGraphServices)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
@@ -69,7 +67,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _mapper = mapper;
             _pdfMergerServices = pdfMergerServices;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
-            _sendMailHangfireServices = sendMailHangfireServices;
         }
 
 
