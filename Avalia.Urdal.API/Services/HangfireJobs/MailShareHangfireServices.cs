@@ -151,6 +151,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
                     }
+                    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 15) // df wiig
+                    {
+                        orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+                    }
                 } 
                 else // Order confirmation
                 {
