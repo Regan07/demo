@@ -23,6 +23,7 @@ using Avalia.Urdal.DAL;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.API.Services;
 using System.IO;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -40,7 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepo;
-        private readonly ISendMailHangfireServices _sendMailHangfireServices;
+        private readonly IMailShareHangfireServices _mailShareHangfireServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -55,10 +56,10 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
             IDBRepository<LeadHistory> leadHistoryRepo,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepo,
-            ISendMailHangfireServices sendMailHangfireServices,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices,
             IDocumentManagementServices documentManagementServices,
+            IMailShareHangfireServices mailShareHangfireServices,
             IAuthServices authServices,
             ILeadService leadService,
             IConfiguration configuration)
@@ -71,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentRepository = equipmentRepository;
             _moduleAttachmentFileRepo = moduleAttachmentFileRepo;
             _mailSentHistoryRepo = mailSentHistoryRepo;
-            _sendMailHangfireServices = sendMailHangfireServices;
+            _mailShareHangfireServices = mailShareHangfireServices;
             _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _defaultMailContentServices = defaultMailContentServices;
             _documentManagementServices = documentManagementServices;
@@ -340,7 +341,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
 
-                        Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, to, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
+                        Hangfire.BackgroundJob.Schedule(() => _mailShareHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, to, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
                     }
                 }
                 else
@@ -349,7 +350,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
 
-                    Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
+                    Hangfire.BackgroundJob.Schedule(() => _mailShareHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
                 }
             }
             else

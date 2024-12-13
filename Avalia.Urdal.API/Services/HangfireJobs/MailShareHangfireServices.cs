@@ -32,6 +32,7 @@ using Shark.PdfConvert;
 using System.Text;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DTO;
+using NuGet.Packaging;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -77,6 +78,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
             return tenantObj;
+        }
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task SendMail(SmtpConfiguration smtpConfiguration, int ModuleId, int RecordId, string fromAddress, List<string> toAddress, List<string> ccAddress, List<string> bccAddress, string subject, string body, Tenant tenant, int mailSentHistoryId = 0)
+        {
+            IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+            var attachments = await GetModuleRecordAttachments(tenant, (int)ModuleId, RecordId);
+
+            var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments);
+
+            //log the mail sent history
+            await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, 0, null, mailSentHistoryId);
         }
 
         public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, ShareAttachment share = null)
@@ -349,26 +363,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            var _attachmentFiles = await GetInvoiceAttachmentFile(getOrder.Id, tenant);
-            if (_attachmentFiles != null && _attachmentFiles.Any())
-            {
-                var tempPath = CommonHelper.GetTempFolderPath();
-
-                var dmsType = getDMSType(tenant);
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
-
-                foreach (var item in _attachmentFiles)
-                {
-                    var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
-                    if (System.IO.File.Exists(filePath))
-                    {
-                        AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
-                        attachments.Add(spAttachment);
-                    }
-                }
-            }
+            attachments.AddRange(await GetModuleRecordAttachments(tenant, (int)ModuleIdConstants.ORDER, getOrder.Id));
 
             // to be included on sharepoint while sync
             List<string> filePaths = new List<string>();
@@ -496,24 +491,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 MailId = mailId
             };
             await _orderHistoriesRepository.Add(orderHistory);
-        }
-
-        private async Task<List<ModuleAttachments>> GetInvoiceAttachmentFile(int offerId, Tenant tenant)
-        {
-            List<ModuleAttachments> attachments = new List<ModuleAttachments>();
-             IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository = new DBRepository<ModuleAttachmentFile>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == offerId);
-            var _data = _datas.OrderBy(x => x.Position);
-            foreach (var item in _data)
-            {
-                attachments.Add(new ModuleAttachments
-                {
-                    FileId = item.FilePath,
-                    FileName = item.FileName,
-                    Position = item.Position ?? 0
-                });
-            }
-            return attachments;
         }
 
         private async Task<bool> uploadedGeneretedPdfToDMS(string sharePointOrAzurePath, Tenant tenant, string pdfPath)
@@ -960,6 +937,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 standardFooter = standardFooterObj.Content;
             }
 
+            var recordId = model.Inspection_Ids != null && model.Inspection_Ids.Count == 1 ? model.Inspection_Ids[0] : 0;
+            var attachments = new List<AttachmentModel>();
+            if (recordId > 0)
+            {
+                attachments.AddRange(await GetModuleRecordAttachments(tenant, (int)ModuleIdConstants.INSPECTION, recordId));
+            }
+
+
             body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
             body = body.Replace("{standard_footer}", standardFooter);
 
@@ -981,6 +966,52 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INSPECTION, inspection.Id, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, mailId, 0, null, 0);
                 }
             }
+        }
+
+        public async Task<List<AttachmentModel>> GetModuleRecordAttachments (Tenant tenant, int moduleId, int recordId)
+        {
+            var _attachmentFiles = await GetModuleAttachmentFiles(tenant, moduleId, recordId);
+
+            var attachments = new List<AttachmentModel>();
+            if (_attachmentFiles != null && _attachmentFiles.Any())
+            {
+                var tempPath = CommonHelper.GetTempFolderPath();
+
+                var dmsType = getDMSType(tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
+
+                foreach (var item in _attachmentFiles)
+                {
+                    var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                    if (System.IO.File.Exists(filePathAttachment))
+                    {
+                        AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
+                        attachments.Add(spAttachment);
+                    }
+                }
+            }
+
+            return attachments;
+        }
+
+        private async Task<List<ModuleAttachments>> GetModuleAttachmentFiles(Tenant tenant, int moduleId, int recordId)
+        {
+            IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository = new DBRepository<ModuleAttachmentFile>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            List<ModuleAttachments> attachments = new List<ModuleAttachments>();
+            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId && x.Module_Id == moduleId);
+            var _data = _datas.OrderBy(x => x.Position);
+            foreach (var item in _data)
+            {
+                attachments.Add(new ModuleAttachments
+                {
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = item.Position ?? 0
+                });
+            }
+            return attachments;
         }
 
         public int getDMSType(Tenant tenantObj)
