@@ -160,6 +160,9 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal MaterialCost { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal PickedMaterialCost { get; set; }
+
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Invoiced_Excl_Vat { get; set; }
