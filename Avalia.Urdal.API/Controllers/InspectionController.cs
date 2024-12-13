@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetialRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
+        private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IInspectionServices _inspectionServices;
         private readonly IAzureBlobServices _azureBlobServices;
@@ -61,6 +62,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
             IChecklistApiServices checklistApiServices,
             IInspectionServices inspectionServices,
             IConfiguration configuration)
@@ -73,6 +75,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentInspectionDetialRepository = equipmentInspectionDetialRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
             _inspectionChecklistRepository = inspectionChecklistRepository;
+            _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _equipmentRepository = equipmentRepository;
             _checklistApiServices = checklistApiServices;
             _inspectionServices = inspectionServices;
@@ -102,6 +105,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_view/{id}")]
         public async Task<ActionResult<InspectionDetailViewModel>> GetView(
              [FromServices] IDBRepository<User> userRepository,
+             [FromServices] IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
              [FromServices] IDBProcedureRepository dBProcedureRepository,
             int id)
         {
@@ -148,6 +152,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            result.AttachmentsCount = await moduleAttachmentFileRepository.GetTotalCount(x => x.Record_Id == id && x.Module_Id == (int)ModuleIdConstants.INSPECTION);
+
             return result;
         }
 
@@ -182,7 +188,63 @@ namespace Avalia.Urdal.API.Controllers
             return inspectionPaginationResult;
         }
 
-        
+        [HttpGet]
+        [Route("get_module_attachments")]
+        public async Task<List<ModuleAttachments>> GetModuleAttachments(int recordId)
+        {
+            List<ModuleAttachments> moduleAttachments = new List<ModuleAttachments>();
+            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId && x.Module_Id == (int)ModuleIdConstants.INSPECTION);
+            var _data = _datas.OrderBy(x => x.Position);
+            foreach (var item in _data)
+            {
+                moduleAttachments.Add(new ModuleAttachments
+                {
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = item.Position ?? 0
+                });
+            }
+            return moduleAttachments;
+        }
+
+        [HttpPost]
+        [Route("save_module_attachments")]
+        public async Task<ActionResult<bool>> InvoiceAttachmentsFiles(ModuleAttachmentsRequest request)
+        {
+            try
+            {
+                if (request.Attachments != null)
+                {
+                    await SaveInvoiceAttachments(request.Attachments, request.RecordId);
+                }
+
+                return true;
+            }
+            catch
+            {
+
+                return false;
+            }
+        }
+
+        private async Task SaveInvoiceAttachments(List<ModuleAttachments> invoiceAttachments, int recordId)
+        {
+            await _moduleAttachmentFileRepository.DeleteMultiple(x => x.Record_Id == recordId);
+            int _position = 0;
+            foreach (var item in invoiceAttachments)
+            {
+                await _moduleAttachmentFileRepository.Add(new ModuleAttachmentFile
+                {
+                    FileName = item.FileName,
+                    FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
+                    Module_Id = (int)ModuleIdConstants.INSPECTION,
+                    Record_Id = recordId,
+                    Position = _position,
+                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                });
+                _position = _position + 1;
+            }
+        }
 
         [HttpPost]
         [Route("paginate_filter_as_simplified/{inspection_id}")]
