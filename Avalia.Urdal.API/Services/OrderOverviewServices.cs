@@ -33,6 +33,7 @@ using Microsoft.SharePoint.Client.RecordsRepository;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using Microsoft.CodeAnalysis.CSharp;
 using AutoMapper;
+using Spire.Additions.Xps.Schema;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -83,6 +84,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
+        private readonly IDBRepository<PackingList> _packingListsRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -139,7 +141,8 @@ namespace Avalia.Urdal.API.Services
             IMapper mapper,
             IWarehouseServices warehouseServices,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentRepository,
-            IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository)
+            IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
+            IDBRepository<PackingList> packingListsRepository)
             
         {
             _configuration = configuration;
@@ -193,6 +196,7 @@ namespace Avalia.Urdal.API.Services
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
             _serviceContractRepository = serviceContractRepository;
             _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
+            _packingListsRepository = packingListsRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -3817,7 +3821,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         packingList = new PackingList();
-                        bool canCreateNewList = await canCreateNewPackingList(packModels.ToList());
+                        bool canCreateNewList = true;// await canCreateNewPackingList(packModels.ToList());
                         if (canCreateNewList)
                         {
                             packingList.OrderId = orderId;
@@ -3861,31 +3865,19 @@ namespace Avalia.Urdal.API.Services
                                     orderLine.IsPacked = true;
                                     orderLine = await _orderOverviewRepository.Update(orderLine);
 
-                                    var existingPacked = await _packingListItemsRepository.GetSingle(x => x.OrderOverviewId == orderLine.Id);
                                     var addedRecord = new PackingListItemModel();
-                                    if (existingPacked != null)
-                                    {
-                                        existingPacked.PackedQty = existingPacked.PackedQty + model.PackQty;
-                                        existingPacked.RestQty = (existingPacked.Qty - existingPacked.PackedQty);
-                                        var addedItem = await _packingListItemsRepository.Update(existingPacked);
-                                        var serialized = JsonConvert.SerializeObject(addedItem);
-                                        addedRecord = JsonConvert.DeserializeObject<PackingListItemModel>(serialized);
-                                        addedRecord.NewPackedQty = model.PackQty;
-                                    }
-                                    else
-                                    {
-                                        //add packinglist item
-                                        PackingListItem packingListItem = new PackingListItem();
-                                        packingListItem.PackingListId = packingList.Id;
-                                        packingListItem.OrderOverviewId = orderLine.Id;
-                                        packingListItem.PackedQty = model.PackQty;
-                                        packingListItem.Qty = actualQty;
-                                        packingListItem.RestQty = restQty;
-                                        var addedItem = await _packingListItemsRepository.Add(packingListItem);
-                                        var serialized = JsonConvert.SerializeObject(addedItem);
-                                        addedRecord = JsonConvert.DeserializeObject<PackingListItemModel>(serialized);
-                                        addedRecord.NewPackedQty = model.PackQty;
-                                    }
+                                    //add packinglist item
+                                    PackingListItem packingListItem = new PackingListItem();
+                                    packingListItem.PackingListId = packingList.Id;
+                                    packingListItem.OrderOverviewId = orderLine.Id;
+                                    packingListItem.PackedQty = model.PackQty;
+                                    packingListItem.Qty = actualQty;
+                                    // packingListItem.RestQty = restQty;
+                                    var addedItem = await _packingListItemsRepository.Add(packingListItem);
+                                    var serialized = JsonConvert.SerializeObject(addedItem);
+                                    addedRecord = JsonConvert.DeserializeObject<PackingListItemModel>(serialized);
+                                    addedRecord.NewPackedQty = model.PackQty;
+
                                     packedItems.Add(addedRecord);
                                 }
 
@@ -3965,10 +3957,10 @@ namespace Avalia.Urdal.API.Services
 
                             foreach (var materialItem in materials)
                             {
-                                var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == materialItem.Id);
-                                if (getPackedItem != null)
+                                var getPackedItems = packedItems.Where(x => x.OrderOverviewId == materialItem.Id);
+                                if (getPackedItems != null)
                                 {
-                                    bool isFullyPacked = checkIfFullyPacked(getPackedItem);
+                                    bool isFullyPacked = checkIfFullyPacked(getPackedItems.ToList(), materialItem);
                                     materialItem.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
                                     await _orderOverviewRepository.Update(materialItem);
                                 }
@@ -3994,10 +3986,10 @@ namespace Avalia.Urdal.API.Services
                                     await _drainFillRepository.Update(drainFillObj);
                                 }
 
-                                var getPackedItem = packedItems.FirstOrDefault(x => x.OrderOverviewId == overviewDrainAndFill.Id);
-                                if (getPackedItem != null)
+                                var getPackedItems = packedItems.Where(x => x.OrderOverviewId == overviewDrainAndFill.Id);
+                                if (getPackedItems != null)
                                 {
-                                    bool isFullyPacked = checkIfFullyPacked(getPackedItem);
+                                    bool isFullyPacked = checkIfFullyPacked(getPackedItems.ToList(), overviewDrainAndFill);
                                     overviewDrainAndFill.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
                                     await _orderOverviewRepository.Update(overviewDrainAndFill);
                                 }
@@ -4034,17 +4026,6 @@ namespace Avalia.Urdal.API.Services
             return numStarts;
         }
 
-        private async Task<bool> canCreateNewPackingList(List<PackingListSaveModel> packModels)
-        {
-            var selectOrderLines = packModels.Select(x => x.OrderLineId);
-            if (selectOrderLines.Any())
-            {
-                var existingPacks = await _packingListItemsRepository.GetMultiple(x => selectOrderLines.Contains(x.OrderOverviewId));
-                return selectOrderLines.Distinct().Count() != existingPacks.Count();
-            }
-            return true;
-        }
-
         public async Task ReversePackingList(int orderId, List<PackingListSaveModel> models, bool putBackStock, bool fromCreditNote = false)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
@@ -4063,8 +4044,9 @@ namespace Avalia.Urdal.API.Services
                     List<int> contentIds = new List<int>();
                     foreach (var item in models)
                     {
-                        var packedItem = packingItems.FirstOrDefault(x => x.OrderOverviewId == item.OrderLineId);
-                        bool isFullyReturned = await canResetPackedProperty(item, packedItem);
+                        var packedItems = packingItems.Where(x => x.OrderOverviewId == item.OrderLineId).OrderByDescending(x => x.Id).ToList();
+                        if (packedItems == null) packedItems = new List<PackingListItem>();
+                        bool isFullyReturned = await canResetPackedProperty(item, packedItems.ToList());
 
                         var orderMaterial = orderMaterials.FirstOrDefault(x => x.Id == item.OrderLineId);
                         if (orderMaterial != null)
@@ -4076,7 +4058,9 @@ namespace Avalia.Urdal.API.Services
                                 await _orderOverviewRepository.Update(orderMaterial);
                             }
 
-                            if (packedItem != null && packedItem.RestQty > 0 && orderMaterial.IsPackedAndStockAdjusted == true)
+                            var packedQty = packedItems.Sum(x => x.PackedQty ?? 0);
+                            var restQty = orderMaterial.Qty - packedQty;
+                            if (restQty > 0 && orderMaterial.IsPackedAndStockAdjusted == true)
                             {
                                 orderMaterial.IsPackedAndStockAdjusted = null;
                                 await _orderOverviewRepository.Update(orderMaterial);
@@ -4098,15 +4082,18 @@ namespace Avalia.Urdal.API.Services
                                         var childRecord = orderMaterials.FirstOrDefault(x => x.Id == child);
                                         if (childRecord != null)
                                         {
-                                            var childPackedItem = packingItems.FirstOrDefault(x => x.OrderOverviewId == childRecord.Id);
-                                            bool isChildFullyReturned = await canResetPackedProperty(item, childPackedItem);
+                                            var childPackedItems = packingItems.Where(x => x.OrderOverviewId == childRecord.Id).OrderByDescending(x => x.Id).ToList();
+                                            if (childPackedItems == null) childPackedItems = new List<PackingListItem>();
+                                            bool isChildFullyReturned = await canResetPackedProperty(item, childPackedItems.ToList());
                                             if (isChildFullyReturned)
                                             {
                                                 childRecord.IsPacked = false;
                                                 childRecord = await _orderOverviewRepository.Update(childRecord);
                                             }
 
-                                            if (childPackedItem != null && childPackedItem.RestQty > 0 && childRecord.IsPackedAndStockAdjusted == true)
+                                            var childPackedQty = childPackedItems.Sum(x => x.PackedQty ?? 0);
+                                            var childRestQty = childRecord.Qty - childPackedQty;
+                                            if (childRestQty > 0 && childRecord.IsPackedAndStockAdjusted == true)
                                             {
                                                 childRecord.IsPackedAndStockAdjusted = null;
                                                 await _orderOverviewRepository.Update(childRecord);
@@ -4117,14 +4104,15 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        if (packedItem != null)
+                        if (packedItems.Any())
                         {
-                            decimal packOrReturnQty = packedItem.PackedQty ?? 0;
+                            decimal packOrReturnQty = 0;
                             if (item.ReturnQty > 0)
                             {
                                 packOrReturnQty = item.ReturnQty;
                             }
-                            listItemsModel.Add(new PackingListItemModel() { OrderOverviewId = item.OrderLineId, NewPackedQty = packOrReturnQty, PackedQty = packedItem.PackedQty, Qty = packedItem.Qty, PackingListId = packedItem.PackingListId, RestQty = packedItem.RestQty, Id = packedItem.Id });
+                            listItemsModel.Add(new PackingListItemModel() { OrderOverviewId = item.OrderLineId, NewPackedQty = packOrReturnQty });
+                            // listItemsModel.Add(new PackingListItemModel() { OrderOverviewId = item.OrderLineId, NewPackedQty = packOrReturnQty, PackedQty = packedItem.PackedQty, Qty = packedItem.Qty, PackingListId = packedItem.PackingListId, RestQty = packedItem.RestQty, Id = packedItem.Id });
                         }
                     }
 
@@ -4247,42 +4235,72 @@ namespace Avalia.Urdal.API.Services
             return false;
         }
 
-        private async Task<bool> canResetPackedProperty(PackingListSaveModel item, PackingListItem packedItem)
+        private async Task<bool> canResetPackedProperty(PackingListSaveModel item, List<PackingListItem> packedItems)
         {
             bool isFullyReturned = false;
+            List<int> deletedItems = new List<int>();
 
-            if (packedItem != null)
+            if (packedItems.Any() == true && item.ReturnQty > 0)
             {
-                if (item.ReturnQty > 0)
+                foreach (var packedItem in packedItems)
                 {
-                    // it is from return! do subtract the qty!
-                    packedItem.PackedQty = packedItem.PackedQty - item.ReturnQty;
-                    packedItem.RestQty = (packedItem.Qty - packedItem.PackedQty);
-                    if (packedItem.PackedQty == 0)
+                    var packedQty = packedItem.PackedQty ?? 0;
+
+                    if (packedQty > 0 && item.ReturnQty > 0)
                     {
-                        // If Packed goes 0, then delete the packing!
-                        isFullyReturned = true;
-                        await _packingListItemsRepository.Delete(packedItem);
+                        var toBeReduced = Math.Min(packedQty, item.ReturnQty);
+
+                        packedItem.PackedQty -= toBeReduced;
+
+                        item.ReturnQty -= toBeReduced;
+
+                        if (packedItem.PackedQty <= 0)
+                        {
+                            deletedItems.Add(packedItem.PackingListId);
+                            await _packingListItemsRepository.Delete(packedItem);
+                        }
+                        else
+                        {
+                            await _packingListItemsRepository.Update(packedItem);
+                        }
+
+                        if (item.ReturnQty == 0)
+                        {
+                            break;
+                        }
                     }
-                    else
-                    {
-                        await _packingListItemsRepository.Update(packedItem);
-                    }
-                }
-                else
-                {
-                    isFullyReturned = true;
-                    await _packingListItemsRepository.Delete(packedItem);
                 }
             }
+
+            // Removed the packing slip itself if all the items are removed!
+            if (deletedItems.Any())
+            {
+                var allPackedItems = await _packingListItemsRepository.GetMultiple(x => deletedItems.Contains(x.PackingListId));
+                var allPackedSlips = await _packingListsRepository.GetMultiple(x => deletedItems.Contains(x.Id));
+                foreach (var packedId in deletedItems)
+                {
+                    var itemsExists = allPackedItems.Any(x => x.PackingListId == packedId);
+                    if (!itemsExists)
+                    {
+                        // delete the slip!
+                        var packedSlip = allPackedSlips.FirstOrDefault(x => x.Id == packedId);
+                        await _packingListsRepository.Delete(packedSlip);
+                    }
+                }
+            }
+
+            isFullyReturned = packedItems.Sum(x => x.PackedQty ?? 0) == 0;
             return isFullyReturned;
         }
 
-        private bool checkIfFullyPacked(PackingListItem packedItem)
+        private bool checkIfFullyPacked(List<PackingListItemModel> packedItems, OrderOverview orderOverview)
         {
-            if (packedItem != null)
+            if (packedItems.Any())
             {
-                return (packedItem.RestQty == 0 || packedItem.RestQty == null);
+                var qty = orderOverview.Qty;
+                var packedQty = packedItems.Sum(x => x.PackedQty);
+                var restQty = qty - packedQty;
+                return (restQty == 0 || restQty == null);
             }
             return false;
         }
@@ -4955,14 +4973,6 @@ namespace Avalia.Urdal.API.Services
                         var productIds = pickedMaterials.Select(x => x.Product_Id).Distinct().ToList();
                         if (productIds == null) productIds = new List<int?>();
                         var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>(x => productIds.Contains(x.Id));
-
-                        //var materialIds = pickedMaterials.Select(x => x.Id).Distinct().ToList();
-                        //var packedItems = new List<PackingListItem>();
-                        //if (materialIds.Any())
-                        //{
-                        //    var result = await _packingListItemsRepository.GetMultiple(x => materialIds.Contains(x.OrderOverviewId));
-                        //    packedItems = result.ToList();
-                        //}
 
                         foreach (var order in pickedMaterials)
                         {

@@ -143,10 +143,20 @@ BEGIN
         WHEN sc.HasProductionModule = 1 THEN ProductWorkFlow.Is_Generate_WIN
         ELSE 0
     END AS IsGenerateWIN,
-    PackingListItem.PackingListId,
-    PackingList.Number as PackingListNumber,
-	PackingListItem.PackedQty as PackedQty,
-    PackingList.DateOn as PackedOn,
+	(
+        SELECT 
+            PackingList.Id AS PackingListId,
+			PackingList.Number as PackingListNumber,
+            PackingList.DateOn AS PackedOn,
+            PackingListItem.PackedQty AS PackedQty
+        FROM 
+            PackingListItem
+        LEFT JOIN 
+            PackingList ON PackingList.Id = PackingListItem.PackingListId
+        WHERE 
+            PackingListItem.OrderOverviewId = OrderOverview.Id
+        FOR JSON PATH
+    ) AS PackingListData,
     CopiedOrder.Number as CopiedToOrderNumber,
     Expense.Title as ExpenseTitle,
     Expense.Sharepoint_Id as ExpenseSharePointId,
@@ -191,8 +201,6 @@ BEGIN
     -- LEFT JOIN Stock ON Stock.ProductId = OrderOverview.Product_Id AND (OrderOverview.WarehouseId is not null AND OrderOverview.WarehouseId = Stock.WarehouseId) AND (OrderOverview.LocationId is not null AND OrderOverview.LocationId = Stock.LocationId)
     LEFT JOIN Warehouse ON Warehouse.Id = OrderOverview.WarehouseId
     LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = OrderOverview.LocationId
-    LEFT JOIN PackingListItem ON PackingListItem.OrderOverviewId = OrderOverview.Id
-    LEFT JOIN PackingList ON PackingList.Id = PackingListItem.PackingListId
     LEFT JOIN [Order] CopiedOrder ON CopiedOrder.Id = OrderOverview.CopiedToOrderId
     LEFT JOIN ProductGroup ON ProductGroup.Id  = OrderOverview.ProductGroupId AND ProductGroup.IsActive = 1
     LEFT JOIN TripletexSupplierInvoice ON TripletexSupplierInvoice.SupplierInvoiceId = OrderOverview.Supplier_InvoiceId
