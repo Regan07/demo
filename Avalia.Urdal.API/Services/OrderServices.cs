@@ -94,6 +94,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionRepository;
+        private readonly IDBRepository<PackingListItem> _packingListItemRepository;
         private readonly IChecklistApiServices _checklistApiServices;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -197,6 +198,7 @@ namespace Avalia.Urdal.API.Services
             ISmsServices smsServices,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
+            IDBRepository<PackingListItem> packingListItemRepository,
             IMapper mapper)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
@@ -282,7 +284,7 @@ namespace Avalia.Urdal.API.Services
             _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _equipmentInspectionRepository = equipmentInspectionRepository;
             _checklistApiServices = checklistApiServices;
-
+            _packingListItemRepository = packingListItemRepository;
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -342,6 +344,7 @@ namespace Avalia.Urdal.API.Services
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                 var allOrderBalances = await _orderBalanceRepository.GetAll();
                 var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
+                var packingListItem = await _packingListItemRepository.GetAll();
 
 
                 var projectIds = allProjects.Select(x => x.Id).ToList();
@@ -389,7 +392,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var order in currentOrders)
                     {
                         var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee,
-                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, hourCostMatrices, true, request);
+                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, packingListItem, allOrderBalances, hourCostMatrices, true, request);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -524,7 +527,7 @@ namespace Avalia.Urdal.API.Services
                 bool getHourCostFromEmployee = systemConfig != null && systemConfig.Get_Hour_Cost_From_Employee;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                 var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
-
+                var packingListItem = await _packingListItemRepository.GetAll();
                 var allProjects = await _projectsRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
 
                 var orderTypes = await _orderTypesRepository.GetAll();
@@ -599,7 +602,7 @@ namespace Avalia.Urdal.API.Services
 
                     reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours,
                                                             getHourCostFromEmployee, allUsers, workTypes,
-                                                            allSupplierInvoices, allInvoices,
+                                                            allSupplierInvoices, allInvoices, packingListItem,
                                                             allOrderBalances, hourCostMatrices, false, request);
 
                     if (order.Type_Id != null && order.Type_Id > 0)
@@ -641,9 +644,11 @@ namespace Avalia.Urdal.API.Services
                                                             IEnumerable<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId> getAllHours,
                                                             bool getHourCostFromEmployee, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, IEnumerable<WorkType> workTypes,
                                                             IEnumerable<DTO_TripletexSupplierInvoiceSimplifiedModel> allSupplierInvoices, IEnumerable<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus> allInvoices,
+                                                            IEnumerable<PackingListItem> allPackingListItems,
                                                             IEnumerable<OrderBalance> allOrderBalances, IEnumerable<HourCostMatrix> hourCostMatrices, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
             decimal materialCost = 0;
+            decimal pickedmaterialCost = 0;
             decimal unInvoicedExcludingVat = 0;
             var getOrderOverviews = orderOverviewItems.Where(x => x.Order_Id == order.Id
                                                                     && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
@@ -710,6 +715,19 @@ namespace Avalia.Urdal.API.Services
                         materialCost = materialCost + (orderProduct.Cost ?? 0);
                     }
 
+                    var totalPackedOrderQty = allPackingListItems
+                        .Where(x => x.OrderOverviewId == orderProduct.Id)
+                        .Sum(x => x.PackedQty);
+
+                    if ((orderProduct.Parent_Row == null || orderProduct.Parent_Row == 0)
+                        && (orderProduct.IsPackage == null || orderProduct.IsPackage == false)
+                        && (orderProduct.Is_Parent_Row == null || orderProduct.Is_Parent_Row == false)
+                        && (orderProduct.IsFixedPriceRow == null || orderProduct.IsFixedPriceRow == false)
+                        && (totalPackedOrderQty >= 1))
+                    {
+                        pickedmaterialCost = pickedmaterialCost + (orderProduct.Cost ?? 0);
+                    }
+
                     decimal uninvoicedCost = 0;
                     if ((orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
                         && (orderProduct.Parent_Row == null || orderProduct.Parent_Row == 0)
@@ -737,6 +755,7 @@ namespace Avalia.Urdal.API.Services
 
 
             reportItem.MaterialCost = materialCost;
+            reportItem.PickedMaterialCost = pickedmaterialCost;
             // Get Total Hours Involved On An Order
             reportItem.TotalHours = 0;
 
@@ -977,6 +996,9 @@ namespace Avalia.Urdal.API.Services
                             case "materialcost":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.materialCost", lang, translations);
                                 break;
+                            case "pickedmaterialcost":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.pickedMaterialCost", lang, translations);
+                            break;
                             case "total_cost":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations);
                                 break;
@@ -1081,6 +1103,16 @@ namespace Avalia.Urdal.API.Services
                                         if (materialcost != 0)
                                         {
                                             value = materialcost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "pickedmaterialcost":
+                                    {
+                                        var pickedmaterialcost = Math.Round(item.PickedMaterialCost, 2, MidpointRounding.AwayFromZero);
+                                        if (pickedmaterialcost != 0)
+                                        {
+                                            value = pickedmaterialcost;
                                             worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
@@ -1223,6 +1255,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "materialcost":
                                 value = recordsList.Sum(x => Math.Round(x.MaterialCost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "pickedmaterialcost":
+                                value = recordsList.Sum(x => Math.Round(x.PickedMaterialCost, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "invoiced_excl_vat":
                                 value = recordsList.Sum(x => Math.Round(x.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
