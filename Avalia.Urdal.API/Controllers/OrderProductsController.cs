@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
                     isRecordFound = (qty - totalPacked) > 0;
                 }
             }
-            return false;
+            return isRecordFound;
         }
 
         [HttpPost]
