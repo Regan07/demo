@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -50,6 +51,9 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public int? AttachmentsCount { get; set; }
 
+        public DateTime? OfferSentAt { get; set; }
+        public DateTime? FollowupSent { get; set; }
+        public string FollowupSentType { get; set; }
         public int? Total { get; set; }
     }
 
