@@ -281,6 +281,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool ShowAvailable { get; set; }
         public bool ShowOnlyAvailable { get; set; }
         public int? CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public bool GlobalSearchCustomerName { get; set; }
 
     }
 
@@ -321,6 +322,7 @@ namespace Avalia.Urdal.BLL.Models
         public string TotalExVatTo { get; set; }
         public int? Completion_Type { get; set; }
         public string MailStatus { get; set; }
+        public List<int> SalesAccountIds { get; set; }
     }
 
 

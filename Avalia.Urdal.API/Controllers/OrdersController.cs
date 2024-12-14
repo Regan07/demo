@@ -32,6 +32,9 @@ using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.AspNetCore.Hosting;
 using System.Text;
 using Avalia.Urdal.API.Services;
+using System.IO.Compression;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using System.CodeDom;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -2198,137 +2201,37 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("pdf_share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailShareHangfireServices mailShareHangfireServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
              int order_id,
              ShareAttachment share)
         {
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + share.FileName;
-            if (!System.IO.File.Exists(filePath))
-            {
-                return false;
-            }
-            List<AttachmentModel> attachments = new List<AttachmentModel>();
-            AttachmentModel attachment = new AttachmentModel();
-            attachment.OriginalFileName = Path.GetFileName(filePath);
-            if (!string.IsNullOrEmpty(share.VisibleFileName))
-            {
-                attachment.OriginalFileName = share.VisibleFileName;
-            }
-
-            attachment.PhysicalPath = filePath;
-            attachments.Add(attachment);
-            // add attached files to mail
-            string storagePath = getSaleOrderTempLocation(order_id, Constants.ATTACHMENT_SALE);
-            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
-            // to be included on mail attachment
-            if (Directory.Exists(storagePathSP))
-            {
-                foreach (string file in Directory.EnumerateFiles(storagePathSP))
-                {
-                    AttachmentModel attachmentSub = new AttachmentModel();
-                    attachmentSub.OriginalFileName = Path.GetFileName(file);
-                    attachmentSub.PhysicalPath = file;
-                    attachments.Add(attachmentSub);
-                }
-            }
-            var _attachmentFiles = await GetInvoiceAttachmentFile(order_id);
-            if (_attachmentFiles != null && _attachmentFiles.Any())
-            {
-                var tempPath = CommonHelper.GetTempFolderPath();
-                foreach (var item in _attachmentFiles)
-                {
-                    if (!string.IsNullOrEmpty(item.FileId))
-                    {
-                        var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
-
-                        var filePathAttachment = await documentManagementServices.DownloadFile(item.FileId, item.FileId, downloadDir);
-                        if (System.IO.File.Exists(filePath))
-                        {
-                            AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
-                            attachments.Add(spAttachment);
-                        }
-                    }
-                }
-            }
-
-            // to be included on sharepoint while sync
-            List<string> filePaths = new List<string>();
-            if (Directory.Exists(storagePath))
-            {
-                foreach (string file in Directory.EnumerateFiles(storagePath))
-                {
-                    filePaths.Add(file);
-                }
-            }
-
-            string body = string.Empty;
-            if (!string.IsNullOrEmpty(share.Body))
-            {
-                body = share.Body;
-            }
-
-            var fromUser = share.FromMailAddress;
-            if (string.IsNullOrEmpty(fromUser))
-            {
-                fromUser = _smtpConfiguration.From;
-            }
-
-
             var getOrder = await _dBRepository.GetById(order_id);
-
-            if(getOrder == null)
+            if (getOrder == null)
             {
-                getOrder = new Order();
+                return NotFound();
             }
-
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
-
-            //add history
-            string receipents = share.To != null ? JsonConvert.SerializeObject(share.To) : null;
-            await _orderServices.AddHistory(getOrder, "SentConfirmation", receipents, mailId);
-
-            //add mail history tracking
-            await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, getOrder.Id, fromUser, share.To, null, null, share.Subject, body, mailId, 0);
+            // If not already folder created
+            getOrder = await _moduleFolderServices.SyncOrderFolder(getOrder);
+            getOrder = await _dBRepository.Update(getOrder);
 
 
-            if (getOrder != null && (filePaths != null && filePaths.Count > 0))
-            {
-                var userId = _authServices.GetUserId();
-                Dictionary<string, object> props = new Dictionary<string, object>();
-                props.Add("Name", "FileLeafRef");
+            var dbName = _authServices.GetDbName();
+            var userId = _authServices.GetUserId();
+            var lang = _authServices.GetSystemLang();
+            var webRootPath = _hostingEnvironment.WebRootPath;
+            bool include_checklists = share.ReportType == 3;
 
-                // If not already folder created
-                getOrder = await _moduleFolderServices.SyncOrderFolder(getOrder);
-                getOrder = await _dBRepository.Update(getOrder);
+            var model = new HtmlContentModel() {
+                Content = share.Content,
+                FileName = share.FileName,
+                ReportType = share.ReportType
+            };
 
-                // Upload files to order sharepoint folder
-                string parentId = null;
-                if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
-                {
-                    parentId = getOrder.SharePoint_Id;
-                }
-                else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
-                {
-                    parentId = getOrder.AzureSharePath;
-                }
 
-                // Sync files to sharepoint/azure
-                foreach (var currentFilePath in filePaths)
-                {
-                    await _documentManagementServices.UploadFile(parentId, currentFilePath, props);
-                }
+            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists, share);
 
-                // delete files from order after uploading them to sharepoint
-                CommonHelper.DeleteDirectoryFiles(storagePath);
-                Directory.Delete(storagePath, true);
-
-                CommonHelper.DeleteDirectoryFiles(storagePathSP);
-                Directory.Delete(storagePathSP, true);
-            }
             return true;
         }
 
@@ -2560,7 +2463,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<List<ModuleAttachments>> GetModuleAttachments(int recordId)
         {
             List<ModuleAttachments> moduleAttachments = new List<ModuleAttachments>();
-            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId);
+            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId && x.Module_Id == (int)ModuleIdConstants.ORDER);
             var _data = _datas.OrderBy(x => x.Position);
             foreach (var item in _data)
             {

@@ -26,6 +26,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -55,6 +56,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IDBRepository<Inspection> _inspectionsRepository;
+        private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistory;
         public OrderReportsController(IDBRepository<Order> ordersRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<Customer> customersRepository,
@@ -74,7 +78,10 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration,
-            IWebHostEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment,
+            IDBRepository<Inspection> inspectionsRepository,
+            IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+            IDBRepository<InspectionHistory> inspectionHistory)
         {
             _ordersRepository = ordersRepository;
             _usersRepository = usersRepository;
@@ -96,6 +103,9 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
+            _inspectionsRepository = inspectionsRepository;
+            _inspectionChecklistRepository = inspectionChecklistRepository;
+            _inspectionHistory = inspectionHistory;
         }
 
         [HttpGet]
@@ -334,250 +344,281 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("generate_confirmation_oder_report_pdf/{id}")]
-        public async Task<ActionResult<string>> GenerateConfirmationOrderReportPdf(
-        int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
-            [FromServices] IDBRepository<DAL.Models.Translation> translationRepo,
-            [FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
+        public async Task<ActionResult<ProductExportResultModel>> GenerateConfirmationOrderReportPdf(
+            int id, HtmlContentModel model, bool include_checklists,
             [FromServices] IAuthServices authServices,
-            [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] IDocumentManagementServices documentManagementServices)
+            [FromServices] IMailShareHangfireServices mailShareHangfireServices
+            //[FromServices] IDBRepository<DAL.Models.Translation> translationRepo,
+            //[FromServices] IDBRepository<SystemConfiguration> systemCofigRepo,
+            //[FromServices] IPdfMergerServices pdfMergerServices,
+            //[FromServices] IDocumentManagementServices documentManagementServices
+            )
         {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
-            if (!string.IsNullOrEmpty(model.FileName))
-            {
-                reportFileName = model.FileName;
-            }
-            string pdfPath = tempDir + reportFileName;
 
-            if (System.IO.File.Exists(pdfPath))
-            {
-                System.IO.File.Delete(pdfPath);
-            }
-
-            string htmlContent = CommonHelper.Base64Decode(model.Content);
-            PdfConvert pdfConvert = new PdfConvert();
-
-            var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
-            if (generalSetting == null)
-            {
-                generalSetting = new CommonSetting();
-            }
-
-            var systemConfigurationObj = await systemCofigRepo.GetSingle(x => x.Id != 0);
-            if (systemConfigurationObj == null)
-            {
-                systemConfigurationObj = new SystemConfiguration();
-            }
-
-            var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
-
-            if (model.ReportType == 1)
-            {
-                if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
-                {
-                    orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
-                }
-                else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
-                {
-                    orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
-                }
-
-            } 
-            else if (model.ReportType == 6) //
-            {
-                if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
-                {
-                    orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
-                }
-                else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 12) // df wiig
-                {
-                    orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
-                }
-            }
-
-
-
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + $"/OrderPDFTemplates/{orderConfirmationFooterFileName}";
-            var footerText = string.Empty;
-            //Read License template file 
-            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
-            {
-                footerText = sr.ReadToEnd();
-            }
-            //string orderText = "TAKKER FOR BESTILLING, OVERSENDER ORDREBEKREFTELSE FOR BESTILLINGSKONTROLL. \n EVENTUELLE PRISER ER EKS. MOMS. \n TIDSPUNKT FOR UTFØRELSE MÅ SEES PÅ SOM VEILEDENDE. \n INVENT AS HAR SALGSPANT I LEVERTE VARER TIL DE ER FULLT UT BETALT.";
-            //if (isOverview != null && (bool)isOverview)
-            //{
-            //    orderText = "Takker for bestilling, oversender fakturagrunnlag for utført arbeid og materiell. \n Invent AS har salgspant i leverte varer til de er fullt utbetalt.";
-
-            var translations = await translationRepo.GetAll();
-            //}
-            // footerText = footerText.Replace("{{order_text}}", orderText);
+            var dbName = authServices.GetDbName();
+            var userId = authServices.GetUserId();
             var lang = authServices.GetSystemLang();
+            var webRootPath = _hostingEnvironment.WebRootPath;
+            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, id, model, webRootPath, include_checklists);
 
-            var orderObj = await _ordersRepository.GetById(id);
-            if (orderObj != null && orderObj.CustomerId > 0)
-            {
-                var customerbj = await _customersRepository.GetById(orderObj.CustomerId);
-                if (customerbj != null && !string.IsNullOrEmpty(customerbj.Language))
-                {
-                    lang = customerbj.Language;
-                }
-            }
+            return result;
 
-            string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
-            string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
+            //string tempDir = CommonHelper.GetTempFolderPath();
+            //string reportFileName = "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            //if (!string.IsNullOrEmpty(model.FileName))
+            //{
+            //    reportFileName = model.FileName;
+            //}
+            //string pdfPath = tempDir + reportFileName;
 
-            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
-            footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
-            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
-            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
-            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
-            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
-            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            //if (System.IO.File.Exists(pdfPath))
+            //{
+            //    System.IO.File.Delete(pdfPath);
+            //}
 
-            //
-            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
-            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
-            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
-            //
-            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
-            footerText = footerText.Replace("{{lang_companyRegNumber}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegNo", lang, translations));
-            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
-            footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+            //string htmlContent = CommonHelper.Base64Decode(model.Content);
+            //PdfConvert pdfConvert = new PdfConvert();
+
+            //var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+            //if (generalSetting == null)
+            //{
+            //    generalSetting = new CommonSetting();
+            //}
+
+            //var systemConfigurationObj = await systemCofigRepo.GetSingle(x => x.Id != 0);
+            //if (systemConfigurationObj == null)
+            //{
+            //    systemConfigurationObj = new SystemConfiguration();
+            //}
+
+            //var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
+
+            //if (model.ReportType == 1)
+            //{
+            //    if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
+            //    {
+            //        orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            //    }
+            //    else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
+            //    {
+            //        orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+            //    }
+
+            //} 
+            //else if (model.ReportType == 6) //
+            //{
+            //    if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 13)
+            //    {
+            //        orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            //    }
+            //    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 12) // df wiig
+            //    {
+            //        orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+            //    }
+            //}
 
 
-            /*Adding Terms content header part*/
-            var orderConfirmationHeaderFileName = "orderHeader.txt";
-            if (model.ReportType == 1)
-            {
-                if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
-                {
-                    orderConfirmationHeaderFileName = "orderHeader_DFWiig.txt";
-                }
-            }
-            else if (model.ReportType == 6) //
-            {
-                if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 12) // df wiig
-                {
-                    orderConfirmationFooterFileName = "orderHeader_DFWiig.txt";
-                }
-            }
 
-            var headerTemplatepath = _hostingEnvironment.WebRootPath + $"/HeaderTemplates/{orderConfirmationHeaderFileName}";
+            //var footerTemplateFile = _hostingEnvironment.WebRootPath + $"/OrderPDFTemplates/{orderConfirmationFooterFileName}";
+            //var footerText = string.Empty;
+            ////Read License template file 
+            //using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+            //{
+            //    footerText = sr.ReadToEnd();
+            //}
+            ////string orderText = "TAKKER FOR BESTILLING, OVERSENDER ORDREBEKREFTELSE FOR BESTILLINGSKONTROLL. \n EVENTUELLE PRISER ER EKS. MOMS. \n TIDSPUNKT FOR UTFØRELSE MÅ SEES PÅ SOM VEILEDENDE. \n INVENT AS HAR SALGSPANT I LEVERTE VARER TIL DE ER FULLT UT BETALT.";
+            ////if (isOverview != null && (bool)isOverview)
+            ////{
+            ////    orderText = "Takker for bestilling, oversender fakturagrunnlag for utført arbeid og materiell. \n Invent AS har salgspant i leverte varer til de er fullt utbetalt.";
 
-            string headerString = string.Empty;
-            if (System.IO.File.Exists(headerTemplatepath))
-            {
-                headerString = System.IO.File.ReadAllText(headerTemplatepath);
-            }
-            if (!string.IsNullOrEmpty(headerString))
-            {
-                string customerName = string.Empty;
-                string orderOfferNumber = string.Empty;
-                if (orderObj != null)
-                {
-                    string label = string.Empty;
-                    var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
-                    if (customerObj != null)
-                    {
-                        customerName = customerObj.Name;
-                    }
-                    orderOfferNumber = orderObj.Number.ToString();
-                }
+            //var translations = await translationRepo.GetAll();
+            ////}
+            //// footerText = footerText.Replace("{{order_text}}", orderText);
+            //var lang = authServices.GetSystemLang();
+
+            //var orderObj = await _ordersRepository.GetById(id);
+            //if (orderObj != null && orderObj.CustomerId > 0)
+            //{
+            //    var customerbj = await _customersRepository.GetById(orderObj.CustomerId);
+            //    if (customerbj != null && !string.IsNullOrEmpty(customerbj.Language))
+            //    {
+            //        lang = customerbj.Language;
+            //    }
+            //}
+
+            //string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
+            //string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
+
+            //footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
+            //footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
+            //footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
+            //footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            //footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
+            //footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+            //footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
+            //footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+
+            ////
+            //footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
+            //footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
+            //footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
+            ////
+            //footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
+            //footerText = footerText.Replace("{{lang_companyRegNumber}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegNo", lang, translations));
+            //footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+            //footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+
+
+            ///*Adding Terms content header part*/
+            //var orderConfirmationHeaderFileName = "orderHeader.txt";
+            //if (model.ReportType == 1)
+            //{
+            //    if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 12) // df wiig
+            //    {
+            //        orderConfirmationHeaderFileName = "orderHeader_DFWiig.txt";
+            //    }
+            //}
+            //else if (model.ReportType == 6) //
+            //{
+            //    if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 12) // df wiig
+            //    {
+            //        orderConfirmationFooterFileName = "orderHeader_DFWiig.txt";
+            //    }
+            //}
+
+            //var headerTemplatepath = _hostingEnvironment.WebRootPath + $"/HeaderTemplates/{orderConfirmationHeaderFileName}";
+
+            //string headerString = string.Empty;
+            //if (System.IO.File.Exists(headerTemplatepath))
+            //{
+            //    headerString = System.IO.File.ReadAllText(headerTemplatepath);
+            //}
+            //if (!string.IsNullOrEmpty(headerString))
+            //{
+            //    string customerName = string.Empty;
+            //    string orderOfferNumber = string.Empty;
+            //    if (orderObj != null)
+            //    {
+            //        string label = string.Empty;
+            //        var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+            //        if (customerObj != null)
+            //        {
+            //            customerName = customerObj.Name;
+            //        }
+            //        orderOfferNumber = orderObj.Number.ToString();
+            //    }
                 
-                headerString = headerString.Replace("{{order_offer_number}}", orderOfferNumber);
-                headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
-                headerString = headerString.Replace("{{customer_name}}", customerName);
-                headerString = headerString.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
-                headerString = headerString.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
-                headerString = headerString.Replace("{{customer_or_lead}}", TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations));
-            }
+            //    headerString = headerString.Replace("{{order_offer_number}}", orderOfferNumber);
+            //    headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
+            //    headerString = headerString.Replace("{{customer_name}}", customerName);
+            //    headerString = headerString.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
+            //    headerString = headerString.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+            //    headerString = headerString.Replace("{{customer_or_lead}}", TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations));
+            //}
 
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = pdfPath,
-                PdfToolPath = _configuration["WkHtmlExePath"],
-                PageFooterHtml = footerText,
-                PageHeaderHtml = headerString
-            });
+            //PdfConvert.Convert(new PdfConversionSettings
+            //{
+            //    Title = $"{_configuration["SystemName"]} Rapport",
+            //    Content = htmlContent,
+            //    OutputPath = pdfPath,
+            //    PdfToolPath = _configuration["WkHtmlExePath"],
+            //    PageFooterHtml = footerText,
+            //    PageHeaderHtml = headerString
+            //});
 
-            if (include_checklists)
-            {
-                var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == id && !string.IsNullOrEmpty(x.SharePoint_Id));
-                var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == id);
-                if ((orderChecklists != null && orderChecklists.Any()) ||
-                    (equipmentChecklists != null && equipmentChecklists.Any()))
-                {
-                    var tempPath = CommonHelper.GetTempFolderPath();
-                    string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
-                    if (!Directory.Exists(filesLocation))
-                    {
-                        Directory.CreateDirectory(filesLocation);
-                    }
-                    if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
-                    {
-                        System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                    }
-                    System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                    foreach (var item in orderChecklists)
-                    {
-                        string docSharePointId = item.SharePoint_Id;
-                        string azureFilePath = item.AzureSharePath;
+            //if (include_checklists)
+            //{
+            //    var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == id && !string.IsNullOrEmpty(x.SharePoint_Id));
+            //    var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == id);
+            //    var orderInspections = await _inspectionsRepository.GetMultiple(x => x.OrderId == id);
+            //    if ((orderChecklists != null && orderChecklists.Any()) ||
+            //        (equipmentChecklists != null && equipmentChecklists.Any()) ||
+            //        (orderInspections != null && orderInspections.Any()))
+            //    {
+            //        var azureOrSharepointFileRefs = new List<DMSFileRefModel>();
+                    
+            //        var tempPath = CommonHelper.GetTempFolderPath();
+            //        string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
+            //        if (!Directory.Exists(filesLocation))
+            //        {
+            //            Directory.CreateDirectory(filesLocation);
+            //        }
+            //        if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
+            //        {
+            //            System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+            //        }
+            //        System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
 
-                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
-                        {
-                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
-                            if (System.IO.File.Exists(filePath))
-                            {
-                                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                                if (System.IO.File.Exists(destFilePath))
-                                {
-                                    System.IO.File.Delete(destFilePath);
-                                }
-                                System.IO.File.Copy(filePath, destFilePath);
-                            }
-                        }
-                    }
+            //        var inspectionHistories = await _inspectionHistory.GetAll();
 
-                    foreach (var item in equipmentChecklists)
-                    {
-                        string docSharePointId = item.SharePoint_Id;
-                        string azureFilePath = item.AzureSharePath;
+            //        if (orderInspections != null && orderInspections.Any())
+            //        {
+            //            foreach (var orderInspection in orderInspections)
+            //            {
+            //                var inspectionHistory = inspectionHistories
+            //                                            .Where(x => x.Inspection_Id == orderInspection.Id)
+            //                                            .OrderByDescending(x => x.CreatedAt)
+            //                                            .FirstOrDefault();
+            //                if (inspectionHistory != null && (!string.IsNullOrEmpty(inspectionHistory.SharePointId) || !string.IsNullOrEmpty(inspectionHistory.AzurePath)))
+            //                {
+            //                   azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = inspectionHistory.SharePointId, SharePoint_Id = inspectionHistory.AzurePath });
+            //                }
+            //            }
+            //        }
 
-                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
-                        {
-                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
-                            if (System.IO.File.Exists(filePath))
-                            {
-                                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                                if (System.IO.File.Exists(destFilePath))
-                                {
-                                    System.IO.File.Delete(destFilePath);
-                                }
-                                System.IO.File.Copy(filePath, destFilePath);
-                            }
-                        }
-                    }
+            //        foreach (var item in orderChecklists)
+            //        {
+            //            string docSharePointId = item.SharePoint_Id;
+            //            string azureFilePath = item.AzureSharePath;
 
-                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
-                }
-            }
+            //            if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+            //            {
+            //                azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+            //            }
+            //        }
 
-            //need to upload the file to sharepoint/azure
-            string sharePointOrAzurePath = orderObj.SharePoint_Id;
-            if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(orderObj.AzureSharePath))
-            {
-                sharePointOrAzurePath = orderObj.AzureSharePath;
-            }
-            if (!string.IsNullOrEmpty(sharePointOrAzurePath))
-            {
-                await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
-            }
-            return Path.GetFileName(pdfPath);
+            //        foreach (var item in equipmentChecklists)
+            //        {
+            //            string docSharePointId = item.SharePoint_Id;
+            //            string azureFilePath = item.AzureSharePath;
+
+            //            if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+            //            {
+            //                azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+            //            }
+            //        }
+            //        if (azureOrSharepointFileRefs != null && azureOrSharepointFileRefs.Any())
+            //        {
+            //            foreach(var item in azureOrSharepointFileRefs)
+            //            {
+            //                var filePath = await documentManagementServices.DownloadFile(item.SharePoint_Id, item.AzureSharePath);
+            //                if (System.IO.File.Exists(filePath))
+            //                {
+            //                    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+            //                    if (System.IO.File.Exists(destFilePath))
+            //                    {
+            //                        System.IO.File.Delete(destFilePath);
+            //                    }
+            //                    System.IO.File.Copy(filePath, destFilePath);
+            //                }
+            //            }
+
+            //            pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+            //        }
+            //    }
+            //}
+
+            ////need to upload the file to sharepoint/azure
+            //string sharePointOrAzurePath = orderObj.SharePoint_Id;
+            //if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(orderObj.AzureSharePath))
+            //{
+            //    sharePointOrAzurePath = orderObj.AzureSharePath;
+            //}
+            //if (!string.IsNullOrEmpty(sharePointOrAzurePath))
+            //{
+            //    await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
+            //}
+            //return Path.GetFileName(pdfPath);
         }
 
         [HttpPost]
@@ -725,6 +766,10 @@ namespace Avalia.Urdal.API.Controllers
             if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 2) // df wiig
             {
                 invoiceTemplateFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+            } 
+            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 3) // powermec
+            {
+                invoiceTemplateFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
             }
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
@@ -751,9 +796,12 @@ namespace Avalia.Urdal.API.Controllers
                 postAddress = Regex.Replace(commonSettingForInvoiceRendering.Post_Address, @"\r\n?|\n", "<br />");
             }
 
-            
+            string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
+            string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
 
 
+            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
+            footerText = footerText.Replace("{{party_name}}", commonSettingForInvoiceRendering.PartyName);
             // Get invoice total
             footerText = footerText.Replace("{{standard_invoice_text}}", commonSettingForInvoiceRendering.Standard_Invoice_Text);
             footerText = footerText.Replace("{{phone}}", commonSettingForInvoiceRendering.ContactTelephone);

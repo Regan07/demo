@@ -160,7 +160,7 @@ namespace Avalia.Urdal.API.Services
                 allStocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == filter.Warehouse);
                 isFilterApplied = true;
             }
-            else if (filter.WarehouseIds != null && filter.WarehouseIds.Count() > 0)
+            else if (filter.WarehouseIds != null && filter.WarehouseIds.Any())
             {
                 allStocks = await _stockManipulations.GetMultiple(x => filter.WarehouseIds.Contains(x.WarehouseId));
             }
@@ -169,7 +169,7 @@ namespace Avalia.Urdal.API.Services
                 allStocks = await _stockManipulations.GetAll();
             }
 
-            if (filter.LocationIds != null && filter.LocationIds.Count() > 0)
+            if (filter.LocationIds != null && filter.LocationIds.Any())
             {
                 allStocks = allStocks.Where(x => filter.LocationIds.Contains(x.LocationId));
             }
@@ -1723,6 +1723,7 @@ namespace Avalia.Urdal.API.Services
                             var recOrder = item.ReceivedOrders[i];
                             // Update WarehouseReceivedOrder price details!
                             var obj = await _receivedOrdersManipulations.GetById(recOrder.Id);
+                            decimal oldDiscountedNOKPrice = obj.DiscountedNOK ?? 0;
                             if (obj != null)
                             {
                                 obj.Discount = recOrder.Discount;
@@ -1736,6 +1737,7 @@ namespace Avalia.Urdal.API.Services
                             // Update the productstockhistory if exists and price is not same!
                             var stockHistory = productStockHistory.FirstOrDefault(x =>
                                 x.OrderId == item.OrderId &&
+                                x.DiscountedNOK == oldDiscountedNOKPrice && // to differentitate, if it is from same orderitem but has split!
                                 x.OrderItemId == recOrder.OrderItemId &&
                                 x.Qty == recOrder.ReceivedQty &&
                                 x.ProductId == recOrder.ProductId &&

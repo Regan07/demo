@@ -195,6 +195,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual bool? IsHourUnit { get; set; }
         public virtual string Translations { get; set; } // Dictionary<string, string>
+        public virtual string Iso_Name { get; set; }
     }
 
     /// <summary>
@@ -3356,6 +3357,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedFromOrderOverviewId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual int? SaleAccountId { get; set; }
 
     }
 
@@ -4798,6 +4800,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
+        public virtual int? DuePeriod { get; set; }
 
     }
 
@@ -7673,6 +7676,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InspectorSignature { get; set; }
         public virtual string ResponsibleSignature { get; set; }
         public virtual int? TypeId { get; set; }
+        public virtual DateTime? LastMailSent { get; set; }
 
     }
     /// <summary>
@@ -8037,6 +8041,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceInterval { get; set; }
         public virtual DateTime? CalculatedLastVisitDate { get; set; }
         public virtual DateTime? CalculatedNextVisitDate { get; set; }
+        public virtual DateTime? SummaryMailSentAt { get; set; }
 
     }
 
@@ -8113,6 +8118,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual string Responsible { get; set; }
     }
 
     /// <summary>

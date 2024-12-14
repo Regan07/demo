@@ -203,6 +203,11 @@ namespace Avalia.Urdal.API.Services
                 return null;
             }
 
+            if ((offerObj.Customer_Id == null || offerObj.Customer_Id == 0) && (offerObj.LeadId != null && offerObj.LeadId > 0))
+            {
+                throw new Exception("Order creation failed because the offer is associated with a lead.");
+            }
+
             CustomerSaleType customerSaleTypeObj = null;
 
             Order order = new Order();

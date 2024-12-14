@@ -32,6 +32,7 @@ using OfficeOpenXml.Drawing;
 using Microsoft.SharePoint.Client.RecordsRepository;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using Microsoft.CodeAnalysis.CSharp;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IMapper _mapper;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -134,6 +136,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             ILoggerManager logger,
             IAuthServices authServices,
+            IMapper mapper,
             IWarehouseServices warehouseServices,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentRepository,
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository)
@@ -146,6 +149,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _authServices = authServices;
             _warehouseServices = warehouseServices;
+            _mapper = mapper;
 
             _ordersRepository = ordersRepository;
             _orderTypeRepository = orderTypeRepository;
@@ -3794,7 +3798,7 @@ namespace Avalia.Urdal.API.Services
                         // check for the material is selected with Warehouse, Location and if Batch
 
                         var allProductIds = validationOnWarehouseLines.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
-                        var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+                        var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && (bool)x.StockItem && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingWarehouseLocation = validationOnWarehouseLines.Any(line =>
                                         allProducts.Any(product => product.Id == line.Product_Id &&
@@ -5410,7 +5414,7 @@ namespace Avalia.Urdal.API.Services
                                                                                     x.ProductId == priceModel.ProductId &&
                                                                                     x.WarehouseId == priceModel.WarehouseId &&
                                                                                     x.LocationId == priceModel.LocationId &&
-                                                                                    (x.ReceivedQty + x.AdjustedQty) > 0 &&
+                                                                                    (((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0)) &&
                                                                                     (x.SupplierId == null || x.SupplierId == 0 || (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true)) &&
                                                                                     batches.Contains(x.BatchNumber));
                                 allStockTransactions = result.ToList();
@@ -5424,7 +5428,7 @@ namespace Avalia.Urdal.API.Services
                                                                                     x.ProductId == priceModel.ProductId &&
                                                                                     x.WarehouseId == priceModel.WarehouseId &&
                                                                                     x.LocationId == priceModel.LocationId &&
-                                                                                    (x.ReceivedQty + x.AdjustedQty) > 0 &&
+                                                                                    (((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0)) &&
                                                                                     (x.SupplierId == null || x.SupplierId == 0 || (priceModel.SupplierId > 0 ? x.SupplierId == priceModel.SupplierId : true)));
                             allStockTransactions = result.ToList();
                         }
@@ -5467,10 +5471,24 @@ namespace Avalia.Urdal.API.Services
                         List<WarehouseReceivedOrderWrapper> stockWrapper = new List<WarehouseReceivedOrderWrapper>();
                         List<int> directReservedIds = new List<int>();
 
-                        // Remove the stock which has direct connection of reservation of qty.
+                        var stockTransactions = _mapper.Map<List<WarehouseReceivedOrderWrapperForCost>>(allStockTransactions);
+                        // Logic to get the correct stock value.
                         foreach (var stock in allStockTransactions)
                         {
-                            decimal onStock = (stock.ReceivedQty + stock.AdjustedQty) ?? 0;
+                            if (stock.AdjustedQty < 0)
+                            {
+                                decimal stockToBeDeducted = Math.Abs(stock.AdjustedQty ?? 0);
+
+                                handleNegativeStockAndUpdateHistory(stockToBeDeducted, stock.ProductId, stock.WarehouseId, stock.LocationId, stockTransactions);
+                            }
+                        }
+
+                        stockTransactions = stockTransactions.Where(x => (x.ReceivedQty + (x.SoldQty ?? 0)) > 0).ToList();
+
+                        // Remove the stock which has direct connection of reservation of qty.
+                        foreach (var stock in stockTransactions)
+                        {
+                            decimal onStock = (stock.ReceivedQty + (stock.SoldQty ?? 0));
                             if (directReservedRefs != null && directReservedRefs.Contains(stock.OrderItemId))
                             {
                                 var realReserved = allOrderOverviewRecords.FirstOrDefault(x => x.SupplierOrderItemIdRef == stock.OrderItemId);
@@ -5551,6 +5569,38 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return costPrice;
+        }
+
+        private void handleNegativeStockAndUpdateHistory(decimal stockToBeDeducted, int productId, int warehouseId, int locationId, List<WarehouseReceivedOrderWrapperForCost> orders)
+        {
+            decimal remainingStock = stockToBeDeducted;
+
+            var purchases = getAvailablePurchases(orders, productId, warehouseId, locationId);
+
+            if (!purchases.Any())
+            {
+                return;
+            }
+
+            foreach (var purchase in purchases)
+            {
+                if (remainingStock <= 0) break;
+
+                decimal availableQty = purchase.ReceivedQty + (purchase.SoldQty ?? 0);
+
+                if (availableQty > 0)
+                {
+                    decimal stockDeducted = Math.Min(remainingStock, availableQty);
+                    remainingStock -= stockDeducted;
+
+                    purchase.SoldQty = (purchase.SoldQty ?? 0) - stockDeducted;
+                }
+            }
+        }
+
+        private List<WarehouseReceivedOrderWrapperForCost> getAvailablePurchases(List<WarehouseReceivedOrderWrapperForCost> orders, int productId, int warehouseId, int locationId)
+        {
+            return orders.Where(x => (x.ReceivedQty + (x.SoldQty ?? 0)) > 0 && x.ProductId == productId && x.WarehouseId == warehouseId && x.LocationId == locationId).OrderBy(x => x.ReceivedOn).ToList();
         }
 
         private async Task<decimal> getCostBySupplierOrProduct(CalculateFIFOPriceModel priceModel, Product productObj)
