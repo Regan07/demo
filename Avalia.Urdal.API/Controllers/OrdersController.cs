@@ -1916,7 +1916,7 @@ namespace Avalia.Urdal.API.Controllers
             await Task.Run(() => _orderServices.SendOrderStatusToProjectLeader(null, newObj));
 
             //auto add products
-            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
+            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null, copySubModuleRecordsSelect.set_cost_as_zero == true);
 
             //add history
             await _orderServices.AddHistory(newObj, "Created from offer");
