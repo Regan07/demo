@@ -342,9 +342,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{orderId}")]
-        public async Task<ActionResult<bool>> BulkUpdate(int orderId, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
+        public async Task<ActionResult<bool>> BulkUpdate(int orderId, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync, bool allowAutoPick)
         {
-            return await _orderProductServices.BulkAddProductsToOrderOverview(orderId, list, adjustStockFromSupplierInvoice, fromVismaLakksSync);
+            return await _orderProductServices.BulkAddProductsToOrderOverview(orderId, list, allowAutoPick, adjustStockFromSupplierInvoice, fromVismaLakksSync);
         }
 
         [HttpPost]
@@ -355,7 +355,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (int id in orderIds)
             {
                 List<OrderProduct> listOrderProducts = list.Where(x => x.OrderId == id).ToList();
-                await _orderProductServices.BulkAddProductsToOrderOverview(id, listOrderProducts, adjustStockFromSupplierInvoice, fromVismaLakksSync);
+                await _orderProductServices.BulkAddProductsToOrderOverview(id, listOrderProducts, false, adjustStockFromSupplierInvoice, fromVismaLakksSync);
             }
             return true;
         }
@@ -1556,7 +1556,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (results.Products != null && results.Products.Any())
                     {
                         importLines.IsSuccess = true;
-                        await _orderProductServices.BulkAddProductsToOrderOverview(orderId, results.Products, false, false);
+                        await _orderProductServices.BulkAddProductsToOrderOverview(orderId, results.Products, false, false, false);
                     }
                     else
                     {

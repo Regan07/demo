@@ -2515,6 +2515,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DepartmentIds { get; set; }
         public virtual int? DefaultSupplierId { get; set; }
         public virtual int? DefaultDelivertAddressId { get; set; }
+        public virtual bool? EnableAutoPick { get; set; }
     }
 
     /// <summary>
