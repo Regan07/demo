@@ -41,7 +41,8 @@
 	@inspectionFilterApplied int,
     @latestbookingstatus varchar(MAX),
 	@equipmentareaid int,
-	@servicecontractid int
+	@servicecontractid int,
+	@customerpriorityid int
 AS
 BEGIN
     
@@ -105,6 +106,10 @@ BEGIN
 		EquipmentPaginationView.Customer_Phone, -- Customer.Phone As Customer_Phone,
 		EquipmentPaginationView.Customer_Email, -- Customer.Email As Customer_Email,
 		EquipmentPaginationView.Customer_Zip, -- Customer.PostCode As Customer_Zip,
+		EquipmentPaginationView.CustomerPriorityId,
+		EquipmentPaginationView.CustomerPriorityName,
+
+		EquipmentPaginationView.InspectionDate,
 
         EquipmentPaginationView.Fabricate_Name,
 		EquipmentPaginationView.Model_Name,
@@ -193,6 +198,7 @@ BEGIN
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
 		AND (@equipmentareaid = 0 OR @equipmentareaid = EquipmentPaginationView.EquipmentAreaId) -- Area filter
+		AND (@customerpriorityid = 0 OR @customerpriorityid = EquipmentPaginationView.CustomerPriorityId) -- CustomerPriority filter
 		AND (@servicecontractid = 0 OR @servicecontractid = EquipmentPaginationView.ServiceContractId) -- Area filter
 		AND (@customer_customfieldid = 0 OR @customer_customfieldid = Customer.CustomFieldId) -- customer custom field filter
         AND (@responsibleIds = '''' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
@@ -246,6 +252,10 @@ BEGIN
         Customer_Phone,
         Customer_Email,
         Customer_Zip,
+		CustomerPriorityId,
+		CustomerPriorityName,
+
+		InspectionDate,
         IsServiceAgreement,
         IsChecklistCreated,
         AvailableForRental,
@@ -372,6 +382,10 @@ BEGIN
                 Customer_Phone,
                 Customer_Email,
                 Customer_Zip,
+				CustomerPriorityId,
+				CustomerPriorityName,
+
+				InspectionDate,
                 IsServiceAgreement,
                 Building_Name,
                 Building_Zip,
@@ -441,6 +455,7 @@ BEGIN
                 OR Location LIKE ''%''+@search+''%''
                 OR Customer_Email LIKE ''%''+@search+''%''
                 OR Customer_Phone LIKE ''%''+@search+''%''
+                OR CustomerPriorityName LIKE ''%''+@search+''%''
                 OR Fabricate_Name LIKE ''%''+@search+''%''
                 OR Category_Name LIKE ''%''+@search+''%''
                 OR Status_Name LIKE ''%''+@search+''%''
@@ -485,11 +500,12 @@ EXEC sp_executesql @SqlQuery,
         N'@offset int, @limit int, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @fromdate varchar(50), @tilldate varchar(50), @lastVisitFromDate varchar(50), @lastVisitToDate varchar(50), @buildingid int, @plannedfilter int, @serviceagreement bit, @hasnodefaultchecklistonly bit, @zipfrom int, @zipto int,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_customfieldid int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
-        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX), @equipmentareaid int, @servicecontractid int',
+        @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX),
+		@equipmentareaid int, @servicecontractid int, @customerpriorityid int',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid;
 
 EXEC sp_recompile P_PaginateEquipments
 

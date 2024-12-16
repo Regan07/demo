@@ -35,6 +35,7 @@ using Avalia.Urdal.API.Services;
 using System.IO.Compression;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using System.CodeDom;
+using NuGet.Packaging;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -337,6 +338,8 @@ namespace Avalia.Urdal.API.Controllers
             
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
+
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
@@ -1913,7 +1916,7 @@ namespace Avalia.Urdal.API.Controllers
             await Task.Run(() => _orderServices.SendOrderStatusToProjectLeader(null, newObj));
 
             //auto add products
-            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
+            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null, copySubModuleRecordsSelect.set_cost_as_zero == true);
 
             //add history
             await _orderServices.AddHistory(newObj, "Created from offer");
@@ -2631,30 +2634,8 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                var _attachmentFiles = await GetInvoiceAttachmentFile(model.OfferId);
-                if (_attachmentFiles != null && _attachmentFiles.Any())
-                {
-                    foreach (var item in _attachmentFiles)
-                    {
-                        if (!string.IsNullOrEmpty(item.FileId))
-                        {
-                            var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
-                            try
-                            {
-                                var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId, downloadDir);
-                                if (System.IO.File.Exists(filePath))
-                                {
-                                    AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };
-                                    attachments.Add(spAttachment);
-                                }
-
-                            } catch
-                            {
-                                // file might be deleted
-                            }
-                        }
-                    }
-                }
+                var orderId = model.OfferId;
+                attachments.AddRange(await _documentManagementServices.GetModuleAttachmentFiles((int)ModuleIdConstants.ORDER, orderId));
 
                 //
                 /*if (model.WithInspectionChecklist)
@@ -2699,23 +2680,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<List<ModuleAttachments>> GetInvoiceAttachmentFile(int offerId)
-        {
-            List<ModuleAttachments> attachments = new List<ModuleAttachments>();
-            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == offerId);
-            var _data = _datas.OrderBy(x => x.Position);
-            foreach (var item in _data)
-            {
-                attachments.Add(new ModuleAttachments
-                {
-                    FileId = item.FilePath,
-                    FileName = item.FileName,
-                    Position = item.Position ?? 0
-                });
-            }
-            return attachments;
-        }
-
         private async Task SaveInvoiceAttachments(List<ModuleAttachments> invoiceAttachments, int recordId)
         {
             await _moduleAttachmentFileRepository.DeleteMultiple(x => x.Record_Id == recordId);
@@ -2734,6 +2698,7 @@ namespace Avalia.Urdal.API.Controllers
                 _position = _position + 1;
             }
         }
+
         private async Task<string> GeneratePdfWithContent(Order obj, string htmlContent)
         {
             string offerNumber = string.Empty;
@@ -2827,22 +2792,6 @@ namespace Avalia.Urdal.API.Controllers
             return GenerateOfferPdfReport(htmlContent, offerNumber, headerString, footerText);
         }
 
-        /*private async Task<List<ModuleAttachments>> GetInvoiceAttachmentFile(int offerId)
-        {
-            List<ModuleAttachments> attachments = new List<ModuleAttachments>();
-            var _datas = await _offerAttachmentFileRepository.GetMultiple(x => x.Offer_Id == offerId);
-            var _data = _datas.OrderBy(x => x.Position);
-            foreach (var item in _data)
-            {
-                attachments.Add(new ModuleAttachments
-                {
-                    FileId = item.FilePath,
-                    FileName = item.FileName,
-                    Position = item.Position ?? 0
-                });
-            }
-            return attachments;
-        }*/
 
         private async Task uploadOfferConfirmationOnDMS(Order offer, string pdfPath)
         {
