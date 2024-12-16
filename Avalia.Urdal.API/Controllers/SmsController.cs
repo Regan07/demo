@@ -15,6 +15,7 @@ using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
 using System;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -302,6 +303,7 @@ namespace Avalia.Urdal.API.Controllers
                                                     [FromServices] IDBRepository<Order> orderRepo,
                                                     [FromServices] IDBRepository<Equipment> equipmentRepo,
                                                     [FromServices] IDBRepository<Lead> leadRepo,
+                                                    [FromServices] IDBRepository<Invoice> invoiceRepo,
                                                     [FromServices] IDBRepository<Offer> _offerRepository,
                                                     EquipmentCustomerSendSmsModel model)
         {
@@ -442,7 +444,29 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else if (model.ModuleId == (int)ModuleIdConstants.INVOICE)
                 {
-                    //
+                    var objs = await invoiceRepo.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (objs != null && objs.Count() > 0)
+                    {
+                        var customerIds = objs.Select(x => x.Customer_Id);
+                        var allCustomers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
+                        foreach (var obj in objs)
+                        {
+                            var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                            if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
+                                smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                                smsModel.RecordId = customerObj.Id;
+                                smsModel.ScheduleType = model.ScheduleType;
+                                smsModel.SendAfterHours = model.SendAfterHours;
+                                smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.INVOICE, obj.Id);
+                                smsList.Add(smsModel);
+                            }
+                        }
+                    }
                 }
 
                 if (smsList.Any())
