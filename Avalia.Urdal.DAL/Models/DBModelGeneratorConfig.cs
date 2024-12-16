@@ -3147,6 +3147,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeviationId { get; set; }
         public virtual bool? ParentOrderChecklistDocumentsCopied { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual bool? ShowWarningForOverview { get; set; }
+        public virtual string OrderOverviewProducts { get; set; }
     }
 
     /// <summary>
@@ -3356,7 +3358,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedFromOrderOverviewId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual int? VatCode { get; set; }
-
+        public virtual string CheckListFormId { get; set; }
+        public virtual string CheckListRowId { get; set; }
     }
 
     /// <summary>
@@ -3504,6 +3507,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ZoneValue { get; set; }
         public virtual int? Unit_Id { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual string CheckListFormId { get; set; }
+        public virtual string CheckListRowId { get; set; }
+        public virtual string ProductNumber { get; set; }
     }
 
     /// <summary>
