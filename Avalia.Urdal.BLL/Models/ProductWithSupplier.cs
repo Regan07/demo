@@ -38,6 +38,9 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnCustomerOrder { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal OnOrderQty { get; set; }
         public string SupplierArticleNumber { get; set; }
         public List<UnitMatrixViewModel> UnitMatrices { get; set; }
 
