@@ -180,7 +180,7 @@ namespace Avalia.Urdal.API.Controllers
                         var orderProducts = await _overviewServices.AddPartialInvoiceItemsToOverview(orderObj, result);
                         if (orderProducts.Any())
                         {
-                            await _orderProductServices.BulkAddProductsToOrderOverview(orderObj.Id, orderProducts, false, false);
+                            await _orderProductServices.BulkAddProductsToOrderOverview(orderObj.Id, orderProducts, false, false, false);
                         }
                     }
                 }
