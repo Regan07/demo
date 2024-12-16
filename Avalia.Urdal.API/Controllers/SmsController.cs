@@ -15,8 +15,6 @@ using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
 using System;
-using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -295,47 +293,156 @@ namespace Avalia.Urdal.API.Controllers
         //}
 
         [HttpPost]
-        [Route("bulk_share")]
+        [Route("bulk_sms_send")]
         public async Task<ActionResult<Dictionary<int, int>>> BulkShare(
-                                                    [FromServices] ISmtpMailboxServices smtpMailboxServices,
-                                                    MailSentHistoryWrapper share)
+                                                    [FromServices] ISmsServices smsServices,
+                                                    [FromServices] IDefaultMailContentServices defaultMailContentServices,
+                                                    [FromServices] IOfferServices _offerServices,
+                                                    [FromServices] IDBRepository<Customer> customerRepo,
+                                                    [FromServices] IDBRepository<Order> orderRepo,
+                                                    [FromServices] IDBRepository<Equipment> equipmentRepo,
+                                                    [FromServices] IDBRepository<Offer> _offerRepository,
+                                                    EquipmentCustomerSendSmsModel model)
         {
             try
             {
-                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-                var mailTemplateObj = await _dBRepository.GetSingle(x => x.Id == share.MailTemplateId);
-
-                Dictionary<int, int> historyPairs = new Dictionary<int, int>();
-
-                share.SendSeparateMailEachRecipient = true;
-                share.To = null;//the value passed here should not be considered, the email should be taken from each record
-
-                if (share.RecordIds != null && share.RecordIds.Any())
+                var smsList = new List<SmsSendModel>();
+                if (model.ModuleId == (int)ModuleIdConstants.CUSTOMER)
                 {
-                    share.RecordIds = share.RecordIds.Distinct().ToList();
-
-                    var recepients = await readRecepients(share.ModuleId, share.RecordIds);
-
-                    foreach (var recordId in share.RecordIds)
+                    var objs = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
+                    if (objs != null && objs.Any())
                     {
-                        var shareCloneObj = CommonHelper.Clone(share);
-
-                        shareCloneObj.RecordId = recordId;
-
-                        var recepient = recepients.FirstOrDefault(x => x.RecordId == shareCloneObj.RecordId);
-                        if (recepient != null && recepient.Emails.Any())
+                        foreach (var obj in objs)
                         {
-                            shareCloneObj.To = JsonConvert.SerializeObject(recepient.Emails);
-                            var mailSentHistory = await sendMail(mailTemplateObj, shareCloneObj, _smtpConfiguration);
+                            if (!string.IsNullOrEmpty(obj.Phone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.Phone}" };
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.CUSTOMER, obj.Id);
+                                smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                                smsModel.RecordId = obj.Id;
+                                smsModel.ScheduleType = model.ScheduleType;
+                                smsModel.SendAfterHours = model.SendAfterHours;
+                                smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsList.Add(smsModel);
+                            }
                         }
                     }
                 }
-                return historyPairs;
+                else if (model.ModuleId == (int)ModuleIdConstants.OFFER)
+                {
+                    var objs = await _offerRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (objs != null && objs.Any())
+                    {
+                        var customerIds = objs.Select(x => x.Customer_Id);
+                        var allCustomers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
+                        foreach (var obj in objs)
+                        {
+                            var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                            if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
+                                smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                                smsModel.RecordId = customerObj.Id;
+                                smsModel.ScheduleType = model.ScheduleType;
+                                smsModel.SendAfterHours = model.SendAfterHours;
+                                smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
+                                smsModel.ModuleRecordId = obj.Id;
+                                smsList.Add(smsModel);
+                            }
+                        }
+                    }
+                }
+                else if (model.ModuleId == (int)ModuleIdConstants.ORDER)
+                {
+                    var objs = await orderRepo.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (objs != null && objs.Count() > 0)
+                    {
+                        var customerIds = objs.Select(x => x.CustomerId);
+                        var allCustomers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
+                        foreach (var obj in objs)
+                        {
+                            var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
+                            if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
+                                smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                                smsModel.RecordId = customerObj.Id;
+                                smsModel.ScheduleType = model.ScheduleType;
+                                smsModel.SendAfterHours = model.SendAfterHours;
+                                smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.ORDER, obj.Id);
+                                smsList.Add(smsModel);
+                            }
+                        }
+                    }
+                }
+                else if (model.ModuleId == (int)ModuleIdConstants.EQUIPMENT)
+                {
+                    var objs = await equipmentRepo.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (objs != null && objs.Any())
+                    {
+                        var customerIds = objs.Select(x => x.Customer_Id).ToList();
+                        var allCustomers = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => customerIds.Contains(x.Id));
+                        foreach (var obj in objs)
+                        {
+                            if (obj.Customer_Id != null)
+                            {
+                                var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                                if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                                {
+                                    var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                                    var smsModel = new SmsSendModel();
+                                    smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
+                                    smsModel.ModuleId = (int)ModuleIdConstants.EQUIPMENT;
+                                    smsModel.RecordId = obj.Id;
+                                    smsModel.ScheduleType = model.ScheduleType;
+                                    smsModel.SendAfterHours = model.SendAfterHours;
+                                    smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                    smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.EQUIPMENT, obj.Id);
+                                    smsList.Add(smsModel);
+                                }
+                            }
+                        }
+                    }
+
+                }
+                else if (model.ModuleId == (int)ModuleIdConstants.LEAD)
+                {
+                    //
+                }
+                else if (model.ModuleId == (int)ModuleIdConstants.INVOICE)
+                {
+                    //
+                }
+
+                if (smsList.Any())
+                {
+                    await smsServices.SendMessage(smsList);
+                    if (model.ModuleId == (int)ModuleIdConstants.OFFER)
+                    {
+                        foreach (var sms in smsList)
+                        {
+                            var offerObj = await _offerRepository.GetSingle(x => x.Id == sms.ModuleRecordId);
+                            if (offerObj != null)
+                            {
+                                string receipents = sms.PhoneNumbers != null ? JsonConvert.SerializeObject(sms.PhoneNumbers) : null;
+                                await _offerServices.addHistory(offerObj, "Followup Sms Sent", receipents, null, true, model.SmsTemplateId, Constants.OFFER_HISTORY_TYPE_SMS);
+                            }
+                        }
+                    }
+                }
             }
             catch
             {
-                return null;
             }
+            return null;
         }
 
         [HttpPost]
