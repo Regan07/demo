@@ -387,6 +387,14 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("modify_overview_from_checklist/{offerId}")]
+        public async Task ModifyOrderOverviewFromChecklist([FromServices] IOfferOrderOverviewService orderOverviewServices,
+            int offerId, List<ChecklistOrderOverviewModel> models)
+        {
+            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(offerId, models);
+        }
+
         private async Task<DynamicParameters> constructOrderPaginationParams(OfferPaginationRequest paginationRequest)
         {
 
