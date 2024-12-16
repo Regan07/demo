@@ -557,12 +557,16 @@ namespace Avalia.Urdal.API.Services
 
             var equipmentCategories = (List<EquipmentCategory>) await _equipmentCategoryRepository.GetAll();
             var equipmentFabricates = (List<EquipmentFabricate>)await _equipmentFabricateRepository.GetAll();
-
-            string eqTypeText = model.Values.Find(x => x.Field == "type_id").Value ?? string.Empty;
             var equipmentTypes = (List<EquipmentType>)await _equipmentTypeRepository.GetAll();
+            var equipmentModels = (List<EquipmentModel>)await _equipmentModelRepository.GetAll();
 
-            string eqModelText = model.Values.Find(x => x.Field == "model_id").Value ?? string.Empty;
-            var equipmentModels = (List<EquipmentModel>) await _equipmentModelRepository.GetAll();
+            var eqTypeObj = model.Values.Find(x => x.Field == "type_id");
+            string eqTypeText =  string.Empty;
+            if (eqTypeObj != null) eqTypeText = eqTypeObj.Value;
+
+            var eqModelObj = model.Values.Find(x => x.Field == "model_id");
+            string eqModelText = string.Empty;
+            if (eqModelObj != null) eqModelText = eqModelObj.Value ?? string.Empty;    
 
             foreach (var item in model.Values)
             {
@@ -699,7 +703,7 @@ namespace Avalia.Urdal.API.Services
                     eqtObj = new EquipmentType();
                     eqtObj.Name = eqTypeText;
                     eqtObj.IsActive = true;
-                    eqtObj.CategoryId = obj.CategoryId;
+                    eqtObj.CategoryId = obj.CategoryId ?? 0;
                     eqtObj = await _equipmentTypeRepository.Add(eqtObj);
                     await _equipmentTypeCacheServices.DeleteKey();
                 }
@@ -723,7 +727,7 @@ namespace Avalia.Urdal.API.Services
                     eqmObj = new EquipmentModel();
                     eqmObj.Name = eqModelText;
                     eqmObj.IsActive = true;
-                    eqmObj.FabricateId = obj.Fabricate_Id;
+                    eqmObj.FabricateId = obj.Fabricate_Id ?? 0;
                     eqmObj = await _equipmentModelRepository.Add(eqmObj);
                     await _equipmentModelCacheServices.DeleteKey();
                 }
