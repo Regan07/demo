@@ -301,6 +301,7 @@ namespace Avalia.Urdal.API.Controllers
                                                     [FromServices] IDBRepository<Customer> customerRepo,
                                                     [FromServices] IDBRepository<Order> orderRepo,
                                                     [FromServices] IDBRepository<Equipment> equipmentRepo,
+                                                    [FromServices] IDBRepository<Lead> leadRepo,
                                                     [FromServices] IDBRepository<Offer> _offerRepository,
                                                     EquipmentCustomerSendSmsModel model)
         {
@@ -415,7 +416,29 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else if (model.ModuleId == (int)ModuleIdConstants.LEAD)
                 {
-                    //
+                    if (model.ids != null && model.ids.Any()) // This is the old code block
+                    {
+                        var objs = await leadRepo.GetMultipleWithProjection<DTO_LeadSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
+                        if (objs != null && objs.Any())
+                        {
+                            foreach (var obj in objs)
+                            {
+                                if (!string.IsNullOrEmpty(obj.Phone))
+                                {
+                                    var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode;
+                                    var smsModel = new SmsSendModel();
+                                    smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{obj.Phone}" };
+                                    smsModel.ModuleId = (int)ModuleIdConstants.LEAD;
+                                    smsModel.RecordId = obj.Id;
+                                    smsModel.ScheduleType = model.ScheduleType;
+                                    smsModel.SendAfterHours = model.SendAfterHours;
+                                    smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                                    smsModel.SmsContent = model.Body; // await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });
+                                    smsList.Add(smsModel);
+                                }
+                            }
+                        }
+                    }
                 }
                 else if (model.ModuleId == (int)ModuleIdConstants.INVOICE)
                 {
