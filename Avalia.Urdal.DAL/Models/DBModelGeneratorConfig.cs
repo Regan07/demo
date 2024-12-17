@@ -1548,6 +1548,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RestQty { get; set; }
+        public virtual long? ShopifyFulfillmentOrderLineItemId { get; set; }
     }
 
     /// <summary>

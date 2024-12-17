@@ -8,10 +8,9 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify.Interfaces
 {
     public interface IShopifyPickingServices
     {
-        Task CreateShippingFromFulfillmentOrders(int packingListId);
-        Task<bool> createShipmentForFulfillmentOrder(FulfillmentOrder fulfillmentOrder, PackingList packingList);
-        Task<ShopifyFulfillmentOrderMerge2> MergeFullFillmentOrders(long targetFulfillmentOrderId, List<OrderOverview> otherFulfillmentOrderItems);
-        Task CreateFulFillmentOrderForSplitRows(int orderId);
-        Task<ShopifyFulfillmentOrderSplit2> SplitFulFillmentOrder(long fulFillmentOrderId, long fulFillmentOrderItemId, decimal pickedQty);
+        Task<bool> IsShopifyEnabled();
+        Task CreateOrUpdatePackingAsFulfillmentHandler(int packingListId);
+        Task HandleOrderReturns(long orderShopifyId, List<PackingListSaveModel> returnItems);
+        Task<ShopifyFulfillmentOrderMerge2> CreateFullFillmentOrders(long? fulFillmentOrderId, List<PackingListItem> otherFulfillmentOrderItems);
     }
 }

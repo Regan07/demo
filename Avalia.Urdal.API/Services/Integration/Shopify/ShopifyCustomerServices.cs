@@ -180,8 +180,17 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             }
 
             var integrationErrors = _shopifyHelperServices.UpdateErrors(errors, nosoContact.IntegrationErrorMessage);
+            var customerObj = await _customerRepository.GetSingle(x => x.Id == nosoContact.Customer_Id);
+            if (customerObj != null)
+            {
+                customerObj.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
+                await _customerRepository.Update(customerObj);
+            }
+
+            nosoContact.ErrorMessage = customerObj.IntegrationErrorMessage;
             nosoContact.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
             nosoContact = await _contactRepository.Update(nosoContact);
+
 
             return nosoContact;
         }
@@ -207,7 +216,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         address2 = string.Empty,
                         city = nosoCustomer.City,
                         zip = nosoCustomer.PostCode,
-                        countryCode = "IN"  // Set a valid country code
+                        countryCode = "NO"  // Set a valid country code
                     },
                     billingSameAsShipping = true
                 }
