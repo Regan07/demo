@@ -2213,9 +2213,12 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> checkCustomerBlackListed(int customerId)
         {
             var customerObj = await _customersRepository.GetById(customerId);
-            if (customerObj.IsBlacklisted == true)
+            if (customerObj != null)
             {
-                return true;
+                if (customerObj.IsBlacklisted == true)
+                {
+                    return true;
+                }
             }
             return false;
         }

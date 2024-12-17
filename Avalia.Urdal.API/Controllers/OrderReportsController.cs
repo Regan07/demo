@@ -405,10 +405,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             return reportInfo;
         }
+
         [HttpPost]
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<ProductExportResultModel>> GenerateConfirmationOrderReportPdf(
-            int id, HtmlContentModel model, bool include_checklists,
+            int id, HtmlContentModel model, bool include_checklists, bool include_datasheets,
             [FromServices] IAuthServices authServices,
             [FromServices] IMailShareHangfireServices mailShareHangfireServices
             //[FromServices] IDBRepository<DAL.Models.Translation> translationRepo,
@@ -422,7 +423,7 @@ namespace Avalia.Urdal.API.Controllers
             var userId = authServices.GetUserId();
             var lang = authServices.GetSystemLang();
             var webRootPath = _hostingEnvironment.WebRootPath;
-            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, id, model, webRootPath, include_checklists);
+            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, id, model, webRootPath, include_checklists, include_datasheets);
 
             return result;
 
@@ -570,7 +571,7 @@ namespace Avalia.Urdal.API.Controllers
             //        }
             //        orderOfferNumber = orderObj.Number.ToString();
             //    }
-                
+
             //    headerString = headerString.Replace("{{order_offer_number}}", orderOfferNumber);
             //    headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
             //    headerString = headerString.Replace("{{customer_name}}", customerName);
@@ -599,7 +600,7 @@ namespace Avalia.Urdal.API.Controllers
             //        (orderInspections != null && orderInspections.Any()))
             //    {
             //        var azureOrSharepointFileRefs = new List<DMSFileRefModel>();
-                    
+
             //        var tempPath = CommonHelper.GetTempFolderPath();
             //        string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
             //        if (!Directory.Exists(filesLocation))

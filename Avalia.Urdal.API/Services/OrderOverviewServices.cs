@@ -29,6 +29,7 @@ using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using Microsoft.CodeAnalysis.CSharp;
 using AutoMapper;
 using Spire.Additions.Xps.Schema;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -78,16 +79,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentRepository;
         private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IDBRepository<Department> _departmentRepository;
-        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
-        private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
         private readonly IDBRepository<CodeGeneratedMaterial> _codeGeneratedRepository;
         private readonly IDBRepository<CustomerNetPrice> _customerNetpricesRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
         private readonly IDBRepository<PackingList> _packingListsRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IShopifyPickingServices _shopifyPickingServices;
         private readonly IMapper _mapper;
 
         public OrderOverviewServices(
@@ -143,7 +145,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ModuleAttachmentFile> moduleAttachmentRepository,
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
             IDBRepository<CustomerNetPrice> customerNetpricesRepository,
-            IDBRepository<PackingList> packingListsRepository)
+            IDBRepository<PackingList> packingListsRepository,
+            IShopifyPickingServices shopifyPickingServices)
             
         {
             _configuration = configuration;
@@ -196,11 +199,12 @@ namespace Avalia.Urdal.API.Services
             _codeGeneratedRepository = codeGeneratedRepository;
             _moduleAttachmentRepository = moduleAttachmentRepository;
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
-            _serviceContractRepository = serviceContractRepository;
-            _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
             _customerNetpricesRepository = customerNetpricesRepository;
             _systemConfigV2Repository = systemConfigV2Repository;
+            _serviceContractRepository = serviceContractRepository;
+            _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
             _packingListsRepository = packingListsRepository;
+            _shopifyPickingServices = shopifyPickingServices;
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -4234,16 +4238,34 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    // Register only return items!
+                    var isEnabled = await _shopifyPickingServices.IsShopifyEnabled();
+                    if (isEnabled)
+                    {
+                        if (packingList != null && packingList.Id != 0)
+                        {
+                            await _shopifyPickingServices.CreateOrUpdatePackingAsFulfillmentHandler(packingList.Id);
+                            return packingList;
+                        }
+
+                        //// Register returns on Shopify!
+                        //var shopifyReturnModels = models.Where(x => x.ReturnQty > 0);
+                        //if (shopifyReturnModels != null && shopifyReturnModels.Any() && orderObj.ShopifyId > 0)
+                        //{
+                        //    await _shopifyPickingServices.HandleOrderReturns(orderObj.ShopifyId ?? 0, shopifyReturnModels.ToList());
+                        //}
+                    }
+
+                    // Register only return items on Digitool!
                     var returnModels = models.Where(x => x.ReturnQty > 0);
                     if (returnModels != null && returnModels.Any())
                     {
                         await ReversePackingList(orderId, returnModels.ToList(), true, false);
-
                     }
                 }
             }
-            if (packingList != null && packingList.Id != 0) return packingList;
+
+            
+
             return null;
         }
 

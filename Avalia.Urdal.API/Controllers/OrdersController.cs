@@ -2186,7 +2186,7 @@ namespace Avalia.Urdal.API.Controllers
             };
 
 
-            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists, share);
+            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists, false, share);
 
             return true;
         }

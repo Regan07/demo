@@ -1098,6 +1098,24 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ShopifyProductImage>, DBRepository<ShopifyProductImage>>();
             services.AddScoped<IPDOData<ShopifyProductImage>, PDOData<ShopifyProductImage>>();
+
+            services.AddScoped<IDBRepository<ServiceContractType>, DBRepository<ServiceContractType>>();
+            services.AddScoped<IPDOData<ServiceContractType>, PDOData<ServiceContractType>>();
+            
+            services.AddScoped<IDBRepository<ServiceContractSetting>, DBRepository<ServiceContractSetting>>();
+            services.AddScoped<IPDOData<ServiceContractSetting>, PDOData<ServiceContractSetting>>();
+            
+            services.AddScoped<IDBRepository<ServiceContract>, DBRepository<ServiceContract>>();
+            services.AddScoped<IPDOData<ServiceContract>, PDOData<ServiceContract>>();
+
+            services.AddScoped<IDBRepository<ServiceContractFixedPriceAgreement>, DBRepository<ServiceContractFixedPriceAgreement>>();
+            services.AddScoped<IPDOData<ServiceContractFixedPriceAgreement>, PDOData<ServiceContractFixedPriceAgreement>>();
+
+            services.AddScoped<IDBRepository<ServiceContractEarningAndDiscount>, DBRepository<ServiceContractEarningAndDiscount>>();
+            services.AddScoped<IPDOData<ServiceContractEarningAndDiscount>, PDOData<ServiceContractEarningAndDiscount>>();
+
+            services.AddScoped<IDBRepository<ServiceContractHourPricing>, DBRepository<ServiceContractHourPricing>>();
+            services.AddScoped<IPDOData<ServiceContractHourPricing>, PDOData<ServiceContractHourPricing>>();
         }
     }
 }

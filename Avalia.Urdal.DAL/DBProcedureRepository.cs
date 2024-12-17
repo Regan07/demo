@@ -811,6 +811,14 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<BookingPaginationModel>("P_PaginateBookings", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+        public async Task<IEnumerable<CertificateProductView>> GetOrderCertificateProducts(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<CertificateProductView>("P_GetOrderCertificateProducts", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
 
         public async Task<IEnumerable<ServiceContractPaginationModel>> PaginateServiceContracts(DynamicParameters parameters)
         {
@@ -829,15 +837,6 @@ namespace Avalia.Urdal.DAL
                 string procedure = "P_GetServiceContractPaginationTotalCount";
                 var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
-            }
-        }
-
-        public async Task<IEnumerable<CertificateProductView>> GetOrderCertificateProducts(DynamicParameters parameters)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                await _con.OpenAsync();
-                return await _con.QueryAsync<CertificateProductView>("P_GetOrderCertificateProducts", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

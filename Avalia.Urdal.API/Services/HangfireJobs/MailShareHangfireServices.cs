@@ -33,6 +33,7 @@ using System.Text;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DTO;
 using NuGet.Packaging;
+using Microsoft.VisualStudio.Web.CodeGeneration;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -90,7 +91,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, 0, null, mailSentHistoryId);
         }
 
-        public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, ShareAttachment share = null)
+        public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, bool includeDataSheet, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)
@@ -154,6 +155,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 15) // df wiig
                     {
                         orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
+                    }
+                    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 16) // noso
+                    {
+                        orderConfirmationFooterFileName = "NosoPackingReportFooterTemplate.txt";
                     }
                 } 
                 else // Order confirmation
@@ -299,12 +304,75 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (userObj != null)
                 {
 
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, share));
+                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, includeDataSheet, share));
                 }
                 else
                 {
                     throw new Exception("Vennligst sett epost for bruker. Rapport kan ikke genereres og sendes.");
                 }
+            } else if (true) {
+                //var getOrderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && (x.PackageId == 0));
+                //foreach (var item in getOrderMaterials)
+                //{
+                //    if (item.AttachDataSheet ?? false)
+                //    {
+                //        if (item.IsPackage ?? false)
+                //        {
+                //            var getContents = await _orderOverviewRepository.GetMultiple(x => x.PackageId == item.Id);
+                //            if (getContents != null & getContents.Count() > 0)
+                //            {
+                //                foreach (var material in getContents)
+                //                {
+                //                    var getProduct = await _productRepository.GetSingle(x => x.Id == material.Product_Id);
+                //                    if (getProduct != null)
+                //                    {
+                //                        var getDocuments = await _sharepointGraphServices.GetChildrenDocuments(getProduct.SharePoint_Id);
+                //                        if (getDocuments != null)
+                //                        {
+                //                            foreach (var document in getDocuments)
+                //                            {
+                //                                var filePath = await _sharepointGraphServices.DownloadFile(document.Id);
+                //                                if (System.IO.File.Exists(filePath))
+                //                                {
+                //                                    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                //                                    if (System.IO.File.Exists(destFilePath))
+                //                                    {
+                //                                        System.IO.File.Delete(destFilePath);
+                //                                    }
+                //                                    System.IO.File.Copy(filePath, destFilePath);
+                //                                }
+                //                            }
+                //                        }
+                //                    }
+                //                }
+                //            }
+                //        }
+                //        else
+                //        {
+                //            var getProduct = await _productRepository.GetSingle(x => x.Id == item.Product_Id);
+                //            if (getProduct != null)
+                //            {
+                //                var getDocuments = await _sharepointGraphServices.GetChildrenDocuments(getProduct.SharePoint_Id);
+                //                if (getDocuments != null)
+                //                {
+                //                    foreach (var document in getDocuments)
+                //                    {
+                //                        var filePath = await _sharepointGraphServices.DownloadFile(document.Id);
+                //                        if (System.IO.File.Exists(filePath))
+                //                        {
+                //                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                //                            if (System.IO.File.Exists(destFilePath))
+                //                            {
+                //                                System.IO.File.Delete(destFilePath);
+                //                            }
+                //                            System.IO.File.Copy(filePath, destFilePath);
+                //                        }
+                //                    }
+                //                }
+                //            }
+                //        }
+                //    }
+                //}
             } else
             {
                 resultModel.Action = 1;//download
@@ -510,13 +578,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return true;
         }
 
-        private async Task<string> mergeChecklistsWithOrderConfirmation(Tenant tenant, string pdfPath, int orderId)
+        private async Task<string> mergeChecklistsWithOrderConfirmation(Tenant tenant, string pdfPath, int orderId, bool includeDataSheet)
         {
             IDBRepository<OrderChecklist> _orderChecklistsRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository = new DBRepository<EquipmentChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Inspection> _inspectionsRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<InspectionHistory> _inspectionHistory = new DBRepository<InspectionHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            
+
+            IDBRepository<OrderOverview> _orderOverviewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
+
             var azureOrSharepointFileRefs = new List<DMSFileRefModel>();
 
             var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId && !string.IsNullOrEmpty(x.SharePoint_Id));
@@ -563,13 +636,70 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
+            if (includeDataSheet)
+            {
+                var getOrderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && (x.PackageId == 0));
+                foreach (var item in getOrderMaterials)
+                {
+                    if (item.AttachDataSheet ?? false)
+                    {
+                        if (item.IsPackage ?? false)
+                        {
+                            var getContents = await _orderOverviewRepository.GetMultiple(x => x.PackageId == item.Id);
+                            if (getContents != null & getContents.Count() > 0)
+                            {
+                                foreach (var material in getContents)
+                                {
+                                    var getProduct = await _productRepository.GetSingle(x => x.Id == material.Product_Id);
+                                    if (getProduct != null)
+                                    {
+                                        var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                                        var getDocuments = await _secondarySharePointGraphServices.GetFolderItems(getProduct.SharePoint_Id, sharepointAccessToken, sharePointSetting);
+                                        if (getDocuments != null)
+                                        {
+                                            foreach (var document in getDocuments)
+                                            {
+                                                string docSharePointId = document.Id;
+
+                                                if (!string.IsNullOrEmpty(docSharePointId))
+                                                {
+                                                    azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = string.Empty, SharePoint_Id = docSharePointId });
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            var getProduct = await _productRepository.GetSingle(x => x.Id == item.Product_Id);
+                            if (getProduct != null)
+                            {
+                                var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                                var getDocuments = await _secondarySharePointGraphServices.GetFolderItems(getProduct.SharePoint_Id, sharepointAccessToken, sharePointSetting);
+                                if (getDocuments != null)
+                                {
+                                    foreach (var document in getDocuments)
+                                    {
+                                        string docSharePointId = document.Id;
+
+                                        if (!string.IsNullOrEmpty(docSharePointId))
+                                        {
+                                            azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = string.Empty, SharePoint_Id = docSharePointId });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
 
             if (azureOrSharepointFileRefs != null && azureOrSharepointFileRefs.Any())
             {
                 ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
 
                 var tempPath = CommonHelper.GetTempFolderPath();
                 string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
@@ -604,8 +734,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return pdfPath;
         }
 
+
         [AutomaticRetry(Attempts = 0)]
-        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, ShareAttachment share = null)
+        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, bool includeDataSheet, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
 
@@ -635,7 +766,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await notificationSaverServices.AddNotification("Order confirmation request is initiated!", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
                 }
 
-                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id);
+                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id, includeDataSheet);
 
                
                 if (share != null)

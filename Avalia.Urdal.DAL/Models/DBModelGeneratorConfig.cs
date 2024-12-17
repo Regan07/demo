@@ -1555,6 +1555,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RestQty { get; set; }
+        public virtual long? ShopifyFulfillmentOrderLineItemId { get; set; }
     }
 
     /// <summary>
@@ -6249,11 +6250,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaymentMethod1 { get; set; }
         public virtual bool? StoreSales { get; set; }
         public virtual int? Our_Reference { get; set; }
+        public virtual int? ServiceContractId { get; set; }
         public virtual bool? IsUserActionSubmitted { get; set; }
         public virtual DateTime? StatusUpdatedOn { get; set; }
         public virtual string DeclinedComments { get; set; }
         public virtual bool? IsCloned { get; set; }
-        public virtual int? ServiceContractId { get; set; }
         public virtual long? ShopifyId { get; set; }
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
@@ -8235,21 +8236,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the ServiceContractType table.
-    /// </summary>
-    [Table("ServiceContractType", Schema = "dbo")]
-    public partial class ServiceContractType
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual string Color { get; set; }
-        public virtual bool IsActive { get; set; }
-        public virtual bool? IsDefault { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the ServiceContractSettings table.
     /// </summary>
     [Table("ServiceContractSettings", Schema = "dbo")]
@@ -8588,6 +8574,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long ShopifyId { get; set; }
         public virtual string SharePointId { get; set; }
         public virtual bool? IsMainThumbnail { get; set; }
-        public virtual bool? SyncToShoppify { get; set; }
+        public virtual bool? SyncToShopify { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractType table.
+    /// </summary>
+    [Table("ServiceContractType", Schema = "dbo")]
+    public partial class ServiceContractType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 }

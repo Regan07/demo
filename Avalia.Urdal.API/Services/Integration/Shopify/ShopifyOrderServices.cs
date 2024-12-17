@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                     if (nosoOrder.OrderDate == null && shoppifyOrder.CreatedAt != null)
                     {
-                        nosoOrder.OrderDate = shoppifyOrder.CreatedAt.Value.DateTime;
+                        nosoOrder.StartDate = shoppifyOrder.CreatedAt.Value.DateTime;
                     }
 
                     var shopifyShippingMethod = string.Empty;
@@ -124,7 +124,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         var createOrderModel = JsonConvert.DeserializeObject<CreateOrderModel>(createModel);
                         nosoOrder = await _orderServices.CreateOrder(createOrderModel, 0, 0, null, false);
                     }
-
 
                     var customerName = string.Empty;
 
@@ -231,7 +230,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     var nosoProductObj = await _productRepository.GetSingle(x => x.ShopifyId == lineItem.ProductId);
                     if (nosoProductObj == null)
                     {
-                        var productObj = await productService.GetAsync(lineItem.ProductId ?? 0);
+                        var productObj = await productService.GetAsync(lineItem.ProductId ?? 0);    
                         if (productObj != null)
                         {
                             nosoProductObj = await _shopifyProductServices.SyncProductFromShopify(productObj);
@@ -252,26 +251,34 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 orderProduct.Qty = lineItem.Quantity ?? 0;
                 orderProduct.Price = lineItem.Price;
                 orderProduct.Discount = lineItem.TotalDiscount ?? 0;
+                orderProduct.ShopifyId = lineItem.Id;
 
+                if (orderProduct.Id != 0)
+                {
+                   orderProduct = await _orderProductRepository.Update(orderProduct);
+                }
+                else 
+                {
+                    orderProduct = await _orderProductRepository.Add(orderProduct);
+                }
                 orderProducts.Add(orderProduct);
+                
 
                 var listOfOrderOverviews = await _overviewServices.AddOrUpdateFromProduct(orderProducts, null);
 
-                var orderOverview = listOfOrderOverviews.Find(x => x.Entry_Id ==  orderProduct.Id);
-                if (orderOverview != null)
+                var orderOverview = listOfOrderOverviews.FirstOrDefault();
+                if (orderOverview.ShopifyFulFillmentOrderId == null || orderOverview.ShopifyFulFillmentOrderId == 0)
                 {
-                    if (orderOverview.ShopifyFulFillmentOrderId == null || orderOverview.ShopifyFulFillmentOrderId == 0)
+                    var fulFilmentOrderRelatedToThisLine = findFulFillmentOrderForOrderLine(lineItem, fulfillmentOrders);
+                    if (fulFilmentOrderRelatedToThisLine != null)
                     {
-                        var fulFilmentOrderRelatedToThisLine = findFulFillmentOrderForOrderLine(lineItem, fulfillmentOrders);
-                        if (fulFilmentOrderRelatedToThisLine != null)
+                        // these reference will be used for shipping and filling
+                        orderOverview.ShopifyFulFillmentOrderId = fulFilmentOrderRelatedToThisLine.Id;
+                        var fulFilmentOrderLineItem = fulFilmentOrderRelatedToThisLine.FulfillmentOrderLineItems.FirstOrDefault(x => x.LineItemId == lineItem.Id);
+                        if (fulFilmentOrderLineItem != null && orderOverview.ShopifyFulfillmentOrderLineItemId == null)
                         {
-                            // these reference will be used for shipping and filling
-                            orderOverview.ShopifyFulFillmentOrderId = fulFilmentOrderRelatedToThisLine.Id;
-                            var fulFilmentOrderLineItem = fulFilmentOrderRelatedToThisLine.FulfillmentOrderLineItems.FirstOrDefault(x => x.LineItemId == lineItem.Id);
-                            if (fulFilmentOrderLineItem != null)
-                            {
-                                orderOverview.ShopifyFulfillmentOrderLineItemId = fulFilmentOrderLineItem.Id;
-                            }
+                            orderOverview.ShopifyFulfillmentOrderLineItemId = fulFilmentOrderLineItem.Id;
+                            await _orderMaterialRepository.Update(orderOverview);
                         }
                     }
                 }
@@ -325,8 +332,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             foreach (var fulfillmentOrder in fulfillmentOrders)
             {
                 // Check if FulfillmentOrderLineItems is not null
-                if (fulfillmentOrder.FulfillmentOrderLineItems != null && fulfillmentOrder.FulfillmentOrderLineItems.Any()
-                    && fulfillmentOrder.FulfillmentOrderLineItems.Any(x => x.LineItemId == lineItem.Id))
+                if (fulfillmentOrder.FulfillmentOrderLineItems != null && fulfillmentOrder.FulfillmentOrderLineItems.Any() && fulfillmentOrder.FulfillmentOrderLineItems.Any(x => x.LineItemId == lineItem.Id))
                 {
                     return fulfillmentOrder;
                 }

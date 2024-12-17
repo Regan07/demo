@@ -266,4 +266,35 @@ namespace Avalia.Urdal.BLL.Models
         public int? currentlyAvailable { get; set; }
         public double? restoreRate { get; set; }
     }
+
+    public class ReturnItem
+    {
+        public string OrderLineItemId { get; set; }
+        public int Quantity { get; set; }
+    }
+
+    public class ShopifyOrderData
+    {
+        public ShopifyOrder order { get; set; }
+    }
+
+    public class ShopifyOrder
+    {
+        public List<ShopifyFulfillmentOrder> fulfillmentOrders { get; set; }
+    }
+
+    public class ShopifyFulfillmentLineItem
+    {
+        public string id { get; set; }
+        public int totalQuantity { get; set; }
+        public string inventoryItemId { get; set; }
+        public int remainingQuantity { get; set; }
+        public ShopifyVariant variant { get; set; }
+    }
+
+    public class ShopifyVariant
+    {
+        public string id { get; set; }
+    }
+
 }

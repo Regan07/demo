@@ -23,9 +23,11 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IDBRepository<ShopifyConfiguration> _shopifyConfigRepository;
         private readonly IConfiguration _configuration;
         public ShopifyHelperServices(
-            IDBRepository<ShopifyConfiguration> shopifyConfigRepository)
+            IDBRepository<ShopifyConfiguration> shopifyConfigRepository,
+            IConfiguration configuration)
         {
             _shopifyConfigRepository = shopifyConfigRepository;
+            _configuration = configuration;
         }
 
         //https://shopify.dev/docs/api/admin-graphql/2024-07/mutations/fulfillmentOrderSplit
@@ -97,7 +99,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             return integrationErrors;
         }
 
-        public async Task<List<Webhook>> CreateSubscription()
+        public async Task<List<Webhook>> CreateSubscription(string accessToken)
         {
             var config = await GetConfiguration();
             WebhookService webhookServices = new WebhookService(config.ShopUrl, config.AccessToken);
@@ -107,13 +109,12 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             var webhookTopics = new List<string> { "orders/create",
                                                     "orders/updated",
                                                     "orders/edited",
-                                                    "orders/fullfilled",
                                                     "orders/delete"
                                                 };
 
             var apiUrl = _configuration["WebUrl"];
 
-            // apiUrl = "https://4c93-49-47-219-142.ngrok-free.app";
+            apiUrl = "https://bf99-49-47-219-75.ngrok-free.app";
 
             foreach (var topic in webhookTopics)
             {
@@ -122,9 +123,9 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                 var webhook = new Webhook
                 {
-                    Address = $"{apiUrl}/api/ShoppifyWebhooks/event_handle?topic={topicForQueryParam}",
+                    Address = $"{apiUrl}/api/shopifywebhooks/event_handle?topic={topicForQueryParam}&Digitool-X-Access-Token={accessToken}",
                     Topic = topic,
-                    Format = "json"
+                    Format = "json",
                 };
 
                 webhook = await webhookServices.CreateAsync(webhook);
