@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly ILoggerManager _logger;
 
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<Customer> customersRepository,
             IPricesCalculationServices pricesCalculationServices,
             ILoggerManager logger)
         {
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _equipmentRepository = equipmentRepository;
             _equipmentModelRepository = equipmentModelRepository;
+            _customersRepository = customersRepository;
             _pricesCalculationServices = pricesCalculationServices;
             _logger = logger;
         }
@@ -268,10 +271,23 @@ namespace Avalia.Urdal.API.Services
         //    return vismaOrder;
         //}
 
-        public async Task<VismaBusinessBatch> SyncInvoiceBatch(Invoice invoice, Customer newCustomerSyncedToVisma = null)
+        public async Task<Invoice> SyncInvoiceBatch(Invoice invoice)
         {
-            if (invoice != null)
+            VismaBusinessBatch vismaOrder = new VismaBusinessBatch();
+            try
             {
+                Customer customerObj = null;
+                if (invoice.CustomerData != null)
+                {
+                    var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                    if (orderCustomerObj != null && string.IsNullOrEmpty(orderCustomerObj.VismaBusiness_Id))
+                    {
+                        // Sync the customer first! since we use customernumber as voucher Debit account number.
+                        orderCustomerObj = await SyncCustomer(orderCustomerObj);
+                        customerObj = await _customersRepository.Update(orderCustomerObj);
+                    }
+                }
+
                 var configModel = await getVismaBusinessConfiguration();
                 var orderObj = await _orderRepository.GetById(invoice.Order_Id);
                 var orderCategory = new OrderCategory();
@@ -279,11 +295,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderCategory = await _orderCategoryRepository.GetById(orderObj.Category_Id ?? 0);
                 }
-                var vismaOrder = await mapInvoiceToVismaOrder(invoice, configModel, orderCategory, newCustomerSyncedToVisma);
+                vismaOrder = await mapInvoiceToVismaOrder(invoice, configModel, orderCategory, customerObj);
 
-                _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaOrder));
                 var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
-                _logger.LogInfo("Response: " + response);
                 vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
                 if (vismaOrder != null && vismaOrder.id > 0)
                 {
@@ -303,11 +317,18 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                return vismaOrder;
+                return invoice;
             }
-            else
+            catch
             {
-                return new VismaBusinessBatch();
+                //if the invoice sync fails then reset the invoice to draft again.
+                invoice.Number = null;
+                invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                await _invoiceRepository.Update(invoice);
+
+                _logger.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(vismaOrder)}");
+
+                throw;
             }
         }
 
@@ -401,10 +422,10 @@ namespace Avalia.Urdal.API.Services
                         orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
                         orderEquipmentModel.Equipment_Number = equipmentObj.Serial_Number;
 
-                        if(equipmentObj.Model_Id != null)
+                        if (equipmentObj.Model_Id != null)
                         {
                             var equipmentModelObj = await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id);
-                            if(equipmentModelObj != null)
+                            if (equipmentModelObj != null)
                             {
                                 orderEquipmentModel.EquipmentModelName = equipmentModelObj.Name;
                             }
@@ -439,7 +460,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //make sure the serial number exists on OrgNum7 on Visma
-            if(!string.IsNullOrEmpty(singleSerialNumberForOrgNo7))
+            if (!string.IsNullOrEmpty(singleSerialNumberForOrgNo7))
             {
                 singleSerialNumberForOrgNo7 = singleSerialNumberForOrgNo7.Trim();
                 await makeSureEquipmentSerialNumberOn_Orgnum7(singleSerialNumberForOrgNo7, equipmentModelName);

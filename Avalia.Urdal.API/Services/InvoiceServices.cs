@@ -1179,7 +1179,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //sync to orderoverview
-                await Task.Run(() => _orderOverviewServices.AddFromInvoiceItems(invoiceObj, result));
+                await _orderOverviewServices.AddFromInvoiceItems(invoiceObj, result);
 
                 //sync to tripletex
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
