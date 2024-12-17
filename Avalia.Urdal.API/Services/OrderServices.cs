@@ -540,7 +540,6 @@ namespace Avalia.Urdal.API.Services
                 var allProjects = await _projectsRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
 
                 var orderTypes = await _orderTypesRepository.GetAll();
-                var allDepartments = await _departmentRepository.GetAll();
                 var fieldOfExpertises = await _fieldOfExpertiseRepository.GetAll();
 
 
