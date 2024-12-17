@@ -4109,14 +4109,19 @@ namespace Avalia.Urdal.API.Services
                             // Reduce the stock for packed products
                             await CalculateTotalStockOfProduct(materialAlias);
 
-                            foreach (var materialItem in materials)
+                            var materialIds = materials.Select(x => x.Id).ToList();
+                            var allPackedItems = await _packingListItemsRepository.GetMultiple(x => materialIds.Contains(x.OrderOverviewId));
+                            if (allPackedItems.Any())
                             {
-                                var getPackedItems = packedItems.Where(x => x.OrderOverviewId == materialItem.Id);
-                                if (getPackedItems != null)
+                                foreach (var materialItem in materials)
                                 {
-                                    bool isFullyPacked = checkIfFullyPacked(getPackedItems.ToList(), materialItem);
-                                    materialItem.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
-                                    await _orderOverviewRepository.Update(materialItem);
+                                    var getPackedItems = allPackedItems.Where(x => x.OrderOverviewId == materialItem.Id);
+                                    if (getPackedItems != null)
+                                    {
+                                        bool isFullyPacked = checkIfFullyPacked(getPackedItems.ToList(), materialItem);
+                                        materialItem.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
+                                        await _orderOverviewRepository.Update(materialItem);
+                                    }
                                 }
                             }
 
@@ -4140,12 +4145,17 @@ namespace Avalia.Urdal.API.Services
                                     await _drainFillRepository.Update(drainFillObj);
                                 }
 
-                                var getPackedItems = packedItems.Where(x => x.OrderOverviewId == overviewDrainAndFill.Id);
-                                if (getPackedItems != null)
+                                var drainFillIds = materials.Select(x => x.Id).ToList();
+                                var allDrainPackedItems = await _packingListItemsRepository.GetMultiple(x => drainFillIds.Contains(x.OrderOverviewId));
+                                if (allDrainPackedItems.Any())
                                 {
-                                    bool isFullyPacked = checkIfFullyPacked(getPackedItems.ToList(), overviewDrainAndFill);
-                                    overviewDrainAndFill.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
-                                    await _orderOverviewRepository.Update(overviewDrainAndFill);
+                                    var getPackedItems = packedItems.Where(x => x.OrderOverviewId == overviewDrainAndFill.Id);
+                                    if (getPackedItems != null)
+                                    {
+                                        bool isFullyPacked = checkIfFullyPacked(allDrainPackedItems.ToList(), overviewDrainAndFill);
+                                        overviewDrainAndFill.IsPackedAndStockAdjusted = isFullyPacked ? true : null;
+                                        await _orderOverviewRepository.Update(overviewDrainAndFill);
+                                    }
                                 }
                                 await _orderOverviewRepository.Update(overviewDrainAndFill);
                             }
@@ -4466,7 +4476,7 @@ namespace Avalia.Urdal.API.Services
             return isFullyReturned;
         }
 
-        private bool checkIfFullyPacked(List<PackingListItemModel> packedItems, OrderOverview orderOverview)
+        private bool checkIfFullyPacked(List<PackingListItem> packedItems, OrderOverview orderOverview)
         {
             if (packedItems.Any())
             {
