@@ -78,7 +78,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SmsSetting> _smsSettingRepository;
 
         private readonly IDBRepository<CheckList> _checklistRepository;
-        private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<FieldOfExpertise> _fieldOfExpertiseRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<CustomerFixedPricing> _customerFixedPricingRepository;
