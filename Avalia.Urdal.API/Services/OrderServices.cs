@@ -725,7 +725,11 @@ namespace Avalia.Urdal.API.Services
                         && (orderProduct.IsFixedPriceRow == null || orderProduct.IsFixedPriceRow == false)
                         && (totalPackedOrderQty >= 1))
                     {
-                        pickedmaterialCost = pickedmaterialCost + (orderProduct.Cost ?? 0);
+                        var totalPackedOrder = allPackingListItems.Where(x => x.OrderOverviewId == orderProduct.Id).ToList();
+                        foreach (var packedOrder in totalPackedOrder)
+                        {
+                            pickedmaterialCost = pickedmaterialCost + ((orderProduct.Net_Price * packedOrder.PackedQty) ?? 0);
+                        }
                     }
 
                     decimal uninvoicedCost = 0;
