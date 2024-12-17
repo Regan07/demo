@@ -1189,7 +1189,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                                         responsible.Name AS Title,
                                         FORMAT(ord.StartDate, 'dd.MM.yyyy HH.mm.ss') AS StartDate,
                                         FORMAT(ISNULL(ord.EndDate, GETDATE()), 'dd.MM.yyyy HH.mm.ss') AS EndDate,
-                                        ROW_NUMBER() OVER (PARTITION BY ord.Id ORDER BY ord.StartDate) AS RowNum
+                                        ROW_NUMBER() OVER (PARTITION BY ord.Id, responsible.Id ORDER BY ord.StartDate) AS RowNum
                                     FROM [Order] ord
                                     INNER JOIN [User] AS responsible 
                                         ON responsible.Id = ord.Responsible_Id 
@@ -1208,7 +1208,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                                         participantUser.Name AS Title,
                                         FORMAT(ord.StartDate, 'dd.MM.yyyy HH.mm.ss') AS StartDate,
                                         FORMAT(ISNULL(ord.EndDate, GETDATE()), 'dd.MM.yyyy HH.mm.ss') AS EndDate,
-                                        ROW_NUMBER() OVER (PARTITION BY ord.Id ORDER BY ord.StartDate) AS RowNum
+                                        ROW_NUMBER() OVER (PARTITION BY ord.Id, participantUser.Id ORDER BY ord.StartDate) AS RowNum
                                     FROM [Order] ord
                                     INNER JOIN OrderParticipantStatus AS ordParticipant 
                                         ON ordParticipant.OrderId = ord.Id
