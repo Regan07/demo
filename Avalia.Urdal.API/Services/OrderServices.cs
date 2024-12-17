@@ -144,7 +144,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerNetPrice> customerNetpricessRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypesRepository,
-            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<Invoice> invoicesRepository, 
             IDBRepository<Department> departmentRepository,
 
             IDBRepository<OrderStandard> orderStandardRepository,
@@ -1130,17 +1130,17 @@ namespace Avalia.Urdal.API.Services
                                 case "customer_name":
                                     value = item.Customer_Name;
                                     break;
-                                case "departmentname":
-                                    value = item.DepartmentName;
-                                    break;
-                                case "buildingname":
-                                    value = item.BuildingName;
-                                    break;
                                 case "department_name":
                                     value = item.Department_Name;
                                     break;
                                 case "fieldofexpertise_name":
                                     value = item.FieldofExpertise_Name;
+                                    break;
+                                case "departmentname":
+                                    value = item.DepartmentName;
+                                    break;
+                                case "buildingname":
+                                    value = item.BuildingName;
                                     break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
