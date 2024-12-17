@@ -113,7 +113,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IMailHistoryTrackingServices mailHistorTrackingServices,
             [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IAuthServices authServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IDefaultMailContentServices _defaultMailContentServices,
             [FromServices] IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepo,
             ShareAttachment share)
         {
@@ -158,6 +160,10 @@ namespace Avalia.Urdal.API.Controllers
 
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
+                var userId = authServices.GetUserId();
+
+                body = await _defaultMailContentServices.ReplacePlaceHoldersValues(body, share.ModuleId ?? 0, share.RecordId ?? 0, userId);
+
                 var _attachmentFiles = await moduleAttachmentFileRepo.GetMultiple(x => x.Record_Id == share.RecordId && x.Module_Id == share.ModuleId);
                 if (_attachmentFiles != null && _attachmentFiles.Any())
                 {
