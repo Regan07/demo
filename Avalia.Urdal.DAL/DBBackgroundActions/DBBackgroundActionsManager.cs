@@ -33,7 +33,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         public async Task ProcessAction<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             //equipment dates update
-            await DoEquipmentDatesUpdate(dbName, connectionStringId, obj);
+            await DoEquipmentDatesUpdate(dbName, connectionStringId, obj, dbOperationType);
 
             //product pagination handling
             //DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
@@ -42,7 +42,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
         }
 
-        private async Task DoEquipmentDatesUpdate<T>(string dbName, string connectionStringId, T obj)
+        private async Task DoEquipmentDatesUpdate<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
             // IVismaLakksSyncDBActionServices vismaLakksSyncDBActionServices = new VismaLakksSyncDBActionServices(_configuration, _connectionStringProvider);
@@ -90,7 +90,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
                         int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
                         DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
-                        if (historyId != 0 && productId != 0)
+                        if (historyId != 0 && productId != 0 && dbOperationType == DBOperationTypeEnum.INSERT)//do this only for Insert
                         {
                             Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
                         }
