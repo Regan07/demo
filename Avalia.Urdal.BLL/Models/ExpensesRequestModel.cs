@@ -10,6 +10,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public List<int> Projects { get; set; }
+        public List<int> Ids { get; set; }
         public int? Order_Id { get; set; }
         public int? ExpensePaymentTypeId { get; set; }
         public int? SaleAccountId { get; set; }

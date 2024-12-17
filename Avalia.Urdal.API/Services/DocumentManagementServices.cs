@@ -6,6 +6,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.DTO;
+using System.Linq;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -15,16 +19,78 @@ namespace Avalia.Urdal.API.Services
         private readonly IAzureStorageServices _azureStorageServices;
         private readonly IAuthServices _authServices;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
+        private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
 
         public DocumentManagementServices(ISharePointGraphServices sharePointGraphServices,
             IAzureStorageServices azureStorageServices,
             IAuthServices authServices,
-            IAdminDBRepository<Tenant> tenantsRepository)
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
+            IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository)
         {
             _sharePointGraphServices = sharePointGraphServices;
             _azureStorageServices = azureStorageServices;
             _authServices = authServices;
             _tenantsRepository = tenantsRepository;
+            _offerAttachmentFileRepository = offerAttachmentFileRepository;
+            _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
+        }
+        public async Task<List<AttachmentModel>> GetModuleAttachmentFiles(int moduleId, int record)
+        {
+            var attachments = new List<AttachmentModel>();
+
+            List<ModuleAttachments> _attachmentFiles = new List<ModuleAttachments>();
+            if (moduleId == (int)ModuleIdConstants.OFFER)
+            {
+                var _datas = await _offerAttachmentFileRepository.GetMultiple(x => x.Offer_Id == record);
+                var _data = _datas.OrderBy(x => x.Position);
+                foreach (var item in _data)
+                {
+                    _attachmentFiles.Add(new ModuleAttachments
+                    {
+                        FileId = item.FilePath,
+                        FileName = item.FileName,
+                        Position = item.Position ?? 0
+                    });
+                }
+            }
+            else
+            {
+                var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == record && x.Module_Id == moduleId);
+                var _data = _datas.OrderBy(x => x.Position);
+                foreach (var item in _data)
+                {
+                    _attachmentFiles.Add(new ModuleAttachments
+                    {
+                        FileId = item.FilePath,
+                        FileName = item.FileName,
+                        Position = item.Position ?? 0
+                    });
+                }
+            }
+
+
+            if (_attachmentFiles != null && _attachmentFiles.Any())
+            {
+                var tempPath = CommonHelper.GetTempFolderPath();
+                foreach (var item in _attachmentFiles)
+                {
+                    if (!string.IsNullOrEmpty(item.FileId))
+                    {
+                        var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+
+                        var filePath = await DownloadFile(item.FileId, item.FileId, downloadDir);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };
+                            attachments.Add(spAttachment);
+                        }
+                    }
+                }
+            }
+
+            return attachments;
         }
 
 

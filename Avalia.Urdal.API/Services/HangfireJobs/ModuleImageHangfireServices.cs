@@ -11,7 +11,9 @@ using Hangfire;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -178,22 +180,60 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+        // Method to fix image orientation
+        private void FixImageOrientation(string imagePath)
+        {
+            const int OrientationId = 0x0112; // EXIF "Orientation" tag
+
+            using (var image = Image.FromFile(imagePath))
+            {
+                if (image.PropertyIdList.Contains(OrientationId))
+                {
+                    var orientation = (int)image.GetPropertyItem(OrientationId).Value[0];
+
+                    // Rotate image based on orientation value
+                    switch (orientation)
+                    {
+                        case 3:
+                            image.RotateFlip(RotateFlipType.Rotate180FlipNone);
+                            break;
+                        case 6:
+                            image.RotateFlip(RotateFlipType.Rotate90FlipNone);
+                            break;
+                        case 8:
+                            image.RotateFlip(RotateFlipType.Rotate270FlipNone);
+                            break;
+                    }
+
+                    // Remove the orientation tag after fixing
+                    image.RemovePropertyItem(OrientationId);
+
+                    // Save the corrected image back to the file
+                    image.Save(imagePath, ImageFormat.Jpeg); // Save in JPEG format; adjust if needed
+                }
+            }
+        }
+
+
         public async Task<ModuleImageProperties> ProcessImage(string imagePath, string domain, Tenant tenant)
         {
-            string copiedImagePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), System.IO.Path.GetFileName(imagePath));
+            string copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), Path.GetFileName(imagePath));
             File.Copy(imagePath, copiedImagePath, true);
-            
+
+
             ModuleImagesHelper.CompressImage(copiedImagePath);
             var compressedImagePath = imagePath;
 
+            // Fix orientation of the image
+            FixImageOrientation(copiedImagePath);
+
             if (checkImageIsNotCorrupted(copiedImagePath))
             {
-
-              compressedImagePath = copiedImagePath;
+                compressedImagePath = copiedImagePath;
             }
 
             var props = ModuleImagesHelper.ReadPropertiesFromImage(compressedImagePath);
-
+            
             IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _backgroundActionsManager, _connectionStringProvider, domain, tenant);
 
             props.BlobUrl = await azureBlobServices.UploadFile(compressedImagePath);

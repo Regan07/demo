@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOfferOfferOrderOverview]    
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOfferOfferOrderOverview]    
  -- Add the parameters for the stored procedure here    
  @Offer_Id int    
 AS    
@@ -67,11 +67,13 @@ BEGIN
  ProductUnit.Name as UnitName,
  ProductUnit.Translations As UnitTranslations,
  CurrencyList.Name as CurrencyName,
+ SalesAccount.AccountNumber as SaleAccountNumber,
  ProjectLead.Name as ProjectLeadName
  FROM OfferOrderOverview     
  LEFT JOIN Offer ON Offer.Id = OfferOrderOverview.Offer_Id
  LEFT JOIN Invoice ON OfferOrderOverview.Invoice_Id = Invoice.Id
  LEFT JOIN CurrencyList ON CurrencyList.Id = Offer.InvoiceCurrencyId
+ LEFT JOIN SalesAccount ON SalesAccount.Id = OfferOrderOverview.SaleAccountId
  LEFT JOIN [User] CreatedUser ON CreatedUser.Id = OfferOrderOverview.Created_By    
  LEFT JOIN [User] ModifiedUser ON ModifiedUser.Id = OfferOrderOverview.Modified_By    
  LEFT JOIN ProductUnit ON OfferOrderOverview.Unit_Id = ProductUnit.Id

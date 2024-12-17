@@ -189,10 +189,18 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         IDBRepository<OrderType> orderTypeList = new DBRepository<OrderType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IEnumerable<OrderType> existingTypes = await orderTypeList.GetAll();
-                        var additionalTypes = new List<OrderType>
-                        {
-                            new OrderType { Name = "Offer", IsActive = true}
+                        
+                        var defaultTabs = new List<string>() { "details", "overview", "invoice" };
+                        var defaultPanels = new List<string>() { "advanced_resource_calendar", "budget_and_notifications", "pricing_options", "balances", "terms", "history" };
+
+                        var newOrderType = new OrderType {
+                            Name = "Offer", 
+                            IsActive = true, 
+                            AvailableOrderTabs = JsonConvert.SerializeObject(defaultTabs),
+                            AvailableOrderPanels = JsonConvert.SerializeObject(defaultPanels)
                         };
+                        
+                        var additionalTypes = new List<OrderType> { newOrderType };
                         var typesToAdd = additionalTypes
                             .Where(newType => !existingTypes.Any(existingType => existingType.Name == newType.Name))
                             .ToList();

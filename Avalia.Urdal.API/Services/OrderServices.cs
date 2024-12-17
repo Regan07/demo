@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderType> _orderTypesRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Building> _buildingRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
@@ -83,8 +84,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
         private readonly IDBRepository<BuildingEarningAndDiscount> _buildingEarningAndDiscountRepository;
+        private readonly IDBRepository<ServiceContractEarningAndDiscount> _serviceContractEarningAndDiscountRepository;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
 
         private readonly IDBRepository<BuildingHourPricing> _buildingHourPricingRepository;
+        private readonly IDBRepository<ServiceContractHourPricing> _serviceContractHourPricingRepository;
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
@@ -98,6 +102,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IOrderProductServices _orderProductServices;
         private readonly IOutlookServices _outlookServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IAzureBlobServices _azureBlobServices;
@@ -123,6 +128,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderCategory> orderCategoriesRepository,
             IDBRepository<OrderType> orderTypesRepository,
             IDBRepository<Building> buildingRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
@@ -165,7 +171,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
             IDBRepository<BuildingEarningAndDiscount> buildingEarningAndDiscountRepository,
+            IDBRepository<ServiceContractEarningAndDiscount> serviceContractEarningAndDiscountRepository,
             IDBRepository<BuildingHourPricing> buildingHourPricingRepository,
+            IDBRepository<ServiceContractHourPricing> serviceContractHourPricingRepository,
+            IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IDBRepository<OrderHourPricing> orderHourPricingRepository,
             IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IDBRepository<FieldOfExpertise> fieldOfExpertiseRepository,
@@ -176,6 +185,7 @@ namespace Avalia.Urdal.API.Services
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
+            IOrderProductServices orderProductServices,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             ISmtpMailboxServices smtpMailboxServices,
@@ -198,6 +208,7 @@ namespace Avalia.Urdal.API.Services
             _orderCategoriesRepository = orderCategoriesRepository;
             _orderTypesRepository = orderTypesRepository;
             _buildingRepository = buildingRepository;
+            _serviceContractRepository = serviceContractRepository;
             _productsRepository = productsRepository;
             _equipmentRepository = equipmentRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
@@ -242,8 +253,11 @@ namespace Avalia.Urdal.API.Services
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _buildingEarningAndDiscountRepository = buildingEarningAndDiscountRepository;
+            _serviceContractEarningAndDiscountRepository = serviceContractEarningAndDiscountRepository;
+            _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
 
             _buildingHourPricingRepository = buildingHourPricingRepository;
+            _serviceContractHourPricingRepository = serviceContractHourPricingRepository;
             _orderHourPricingRepository = orderHourPricingRepository;
             _smsSettingRepository = smsSettingRepository;
             _fieldOfExpertiseRepository = fieldOfExpertiseRepository;
@@ -258,6 +272,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointFolderServices = sharePointFolderServices;
             _smtpMailboxServices = smtpMailboxServices;
             _orderOverviewServices = orderOverviewServices;
+            _orderProductServices = orderProductServices;
             _outlookServices = outlookServices;
             _checklistServices = checklistServices;
             _azureBlobServices = azureBlobServices;
@@ -2064,9 +2079,25 @@ namespace Avalia.Urdal.API.Services
             return list.OrderByDescending(x => x.ValidUntil).FirstOrDefault();
         }
 
+        private async Task<bool> checkCustomerBlackListed(int customerId)
+        {
+            var customerObj = await _customersRepository.GetById(customerId);
+            if (customerObj.IsBlacklisted == true)
+            {
+                return true;
+            }
+            return false;
+        }
+
         public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
                                                     bool isfromequipmentrental, bool isfrompartialcredit = false)
         {
+            var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
+            if (blacklistedCustomer)
+            {
+                throw new Exception("Blacklisted customer. Can't create order.");
+            }
+
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
             if (nokCurrency == null) nokCurrency = new CurrencyList();
@@ -2280,11 +2311,24 @@ namespace Avalia.Urdal.API.Services
                     wasAddedFromBuilding = true;
                 }
             }
+            bool wasAddedFromServiceContract= false;
+            ServiceContract serviceContractObj = null;
+            if (from_module == "servicecontracts" || obj.ServiceContractId > 0)
+            {
+                var servicecontract = await _serviceContractRepository.GetById((int)obj.ServiceContractId);
+                if (servicecontract != null)
+                {
+                    serviceContractObj = servicecontract;
+                    obj.IsHourlyBased = servicecontract.IsHourlyBased;
+                    obj.HasFixedPrice = servicecontract.HasFixedPrice;
+                    obj.IsFixedPriceOrder = servicecontract.FixedPriceAgreement;
+                    wasAddedFromServiceContract = true;
+                }
+            }
 
             var newObj = await _ordersRepository.Add(obj);
 
             bool pricesWereCopiedFromBuilding = false;
-
             if (wasAddedFromBuilding)
             {
                 // clone pricing options
@@ -2318,7 +2362,57 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (!pricesWereCopiedFromBuilding)
+            bool pricesWereCopiedFromServiceContract = false;
+            if (wasAddedFromServiceContract)
+            {
+                // clone pricing options
+                var serviceContractHourPricings = await _serviceContractHourPricingRepository.GetMultiple(x => x.ServiceContractId == newObj.ServiceContractId);
+                if (serviceContractHourPricings != null && serviceContractHourPricings.Any())
+                {
+                    var orderHourPricings = new List<OrderHourPricing>();
+                    foreach (var serviceContractHourPricing in serviceContractHourPricings)
+                    {
+                        var orderHourPricing = new OrderHourPricing()
+                        {
+                            OrderId = newObj.Id,
+                            Type = serviceContractHourPricing.Type,
+                            ProductId = serviceContractHourPricing.ProductId,
+                            WorkTypeId = serviceContractHourPricing.WorkTypeId,
+                            SalePrice = serviceContractHourPricing.SalePrice
+                        };
+                        orderHourPricings.Add(orderHourPricing);
+                    }
+
+                    await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+
+                    pricesWereCopiedFromServiceContract = true;
+                }
+
+                //clone earning and discounts
+                var earningAndDiscountsCopied = await CloneEarningAndDiscountsFromServiceContract(newObj.Id, (int)newObj.ServiceContractId);
+                if (earningAndDiscountsCopied)
+                {
+                    pricesWereCopiedFromServiceContract = true;
+                }
+
+                // add products to order
+                if (serviceContractObj != null && serviceContractObj.FixedPriceAgreement == true)
+                {
+                    var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                    List<OrderOverview> orderOverviews = await _orderOverviewServices.AddProductsToOrderFromServiceContract((int)newObj.ServiceContractId, newObj.Id, allProducts.ToList(), userId);
+                    await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews);
+
+                    // recalculate
+                    var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == newObj.Id);
+                    var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
+                    if (fixedPriceRow != null)
+                    {
+                        await _orderOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
+                    }
+                }
+            }
+
+            if (!pricesWereCopiedFromBuilding && !pricesWereCopiedFromServiceContract)
             {
                 //quick fix for Blikra's scenario
                 if (newObj.Project_Id > 0)
@@ -2347,8 +2441,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            // update building lastvisitdate
+            var buildingOrderObj = await _buildingRepository.GetById(building_id);
+            if (buildingOrderObj != null && building_id != 0 && newObj != null && (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING))
+            {
+                buildingOrderObj.Last_visit = newObj.StartDate;
+                buildingOrderObj.Planned_Visit = newObj.OrderDate;
+                buildingOrderObj = await _buildingRepository.Update(buildingOrderObj);
+            }
+
             //do auto add products
-            if (!isfrompartialcredit)
+            if (!isfrompartialcredit && from_module != "servicecontracts")
             {
                 if (buildingObj == null && building_id != 0)
                 {
@@ -3206,6 +3309,34 @@ namespace Avalia.Urdal.API.Services
             return pricesCopiedfromBuilding;
         }
 
+        public async Task<bool> CloneEarningAndDiscountsFromServiceContract(int orderId, int serviceContractId)
+        {
+            bool pricesCopiedfromServiceContract = false;
+            if (serviceContractId > 0)
+            {
+                var customerEarningAndDiscounts = await _serviceContractEarningAndDiscountRepository.GetMultiple(x => x.ServiceContractId == serviceContractId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount()
+                        {
+                            OrderId = orderId,
+                            ModuleType = item.ModuleType,
+                            EarningOrDiscountType = item.EarningOrDiscountType,
+                            GroupIds = item.GroupIds,
+                            PercentageValue = item.PercentageValue
+                        });
+                    }
+
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                    pricesCopiedfromServiceContract = true;
+                }
+            }
+            return pricesCopiedfromServiceContract;
+        }
+
         public async Task CloneEarningAndDiscountsFromProject(int orderId, int projectId)
         {
             if (projectId > 0)
@@ -3681,90 +3812,94 @@ namespace Avalia.Urdal.API.Services
                         obj.Description = await GetOrderEquipmentDescriptionContent(0, equipment.Id);
                     }
 
-                    if (model.ResponsibleId != null && model.ResponsibleId > 0)
+                    var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
+                    if (!blacklistedCustomer)
                     {
-                        model.ResponsibleId = model.ResponsibleId;
-
-                        var orderStateModel = new OrderStateModel() { state = 2, userid = model.ResponsibleId ?? 0 };
-
-                        obj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
-                    }
-
-                    var newObj = await _ordersRepository.Add(obj);
-
-                    if (newObj.Project_Id > 0)
-                    {
-                        var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
-                        if (projectObj != null)
+                        if (model.ResponsibleId != null && model.ResponsibleId > 0)
                         {
-                            newObj.HasFixedPrice = projectObj.HasFixedPrice;
-                            newObj.IsHourlyBased = projectObj.IsHourlyBased;
-                            newObj = await _ordersRepository.Update(newObj);
+                            model.ResponsibleId = model.ResponsibleId;
+
+                            var orderStateModel = new OrderStateModel() { state = 2, userid = model.ResponsibleId ?? 0 };
+
+                            obj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
                         }
-                        // clone the earnings and discounts from project
-                        await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
-                        await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
-                    }
-                    else if (newObj.CustomerId > 0)
-                    {
-                        if (customerObj != null)
+
+                        var newObj = await _ordersRepository.Add(obj);
+
+                        if (newObj.Project_Id > 0)
                         {
-                            newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                            newObj.IsHourlyBased = customerObj.IsHourlyBased;
-                            newObj = await _ordersRepository.Update(newObj);
-                        }
-                        await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                        await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
-                    }
-
-                    //do auto add products
-                    await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
-
-                    createdOrders.Add(newObj);
-                    createdOrderIds.Add(newObj.Id);
-
-                    //add orderequipment relation
-                    OrderEquipment orderEquipment = new OrderEquipment();
-                    orderEquipment.Order_Id = newObj.Id;
-                    orderEquipment.Equipment_Id = equipment.Id;
-                    await _orderEquipmentsRepository.Add(orderEquipment);
-
-                    //add orderfacilityaddress relation
-                    if (equipment.Building_Id != null && equipment.Building_Id != 0)
-                    {
-                        OrderBuilding building = new OrderBuilding();
-                        building.Order_Id = newObj.Id;
-                        building.Building_Id = (int)equipment.Building_Id;
-                        await _orderBuildingsRepository.Add(building);
-                    }
-
-                    if (model.IncludeProducts == true && !equipment.AvailableForRental)//add this if only it is not available for rental
-                    {
-                        var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                        //include the equipment products to orderoverview
-                        await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
-                    }
-
-                    var dbName = _authServices.GetDbName();
-                    await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
-
-                    //add history
-                    await AddHistory(newObj, "Created from equipment");
-
-                    await SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
-                    
-                    if (model.CreateInspection == true)
-                    {
-                        // create default checklists
-                        if (model.SetInspectionDateFromInspectionDue == true)
-                        {
-                            var equipmentInspectionDetail = await _equipmentInspectionRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == model.ControlTypeId);
-                            if (equipmentInspectionDetail != null)
+                            var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                            if (projectObj != null)
                             {
-                                model.InspectionDate = equipmentInspectionDetail.CalculatedNextVisitDate;
+                                newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                                newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                newObj = await _ordersRepository.Update(newObj);
                             }
+                            // clone the earnings and discounts from project
+                            await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                            await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
                         }
-                        await _inspectionServices.CreateInspectionsFromOrder(new List<Order>() { newObj }, model.ControlTypeId ?? 0, model.InspectionDate, model.InspectionBy);
+                        else if (newObj.CustomerId > 0)
+                        {
+                            if (customerObj != null)
+                            {
+                                newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                                newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                                newObj = await _ordersRepository.Update(newObj);
+                            }
+                            await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                            await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
+                        }
+
+                        //do auto add products
+                        await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
+
+                        createdOrders.Add(newObj);
+                        createdOrderIds.Add(newObj.Id);
+
+                        //add orderequipment relation
+                        OrderEquipment orderEquipment = new OrderEquipment();
+                        orderEquipment.Order_Id = newObj.Id;
+                        orderEquipment.Equipment_Id = equipment.Id;
+                        await _orderEquipmentsRepository.Add(orderEquipment);
+
+                        //add orderfacilityaddress relation
+                        if (equipment.Building_Id != null && equipment.Building_Id != 0)
+                        {
+                            OrderBuilding building = new OrderBuilding();
+                            building.Order_Id = newObj.Id;
+                            building.Building_Id = (int)equipment.Building_Id;
+                            await _orderBuildingsRepository.Add(building);
+                        }
+
+                        if (model.IncludeProducts == true && !equipment.AvailableForRental)//add this if only it is not available for rental
+                        {
+                            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                            //include the equipment products to orderoverview
+                            await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
+                        }
+
+                        var dbName = _authServices.GetDbName();
+                        await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
+
+                        //add history
+                        await AddHistory(newObj, "Created from equipment");
+
+                        await SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
+
+                        if (model.CreateInspection == true)
+                        {
+                            // create default checklists
+                            if (model.SetInspectionDateFromInspectionDue == true)
+                            {
+                                var equipmentInspectionDetail = await _equipmentInspectionRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == model.ControlTypeId);
+                                if (equipmentInspectionDetail != null)
+                                {
+                                    model.InspectionDate = equipmentInspectionDetail.CalculatedNextVisitDate;
+                                }
+                            }
+                            await _inspectionServices.CreateInspectionsFromOrder(new List<Order>() { newObj }, model.ControlTypeId ?? 0, model.InspectionDate, model.InspectionBy);
+                        }
                     }
                 }
             }
@@ -4009,95 +4144,99 @@ namespace Avalia.Urdal.API.Services
 
                         obj = await _syncForIntegrations.On_OrderCreate(obj);
 
-                        var newObj = await _ordersRepository.Add(obj);
-
-                        createdOrder = newObj;
-
-                        if (newObj.Project_Id > 0)
+                        var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
+                        if (!blacklistedCustomer)
                         {
-                            var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
-                            if (projectObj != null)
-                            {
-                                newObj.HasFixedPrice = projectObj.HasFixedPrice;
-                                newObj.IsHourlyBased = projectObj.IsHourlyBased;
-                                newObj = await _ordersRepository.Update(newObj);
-                            }
-                            // clone the earnings and discounts from project
-                            await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
-                            await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
-                        }
-                        else if (newObj.CustomerId > 0)
-                        {
-                            if (customerObj != null)
-                            {
-                                newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                                newObj.IsHourlyBased = customerObj.IsHourlyBased;
-                                newObj = await _ordersRepository.Update(newObj);
-                            }
-                            await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                            await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
-                        }
+                            var newObj = await _ordersRepository.Add(obj);
+                            createdOrder = newObj;
 
-                        //do auto add products
-                        await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
-                        
-                        //add orderfacilityaddress relation
-                        var newlyRelatedBuildingIds = new List<int>();
-                        
-                        foreach (var equipment in customerEquipments)
-                        {
-                            if (equipmentAsMachineEnabled)
+                            if (newObj.Project_Id > 0)
                             {
-                                obj.Description = await GetOrderEquipmentDescriptionContent(0, equipment.Id);
-                            }
-
-                            //add orderequipment relation
-                            OrderEquipment orderEquipment = new OrderEquipment();
-                            orderEquipment.Order_Id = newObj.Id;
-                            orderEquipment.Equipment_Id = equipment.Id;
-                            await _orderEquipmentsRepository.Add(orderEquipment);
-
-                            if (equipment.Building_Id != null && equipment.Building_Id != 0)
-                            {
-                                // #23666 avoid duplicate relations
-                                if (!newlyRelatedBuildingIds.Contains(equipment.Building_Id ?? 0))
+                                var projectObj = await _projectsRepository.GetById(newObj.Project_Id ?? 0);
+                                if (projectObj != null)
                                 {
-                                    var orderBuilding = new OrderBuilding
-                                    {
-                                        Order_Id = newObj.Id,
-                                        Building_Id = equipment.Building_Id ?? 0
-                                    };
-                                    orderBuilding = await _orderBuildingsRepository.Add(orderBuilding);
-
-                                    newlyRelatedBuildingIds.Add(orderBuilding.Building_Id);
+                                    newObj.HasFixedPrice = projectObj.HasFixedPrice;
+                                    newObj.IsHourlyBased = projectObj.IsHourlyBased;
+                                    newObj = await _ordersRepository.Update(newObj);
                                 }
+                                // clone the earnings and discounts from project
+                                await CloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                                await CloneFixedPricingFromProjectIntoOrder(newObj.Id, newObj.Project_Id ?? 0);
+                            }
+                            else if (newObj.CustomerId > 0)
+                            {
+                                if (customerObj != null)
+                                {
+                                    newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                                    newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                                    newObj = await _ordersRepository.Update(newObj);
+                                }
+                                await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                                await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
                             }
 
-                            if (model.IncludeProducts == true && !equipment.AvailableForRental)//add this if only it is not available for rental
+                            //do auto add products
+                            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
+                        
+                            //add orderfacilityaddress relation
+                            var newlyRelatedBuildingIds = new List<int>();
+                        
+                            foreach (var equipment in customerEquipments)
                             {
-                                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                                //include the equipment products to orderoverview
-                                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
+                                if (equipmentAsMachineEnabled)
+                                {
+                                    obj.Description = await GetOrderEquipmentDescriptionContent(0, equipment.Id);
+                                }
+
+                                //add orderequipment relation
+                                OrderEquipment orderEquipment = new OrderEquipment();
+                                orderEquipment.Order_Id = newObj.Id;
+                                orderEquipment.Equipment_Id = equipment.Id;
+                                await _orderEquipmentsRepository.Add(orderEquipment);
+
+                                if (equipment.Building_Id != null && equipment.Building_Id != 0)
+                                {
+                                    // #23666 avoid duplicate relations
+                                    if (!newlyRelatedBuildingIds.Contains(equipment.Building_Id ?? 0))
+                                    {
+                                        var orderBuilding = new OrderBuilding
+                                        {
+                                            Order_Id = newObj.Id,
+                                            Building_Id = equipment.Building_Id ?? 0
+                                        };
+                                        orderBuilding = await _orderBuildingsRepository.Add(orderBuilding);
+
+                                        newlyRelatedBuildingIds.Add(orderBuilding.Building_Id);
+                                    }
+                                }
+
+                                if (model.IncludeProducts == true && !equipment.AvailableForRental)//add this if only it is not available for rental
+                                {
+                                    var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                                    //include the equipment products to orderoverview
+                                    await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
+                                }
+
+                                CreateOrderFromEquipmentsModel payload = new CreateOrderFromEquipmentsModel()
+                                {
+                                    EquipmentIds = new List<int>() { equipment.Id },
+                                    ControlTypeId = model.ControlTypeId ?? 0,
+                                    OrderId = newObj.Id
+                                };
+
+                                // create default checklists
+                                await _inspectionServices.CreateInspectionsFromEquipment(payload);
                             }
 
-                            CreateOrderFromEquipmentsModel payload = new CreateOrderFromEquipmentsModel()
-                            {
-                                EquipmentIds = new List<int>() { equipment.Id },
-                                ControlTypeId = model.ControlTypeId ?? 0,
-                                OrderId = newObj.Id
-                            };
+                            var dbName = _authServices.GetDbName();
+                            await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
 
-                            // create default checklists
-                            await _inspectionServices.CreateInspectionsFromEquipment(payload);
+                            //add history
+                            await AddHistory(newObj, "Created from equipment");
+
+                            await SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
                         }
 
-                        var dbName = _authServices.GetDbName();
-                        await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObj.Id);
-
-                        //add history
-                        await AddHistory(newObj, "Created from equipment");
-
-                        await SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
                     }
                 }
             }

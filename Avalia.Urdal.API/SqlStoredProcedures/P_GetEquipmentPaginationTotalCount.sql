@@ -40,7 +40,9 @@
 	@detailFilterApplied int,
 	@inspectionFilterApplied int,
     @latestbookingstatus varchar(MAX),
-    @equipmentareaid int
+    @equipmentareaid int,
+    @servicecontractid int,
+	@customerpriorityid int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -98,6 +100,10 @@ BEGIN
 		EquipmentPaginationView.Customer_Phone, -- Customer.Phone As Customer_Phone,
 		EquipmentPaginationView.Customer_Email, -- Customer.Email As Customer_Email,
 		EquipmentPaginationView.Customer_Zip, -- Customer.PostCode As Customer_Zip,
+
+		EquipmentPaginationView.CustomerPriorityId,
+		EquipmentPaginationView.CustomerPriorityName,
+		EquipmentPaginationView.InspectionDate,
 
         EquipmentPaginationView.Fabricate_Name, -- EquipmentFabricate.Name As Fabricate_Name,
 		EquipmentPaginationView.Model_Name, -- EquipmentModel.Name AS Model_Name,
@@ -178,6 +184,8 @@ BEGIN
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
 		AND (@customer_id = 0 OR @customer_id = EquipmentPaginationView.Customer_Id) -- customer filter
 		AND (@equipmentareaid = 0 OR @equipmentareaid = EquipmentPaginationView.EquipmentAreaId) -- customer filter
+		AND (@customerpriorityid = 0 OR @customerpriorityid = EquipmentPaginationView.CustomerPriorityId) -- CustomerPriority filter
+		AND (@servicecontractid = 0 OR @servicecontractid = EquipmentPaginationView.ServiceContractId) -- service contract filter
 		AND (@customer_customfieldid = 0 OR @customer_customfieldid = Customer.CustomFieldId) -- customer custom field filter
         AND (@responsibleIds = '' OR (EquipmentPaginationView.Responsible_Id in (SELECT value FROM OPENJSON(@responsibleIds))))
         AND (@customer_ids_for_cp = '' OR (EquipmentPaginationView.Customer_Id in (SELECT value FROM OPENJSON(@customer_ids_for_cp))))  -- customer filter (multiple)
@@ -227,7 +235,12 @@ BEGIN
         Customer_Phone,
         Customer_Email,
         Customer_Zip,
-        IsServiceAgreement,
+
+		CustomerPriorityId,
+		CustomerPriorityName,
+		InspectionDate,
+        
+		IsServiceAgreement,
         IsChecklistCreated,
         AvailableForRental,
         Pnr,
@@ -270,6 +283,9 @@ BEGIN
                 Customer_Phone,
                 Customer_Email,
                 Customer_Zip,
+				CustomerPriorityId,
+				CustomerPriorityName,
+				InspectionDate,
                 IsServiceAgreement,
                 Building_Name,
                 Building_Zip,
@@ -310,6 +326,7 @@ BEGIN
                 OR Building_City LIKE '%'+@search+'%'
                 OR Customer_Name LIKE '%'+@search+'%'
                 OR Customer_Email LIKE '%'+@search+'%'
+                OR CustomerPriorityName LIKE '%'+@search+'%'
                 OR Customer_Phone LIKE '%'+@search+'%'
                 OR Fabricate_Name LIKE '%'+@search+'%'
                 OR Category_Name LIKE '%'+@search+'%'

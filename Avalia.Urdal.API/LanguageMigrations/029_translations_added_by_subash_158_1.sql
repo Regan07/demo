@@ -1925,3 +1925,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'originalInvoiceNo', N'Original invoice', N'Kreditnota for faktura', N'Original invoice', N'Original invoice')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'selectActionToComplete')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'selectActionToComplete', N'Please choose an action to complete the inspection process.', N'Please choose an action to complete the inspection process.', N'Please choose an action to complete the inspection process.', N'Please choose an action to complete the inspection process.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'warehouseSettings' AND [Key] = 'enableAutoPick')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'warehouseSettings', N'enableAutoPick', N'Enable autopick', N'Enable autopick', N'Enable autopick', N'Enable autopick')
+END;

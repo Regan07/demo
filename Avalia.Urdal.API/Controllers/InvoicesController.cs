@@ -378,7 +378,15 @@ namespace Avalia.Urdal.API.Controllers
             }
             if (invoices != null && invoices.Any())
             {
-                var allSaleAccounts = await _salesAccountRepository.GetAll();
+                IEnumerable<SalesAccount> allSaleAccounts = new List<SalesAccount>();
+                if (paginationRequest.SalesAccountIds != null && paginationRequest.SalesAccountIds.Count > 0)
+                {
+                    allSaleAccounts = await _salesAccountRepository.GetMultiple(x => paginationRequest.SalesAccountIds.Contains(x.Id));
+                }
+                else
+                {
+                    allSaleAccounts = await _salesAccountRepository.GetAll();
+                }
                 var invoiceIds = invoices.Select(x => x.Id).ToList();
                 if (invoiceIds.Any())
                 {
@@ -405,7 +413,10 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 resultPerRow.Product_Sales_Account = saleAccountObj.AccountNumber;
                             }
-                            resultSet.Add(resultPerRow);
+                            if (paginationRequest.SalesAccountIds == null || paginationRequest.SalesAccountIds.Count == 0 || (saleAccountObj != null && paginationRequest.SalesAccountIds.Count > 0))
+                            {
+                                resultSet.Add(resultPerRow);
+                            }
                         }
                     }
                 }

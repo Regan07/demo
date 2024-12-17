@@ -309,6 +309,11 @@ namespace Avalia.Urdal.API.Services
         {
             var setting = await getSetting();
 
+            if (string.IsNullOrEmpty(destPath))
+            {
+                throw new Exception("Azure folder not found");
+            }
+
             long length = new System.IO.FileInfo(filePath).Length;
             if (length < 4 * 1024)
             {

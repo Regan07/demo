@@ -31,9 +31,11 @@ namespace Avalia.Urdal.API.ServiceRegistrations
         public static void RegisterAppServices(this IServiceCollection services)
         {
             services.AddTransient<IBoligmappaTokenServices, BoligmappaTokenServices>();
+            services.AddTransient<IMailShareHangfireServices, MailShareHangfireServices>();
             services.AddTransient<ISharepointTokenRenewalServices, SharepointTokenRenewalServices>();
             services.AddTransient<IBookingRecurringJobServices, BookingRecurringJobServices>();
             services.AddTransient<IEquipmentRecurringHangfireServices, EquipmentRecurringHangfireServices>();
+            services.AddTransient<IInspectionRecurringHangfireServices, InspectionRecurringHangfireServices>();
 
             services.AddScoped<ITenantServices, TenantServices>();
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
@@ -179,13 +181,13 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             
             services.AddScoped<IBookingServices, BookingServices>();
             services.AddScoped<IBookingMailContentServices, BookingMailContentServices>();
+            services.AddScoped<IServiceContractServices, ServiceContractServices>();
 
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
             services.AddScoped<ITripletexHangfireServices,  TripletexHangfireServices>();
             services.AddScoped<IMailHistoryHangfireServices, MailHistoryHangfireServices>();
-            services.AddScoped<ISendMailHangfireServices, SendMailHangfireServices>();
             services.AddScoped<IOutlookHangfireServices, OutlookHangfireServices>();
             services.AddScoped<INotificationHangfireServices, NotificationHangfireServices>();
             services.AddScoped<IEquipmentHangfireServices, EquipmentHangfireServices>();
@@ -194,6 +196,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICordelHangfireServices, CordelHangfireServices>();
             services.AddScoped<IOrderProductServices, OrderProductServices>();
             services.AddScoped<IVismaLakksHangfireServices, VismaLakksHangfireServices>();
+            services.AddScoped<IFIFOCostCalculationServices, FIFOCostCalculationServices>();
         }
     }
 }

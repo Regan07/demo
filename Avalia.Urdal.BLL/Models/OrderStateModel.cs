@@ -33,6 +33,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool copy_equipments { get; set; }
         public bool copy_buildings { get; set; }
         public bool copy_checklists { get; set; }
+        public bool set_cost_as_zero { get; set; }
         public Order OrderObj { get; set; }
     }
 

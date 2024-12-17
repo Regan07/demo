@@ -47,9 +47,10 @@ BEGIN
 	IIF(ProductStockHistory.Type = 'warehouse', 
 		(Select Customer.Name FROM Customer Where Customer.Id = 
 				(Select WarehouseOrder.SupplierId FROM WarehouseOrder Where WarehouseOrder.Id = ProductStockHistory.OrderId)
-				), (Select Customer.Name FROM Customer Where Customer.Id = 
+				), 
+				IIF(ProductStockHistory.Type = 'ccsheet', '', (Select Customer.Name FROM Customer Where Customer.Id = 
 				(Select [Order].CustomerId FROM [Order] Where [Order].Id = ProductStockHistory.OrderId)
-				)) as CustomerName
+				))) as CustomerName
 
 	FROM ProductStockHistory
 	LEFT JOIN Warehouse On Warehouse.Id = ProductStockHistory.WarehouseId
