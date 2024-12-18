@@ -912,7 +912,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<OrderOverview> calculateParentPackageRow(OrderOverview parentPackage, List<OrderOverview> allChildren, decimal exchangeRate)
         {
             var productObj = await _productsRepository.GetById(parentPackage.Product_Id ?? 0);
-            if (productObj.OpenStructure == true || parentPackage.IsFixedPriceRow == true)
+            if (productObj != null && (productObj.OpenStructure == true || parentPackage.IsFixedPriceRow == true))
             {
                 decimal? parentQty = parentPackage.Qty;
                 if (allChildren != null && allChildren.Count > 0)
@@ -4050,22 +4050,17 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         packingList = new PackingList();
-
                         if (packedId != 0) // this is used for AutoPick purpose!
                         {
                             packingList = await _packingListRepository.GetById(packedId);
                         }
                         else
                         {
-                            bool canCreateNewList = true;
-                            if (canCreateNewList)
-                            {
-                                packingList.OrderId = orderId;
-                                packingList.DateOn = DateTime.Now;
-                                packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
-                                packingList.Number = await getNextPackingListNumber();
-                                packingList = await _packingListRepository.Add(packingList);
-                            }
+                            packingList.OrderId = orderId;
+                            packingList.DateOn = DateTime.Now;
+                            packingList.PackedBy = _authServices != null ? _authServices.GetUserId() : -1;
+                            packingList.Number = await getNextPackingListNumber();
+                            packingList = await _packingListRepository.Add(packingList);
                         }
 
                         var orderHasFixedPriceLines = orderHasFixedPriceRowsEnabled(orderObj);
