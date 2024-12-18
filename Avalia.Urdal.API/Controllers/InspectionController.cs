@@ -813,11 +813,12 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var inspection in inspections)
                 {
 
+                    await _moduleFolderServices.RenameFolderAsDeleted((int)ModuleIdConstants.INSPECTION, inspection.Id);
+
                     await _dbRepository.Delete(inspection);
 
                     await _inspectionServices.UpdateOrderEquipmentRelation(inspection, true);
                     
-                    await _moduleFolderServices.RenameFolderAsDeleted((int)ModuleIdConstants.INSPECTION, inspection.Id);
                 }
             }
         }
