@@ -849,7 +849,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<OrderOverview> calculateParentPackageRow(OrderOverview parentPackage, List<OrderOverview> allChildren, decimal exchangeRate)
         {
             var productObj = await _productsRepository.GetById(parentPackage.Product_Id ?? 0);
-            if (productObj.OpenStructure == true)
+            if (productObj.OpenStructure == true || parentPackage.IsFixedPriceRow == true)
             {
                 decimal? parentQty = parentPackage.Qty;
                 if (allChildren != null && allChildren.Count > 0)
@@ -881,7 +881,10 @@ namespace Avalia.Urdal.API.Services
                     salesPrice = (salesPrice / parentQty);
 
                     parentPackage.Net_Price = costPrice;
-                    parentPackage.Base_Price = salesPrice;
+                    if (parentPackage.IsFixedPriceRow != true)
+                    {
+                        parentPackage.Base_Price = salesPrice;
+                    }
 
                     parentPackage = DoAllSummingForOrderOverview(parentPackage, 0, exchangeRate);
                     parentPackage.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(parentPackage);
