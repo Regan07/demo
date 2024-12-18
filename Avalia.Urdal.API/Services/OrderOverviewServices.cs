@@ -341,7 +341,7 @@ namespace Avalia.Urdal.API.Services
                                 currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
                                 if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                                 {
-                                    var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
+                                    var parentPackage = await calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
                                     if (parentPackage != null)
                                     {
                                         var updateItem = await _orderOverviewRepository.Update(parentPackage);
@@ -395,7 +395,7 @@ namespace Avalia.Urdal.API.Services
                             // calculate total prices for the package!
                             if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                             {
-                                var parentPackage = calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
+                                var parentPackage = await calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
                                 if (parentPackage != null)
                                 {
                                     var updateItem = await _orderOverviewRepository.Update(parentPackage);
@@ -828,7 +828,7 @@ namespace Avalia.Urdal.API.Services
                         var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == addedContent.Id) || (x.MainPackageId != null && x.MainPackageId == addedContent.Id)).ToList();
                         if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                         {
-                            var parentPackage = calculateParentPackageRow(addedContent, currentPackageChildren, exchangeRate);
+                            var parentPackage = await calculateParentPackageRow(addedContent, currentPackageChildren, exchangeRate);
                             if (parentPackage != null)
                             {
                                 parentPackage = await _orderOverviewRepository.Update(parentPackage);
@@ -846,42 +846,46 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private OrderOverview calculateParentPackageRow(OrderOverview parentPackage, List<OrderOverview> allChildren, decimal exchangeRate)
+        private async Task<OrderOverview> calculateParentPackageRow(OrderOverview parentPackage, List<OrderOverview> allChildren, decimal exchangeRate)
         {
-            decimal? parentQty = parentPackage.Qty;
-            if (allChildren != null && allChildren.Count > 0)
+            var productObj = await _productsRepository.GetById(parentPackage.Product_Id ?? 0);
+            if (productObj.OpenStructure == true)
             {
-                decimal? costPrice = 0;
-                decimal? salesPrice = 0;
-                foreach (var childItem in allChildren)
+                decimal? parentQty = parentPackage.Qty;
+                if (allChildren != null && allChildren.Count > 0)
                 {
-                    if (childItem.OriginalQty == null && childItem.Qty != null) childItem.OriginalQty = childItem.Qty;
-                    costPrice += childItem.Qty * childItem.Net_Price;
-                    var salePriceValuePerRow = (childItem.Qty * childItem.Base_Price);
-                    if (childItem.Earning_Percentage != null && childItem.Earning_Percentage != 0)
+                    decimal? costPrice = 0;
+                    decimal? salesPrice = 0;
+                    foreach (var childItem in allChildren)
                     {
-                        var earningValue = (salePriceValuePerRow * childItem.Earning_Percentage) / 100;
-                        salePriceValuePerRow = salePriceValuePerRow + earningValue;
+                        if (childItem.OriginalQty == null && childItem.Qty != null) childItem.OriginalQty = childItem.Qty;
+                        costPrice += childItem.Qty * childItem.Net_Price;
+                        var salePriceValuePerRow = (childItem.Qty * childItem.Base_Price);
+                        if (childItem.Earning_Percentage != null && childItem.Earning_Percentage != 0)
+                        {
+                            var earningValue = (salePriceValuePerRow * childItem.Earning_Percentage) / 100;
+                            salePriceValuePerRow = salePriceValuePerRow + earningValue;
+                        }
+                        if (childItem.Discount != null && childItem.Discount != 0)
+                        {
+                            var discountPrice = salePriceValuePerRow;
+                            var discountedValue = (discountPrice * childItem.Discount) / 100;
+                            salesPrice += discountPrice - discountedValue;
+                        }
+                        else
+                        {
+                            salesPrice += salePriceValuePerRow;
+                        }
                     }
-                    if (childItem.Discount != null && childItem.Discount != 0)
-                    {
-                        var discountPrice = salePriceValuePerRow;
-                        var discountedValue = (discountPrice * childItem.Discount) / 100;
-                        salesPrice += discountPrice - discountedValue;
-                    }
-                    else
-                    {
-                        salesPrice += salePriceValuePerRow;
-                    }
+                    costPrice = (costPrice / parentQty);
+                    salesPrice = (salesPrice / parentQty);
+
+                    parentPackage.Net_Price = costPrice;
+                    parentPackage.Base_Price = salesPrice;
+
+                    parentPackage = DoAllSummingForOrderOverview(parentPackage, 0, exchangeRate);
+                    parentPackage.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(parentPackage);
                 }
-                costPrice = (costPrice / parentQty);
-                salesPrice = (salesPrice / parentQty);
-
-                parentPackage.Net_Price = costPrice;
-                parentPackage.Base_Price = salesPrice;
-
-                parentPackage = DoAllSummingForOrderOverview(parentPackage, 0, exchangeRate);
-                parentPackage.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(parentPackage);
             }
             return parentPackage;
         }
@@ -4401,7 +4405,7 @@ namespace Avalia.Urdal.API.Services
 
                             if (currentPackageChildren != null && currentPackageChildren.Count > 0)
                             {
-                                var parentPackage = calculateParentPackageRow(parentModel, currentPackageChildren, exchangeRate);
+                                var parentPackage = await calculateParentPackageRow(parentModel, currentPackageChildren, exchangeRate);
                                 if (parentPackage != null)
                                 {
                                     parentPackage = await _orderOverviewRepository.Update(parentPackage);
