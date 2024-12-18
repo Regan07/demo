@@ -36,6 +36,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int? ModuleId { get; set; }
         public int? RecordId { get; set; }
+        public List<int> RecordIds { get; set; }
         public string From { get; set; }
         public string SmsContent { get; set; }
         public string ScheduleType { get; set; } // specific_time, after_hours

@@ -11,6 +11,8 @@ namespace Avalia.Urdal.BLL.Models
         public int OrderId { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
+        public string OrderType{ get; set; }
+        public DateTime? OrderDate{ get; set; }
         public string CustomerName { get; set; }
         public string SharePoint_Id { get; set; }
         public int? Responsible_Id { get; set; }
@@ -135,6 +137,11 @@ namespace Avalia.Urdal.BLL.Models
         public string Customer_Name { get; set; }
         public string Department_Name { get; set; }
         public string FieldofExpertise_Name { get; set; }
+        public string DepartmentName { get; set; }
+        public string BuildingName { get; set; }
+        public string EquipmentFabricateName { get; set; }
+        public string EquipmentModelName { get; set; }
+        public string EquipmentCategoryName { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
 
@@ -152,6 +159,9 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal MaterialCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal PickedMaterialCost { get; set; }
 
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
