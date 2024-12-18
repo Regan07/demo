@@ -887,6 +887,24 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
+        [Route("bulk_update_customer/{customer_id}")]
+        public async Task<bool> BulkUpdateCustomer(
+            int customer_id, [FromBody] List<int> equipment_ids)
+        {
+            if(customer_id != 0 && equipment_ids != null && equipment_ids.Count > 0)
+            {
+                var equipments = await _dBRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                foreach (var equipment in equipments)
+                {
+                    equipment.Customer_Id = customer_id;
+                    await _dBRepository.Update(equipment, true);
+                }
+                Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(_authServices.GetDbName(), equipment_ids));
+            }
+            return true;
+        }
+
+        [HttpPost]
         [Route("copy_equipments")]
         public async Task<ActionResult<List<int>>> CopyEquipments(
             [FromServices] IModuleFolderServices sharePointFolderServices,

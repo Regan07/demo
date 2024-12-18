@@ -81,21 +81,24 @@ namespace Avalia.Urdal.DAL
             _backgroundActionsManager = backgroundActionsManager;
         }
 
-        public async Task<T> Add(T obj)
+        public async Task<T> Add(T obj, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
                 await _con.InsertAsync(obj);
 
-                //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                if (!dontTriggerDBBackgroundAction)
+                {
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                }
 
                 return obj;
             }
         }
 
-        public async Task<List<T>> AddMultiple(List<T> objs)
+        public async Task<List<T>> AddMultiple(List<T> objs, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -105,8 +108,11 @@ namespace Avalia.Urdal.DAL
                 {
                     await _con.InsertAsync(obj);
 
-                    //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                    if (!dontTriggerDBBackgroundAction)
+                    {
+                        //perform db background action
+                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                    }
 
                     result.Add(obj);
                 }
@@ -144,7 +150,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<bool> Delete(T obj)
+        public async Task<bool> Delete(T obj, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -155,14 +161,17 @@ namespace Avalia.Urdal.DAL
 
                 await _con.DeleteAsync(obj);
 
-                //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.DELETE);
+                if (!dontTriggerDBBackgroundAction)
+                {
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.DELETE);
+                }
 
                 return true;
             }
         }
 
-        public async Task<bool> DeleteMultiple(Func<T, bool> condition)
+        public async Task<bool> DeleteMultiple(Func<T, bool> condition, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -177,8 +186,11 @@ namespace Avalia.Urdal.DAL
                 {
                     await _con.DeleteAsync(item);
 
-                    //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, item, DBOperationTypeEnum.DELETE);
+                    if (!dontTriggerDBBackgroundAction)
+                    {
+                        //perform db background action
+                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, item, DBOperationTypeEnum.DELETE);
+                    }
                 }
                 return true;
             }
@@ -245,21 +257,24 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().Select(selector).ToListAsync();
         }
 
-        public async Task<T> Update(T obj)
+        public async Task<T> Update(T obj, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
                 await _con.UpdateAsync(obj);
 
-                //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                if (!dontTriggerDBBackgroundAction)
+                {
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                }
 
                 return obj;
             }
         }
 
-        public async Task<T> Update(T obj, Dictionary<string, object> parameters)
+        public async Task<T> Update(T obj, Dictionary<string, object> parameters, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -316,14 +331,17 @@ namespace Avalia.Urdal.DAL
 
                 await _con.UpdateAsync(obj);
 
-                //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                if (!dontTriggerDBBackgroundAction)
+                {
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                }
 
                 return obj;
             }
         }
 
-        public async Task<List<T>> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters)
+        public async Task<List<T>> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -381,8 +399,11 @@ namespace Avalia.Urdal.DAL
                     }
                     var updatedObj = await _con.UpdateAsync(obj);
 
-                    //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, updatedObj, DBOperationTypeEnum.UPDATE);
+                    if (!dontTriggerDBBackgroundAction)
+                    {
+                        //perform db background action
+                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, updatedObj, DBOperationTypeEnum.UPDATE);
+                    }
 
                     if (updatedObj)
                     {
