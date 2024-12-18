@@ -849,7 +849,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<OrderOverview> calculateParentPackageRow(OrderOverview parentPackage, List<OrderOverview> allChildren, decimal exchangeRate)
         {
             var productObj = await _productsRepository.GetById(parentPackage.Product_Id ?? 0);
-            if (productObj.OpenStructure == true || parentPackage.IsFixedPriceRow == true)
+            if (productObj != null && (productObj.OpenStructure == true || parentPackage.IsFixedPriceRow == true))
             {
                 decimal? parentQty = parentPackage.Qty;
                 if (allChildren != null && allChildren.Count > 0)
