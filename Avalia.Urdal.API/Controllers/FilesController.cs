@@ -19,6 +19,7 @@ using Avalia.Urdal.API.Interfaces;
 using System.IO.Compression;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -112,6 +113,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IMailHistoryTrackingServices mailHistorTrackingServices,
             [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IDefaultMailContentServices _defaultMailContentServices,
+            [FromServices] IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepo,
             ShareAttachment share)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -151,6 +156,33 @@ namespace Avalia.Urdal.API.Controllers
             {
                 inspectionObj.LastMailSent = DateTime.Now;
                 await _inspectionRepo.Update(inspectionObj);
+            }
+
+            if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
+            {
+                var userId = authServices.GetUserId();
+
+                body = await _defaultMailContentServices.ReplacePlaceHoldersValues(body, share.ModuleId ?? 0, share.RecordId ?? 0, userId);
+
+                var _attachmentFiles = await moduleAttachmentFileRepo.GetMultiple(x => x.Record_Id == share.RecordId && x.Module_Id == share.ModuleId);
+                if (_attachmentFiles != null && _attachmentFiles.Any())
+                {
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    foreach (var item in _attachmentFiles)
+                    {
+                        if (!string.IsNullOrEmpty(item.FilePath))
+                        {
+                            var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+
+                            var moduleAttachmentfilePath = await documentManagementServices.DownloadFile(item.FilePath, item.FilePath, downloadDir);
+                            if (System.IO.File.Exists(filePath))
+                            {
+                                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(moduleAttachmentfilePath), PhysicalPath = moduleAttachmentfilePath };
+                                attachments.Add(spAttachment);
+                            }
+                        }
+                    }
+                }
             }
 
             var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);

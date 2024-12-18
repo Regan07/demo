@@ -523,7 +523,7 @@ namespace Avalia.Urdal.API.Services
 
             orderProducts.Add(orderProduct);
 
-            await _orderProductServices.BulkAddProductsToOrderOverview(order.Id, orderProducts, false, false);
+            await _orderProductServices.BulkAddProductsToOrderOverview(order.Id, orderProducts, false, false, false);
         }
 
         private async Task autoAddProductAttachmentsAsInvoiceAttachments(int invoiceId, List<int> productIds)
@@ -1660,7 +1660,7 @@ namespace Avalia.Urdal.API.Services
                         var orderProducts = await _orderOverviewServices.AddPartialInvoiceItemsToOverview(orderObj, result);
                         if (orderProducts.Any())
                         {
-                            await _orderProductServices.BulkAddProductsToOrderOverview(orderObj.Id, orderProducts, false, false);
+                            await _orderProductServices.BulkAddProductsToOrderOverview(orderObj.Id, orderProducts, false, false, false);
                         }
                     }
                 }
@@ -1836,7 +1836,7 @@ namespace Avalia.Urdal.API.Services
                     packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
                 }
                 int orderId = packedRows.FirstOrDefault().Order_Id;
-                await _orderOverviewServices.SavePackingList(orderId, packedProducts, true);
+                await _orderOverviewServices.SavePackingList(orderId, 0, packedProducts);
             }
 
             // Stock handling for Drain & Fill!
@@ -3006,6 +3006,14 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.orderType", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoiceTo", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -3079,6 +3087,12 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = responsibleName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Department_Name;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Type_Name;
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;

@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Offer> _offersRepository;
         private readonly IDBRepository<OfferOrderOverview> _offerOverviewRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
-
+        private readonly IDBRepository<OfferHistory> _offerHistoryRepo;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
 
@@ -130,7 +130,8 @@ namespace Avalia.Urdal.API.Services
             IWebHostEnvironment hostingEnvironment,
             IChecklistServices checklistServices,
             IWarehouseServices warehouseServices,
-            IOrderServices orderServices)
+            IOrderServices orderServices,
+            IDBRepository<OfferHistory> offerHistoryRepo)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -191,7 +192,7 @@ namespace Avalia.Urdal.API.Services
             _azureBlobServices = azureBlobServices;
             _checklistServices = checklistServices;
             _orderServices = orderServices;
-
+            _offerHistoryRepo = offerHistoryRepo;
             userId = _authServices.GetUserId();
         }
 
@@ -480,6 +481,8 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Invoice_Item_Id = null;
                     orderOverview.Is_Excluded = null;
 
+                    if (copySubModuleRecordsSelect.set_cost_as_zero) orderOverview.Net_Price = 0;
+
                     //set the saleaccountId
                     var productObj = await _productsRepository.GetById(orderOverview.Product_Id ?? 0);
                     if (productObj != null)
@@ -508,7 +511,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderOverview.IsPackage == true)
                     {
                         // copy it's nested as well!
-                        await copyNestedItemFromOffer(overviewPackageContents, offerOverviewObj, 0, order.Id, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj);
+                        await copyNestedItemFromOffer(overviewPackageContents, offerOverviewObj, 0, order.Id, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, copySubModuleRecordsSelect.set_cost_as_zero);
                     }
                     else
                     {
@@ -606,7 +609,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> checkCustomerBlackListed(int customerId)
         {
             var customerObj = await _customersRepository.GetById(customerId);
-            if (customerObj.IsBlacklisted == true)
+            if (customerObj != null && customerObj.IsBlacklisted == true)
             {
                 return true;
             }
@@ -614,7 +617,7 @@ namespace Avalia.Urdal.API.Services
         }
         private async Task copyNestedItemFromOffer(IEnumerable<OfferOrderOverview> overviewPackageContents, OfferOrderOverview ownOrderOverview, int rowParentId, int targetOrderId, int userId,
                 IEnumerable<ProductWarehouseLocation> allProductWarehouseLocations, IEnumerable<Warehouse> allWarehouses,
-                IEnumerable<WarehouseLocation> allWarehouseLocations, SalesAccount defaultSaleAccount, CostAccount defaultCostAccount, CustomerSaleType customerSaleTypeObj)
+                IEnumerable<WarehouseLocation> allWarehouseLocations, SalesAccount defaultSaleAccount, CostAccount defaultCostAccount, CustomerSaleType customerSaleTypeObj, bool setCostAsZero)
         {
             var newOrderlineObj = _mapper.Map<OrderOverview>(ownOrderOverview);
             newOrderlineObj.Id = 0;
@@ -637,6 +640,11 @@ namespace Avalia.Urdal.API.Services
                 newOrderlineObj.SaleAccountId = customerSaleTypeObj.SalesAccountId;
             }
 
+            if (setCostAsZero)
+            {
+                newOrderlineObj.Net_Price = 0;
+            }
+
             var addedRow = await _orderOverviewRepository.Add(newOrderlineObj);
             if (rowParentId > 0)
             {
@@ -651,7 +659,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (childItem.IsPackage == true)
                 {
-                    await copyNestedItemFromOffer(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj);
+                    await copyNestedItemFromOffer(overviewPackageContents, childItem, addedRow.Id, targetOrderId, userId, allProductWarehouseLocations, allWarehouses, allWarehouseLocations, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, setCostAsZero);
                 }
                 else
                 {
@@ -677,6 +685,10 @@ namespace Avalia.Urdal.API.Services
                         childItemObj.SaleAccountId = customerSaleTypeObj.SalesAccountId;
                     }
 
+                    if (setCostAsZero)
+                    {
+                        childItemObj.Net_Price = 0;
+                    }
 
                     await _orderOverviewRepository.Add(childItemObj);
                 }
@@ -1378,6 +1390,9 @@ namespace Avalia.Urdal.API.Services
                             case "customername":
                                 title = "Kunde";
                                 break;
+                            case "buildingname":
+                                title = "Anleggsadresse";
+                                break;
                             case "startdate":
                                 title = "Startdato";
                                 break;
@@ -1387,11 +1402,23 @@ namespace Avalia.Urdal.API.Services
                             case "typename":
                                 title = "type";
                                 break;
+                            case "equipmentfabricatename":
+                                title = "Anlegg fabrikat";
+                                break;
+                            case "equipmentmodelname":
+                                title = "Anlegg modell";
+                                break;
+                            case "equipmentcategoryname":
+                                title = "Utstyrs kategori";
+                                break;
                             case "status":
                                 title = "Status";
                                 break;
                             case "total_cost":
                                 title = "Total kostnad";
+                                break;
+                            case "total_sale_price":
+                                title = "Salgspris";
                                 break;
                             case "total_db":
                                 title = "Total DB";
@@ -1424,6 +1451,9 @@ namespace Avalia.Urdal.API.Services
                                 case "customername":
                                     value = item.CustomerName;
                                     break;
+                                case "buildingname":
+                                    value = item.BuildingName;
+                                    break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
@@ -1432,6 +1462,15 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "typename":
                                     value = item.TypeName;
+                                    break;
+                                case "equipmentfabricatename":
+                                    value = item.EquipmentFabricateName;
+                                    break;
+                                case "equipmentmodelname":
+                                    value = item.EquipmentModelName;
+                                    break;
+                                case "equipmentcategoryname":
+                                    value = item.EquipmentCategoryName;
                                     break;
                                 case "status":
                                     value = CommonHelper.GetOfferStatus(item.Status ?? 0, offerStatusList);
@@ -1442,6 +1481,17 @@ namespace Avalia.Urdal.API.Services
                                         if (totalCost != 0)
                                         {
                                             value = totalCost;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "total_sale_price":
+                                    {
+                                        var totalSalePrice= Math.Round(item.Total_Sale_Price, 2, MidpointRounding.AwayFromZero);
+                                        if (totalSalePrice != 0)
+                                        {
+                                            value = totalSalePrice;
                                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
@@ -1481,13 +1531,20 @@ namespace Avalia.Urdal.API.Services
                         {
                             case "number":
                             case "customername":
+                            case "buildingname":
                             case "startdate":
                             case "projectlead_name":
                             case "typename":
+                            case "equipmentfabricatename":
+                            case "equipmentmodelname":
+                            case "equipmentcategoryname":
                             case "status":
                                 break;
                             case "total_cost":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "total_sale_price":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Sale_Price, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
@@ -1690,6 +1747,36 @@ namespace Avalia.Urdal.API.Services
             }
 
             return results;
+        }
+
+        public async Task addHistory(Offer obj, string comments = null, string receipents = null, string mailId = null, bool isfollowup = false, int? templateId = 0, string offerHistoryType = "")
+        {
+            OfferHistory offerHistory = new OfferHistory();
+            offerHistory.OfferId = obj.Id;
+            offerHistory.Status = obj.Status;
+            offerHistory.UpdatedOn = DateTime.Now;
+            offerHistory.UpdatedBy = _authServices.GetUserId();
+            if (!string.IsNullOrEmpty(receipents))
+            {
+                offerHistory.Recipients = receipents;
+            }
+
+            if (!string.IsNullOrEmpty(comments))
+            {
+                offerHistory.Comments = comments;
+            }
+            else
+            {
+                offerHistory.Comments = "Updated";
+            }
+            offerHistory.MailId = mailId;
+            if (isfollowup)
+            {
+                offerHistory.IsFollowup = isfollowup;
+                offerHistory.TemplateId = templateId;
+                offerHistory.Type = offerHistoryType;
+            }
+            await _offerHistoryRepo.Add(offerHistory);
         }
     }
 }

@@ -1218,6 +1218,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recipients { get; set; }
         public virtual string MailId { get; set; }
         public virtual string MailStatus { get; set; }
+        public virtual bool? IsFollowup { get; set; }
+        public string Type { get; set; }
+        public int? TemplateId { get; set; }
     }
 
     /// <summary>
@@ -2534,6 +2537,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DepartmentIds { get; set; }
         public virtual int? DefaultSupplierId { get; set; }
         public virtual int? DefaultDelivertAddressId { get; set; }
+        public virtual bool? EnableAutoPick { get; set; }
     }
 
     /// <summary>
@@ -2839,7 +2843,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AutoStartChecklist_WhenInspectionOpen { get; set; }
         public virtual bool? Hide_Resposible_Sign_From_Inspection { get; set; }
         public virtual bool? UseOrderStartAndEndTime { get; set; }
-
+        public virtual bool? Default_Sender_Email_For_Inspection_And_Checklist { get; set; }
+        public virtual string Email_For_Inspection_And_Checklist { get; set; }
 
     }
 

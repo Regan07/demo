@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -17,17 +18,74 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferHistoriesController : ControllerBase
     {
         private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
-        public OfferHistoriesController(IDBRepository<OfferHistory> offerHistoriesRepository)
+        private readonly IDBRepository<SmsTemplate> _smsTemplateRepository;
+        private readonly IDBRepository<MailTemplate> _mailTemplateRepository;
+        public OfferHistoriesController(IDBRepository<OfferHistory> offerHistoriesRepository, IDBRepository<SmsTemplate> smsTemplateRepository, IDBRepository<MailTemplate> mailTemplateRepository)
         {
             _offerHistoriesRepository = offerHistoriesRepository;
+            _smsTemplateRepository = smsTemplateRepository;
+            _mailTemplateRepository = mailTemplateRepository;
         }
 
 
         [HttpGet("{offer_id}")]
-        public async Task<IEnumerable<OfferHistory>> Get(int offer_id)
+        public async Task<IEnumerable<OfferHistoryModel>> Get(int offer_id)
         {
-            var result = await _offerHistoriesRepository.GetMultiple(x => x.OfferId == offer_id);
-            return result.OrderByDescending(x => x.UpdatedOn);
+            var offerHistories = await _offerHistoriesRepository.GetMultiple(x => x.OfferId == offer_id);
+
+            var offerHistoryModels = await MapToOfferHistoryModels(offerHistories);
+
+            return offerHistoryModels.OrderByDescending(x => x.UpdatedOn);
         }
+
+        private async Task<List<OfferHistoryModel>> MapToOfferHistoryModels(IEnumerable<OfferHistory> offerHistories)
+        {
+            var offerHistoryModels = new List<OfferHistoryModel>();
+
+            var smsTemplates = await _smsTemplateRepository.GetAll();
+            var mailTemplates = await _mailTemplateRepository.GetAll();
+
+            foreach (var offerHistory in offerHistories)
+            {
+                var templateName = string.Empty;
+
+                if (offerHistory.Type == Constants.OFFER_HISTORY_TYPE_SMS)
+                {
+                    var templateObj = smsTemplates.FirstOrDefault(x => x.Id == offerHistory.TemplateId);
+                    if (templateObj != null)
+                    {
+                        templateName = templateObj.Title;
+                    }
+                }
+                else if (offerHistory.Type == Constants.OFFER_HISTORY_TYPE_MAIL)
+                {
+                    var templateObj = mailTemplates.FirstOrDefault(x => x.Id == offerHistory.TemplateId);
+                    if (templateObj != null)
+                    {
+                        templateName = templateObj.Title;
+                    }
+                }
+
+                offerHistoryModels.Add(new OfferHistoryModel
+                {
+                    Id = offerHistory.Id,
+                    OfferId = offerHistory.OfferId,
+                    Status = offerHistory.Status,
+                    Comments = offerHistory.Comments,
+                    UpdatedBy = offerHistory.UpdatedBy,
+                    UpdatedOn = offerHistory.UpdatedOn,
+                    Recipients = offerHistory.Recipients,
+                    MailId = offerHistory.MailId,
+                    MailStatus = offerHistory.MailStatus,
+                    IsFollowup = offerHistory.IsFollowup,
+                    Type = offerHistory.Type,
+                    TemplateId = offerHistory.TemplateId,
+                    TemplateName = templateName
+                });
+            }
+
+            return offerHistoryModels;
+        }
+
     }
 }

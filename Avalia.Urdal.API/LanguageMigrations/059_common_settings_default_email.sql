@@ -1,0 +1,4 @@
+﻿IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'setEmailForSenderAddressForInspectionAndChecklist')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'setEmailForSenderAddressForInspectionAndChecklist', N'Set this email as sender address for inspection and checklist email', N'Set standard avsender epost for kontrollrapporter', N'Set this email as sender address for inspection and checklist email', N'Set this email as sender address for inspection and checklist email')
+END;

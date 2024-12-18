@@ -32,7 +32,7 @@ using Shark.PdfConvert;
 using System.Text;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DTO;
-using Microsoft.VisualStudio.Web.CodeGeneration;
+using NuGet.Packaging;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -47,7 +47,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IMapper _mapper;
-        private readonly ISendMailHangfireServices _sendMailHangfireServices;
 
         public MailShareHangfireServices(IConfiguration configuration,
                                         IDBBackgroundActionsManager backgroundActionsManager,
@@ -57,8 +56,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         ILoggerManager loggerManager,
                                         IMapper mapper,
                                         IPdfMergerServices pdfMergerServices,
-                                        ISecondarySharePointGraphServices secondarySharePointGraphServices,
-                                        ISendMailHangfireServices sendMailHangfireServices)
+                                        ISecondarySharePointGraphServices secondarySharePointGraphServices)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
@@ -69,7 +67,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _mapper = mapper;
             _pdfMergerServices = pdfMergerServices;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
-            _sendMailHangfireServices = sendMailHangfireServices;
         }
 
 
@@ -78,6 +75,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var tenantObj = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
             return tenantObj;
+        }
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task SendMail(SmtpConfiguration smtpConfiguration, int ModuleId, int RecordId, string fromAddress, List<string> toAddress, List<string> ccAddress, List<string> bccAddress, string subject, string body, Tenant tenant, int mailSentHistoryId = 0)
+        {
+            IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+
+            var attachments = await GetModuleRecordAttachments(tenant, (int)ModuleId, RecordId);
+
+            var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments);
+
+            //log the mail sent history
+            await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, 0, null, mailSentHistoryId);
         }
 
         public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, bool includeDataSheet, ShareAttachment share = null)
@@ -289,76 +299,28 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (userObj != null)
                 {
 
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, includeDataSheet, share));
+                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, true, includeDataSheet, share));
                 }
                 else
                 {
                     throw new Exception("Vennligst sett epost for bruker. Rapport kan ikke genereres og sendes.");
                 }
-            } else if (true) {
-                //var getOrderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id && (x.PackageId == 0));
-                //foreach (var item in getOrderMaterials)
-                //{
-                //    if (item.AttachDataSheet ?? false)
-                //    {
-                //        if (item.IsPackage ?? false)
-                //        {
-                //            var getContents = await _orderOverviewRepository.GetMultiple(x => x.PackageId == item.Id);
-                //            if (getContents != null & getContents.Count() > 0)
-                //            {
-                //                foreach (var material in getContents)
-                //                {
-                //                    var getProduct = await _productRepository.GetSingle(x => x.Id == material.Product_Id);
-                //                    if (getProduct != null)
-                //                    {
-                //                        var getDocuments = await _sharepointGraphServices.GetChildrenDocuments(getProduct.SharePoint_Id);
-                //                        if (getDocuments != null)
-                //                        {
-                //                            foreach (var document in getDocuments)
-                //                            {
-                //                                var filePath = await _sharepointGraphServices.DownloadFile(document.Id);
-                //                                if (System.IO.File.Exists(filePath))
-                //                                {
-                //                                    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                //                                    if (System.IO.File.Exists(destFilePath))
-                //                                    {
-                //                                        System.IO.File.Delete(destFilePath);
-                //                                    }
-                //                                    System.IO.File.Copy(filePath, destFilePath);
-                //                                }
-                //                            }
-                //                        }
-                //                    }
-                //                }
-                //            }
-                //        }
-                //        else
-                //        {
-                //            var getProduct = await _productRepository.GetSingle(x => x.Id == item.Product_Id);
-                //            if (getProduct != null)
-                //            {
-                //                var getDocuments = await _sharepointGraphServices.GetChildrenDocuments(getProduct.SharePoint_Id);
-                //                if (getDocuments != null)
-                //                {
-                //                    foreach (var document in getDocuments)
-                //                    {
-                //                        var filePath = await _sharepointGraphServices.DownloadFile(document.Id);
-                //                        if (System.IO.File.Exists(filePath))
-                //                        {
-                //                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                //                            if (System.IO.File.Exists(destFilePath))
-                //                            {
-                //                                System.IO.File.Delete(destFilePath);
-                //                            }
-                //                            System.IO.File.Copy(filePath, destFilePath);
-                //                        }
-                //                    }
-                //                }
-                //            }
-                //        }
-                //    }
-                //}
-            } else
+            } 
+            else if (includeDataSheet)
+            {
+                IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var userObj = await _usersRepository.GetById(userId);
+                if (userObj != null)
+                {
+
+                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, false, true, share));
+                }
+                else
+                {
+                    throw new Exception("Vennligst sett epost for bruker. Rapport kan ikke genereres og sendes.");
+                }
+            }
+            else
             {
                 resultModel.Action = 1;//download
                 resultModel.FileName = Path.GetFileName(pdfPath);
@@ -417,26 +379,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            var _attachmentFiles = await GetInvoiceAttachmentFile(getOrder.Id, tenant);
-            if (_attachmentFiles != null && _attachmentFiles.Any())
-            {
-                var tempPath = CommonHelper.GetTempFolderPath();
-
-                var dmsType = getDMSType(tenant);
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
-
-                foreach (var item in _attachmentFiles)
-                {
-                    var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
-                    if (System.IO.File.Exists(filePath))
-                    {
-                        AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
-                        attachments.Add(spAttachment);
-                    }
-                }
-            }
+            attachments.AddRange(await GetModuleRecordAttachments(tenant, (int)ModuleIdConstants.ORDER, getOrder.Id));
 
             // to be included on sharepoint while sync
             List<string> filePaths = new List<string>();
@@ -566,24 +509,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             await _orderHistoriesRepository.Add(orderHistory);
         }
 
-        private async Task<List<ModuleAttachments>> GetInvoiceAttachmentFile(int offerId, Tenant tenant)
-        {
-            List<ModuleAttachments> attachments = new List<ModuleAttachments>();
-             IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository = new DBRepository<ModuleAttachmentFile>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == offerId);
-            var _data = _datas.OrderBy(x => x.Position);
-            foreach (var item in _data)
-            {
-                attachments.Add(new ModuleAttachments
-                {
-                    FileId = item.FilePath,
-                    FileName = item.FileName,
-                    Position = item.Position ?? 0
-                });
-            }
-            return attachments;
-        }
-
         private async Task<bool> uploadedGeneretedPdfToDMS(string sharePointOrAzurePath, Tenant tenant, string pdfPath)
         {
             if (!string.IsNullOrEmpty(sharePointOrAzurePath))
@@ -600,7 +525,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return true;
         }
 
-        private async Task<string> mergeChecklistsWithOrderConfirmation(Tenant tenant, string pdfPath, int orderId, bool includeDataSheet)
+        private async Task<string> mergeChecklistsWithOrderConfirmation(Tenant tenant, string pdfPath, int orderId, bool includeChecklist, bool includeDataSheet)
         {
             IDBRepository<OrderChecklist> _orderChecklistsRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository = new DBRepository<EquipmentChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -614,47 +539,50 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             var azureOrSharepointFileRefs = new List<DMSFileRefModel>();
 
-            var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId && !string.IsNullOrEmpty(x.SharePoint_Id));
-            var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == orderId);
-            var orderInspections = await _inspectionsRepository.GetMultiple(x => x.OrderId == orderId);
-
-            if (orderInspections != null && orderInspections.Any())
+            if (includeChecklist)
             {
-                var inspectionIds = orderInspections.Select(x => x.Id).Distinct().ToList();
-                var inspectionHistories = await _inspectionHistory.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+                var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId && !string.IsNullOrEmpty(x.SharePoint_Id));
+                var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == orderId);
+                var orderInspections = await _inspectionsRepository.GetMultiple(x => x.OrderId == orderId);
 
-                foreach (var orderInspection in orderInspections)
+                if (orderInspections != null && orderInspections.Any())
                 {
-                    var inspectionHistory = inspectionHistories
-                                                .Where(x => x.Inspection_Id == orderInspection.Id)
-                                                .OrderByDescending(x => x.CreatedAt)
-                                                .FirstOrDefault();
-                    if (inspectionHistory != null && (!string.IsNullOrEmpty(inspectionHistory.SharePointId) || !string.IsNullOrEmpty(inspectionHistory.AzurePath)))
+                    var inspectionIds = orderInspections.Select(x => x.Id).Distinct().ToList();
+                    var inspectionHistories = await _inspectionHistory.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+
+                    foreach (var orderInspection in orderInspections)
                     {
-                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = inspectionHistory.AzurePath, SharePoint_Id = inspectionHistory.SharePointId });
+                        var inspectionHistory = inspectionHistories
+                                                    .Where(x => x.Inspection_Id == orderInspection.Id)
+                                                    .OrderByDescending(x => x.CreatedAt)
+                                                    .FirstOrDefault();
+                        if (inspectionHistory != null && (!string.IsNullOrEmpty(inspectionHistory.SharePointId) || !string.IsNullOrEmpty(inspectionHistory.AzurePath)))
+                        {
+                            azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = inspectionHistory.AzurePath, SharePoint_Id = inspectionHistory.SharePointId });
+                        }
                     }
                 }
-            }
 
-            foreach (var item in orderChecklists)
-            {
-                string docSharePointId = item.SharePoint_Id;
-                string azureFilePath = item.AzureSharePath;
-
-                if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                foreach (var item in orderChecklists)
                 {
-                    azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                    string docSharePointId = item.SharePoint_Id;
+                    string azureFilePath = item.AzureSharePath;
+
+                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                    {
+                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                    }
                 }
-            }
 
-            foreach (var item in equipmentChecklists)
-            {
-                string docSharePointId = item.SharePoint_Id;
-                string azureFilePath = item.AzureSharePath;
-
-                if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                foreach (var item in equipmentChecklists)
                 {
-                    azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                    string docSharePointId = item.SharePoint_Id;
+                    string azureFilePath = item.AzureSharePath;
+
+                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                    {
+                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                    }
                 }
             }
 
@@ -758,7 +686,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, bool includeDataSheet, ShareAttachment share = null)
+        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, bool includeChecklist, bool includeDataSheet, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
 
@@ -788,7 +716,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await notificationSaverServices.AddNotification("Order confirmation request is initiated!", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
                 }
 
-                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id, includeDataSheet);
+                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id, includeChecklist, includeDataSheet);
 
                
                 if (share != null)
@@ -1091,6 +1019,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 standardFooter = standardFooterObj.Content;
             }
 
+            var recordId = model.Inspection_Ids != null && model.Inspection_Ids.Count == 1 ? model.Inspection_Ids[0] : 0;
+            var attachments = new List<AttachmentModel>();
+            if (recordId > 0)
+            {
+                attachments.AddRange(await GetModuleRecordAttachments(tenant, (int)ModuleIdConstants.INSPECTION, recordId));
+            }
+
+
             body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
             body = body.Replace("{standard_footer}", standardFooter);
 
@@ -1112,6 +1048,52 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INSPECTION, inspection.Id, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, mailId, 0, null, 0);
                 }
             }
+        }
+
+        public async Task<List<AttachmentModel>> GetModuleRecordAttachments (Tenant tenant, int moduleId, int recordId)
+        {
+            var _attachmentFiles = await GetModuleAttachmentFiles(tenant, moduleId, recordId);
+
+            var attachments = new List<AttachmentModel>();
+            if (_attachmentFiles != null && _attachmentFiles.Any())
+            {
+                var tempPath = CommonHelper.GetTempFolderPath();
+
+                var dmsType = getDMSType(tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
+
+                foreach (var item in _attachmentFiles)
+                {
+                    var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                    if (System.IO.File.Exists(filePathAttachment))
+                    {
+                        AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
+                        attachments.Add(spAttachment);
+                    }
+                }
+            }
+
+            return attachments;
+        }
+
+        private async Task<List<ModuleAttachments>> GetModuleAttachmentFiles(Tenant tenant, int moduleId, int recordId)
+        {
+            IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository = new DBRepository<ModuleAttachmentFile>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            List<ModuleAttachments> attachments = new List<ModuleAttachments>();
+            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId && x.Module_Id == moduleId);
+            var _data = _datas.OrderBy(x => x.Position);
+            foreach (var item in _data)
+            {
+                attachments.Add(new ModuleAttachments
+                {
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = item.Position ?? 0
+                });
+            }
+            return attachments;
         }
 
         public int getDMSType(Tenant tenantObj)

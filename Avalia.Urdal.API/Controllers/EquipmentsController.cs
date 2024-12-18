@@ -1818,6 +1818,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
 
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
+
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
@@ -1850,6 +1852,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customer_ids_for_cp", customerIdsForCP);
 
             parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
+            parameters.Add("@customerpriorityid", paginationRequest.CustomerPriorityId ?? 0);
 
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
             parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);

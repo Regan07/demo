@@ -3382,6 +3382,7 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isoName', N'ISO Name', N'ISO Name', N'ISO Name', N'ISO Name')
 END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'inspectionDueDate')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'inspection', N'inspectionDueDate', N'Inspection due date', N'Inspection due date', N'Inspection due date', N'Inspection due date')
@@ -3408,4 +3409,25 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'reportPrepareAndSendMailRequestInitiated')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'reportPrepareAndSendMailRequestInitiated', N'Your request initiated, Mail will be sent once report preparation is done', N'Your request initiated, Mail will be sent once report preparation is done', N'Your request initiated, Mail will be sent once report preparation is done', N'Your request initiated, Mail will be sent once report preparation is done')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'customer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'customer', N'Customer', N'Kunde', N'Customer', N'Customer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'setCostAsZero')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'setCostAsZero', N'Set cost to 0', N'Set kostpris til 0', N'Set cost to 0', N'Set cost to 0')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'setCostAsZero')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'setCostAsZero', N'Set cost to 0', N'Set kostpris til 0', N'Set cost to 0', N'Set cost to 0')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'customer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'customer', N'Customer', N'Kunde', N'Customer', N'Customer')
 END;

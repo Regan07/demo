@@ -872,7 +872,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER)
                 {
-                    base64Content = await PrivateCustomerInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await PrivateCustomerInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE)
                 {
@@ -4187,7 +4187,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<string> PrivateCustomerInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string lang, IEnumerable<DAL.Models.Translation> translations)
         {
             try
             {
@@ -4452,7 +4452,7 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + payload.OurReferenceName + @"<br></td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.customer + @"</td>
+                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoicePdf.customer", lang, translations) + @"</td>
                                     <td class='text-right'>" + payload.Your_Contact + @"<br></td>
                                   </tr>
                                   <tr>

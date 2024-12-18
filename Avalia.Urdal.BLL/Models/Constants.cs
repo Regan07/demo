@@ -545,5 +545,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int SERVICECONTRACT_STATUS_ACTIVE = 1;
         public const int SERVICECONTRACT_STATUS_INACTIVE = 0;
         public const int SERVICECONTRACT_STATUS_ENDED= 2;
+
+        //Offer History Type
+        public const string OFFER_HISTORY_TYPE_MAIL = "Mail";
+        public const string OFFER_HISTORY_TYPE_SMS = "Sms";
     }
 }

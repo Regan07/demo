@@ -65,6 +65,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             DBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepo = new DBRepository<EquipmentInspectionDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                             var currentDate = DateTime.Now;
+                            var thisMonthStartDate = new DateTime(currentDate.Year, currentDate.Month, 1).Date;
+                            var thisMonthEndDate = new DateTime(currentDate.Year, currentDate.Month, DateTime.DaysInMonth(currentDate.Year, currentDate.Month)).AddDays(1).AddMinutes(-1);
+
                             var nextMonthSameDate = DateTime.Now.AddMonths(1);
                             var nextMonthStartDate = new DateTime(nextMonthSameDate.Year, nextMonthSameDate.Month, 1).Date;
                             var nextMonthEndDate = new DateTime(nextMonthSameDate.Year, nextMonthSameDate.Month, DateTime.DaysInMonth(nextMonthSameDate.Year, nextMonthSameDate.Month)).Date.AddDays(1).AddMinutes(-1);
@@ -73,7 +76,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var nextMonthEquipmentInspectionDetails = await equipmentInspectionDetailRepo.GetMultiple(x => x.CalculatedNextVisitDate != null
                                                                                                             && x.CalculatedNextVisitDate.Value.Date >= nextMonthStartDate
                                                                                                             && x.CalculatedNextVisitDate.Value.Date <= nextMonthEndDate
-                                                                                                            &&  (x.SummaryMailSentAt == null || (x.SummaryMailSentAt != null && x.SummaryMailSentAt.Value < nextMonthStartDate)));
+                                                                                                            &&  (x.SummaryMailSentAt == null || 
+                                                                                                                    (x.SummaryMailSentAt != null && !(x.SummaryMailSentAt.Value.Date >= thisMonthStartDate.Date && x.SummaryMailSentAt.Value.Date <= thisMonthEndDate.Date)))
+                                                                                                            );
 
                             if (nextMonthEquipmentInspectionDetails != null && nextMonthEquipmentInspectionDetails.Any())
                             {
@@ -136,11 +141,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                         var sameAreaSameControlTypeInspectionDetails = sameControlTypeInspectionDetails.Where(x => sameAreaEquipmentIds.Contains(x.EquipmentId));
                                                         if (sameAreaSameControlTypeInspectionDetails != null && sameAreaSameControlTypeInspectionDetails.Any())
                                                         {
-                                                            var mailsent = sendSummaryMail(controlType, sameControlTypeInspectionDetails, sameAreaEquipments, customers, allModels, allFabricates, equipmentArea, allUsers, allTranslations, nextMonthStartDate, nextMonthEndDate);
+                                                            var mailsent = sendSummaryMail(controlType, sameAreaSameControlTypeInspectionDetails, sameAreaEquipments, customers, allModels, allFabricates, equipmentArea, allUsers, allTranslations, nextMonthStartDate, nextMonthEndDate);
 
                                                             if (mailsent)
                                                             {
-                                                                foreach (var inspectionDetail in sameControlTypeInspectionDetails)
+                                                                foreach (var inspectionDetail in sameAreaSameControlTypeInspectionDetails)
                                                                 {
                                                                     inspectionDetail.SummaryMailSentAt = currentDate;
                                                                     await equipmentInspectionDetailRepo.Update(inspectionDetail);
