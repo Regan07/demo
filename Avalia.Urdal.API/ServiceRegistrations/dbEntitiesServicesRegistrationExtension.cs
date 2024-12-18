@@ -1038,6 +1038,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPDOData<ServiceContractHourPricing>, PDOData<ServiceContractHourPricing>>();
 
             services.AddScoped<IDBRepository<ChangeLog>, DBRepository<ChangeLog>>();
+
+            services.AddScoped<IDBRepository<DBAuditLog>, DBRepository<DBAuditLog>>();
+            services.AddScoped<IPDOData<DBAuditLog>, PDOData<DBAuditLog>>();
         }
     }
 }

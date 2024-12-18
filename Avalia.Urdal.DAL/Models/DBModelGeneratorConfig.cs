@@ -8247,4 +8247,23 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalePrice { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the DBAuditLog table.
+    /// </summary>
+    [Table("DBAuditLog", Schema = "dbo")]
+    public partial class DBAuditLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual DateTime DateOn { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string PropertyName { get; set; }
+        public virtual string OldValue { get; set; }
+        public virtual string NewValue { get; set; }
+
+    }
 }
