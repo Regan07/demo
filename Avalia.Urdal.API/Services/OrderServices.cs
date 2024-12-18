@@ -535,12 +535,12 @@ namespace Avalia.Urdal.API.Services
                 var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
                 var allEquipmentModels = await _equipmentModelRepository.GetAll();
                 var allEquipmentCategories = await _equipmentCategoryRepository.GetAll();
+                var allDepartments = await _departmentRepository.GetAll();
 
                 var packingListItem = await _packingListItemRepository.GetAll();
                 var allProjects = await _projectsRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
 
                 var orderTypes = await _orderTypesRepository.GetAll();
-                var allDepartments = await _departmentRepository.GetAll();
                 var fieldOfExpertises = await _fieldOfExpertiseRepository.GetAll();
 
 

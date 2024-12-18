@@ -287,6 +287,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncInspectionFolder(obj);
                             await _inspectionRepository.Update(obj);
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;

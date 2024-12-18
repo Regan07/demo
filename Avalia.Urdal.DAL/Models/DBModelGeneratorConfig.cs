@@ -3701,6 +3701,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AlternativeProductNumber_1 { get; set; }
         public virtual string AlternativeProductNumber_2 { get; set; }
         public virtual bool? Active { get; set; }
+        public virtual string TypeOfOther { get; set; }
+        public virtual string TypeOfShipment { get; set; }
     }
 
     /// <summary>
