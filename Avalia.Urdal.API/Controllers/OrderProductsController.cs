@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var packedItems = await packingListItemRepository.GetMultiple(x => x.OrderOverviewId == item.Id);
-                if (packedItems != null)
+                if (packedItems.Any())
                 {
                     var qty = item.Qty;
                     var totalPacked = packedItems.Sum(x => x.PackedQty ?? 0);
@@ -257,7 +257,7 @@ namespace Avalia.Urdal.API.Controllers
                 if ((item.PackageId != null && item.PackageId != 0) || (item.Parent_Row != null && item.Parent_Row != 0))
                 {
                     var packedItems = await packingListItemRepository.GetMultiple(x => x.OrderOverviewId == item.Id);
-                    if (packedItems != null)
+                    if (packedItems.Any())
                     {
                         var qty = item.Qty;
                         var totalPacked = packedItems.Sum(x => x.PackedQty ?? 0);
