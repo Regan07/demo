@@ -953,6 +953,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             try
             {
                 var products = await ExtractDataFromXlsx(tenant, filePath);
+                bool isNegativePriceExists = products.Exists(x => x.product.CostPrice < 0 || x.product.SalesPrice < 0 || x.product.SalesPriceIncVat < 0);
+                if (isNegativePriceExists)
+                {
+                    backgroundJob.CompletedOn = DateTime.Now;
+                    backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_ERROR;
+                    backgroundJob.Description = "Product import contain negative prices!";
+                    await commonBackgroundjobRepository.Update(backgroundJob);
+
+                    //add the notification
+                    await notificationSaverServices.AddNotification("Product import failed with error!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, backgroundJob.Description);
+                    return;
+                }
+
                 await importProducts(tenant, userId, products.ToList());
 
                 backgroundJob.CompletedOn = DateTime.Now;
