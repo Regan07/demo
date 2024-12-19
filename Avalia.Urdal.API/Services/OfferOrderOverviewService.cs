@@ -767,6 +767,8 @@ namespace Avalia.Urdal.API.Services
             orderOverview.PackageId = orderProduct.PackageId;
             orderOverview.PaddingIndex = orderProduct.PaddingIndex;
             orderOverview.SupplierId = orderProduct.Supplier_Id;
+            orderOverview.CheckListFormId = orderProduct.CheckListFormId;
+            orderOverview.CheckListRowId = orderProduct.CheckListRowId;
 
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
