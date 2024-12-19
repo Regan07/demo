@@ -1629,7 +1629,19 @@ namespace Avalia.Urdal.API.Services
                 {
                     refObj.Has_CreditNote = false;
                     await _invoiceRepository.Update(refObj);
+
+
+                    var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == refObj.Id);
+                    if(invoiceItems != null && invoiceItems.Any())
+                    {
+                        foreach (var item in invoiceItems)
+                        {
+                            item.IsCredited = false;
+                            await _invoiceItemRepository.Update(item);
+                        }
+                    }
                 }
+
             }
         }
 

@@ -169,6 +169,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                //sync to tripletex
+                //#### THIS MUST BE CALLED BEFORE DOING FOLLOWING BUSINESS LOGIC, RIGHT AFTER SAVING InvoiceItems.
+                invoiceObj = await syncForIntegrations.SyncInvoice(invoiceObj);
+
                 //if it is credit note, then release invoiceitems of its respective invoice
                 bool isPartialCredit = invoiceObj.IsPartialCredit == true;
                 if (isPartialCredit)
@@ -221,8 +225,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                //sync to tripletex
-                invoiceObj = await syncForIntegrations.SyncInvoice(invoiceObj);
                 response.Invoice = invoiceObj;
             }
             response.InvoiceItems = result;
