@@ -2197,16 +2197,6 @@ namespace Avalia.Urdal.API.Services
                 await _powerOfficeServices.MakSureCustomDimensionExists(equipment);
             }
         }
-
-        public async Task On_EquipmentCreate(Equipment equipment)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if(_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
-            {
-
-            }
-        }
-
         #endregion
 
         #region Invoice
