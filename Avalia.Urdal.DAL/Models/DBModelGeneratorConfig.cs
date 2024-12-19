@@ -2345,6 +2345,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? EmployeeKickback { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual bool? IsFixedPriceRowForCredit { get; set; }
+        public virtual int? OrderChecklistId { get; set; }
+
     }
 
     /// <summary>
@@ -2490,6 +2492,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CostAccountId { get; set; }
         public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
         public virtual bool? IsFixedPriceRowForCredit { get; set; }
+        public virtual int? OrderChecklistId { get; set; }
     }
 
     /// <summary>
@@ -3360,6 +3363,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatCode { get; set; }
         public virtual string CheckListFormId { get; set; }
         public virtual string CheckListRowId { get; set; }
+        public virtual int? OfferChecklistId { get; set; }
+
     }
 
     /// <summary>
@@ -3509,6 +3514,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatCode { get; set; }
         public virtual string CheckListFormId { get; set; }
         public virtual string CheckListRowId { get; set; }
+        public virtual int? OfferChecklistId { get; set; }
         public virtual string ProductNumber { get; set; }
     }
 

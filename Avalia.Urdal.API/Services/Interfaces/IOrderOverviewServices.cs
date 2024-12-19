@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> DoBulkCostPriceToSalePriceUpdate(int orderId, List<int> ids);
         Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids);
         Task<bool> DoVatReCalculation(int orderId, List<int> ids);
-        Task ModifyOrderOverviewRowsFromChecklist(int orderId, List<ChecklistOrderOverviewModel> checklistOrderOverviews);
+        Task ModifyOrderOverviewRowsFromChecklist(int orderId, int orderchecklist_id, List<ChecklistOrderOverviewModel> checklistOrderOverviews);
         Task<OrderProduct> AddOrderProductWithWWarehouseDetails(OrderProduct orderProduct, List<Warehouse> allWarehouses,
                 List<WarehouseLocation> allWarehouseLocations);
         Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems);
