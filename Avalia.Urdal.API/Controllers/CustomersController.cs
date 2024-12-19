@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerBuilding> _buildingsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrdersRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICustomerService _customerServiceRepository;
         private readonly IModuleFolderServices _moduleFolderServices;
@@ -57,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CustomerHistory> customerHistoryRepository,
             IDBRepository<Equipment> equipmentsRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
+            IDBRepository<WarehouseOrder> warehouseOrdersRepository,
             ISyncForIntegrations syncForIntegrations,
             ILoggerManager loggerManager,
             IModuleFolderServices moduleFolderServices,
@@ -72,7 +74,8 @@ namespace Avalia.Urdal.API.Controllers
             _productSupplierRepository = productSupplierRepository;
             _syncForIntegrations = syncForIntegrations;
             _customerServiceRepository = customerServiceRepository;
-            _customerHistoryRepository = customerHistoryRepository;
+            _customerHistoryRepository = customerHistoryRepository; 
+            _warehouseOrdersRepository = warehouseOrdersRepository;
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
         }
@@ -697,7 +700,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (!await canDeleteCustomer(obj))
                 {
-                    throw new Exception("Customer is in use!");
+                    throw new Exception("Record cannot be deleted. You can deactivate in stead.");
                 }
 
                 await _syncForIntegrations.On_CustomerDelete(obj);
@@ -722,7 +725,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (!await canDeleteCustomer(obj))
                     {
-                        throw new Exception("Customer is in use!");
+                        throw new Exception("Record cannot be deleted. You can deactivate in stead.");
                     }
                     await _dBRepository.Delete(obj);
                 }
@@ -987,6 +990,12 @@ namespace Avalia.Urdal.API.Controllers
 
             var productSupplier = await _productSupplierRepository.GetSingle(x => x.SupplierId == customer.Id);
             if (productSupplier != null)
+            {
+                return false;
+            }
+
+            var warehouseOrders = await _warehouseOrdersRepository.GetTotalCount(x => x.SupplierId != customer.Id);
+            if(warehouseOrders > 0)
             {
                 return false;
             }
