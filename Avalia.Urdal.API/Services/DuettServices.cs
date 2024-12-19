@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<Invoice> invoiceRepository,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
             IWebHostEnvironment hostingEnvironment,
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _productUnitRepository = productUnitRepository;
             _customerRepository = customerRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _invoiceRepository = invoiceRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
             _hostingEnvironment = hostingEnvironment;
@@ -137,33 +140,44 @@ namespace Avalia.Urdal.API.Services
             }
 
         }
-        public async Task<List<DuettVoucher>> SyncVoucher(Invoice invoice)
+        public async Task<Invoice> SyncVoucher(Invoice invoice)
         {
             string url = "api.duett.no/Voucher/v1";
             string response = string.Empty;
             var postModel = new List<DuettVoucher>();
 
-            postModel = await mapDuettVoucher(new List<DuettVoucher>(), invoice);
-            _logger.LogInfo("Duett model: " + JsonConvert.SerializeObject(postModel));
-            response = await MakeAPIRequest("POST", url, postModel);
             try
             {
+                postModel = await mapDuettVoucher(new List<DuettVoucher>(), invoice);
+                response = await MakeAPIRequest("POST", url, postModel);
                 var duettOverAllVoucher = JsonConvert.DeserializeObject<List<DuettVoucher>>(response);
                 if (duettOverAllVoucher != null && duettOverAllVoucher.Count > 0)
                 {
-
+                    var validVoucherListItem = duettOverAllVoucher[0].voucherList.Find(x => !string.IsNullOrEmpty(x.customerNumber));
+                    if (validVoucherListItem != null)
+                    {
+                        invoice.Duett_Voucher_Id = validVoucherListItem.id;
+                        invoice = await _invoiceRepository.Update(invoice);
+                        return invoice;
+                    }
                 }
                 else
                 {
                     throw new Exception(response);
                 }
-                return duettOverAllVoucher;
+                throw new Exception("Something went wrong during Duett sync!");
             }
             catch (Exception)
             {
-                throw new Exception(response);
-            }
+                //if the invoice sync fails then reset the invoice to draft again.
+                invoice.Number = null;
+                invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                await _invoiceRepository.Update(invoice);
 
+                _logger.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(postModel)}");
+
+                throw;
+            }
         }
 
         public async Task<List<DuettVoucher>> mapDuettVoucher(List<DuettVoucher> duettVoucher, Invoice invoice)
@@ -199,7 +213,7 @@ namespace Avalia.Urdal.API.Services
             var duettVoucherItem = new DuettVoucher();
             duettVoucherItem.voucherNumber = null;// invoice.Number;
 
-            if(_authServices.GetDomain() == "loks_no")
+            if (_authServices.GetDomain() == "loks_no")
             {
                 duettVoucherItem.voucherNumber = invoice.Number;//for LOKS alone set the voucher number same as invoice number #24077
             }
@@ -254,7 +268,7 @@ namespace Avalia.Urdal.API.Services
             productLines.amount = totalSumRoundedValue;
 
             DateTime? invoiceDueDate = invoice.Due_Date;
-            if(invoiceDueDate == null)
+            if (invoiceDueDate == null)
             {
                 invoiceDueDate = invoice.Invoice_Date ?? DateTime.Now;
             }

@@ -2346,16 +2346,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             throw new Exception(actionNotAllowedErrorMessage);
                         }
-                        var overAllVoucher = await _duettServices.SyncVoucher(invoice);
-                        if (overAllVoucher.Count > 0)
-                        {
-                            var validVoucherListItem = overAllVoucher[0].voucherList.Find(x => !string.IsNullOrEmpty(x.customerNumber));
-                            if (validVoucherListItem != null)
-                            {
-                                invoice.Duett_Voucher_Id = validVoucherListItem.id;
-                                await _invoicesRepository.Update(invoice);
-                            }
-                        }
+                        invoice = await _duettServices.SyncVoucher(invoice);
                     }
 
                     if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
