@@ -16,6 +16,12 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DTO;
 using AutoMapper;
 using Microsoft.SqlServer.Management.Smo;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL;
+using ProcessDrive.Libs.PDOData;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -65,6 +71,29 @@ namespace Avalia.Urdal.API.Services
             _equipmentRepository = equipmentRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _pricesCalculationServices = pricesCalculationServices;
+            _logger = logger;
+        }
+
+        public VismaBusinessServices(
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+        ILoggerManager logger,
+            Tenant tenant)
+        {
+            _vismaBusinessApiConfigRepository = new DBRepository<VismaBusinessApiConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _invoiceRepository = new DBRepository<Invoice>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _dBProcedureRepository = new DBProcedureRepository(configuration, connectionStringProvider, tenant);
+            _orderRepository = new DBRepository<Order>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _orderCategoryRepository = new DBRepository<OrderCategory>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _saleAccountsRepository = new DBRepository<SalesAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _costAccountsRepository = new DBRepository<CostAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _productTaxRepository = new DBRepository<ProductTax>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _equipmentRepository = new DBRepository<Equipment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _pricesCalculationServices = new PricesCalculationServices(configuration, connectionStringProvider, backgroundActionsManager, logger, tenant);
             _logger = logger;
         }
 
@@ -829,7 +858,23 @@ namespace Avalia.Urdal.API.Services
             return vismaBatch;
         }
 
-        public async Task Sync_EquipmentSerialNumberOn_Orgnum7(string number, string name)
+        public async Task<List<VismaBusinessOrgUnitModel>> GetAllOrgUnit7Values()
+        {
+            var response = await MakeAPIRequest("GET", $"OrgUnits7");
+            List<VismaBusinessOrgUnitModel> units = new List<VismaBusinessOrgUnitModel>();
+            if (!string.IsNullOrEmpty(response))
+            {
+                units = JsonConvert.DeserializeObject<List<VismaBusinessOrgUnitModel>>(response);
+            }
+
+            if (units == null)
+            {
+                units = new List<VismaBusinessOrgUnitModel>();
+            }
+            return units;
+        }
+
+        public async Task Sync_EquipmentSerialNumberOn_Orgnum7(string number, string name, bool doVismaLiveCheck = true)
         {
             if (!string.IsNullOrEmpty(number))
             {
@@ -840,21 +885,14 @@ namespace Avalia.Urdal.API.Services
                     return;
                 }
 
-                var response = await MakeAPIRequest("GET", $"OrgUnits7");
-                List<VismaBusinessOrgUnitModel> units = new List<VismaBusinessOrgUnitModel>();
-                if (!string.IsNullOrEmpty(response))
+                if(doVismaLiveCheck)
                 {
-                    units = JsonConvert.DeserializeObject<List<VismaBusinessOrgUnitModel>>(response);
-                }
+                    var units = await GetAllOrgUnit7Values();
 
-                if (units == null)
-                {
-                    units = new List<VismaBusinessOrgUnitModel>();
-                }
-
-                if (units.Any(x => x.id == number))
-                {
-                    return;
+                    if (units.Any(x => x.id == number))
+                    {
+                        return;
+                    }
                 }
 
                 //create a new one
@@ -870,15 +908,15 @@ namespace Avalia.Urdal.API.Services
                 else
                 {
                     _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaBusinessOrgUnitModel));
-                    _logger.LogInfo("Response: " + response);
-                    var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
+                    _logger.LogInfo("Response: " + responseStr);
+                    var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(responseStr);
                     if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
                     {
                         throw new Exception(errorObj.detail);
                     }
                     else
                     {
-                        throw new Exception(response);
+                        throw new Exception(responseStr);
                     }
                 }
             }

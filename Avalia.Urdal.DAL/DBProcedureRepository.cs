@@ -41,6 +41,7 @@ namespace Avalia.Urdal.DAL
             string dbName = _tenantProvider.GetDBName();
             _connString = string.Format(connString, dbName);
         }
+
         public DBProcedureRepository(
            IConfiguration configuration,
            IConnectionStringProvider connectionStringProvider,

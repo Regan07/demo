@@ -843,6 +843,9 @@ namespace Avalia.Urdal.API.Controllers
             //add history
             await addHistory(newObj, "Created");
 
+            //sync to ERP
+            await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+
             //check for customer building existense
             if (newObj.Building_Id != null && newObj.Customer_Id != null)
             {
@@ -980,6 +983,9 @@ namespace Avalia.Urdal.API.Controllers
 
                         //add history
                         await addHistory(newObj, "Created");
+
+                        //sync to ERP
+                        await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
 
                         //copy the equipment products 
                         var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
@@ -1332,6 +1338,9 @@ namespace Avalia.Urdal.API.Controllers
                 newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
                 newObj = await _dBRepository.Update(newObj);
 
+                //sync to ERP
+                await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+
                 //add history
                 await addHistory(newObj);
 
@@ -1412,6 +1421,9 @@ namespace Avalia.Urdal.API.Controllers
                 //add history
                 await addHistory(newObj);
 
+                //sync to ERP
+                await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
 
@@ -1440,6 +1452,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 await addHistory(obj);
+
+                //sync to ERP
+                await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { obj.Id });
 
                 isSet = true;
             }
