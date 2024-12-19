@@ -22,6 +22,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -840,6 +841,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
              [FromServices] IModuleFolderServices moduleFolderServices,
+             [FromServices] IMailHistoryTrackingServices mailHistorTrackingServices, 
              [FromServices] IDocumentManagementServices documentManagementServices,
              int order_id,
              ShareAttachment share)
@@ -897,7 +899,13 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            MailSender.SendMailAsync(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
+            {
+                //log the mail sent history
+                await mailHistorTrackingServices.LogTracking(share.ModuleId ?? 0, share.RecordId ?? 0, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, mailId, 0);
+            }
+
             await _warehouseServices.AddWarehouseOrderTrackingActivity(order_id, "Sent", share.To, null, null);
 
             var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
