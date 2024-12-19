@@ -26,26 +26,64 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<DefaultMailContent> _commonManipulations;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
+        private readonly IDBRepository<SystemConfiguration> _systemConfiguration;
+        private readonly IAuthServices _authServices;
         public DefaultMailContentsController(IDBRepository<DefaultMailContent> commonManipulations,
-            IDefaultMailContentServices defaultMailContentServices
+            IDBRepository<SystemConfiguration> systemConfiguration,
+            IDefaultMailContentServices defaultMailContentServices,
+            IAuthServices authServices
             )
         {
             _commonManipulations = commonManipulations;
             _defaultMailContentServices = defaultMailContentServices;
-
+            _authServices = authServices;
+            _systemConfiguration = systemConfiguration;
         }
 
         [HttpGet]
         public async Task<IEnumerable<DefaultMailContent>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result;
+            var systemConfig = await _systemConfiguration.GetSingle(x => x.Id != 0);
+            var langs = new List<string>();
+            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.LanguageOptions))
+            {
+                try
+                {
+                    langs = JsonConvert.DeserializeObject<List<string>>(systemConfig.LanguageOptions);
+                } catch
+                {
+                    langs = new List<string>();
+                }
+            }
+            if (langs != null && langs.Any())
+            {
+                return await _commonManipulations.GetMultiple(x => langs.Contains(x.Language));
+            } 
+            else
+            {
+                return await _commonManipulations.GetAll();
+            }
         }
 
-        [HttpGet("{action}")]
-        public async Task<ActionResult<DefaultMailContent>> Get(string action)
+        [HttpGet("{id}")]
+        public async Task<ActionResult<DefaultMailContent>> Get(string id)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Action.Equals(action));
+            var obj = await _commonManipulations.GetSingle(x => !string.IsNullOrEmpty(x.Action) && x.Action.Equals(id));
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("{id}/{language}")]
+        public async Task<ActionResult<DefaultMailContent>> GetWithLanguage(string id, string language)
+        {
+            var obj = await _commonManipulations.GetSingle(x => x.Action.Equals(id) && x.Language.Equals(language));
             if (obj != null)
             {
                 return obj;
@@ -69,10 +107,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<DefaultMailContent>> Post(DefaultMailContent obj)
         {
-            var existingObj = await _commonManipulations.GetSingle(x => x.Action.Equals(obj.Action));
+            var existingObj = await _commonManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(obj.Language));
             if (existingObj != null)
             {
                 obj.Id = existingObj.Id;
+                obj.ModifiedOn = DateTime.Now;
+                obj.ModifiedBy = _authServices.GetUserId();
                 return await _commonManipulations.Update(obj);
             }
             else
