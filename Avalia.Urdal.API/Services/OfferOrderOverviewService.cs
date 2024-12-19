@@ -793,6 +793,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.SupplierId = orderProduct.Supplier_Id;
             orderOverview.CheckListFormId = orderProduct.CheckListFormId;
             orderOverview.CheckListRowId = orderProduct.CheckListRowId;
+            orderOverview.OfferChecklistId = orderProduct.OfferChecklistId;
 
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
@@ -1308,6 +1309,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task ModifyOrderOverviewRowsFromChecklist(
            int offerId,
+           int offerchecklist_id,
            List<ChecklistOrderOverviewModel> checklistOrderOverviews)
         {
             if (checklistOrderOverviews != null)
@@ -1322,7 +1324,8 @@ namespace Avalia.Urdal.API.Services
                     var checklistFormPropertyId = checklistFormProp.Form_Property_Id;
 
                     // Remove already added rows for OrderProduct table
-                    var alreadyAddedOrderProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                    var alreadyAddedOrderProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0))
+                                                                & x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId && x.OfferChecklistId == offerchecklist_id);
                     var addedProductIds = alreadyAddedOrderProducts.Select(x => x.ProductId).ToList();
                     var removeableProducts = addedProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
                     if (removeableProducts != null && removeableProducts.Count() > 0)
@@ -1341,7 +1344,8 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // Remove already added rows for OrderOverview table
-                    var alreadyAddedOverviewProducts = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                    var alreadyAddedOverviewProducts = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0))
+                                                                                                            & x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId && x.OfferChecklistId == offerchecklist_id);
                     var addedOverviewProductIds = alreadyAddedOverviewProducts.Select(x => x.Product_Id).ToList();
                     var removeableOverviewProducts = addedOverviewProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
                     if (removeableOverviewProducts != null && removeableOverviewProducts.Count() > 0)
@@ -1374,13 +1378,14 @@ namespace Avalia.Urdal.API.Services
                             if (productObj != null)
                             {
                                 // Add new products to orderoverview
-                                var orderProductObj = allOrderProducts.ToList().Find(x => x.OrderId == offerId && x.ProductId == checklistProduct && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                                var orderProductObj = allOrderProducts.ToList().Find(x => x.OrderId == offerId && x.ProductId == checklistProduct && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId && x.OfferChecklistId == offerchecklist_id);
                                 if (orderProductObj == null)
                                 {
                                     OfferProduct orderProduct = new OfferProduct();
                                     orderProduct.OrderId = offerId;
                                     orderProduct.CheckListRowId = checklistFormPropertyId;
                                     orderProduct.CheckListFormId = checklistFormId;
+                                    orderProduct.OfferChecklistId = offerchecklist_id;
                                     orderProduct.ProductId = checklistProduct;
 
                                     orderProduct.Cost = productObj.CostPrice ?? 0;

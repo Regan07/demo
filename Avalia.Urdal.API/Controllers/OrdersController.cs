@@ -2130,11 +2130,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("modify_overview_from_checklist/{orderId}")]
+        [Route("modify_overview_from_checklist/${orderchecklist_id}/{orderId}")]
         public async Task ModifyOrderOverviewFromChecklist([FromServices] IOrderOverviewServices orderOverviewServices,
-            int orderId, List<ChecklistOrderOverviewModel> models)
+            int orderId,
+            int orderchecklist_id, 
+            List<ChecklistOrderOverviewModel> models)
         {
-            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(orderId, models);
+            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(orderId, orderchecklist_id, models);
         }
 
 

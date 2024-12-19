@@ -2371,6 +2371,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual long? ShopifyFulFillmentOrderId { get; set; }
         public virtual long? ShopifyFulfillmentOrderLineItemId { get; set; }
+        public virtual int? OrderChecklistId { get; set; }
+
     }
 
     /// <summary>
@@ -2519,6 +2521,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AttachDataSheet { get; set; }
         public virtual string GeneratedCode { get; set; }
         public virtual long? ShopifyId { get; set; }
+        public virtual int? OrderChecklistId { get; set; }
     }
 
     /// <summary>
@@ -3402,6 +3405,8 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual string CheckListFormId { get; set; }
         public virtual string CheckListRowId { get; set; }
+        public virtual int? OfferChecklistId { get; set; }
+
     }
 
     /// <summary>
@@ -3557,6 +3562,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatCode { get; set; }
         public virtual string CheckListFormId { get; set; }
         public virtual string CheckListRowId { get; set; }
+        public virtual int? OfferChecklistId { get; set; }
         public virtual string ProductNumber { get; set; }
     }
 
