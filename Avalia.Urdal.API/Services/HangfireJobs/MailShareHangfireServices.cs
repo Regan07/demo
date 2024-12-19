@@ -281,7 +281,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             //need to upload the file to sharepoint/azure
             string sharePointOrAzurePath = orderObj.SharePoint_Id;
-            if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(orderObj.AzureSharePath))
+            var dmsType = getDMSType(tenant);
+            if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 sharePointOrAzurePath = orderObj.AzureSharePath;
             }
@@ -306,11 +307,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 resultModel.Action = 1;//download
                 resultModel.FileName = Path.GetFileName(pdfPath);
 
-                await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
-
                 if (share != null)
                 {
                     await sharePdf(share, orderObj, tenant, userId, pdfPath);
+                }
+
+                try
+                {
+                    await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
+                }
+                catch
+                {
+                    // fails
                 }
             }
 
