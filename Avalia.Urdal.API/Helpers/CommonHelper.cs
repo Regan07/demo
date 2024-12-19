@@ -1330,7 +1330,7 @@ namespace Avalia.Urdal.API.Helpers
             </html>";
         }
 
-        public static bool IsHtmlValid (string htmlContent)
+        public static bool IsHtmlValid(string htmlContent)
         {
             try
             {
@@ -1350,6 +1350,16 @@ namespace Avalia.Urdal.API.Helpers
             var dateFormatted = date.ToString(format, provider);
 
             return dateFormatted;
+        }
+
+        public static string LimitString(string strValue, int limit)
+        {
+            if (!string.IsNullOrEmpty(strValue) && strValue.Length > limit)
+            {
+                strValue = strValue.Substring(0, limit);
+            }
+
+            return strValue;
         }
 
     }

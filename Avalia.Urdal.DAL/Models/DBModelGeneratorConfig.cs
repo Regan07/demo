@@ -4756,6 +4756,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HermeticallySealed { get; set; }
         public virtual int? EquipmentAreaId{ get; set; }
         public virtual int? ServiceContractId { get; set; }
+        public virtual string VismaBusinessOrg7Id { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
     }
 
     /// <summary>

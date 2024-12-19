@@ -1943,5 +1943,136 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+
+        #region Equipment_ERP_Syncing
+
+        public async Task SyncEquipmentsToErp(string dbName, List<int> equipment_ids)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            IDBRepository<EnabledIntegration> _enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var _enabledIntegration = await _enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+            if(_enabledIntegration != null && !string.IsNullOrEmpty(_enabledIntegration.Integrations))
+            {
+                var integrations = JsonConvert.DeserializeObject<List<string>>(_enabledIntegration.Integrations);
+                if (integrations.Contains(Integrations.VISMA_BUSINESS))
+                {
+                    if(equipment_ids != null && equipment_ids.Count == 0)
+                    {
+                        if(equipment_ids.Count == 1)
+                        {
+                            //if it is just 1 record, do it directly
+                            IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            VismaBusinessServices vismaBusinessServices = new VismaBusinessServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+
+                            int equipmentId = equipment_ids.FirstOrDefault();
+                            var equipment = await _equipmentsRepository.GetById(equipmentId);
+                            if(equipment != null)
+                            {
+                                string equipmentNameFromModel = string.Empty;
+                                if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                                {
+                                    var equipmentModel = await _equipmentModelsRepository.GetSingle(x => x.Id == equipment.Model_Id);
+                                    if (equipmentModel != null)
+                                    {
+                                        equipmentNameFromModel = equipmentModel.Name;
+                                    }
+                                }
+
+                                if (string.IsNullOrEmpty(equipmentNameFromModel))
+                                {
+                                    equipmentNameFromModel = equipment.Model_Details;
+                                }
+                                try
+                                {
+                                    await vismaBusinessServices.Sync_EquipmentSerialNumberOn_Orgnum7(equipment.Serial_Number, equipmentNameFromModel, true);
+                                }
+                                catch(Exception ex)
+                                {
+                                    equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                                    await _equipmentsRepository.Update(equipment);
+                                    throw;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            //if multiple, then run it under hangfire
+                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToVismaBusiness(dbName, equipment_ids));
+                        }
+                    }
+                }
+            }
+
+        }
+
+        [AutomaticRetry(Attempts = 0)]
+        private async Task Hangfire_SyncEquipmentsToVismaBusiness(string dbName, List<int> equipment_ids)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            if(equipment_ids != null && equipment_ids.Count > 0)
+            {
+                IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                var allEquipments = await _equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                var allModels = await _equipmentModelsRepository.GetAll();
+
+                if(allEquipments.Any())
+                {
+                    VismaBusinessServices vismaBusinessServices = new VismaBusinessServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+                    var existingVismaEqList = await vismaBusinessServices.GetAllOrgUnit7Values();
+
+                    foreach (var equipment in allEquipments)
+                    {
+                        try
+                        {
+                            string equipmentNameFromModel = string.Empty;
+                            if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                            {
+                                var equipmentModel = allModels.FirstOrDefault(x => x.Id == equipment.Model_Id);
+                                if (equipmentModel != null)
+                                {
+                                    equipmentNameFromModel = equipmentModel.Name;
+                                }
+                            }
+
+                            if (string.IsNullOrEmpty(equipmentNameFromModel))
+                            {
+                                equipmentNameFromModel = equipment.Model_Details;
+                            }
+
+                            if (!string.IsNullOrEmpty(equipment.Serial_Number) && !string.IsNullOrEmpty(equipmentNameFromModel))
+                            {
+                                if (existingVismaEqList.Any(x => x.id == equipment.Serial_Number))
+                                {
+                                    continue;
+                                }
+
+                                await vismaBusinessServices.Sync_EquipmentSerialNumberOn_Orgnum7(equipment.Serial_Number, equipmentNameFromModel, false);
+                            }
+                        }
+                        catch(Exception ex)
+                        {
+                            equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                            await _equipmentsRepository.Update(equipment);
+                        }
+                    }
+                }
+            }
+        }
+
+
+        #endregion
     }
 }

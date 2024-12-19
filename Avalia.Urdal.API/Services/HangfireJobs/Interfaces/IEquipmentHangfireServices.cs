@@ -15,5 +15,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
         DynamicParameters GetPaginateParameters(Tenant tenant, EquipmentPaginationRequest paginationRequest);
         Task Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(string dbName, List<int> equipmentIds);
 
+        Task SyncEquipmentsToErp(string dbName, List<int> equipment_ids);
+
     }
 }

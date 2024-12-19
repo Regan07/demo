@@ -243,6 +243,11 @@ namespace Avalia.Urdal.API.Services
             _hourCostMatrixRepository = new DBRepository<HourCostMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _drainFillRepository = new DBRepository<DrainFill>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehouseOrderItemRepository = new DBRepository<WarehouseOrderItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            _moduleAttachmentRepository = new DBRepository<ModuleAttachmentFile>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
+            _productOfferAttachmentRepository = new DBRepository<ProductOfferAttachment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
+            _serviceContractRepository = new DBRepository<ServiceContract>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
+            _serviceContractFixedPriceAgreementRepository = new DBRepository<ServiceContractFixedPriceAgreement>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -310,7 +315,7 @@ namespace Avalia.Urdal.API.Services
 
                 // for setting default warehouse and location
                 // var allWarehouses = await _warehousesRepository.GetAll();
-                var allWarehouses = await _warehouseServices.GetMyWarehouses();
+                var allWarehouses = _warehouseServices != null ? await _warehouseServices.GetMyWarehouses() : new List<Warehouse>();
                 var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
                 var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
 
@@ -1697,7 +1702,7 @@ namespace Avalia.Urdal.API.Services
             if (productsCanBeAutoAdded != null && productsCanBeAutoAdded.Any())
             {
                 // var allWarehouses = await _warehousesRepository.GetAll();
-                var allWarehouses = await _warehouseServices.GetMyWarehouses();
+                var allWarehouses = _warehouseServices != null ? await _warehouseServices.GetMyWarehouses() : new List<Warehouse>();
                 var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
                 var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
                 List<OrderProduct> orderProducts = new List<OrderProduct>();
@@ -2696,7 +2701,7 @@ namespace Avalia.Urdal.API.Services
                     if (checklistFormProp.ProductIds != null && checklistFormProp.ProductIds.Count > 0)
                     {
                         // var allWarehouses = await _warehousesRepository.GetAll();
-                        var allWarehouses = await _warehouseServices.GetMyWarehouses();
+                        var allWarehouses = _warehouseServices != null ? await _warehouseServices.GetMyWarehouses() : new List<Warehouse>();
                         var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
                         var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
 
@@ -3580,7 +3585,7 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _ordersRepository.GetById(orderId);
 
             // var allWarehouses = await _warehousesRepository.GetAll();
-            var allWarehouses = await _warehouseServices.GetMyWarehouses();
+            var allWarehouses = _warehouseServices != null ? await _warehouseServices.GetMyWarehouses() : new List<Warehouse>();
             var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
@@ -3654,7 +3659,7 @@ namespace Avalia.Urdal.API.Services
         {
             List<OrderProduct> orderProducts = new List<OrderProduct>();
 
-            var allWarehouses = await _warehouseServices.GetMyWarehouses();
+            var allWarehouses = _warehouseServices != null ? await _warehouseServices.GetMyWarehouses() : new List<Warehouse>();
             var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
