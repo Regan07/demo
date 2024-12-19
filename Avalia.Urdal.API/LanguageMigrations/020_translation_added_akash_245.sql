@@ -3437,12 +3437,27 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'refresh', N'Refresh', N'Refresh', N'Refresh', N'Refresh')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'invoiceFailedDuringSyncErrorMessage')
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'refresh')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'invoiceFailedDuringSyncErrorMessage', N'Invoicing failed during synchronization to "{erpName}" with the message: {errorMessage}. The invoice draft has been saved. Please correct the error and try invoicing again.', N'Invoicing failed during synchronization to "{erpName}" with the message: {errorMessage}. The invoice draft has been saved. Please correct the error and try invoicing again.', N'Invoicing failed during synchronization to "{erpName}" with the message: {errorMessage}. The invoice draft has been saved. Please correct the error and try invoicing again.', N'Invoicing failed during synchronization to "{erpName}" with the message: {errorMessage}. The invoice draft has been saved. Please correct the error and try invoicing again.')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'refresh', N'Refresh', N'Refresh', N'Refresh', N'Refresh')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'error')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'error', N'Error', N'Error', N'Error', N'Error')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'invoiceFailedDuringSyncErrorMessage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'invoiceFailedDuringSyncErrorMessage', N'Invoicing failed during synchronization to "{erpName}" with the message: \n {errorMessage} \n \n The invoice draft has been saved. Please correct the error and try invoicing again.', N'Fakturering feilet under synkronisering til "{erpName}" med melding: \n {errorMessage} \n \n Fakturautkast er blitt lagret. Venligst rett opp feilen og forsøk å fakturere igjen.', N'Invoicing failed during synchronization to "{erpName}" with the message: \n {errorMessage} \n \n The invoice draft has been saved. Please correct the error and try invoicing again.', N'Invoicing failed during synchronization to "{erpName}" with the message: \n {errorMessage} \n \n The invoice draft has been saved. Please correct the error and try invoicing again.')
+END
+ELSE
+BEGIN
+	UPDATE [Translation] Set 
+		[En_Value] = 'Invoicing failed during synchronization to "{erpName}" with the message: \n {errorMessage} \n \n The invoice draft has been saved. Please correct the error and try invoicing again.',
+		[No_Value] = 'Fakturering feilet under synkronisering til "{erpName}" med melding: \n {errorMessage} \n \n Fakturautkast er blitt lagret. Venligst rett opp feilen og forsøk å fakturere igjen.',
+		[Po_Value] = 'Invoicing failed during synchronization to "{erpName}" with the message: \n {errorMessage} \n \n The invoice draft has been saved. Please correct the error and try invoicing again.',
+		[Sw_Value] = 'Invoicing failed during synchronization to "{erpName}" with the message: \n {errorMessage} \n \n The invoice draft has been saved. Please correct the error and try invoicing again.'
+	where [SectionKey] = 'invoice' AND [Key] = 'invoiceFailedDuringSyncErrorMessage'
 END;
