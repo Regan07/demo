@@ -422,6 +422,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task UpdateEquipmentPaginationView()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateEquipmentPaginationView", commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -1156,19 +1166,60 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                await _con.OpenAsync();
                 DynamicParameters parameters = new DynamicParameters();
 
-                string query = @"Declare @MinYear int
-    select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
+                string query = @"DECLARE @MinYear INT;
+                                SELECT @MinYear = YEAR(ISNULL(MIN(StartDate), GETDATE())) 
+                                FROM [Order];
 
-    select ord.Id as eventId,ord.Number,ord.Status, ord.Name, responsible.Id as resourceId,responsible.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
-                inner join
-                [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null {startDateQuery} 
-                union all
-                select ord.Id as eventId,ord.Number,ord.Status,ord.Name, participantUser.Id as resourceId,participantUser.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
-                inner join
-			    OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
-			    inner join
-                [User] as participantUser on participantUser.Id=ordParticipant.UserId 
-			    and  ord.StartDate is not null  {startDateQuery}";
+                                WITH RankedOrders AS (
+                                    SELECT 
+                                        ord.Id AS eventId,
+                                        ord.Number,
+                                        ord.Status,
+                                        ord.Name,
+                                        responsible.Id AS resourceId,
+                                        responsible.Name AS Title,
+                                        FORMAT(ord.StartDate, 'dd.MM.yyyy HH.mm.ss') AS StartDate,
+                                        FORMAT(ISNULL(ord.EndDate, GETDATE()), 'dd.MM.yyyy HH.mm.ss') AS EndDate,
+                                        ROW_NUMBER() OVER (PARTITION BY ord.Id, responsible.Id ORDER BY ord.StartDate) AS RowNum
+                                    FROM [Order] ord
+                                    INNER JOIN [User] AS responsible 
+                                        ON responsible.Id = ord.Responsible_Id 
+                                        AND ord.Responsible_Id <> 0 
+                                        AND ord.StartDate IS NOT NULL
+                                    {startDateQuery}
+
+                                    UNION ALL
+
+                                    SELECT 
+                                        ord.Id AS eventId,
+                                        ord.Number,
+                                        ord.Status,
+                                        ord.Name,
+                                        participantUser.Id AS resourceId,
+                                        participantUser.Name AS Title,
+                                        FORMAT(ord.StartDate, 'dd.MM.yyyy HH.mm.ss') AS StartDate,
+                                        FORMAT(ISNULL(ord.EndDate, GETDATE()), 'dd.MM.yyyy HH.mm.ss') AS EndDate,
+                                        ROW_NUMBER() OVER (PARTITION BY ord.Id, participantUser.Id ORDER BY ord.StartDate) AS RowNum
+                                    FROM [Order] ord
+                                    INNER JOIN OrderParticipantStatus AS ordParticipant 
+                                        ON ordParticipant.OrderId = ord.Id
+                                    INNER JOIN [User] AS participantUser 
+                                        ON participantUser.Id = ordParticipant.UserId
+                                    WHERE ord.StartDate IS NOT NULL 
+                                        {startDateQuery}
+                                )
+
+                                SELECT 
+                                    eventId, 
+                                    Number, 
+                                    Status, 
+                                    Name, 
+                                    resourceId, 
+                                    Title, 
+                                    StartDate, 
+                                    EndDate
+                                FROM RankedOrders
+                                WHERE RowNum = 1 ";
                 if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
                 {
                     string _filter = " and (ord.StartDate >= CONVERT(DATE, @startDate, 120) and ord.StartDate <= CONVERT(DATE, @endDate, 120))  ";
@@ -1181,7 +1232,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 {
                     query.Replace("{startDateQuery}", " ");
                 }
-                query = query + " order by responsible.Name,StartDate asc";
+                query = query + " order by Name,StartDate asc";
                 return await _con.QueryAsync<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text);
             }
         }

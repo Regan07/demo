@@ -611,6 +611,8 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
 
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "name";
+
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
             parameters.Add("@search", searchTerm);
@@ -627,8 +629,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerTypes", customerTypes);
 
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
-            if (paginationRequest.Status == null) paginationRequest.Status = -1;
-            parameters.Add("@status", paginationRequest.Status);
+            parameters.Add("@status", paginationRequest.Status ?? -1);
 
             parameters.Add("@meetingstatusid", paginationRequest.MeetingStatusId ?? 0);
             parameters.Add("@meetingtypeid", paginationRequest.MeetingTypeId ?? 0);
@@ -654,7 +655,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
             parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
-            parameters.Add("@customerClub", paginationRequest.CustomerClub);
+            parameters.Add("@customerClub", paginationRequest.CustomerClub ?? -1);
+            parameters.Add("@globalsearchcustomername", (bool)paginationRequest.GlobalSearchCustomerName);
 
             parameters.Add("@userId", _authServices.GetUserId());
             return parameters;

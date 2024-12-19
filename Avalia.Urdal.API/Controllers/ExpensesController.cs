@@ -545,6 +545,10 @@ namespace Avalia.Urdal.API.Controllers
 
             if (request != null)
             {
+                if (request.Ids != null && request.Ids.Any())
+                {
+                    getAllExpenses = getAllExpenses.Where(x => request.Ids.Contains(x.Id));
+                }
 
                 if (request.SaleAccountId != null && request.SaleAccountId > 0)
                 {
@@ -591,7 +595,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     getAllExpenses = getAllExpenses.Where(x => x.ExpensePaymentTypeId != 0 && x.ExpensePaymentTypeId == request.ExpensePaymentTypeId);
                 }
-
             }
 
             if (getAllExpenses != null)

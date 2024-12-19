@@ -885,6 +885,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@customer_ids_for_cp", customerIdsForCP);
 
             parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
+            parameters.Add("@customerpriorityid", paginationRequest.CustomerPriorityId ?? 0);
 
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
             parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
@@ -1199,6 +1200,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var equipmentsWithIds = equipments.Where(x => x.Id > 0);
             var equipmentsWithNoIds = equipments.Where(x => x.Id == 0);
 
+            List<int> addedOrUpdatedEquipmentIds = new List<int>();
             if (equipmentsWithIds != null && equipmentsWithIds.Any())
             {
                 var equipmentsGroupById = equipments.GroupBy(x => x.Id);
@@ -1209,7 +1211,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     var item = items.FirstOrDefault();
 
-                    await constructEquipmentList(tenant, existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
+                    var newEquipmentObj = await constructEquipmentList(tenant, existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
+                    if(newEquipmentObj != null && newEquipmentObj.Id != 0)
+                    {
+                        addedOrUpdatedEquipmentIds.Add(newEquipmentObj.Id);
+                    }
                 }
             }
 
@@ -1218,12 +1224,21 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 foreach (var item in equipmentsWithNoIds)
                 {
                     var items = new List<EquipmentWithRefrigerentDetail>() { item };
-                    await constructEquipmentList(tenant, existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
+                    var newEquipmentObj = await constructEquipmentList(tenant, existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
+                    if (newEquipmentObj != null && newEquipmentObj.Id != 0)
+                    {
+                        addedOrUpdatedEquipmentIds.Add(newEquipmentObj.Id);
+                    }
                 }
+            }
+
+            if(addedOrUpdatedEquipmentIds != null && addedOrUpdatedEquipmentIds.Count > 0)
+            {
+                await Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(tenant.DBName, addedOrUpdatedEquipmentIds);
             }
         }
 
-        private async Task constructEquipmentList(
+        private async Task<Equipment> constructEquipmentList(
             Tenant tenant,
             IEnumerable<Equipment> existingObjs,
             EquipmentWithRefrigerentDetail item,
@@ -1292,11 +1307,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if (existingObj.Id == 0)
             {
                 existingObj.IsActive = true;
-                existingObj = await _equipmentRepository.Add(existingObj);
+                existingObj = await _equipmentRepository.Add(existingObj, true);
             }
             else
             {
-                existingObj = await _equipmentRepository.Update(existingObj);
+                existingObj = await _equipmentRepository.Update(existingObj, true);
             }
 
             if (item.DetailVales != null && item.DetailVales.Any())
@@ -1453,10 +1468,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                 }
 
-                await _equipmentRefrigerentDetailRepository.DeleteMultiple(x => x.EquipmentId == existingObj.Id);
-                await _equipmentRefrigerentDetailRepository.AddMultiple(newRefrigerentDetails);
+                await _equipmentRefrigerentDetailRepository.DeleteMultiple(x => x.EquipmentId == existingObj.Id, true);
+                await _equipmentRefrigerentDetailRepository.AddMultiple(newRefrigerentDetails, true);
 
             }
+
+            return existingObj;
         }
 
         private async Task<List<EquipmentWithRefrigerentDetail>> ExtractDataFromXlsx(Tenant tenant, string filePath,
@@ -1617,7 +1634,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IsActive = true
                                 };
 
-                                fabricateObj = await _equipmentFabricateRepository.Add(fabricateObj);
+                                fabricateObj = await _equipmentFabricateRepository.Add(fabricateObj, true);
 
                                 allEquipmentFabricatesList.Add(fabricateObj);
                             }
@@ -1647,7 +1664,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     modelObj.FabricateId = model.Fabricate_Id;
                                 }
 
-                                modelObj = await _equipmentModelRepository.Add(modelObj);
+                                modelObj = await _equipmentModelRepository.Add(modelObj, true);
 
                                 allEquipmentModelsList.Add(modelObj);
                             }
@@ -1882,430 +1899,49 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return models;
         }
 
-        private async Task<ProductSupplier> saveWithMainSupplierForProduct(
-            IDBRepository<Product> _productRepository,
-            IDBRepository<GrossMargin> _grossMarginRepository,
-            IDBRepository<ProductSupplier> _productSupplierRepository,
-            IProductPriceHistoryServices productPriceHistoryServices,
-            int userId,
-            List<ProductSupplier> allProductSuppliers,
-            ProductSupplier supplier, ProductSupplier existingSupplier, List<Currency> currencyHistories,
-            bool canDoThePricesUpdateNow,
-            DateTime? priceValidFrom,
-            bool fromProductExcel = false)
+        /// <summary>
+        /// Method to import all change log for all/passed equipments, and update equipment view table
+        /// </summary>
+        /// <param name="dbName">The recipient's email address.</param>
+        /// <param name="equipmentIds">Pass the list of equipment ids for which you want to update the view table, IF None passed, then ALL equipment will be considered</param>
+        public async Task Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(string dbName, List<int> equipmentIds)
         {
-
-            ProductSupplier productSupplier = new ProductSupplier();
-            productSupplier.IsMain = supplier.IsMain;
-            productSupplier.ArticleNumber = !string.IsNullOrEmpty(supplier.ArticleNumber) ? supplier.ArticleNumber : existingSupplier.ArticleNumber;
-            productSupplier.ArticleName = !string.IsNullOrEmpty(supplier.ArticleName) ? supplier.ArticleName : existingSupplier.ArticleName;
-            productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount ?? 0;
-            productSupplier.ShipmentAddon = (supplier.ShipmentAddon != null && supplier.ShipmentAddon != 0) ? supplier.ShipmentAddon : existingSupplier.ShipmentAddon ?? 0;
-            productSupplier.Other = (supplier.Other != null && supplier.Other != 0) ? supplier.Other : existingSupplier.Other ?? 0;
-            productSupplier.AlternativeProductNumber_1 = supplier.AlternativeProductNumber_1;
-            productSupplier.AlternativeProductNumber_2 = supplier.AlternativeProductNumber_2;
-
-            if (priceValidFrom == null)
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
             {
-                priceValidFrom = DateTime.Now;
+                return;
             }
 
-            var getRealCurrency = currencyHistories.Where(x => x.CurrencyId == supplier.CurrencyId).OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= priceValidFrom.Value.Date);
+            IDBRepository<Equipment> _equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ChangeLog> _changeLogRepository = new DBRepository<ChangeLog>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
 
-            productSupplier.CurrencyId = getRealCurrency != null ? getRealCurrency.CurrencyId : existingSupplier.CurrencyId;
-            // (supplier.CurrencyId != null && supplier.CurrencyId != 0) ? supplier.CurrencyId : existingSupplier.CurrencyId;
-
-            productSupplier.SupplierId = supplier.SupplierId != 0 ? supplier.SupplierId : existingSupplier.SupplierId;
-            productSupplier.ProductId = (supplier.ProductId != null && supplier.ProductId != 0) ? supplier.ProductId : existingSupplier.ProductId;
-            productSupplier.UnitId = (supplier.UnitId != null && supplier.UnitId != 0) ? supplier.UnitId : existingSupplier.UnitId;
-
-            if (fromProductExcel)
+            if(equipmentIds == null || equipmentIds.Count == 0)
             {
-                if (canDoThePricesUpdateNow)
+                var allEqs = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+                if(allEqs != null)
                 {
-                    // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
-                    productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
-                    productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.Discounted != 0
-
-                    if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
-                    {
-                        decimal supplierPrice = productSupplier.SupplierPrice ?? 0;
-                        decimal supplierDiscount = productSupplier.SupplierDiscount ?? 0;
-                        var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                        productSupplier.Discounted = Math.Round(calculatedDiscount, 2, MidpointRounding.AwayFromZero);
-                    }
-
-                    if (supplier.RealCost != null && supplier.RealCost != 0)
-                    {
-                        productSupplier.RealCost = supplier.RealCost;
-                    }
-                    else
-                    {
-                        decimal discounted = productSupplier.Discounted ?? 0;
-                        decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                        decimal other = productSupplier.Other ?? 0;
-                        var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
-                        productSupplier.RealCost = total;
-                    }
-                    if (supplier.RealCostNOK != null && supplier.RealCostNOK != 0)
-                    {
-                        productSupplier.RealCostNOK = supplier.RealCostNOK;
-                    }
-                    else
-                    {
-                        decimal getExchangeRate = 0;
-                        //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
-                        //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
-                        if (getRealCurrency != null)
-                        {
-                            getExchangeRate = getRealCurrency.ExchangeRate;
-                        }
-                        decimal realCost = productSupplier.RealCost ?? 0;
-                        productSupplier.RealCostNOK = realCost * getExchangeRate;
-                    }
+                    equipmentIds = allEqs.Select(x =>x.Id).ToList();
                 }
             }
-            else
+
+            if(equipmentIds != null && equipmentIds.Count > 0)
             {
-                // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
-                productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
-                productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.Discounted != 0
-
-                decimal discounted = productSupplier.Discounted ?? 0;
-                decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                decimal other = productSupplier.Other ?? 0;
-                var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
-                productSupplier.RealCost = total;
-                // calculate exchange rate
-                decimal getExchangeRate = 0;
-                //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
-                //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
-                if (getRealCurrency != null)
+                foreach (var equipmentId in equipmentIds)
                 {
-                    getExchangeRate = getRealCurrency.ExchangeRate;
-                }
-                productSupplier.RealCostNOK = productSupplier.RealCost * getExchangeRate;
-            }
-            var existingObj = allProductSuppliers.FirstOrDefault(x => x.ProductId == productSupplier.ProductId && x.SupplierId == productSupplier.SupplierId);
-            if (existingObj == null)
-            {
-                productSupplier = await _productSupplierRepository.Add(productSupplier);
-                allProductSuppliers.Add(productSupplier);
-
-                if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId, allProductSuppliers, productSupplier);
-
-            }
-            else
-            {
-                productSupplier.Id = existingObj.Id;
-                productSupplier = await _productSupplierRepository.Update(productSupplier);
-
-                if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId, allProductSuppliers, productSupplier);
-
-            }
-
-            if (productSupplier != null && !canDoThePricesUpdateNow)//if the prices were not updated, then do the calculation and return it so it will be added in the history table
-            {
-                // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
-                productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
-                productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.SupplierPrice != 0
-
-                if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
-                {
-                    decimal supplierPrice = productSupplier.SupplierPrice ?? 0;
-                    decimal supplierDiscount = productSupplier.SupplierDiscount ?? 0;
-                    var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                    productSupplier.Discounted = Math.Round(calculatedDiscount, 2, MidpointRounding.AwayFromZero);
+                    ChangeLog changeLog = new ChangeLog();
+                    changeLog.PrimaryKeyValue = equipmentId;
+                    changeLog.TableName = "Equipment";
+                    changeLog.OperationType = 'U';
+                    changeLog.ChangeTimestamp = DateTime.Now;
+                    changeLog.Processed = false;
+                    changeLog.Purpose = "equipment_pagination";
+                    await _changeLogRepository.Add(changeLog);
                 }
 
-                if (supplier.RealCost != null && supplier.RealCost != 0)
-                {
-                    productSupplier.RealCost = supplier.RealCost;
-                }
-                else
-                {
-                    decimal discounted = productSupplier.Discounted ?? 0;
-                    decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                    decimal other = productSupplier.Other ?? 0;
-                    var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
-                    productSupplier.RealCost = total;
-                }
-                if (supplier.RealCostNOK != null && supplier.RealCostNOK != 0)
-                {
-                    productSupplier.RealCostNOK = supplier.RealCostNOK;
-                }
-                else
-                {
-                    decimal getExchangeRate = 0;
-                    //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
-                    //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
-                    if (getRealCurrency != null)
-                    {
-                        getExchangeRate = getRealCurrency.ExchangeRate;
-                    }
-                    decimal realCost = productSupplier.RealCost ?? 0;
-                    productSupplier.RealCostNOK = realCost * getExchangeRate;
-                }
-            }
-            return productSupplier;
-        }
-
-        private async Task updateMainSupplierItem(IDBRepository<Product> _productRepository,
-            IDBRepository<GrossMargin> _grossMarginRepository,
-            IDBRepository<ProductSupplier> _productSupplierRepository,
-            IProductPriceHistoryServices productPriceHistoryServices, int userId,
-            List<ProductSupplier> allProductSuppliers, ProductSupplier obj)
-        {
-            if (obj.IsMain)
-            {
-                var getProduct = await _productRepository.GetSingle(x => x.Id == obj.ProductId && !x.IsPackage);
-                if (getProduct != null && getProduct.Group_Id != null)
-                {
-                    var oldObject = CommonHelper.Clone<Product>(getProduct);
-
-                    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id
-                                        && x.Supplier_Id == obj.SupplierId);
-                    if (grossMarginObj != null)
-                    {
-                        getProduct.GrosMargin = grossMarginObj.Gross_Margin;
-                    }
-                    else
-                    {
-                        getProduct.GrosMargin = getProduct.GrosMargin ?? null;
-                    }
-                    getProduct.CostPrice = obj.RealCostNOK;
-                    var salesPrice = obj.RealCostNOK;
-
-                    if (getProduct.GrosMargin != null)
-                    {
-                        getProduct.SalesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);
-                    }
-                    else getProduct.SalesPrice = salesPrice;
-                    getProduct = await _productRepository.Update(getProduct);
-
-                    //need to update the price history
-                    await productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT, userId);
-                }
-
-                var allRecords = allProductSuppliers.Where(x => x.IsMain && x.ProductId == obj.ProductId);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsMain).ToLower(), false);
-                        await _productSupplierRepository.Update(item, param);
-                    }
-                }
+                await _dBProcedureRepository.UpdateEquipmentPaginationView();
             }
         }
-
-        private async Task<int> getDefaultUnit(IDBRepository<ProductUnit> _productUnitRepository)
-        {
-            int id = 0;
-            var defaultObj = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-            if (defaultObj == null)
-            {
-                defaultObj = await _productUnitRepository.GetSingle(x => x.Id != 0);
-            }
-            if (defaultObj != null)
-            {
-                id = defaultObj.Id;
-            }
-            return id;
-        }
-
-        private async Task importSuppliers(Tenant tenant, int userId, List<ProductSupplier> productSuppliers)
-        {
-            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-
-            var currencyHistories = await _currencyManipulations.GetAll();
-            var existingProductSuppliers = await _productSupplierRepository.GetAll();
-            foreach (var supplier in productSuppliers)
-            {
-                var existingObj = existingProductSuppliers.FirstOrDefault(x => x.Id == supplier.Id);
-                if (existingObj == null)
-                {
-                    existingObj = new ProductSupplier();
-                }
-                await saveWithMainSupplierForProduct(
-                    _productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId,
-                    existingProductSuppliers.ToList(), supplier, existingObj, currencyHistories.ToList(), true, DateTime.Now, fromProductExcel: false);
-            }
-        }
-
-        private async Task<List<ProductSupplier>> ExtractDataFromXlsxForSupplier(Tenant tenant, string filePath)
-        {
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-            var allCurrencyNames = await _currencyNamesRepository.GetAll();
-            var allCurrencyList = await _currencyManipulations.GetAll();
-            List<ProductSupplier> suppliers = new List<ProductSupplier>();
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                _logger.LogInfo("Sheets Count =" + package.Workbook.Worksheets.Count);
-                var workSheet = package.Workbook.Worksheets[0];
-                var cells = workSheet.Cells;
-                bool read = true;
-                int row = 1;//start from the 2nd row
-                while (read)
-                {
-                    row++;
-                    var productId = cells[$"B{row}"].Text;
-                    var product = productId;
-                    int supParsedValue = 0;
-                    int supProductId = 0;
-                    if (int.TryParse(product, out supParsedValue))
-                    {
-                        supProductId = supParsedValue;
-                    }
-                    if (supProductId != 0)
-                    {
-                        ProductSupplier model = new ProductSupplier();
-                        //Id
-                        var recordId = cells[$"A{row}"].Text;
-                        var supValue = recordId;
-                        int paresedValue = 0;
-                        if (int.TryParse(supValue, out paresedValue))
-                        {
-                            model.Id = paresedValue;
-                        }
-                        {
-                            //ProductId
-                            model.ProductId = supProductId;
-                        }
-                        {
-                            //SupplierId
-                            var supplierId = cells[$"C{row}"].Text;
-                            var supplierIdValue = supplierId;
-                            int supParsedId = 0;
-                            if (int.TryParse(supplierIdValue, out supParsedId))
-                            {
-                                model.SupplierId = supParsedId;
-                            }
-                        }
-                        {
-                            //ArticleNumber
-                            var value = cells[$"D{row}"].Text;
-                            model.ArticleNumber = value;
-                        }
-                        {
-                            //ArticleName
-                            var value = cells[$"E{row}"].Text;
-                            model.ArticleName = value;
-                        }
-                        {
-                            //SupplierPrice
-                            var value = cells[$"F{row}"].Text;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
-                            }
-                        }
-                        {
-                            //SupplierDiscount
-                            var value = cells[$"G{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.SupplierDiscount = parsedValue;
-                            }
-                        }
-                        {
-                            //Discounted
-                            var value = cells[$"H{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Discounted = parsedValue;
-                            }
-                        }
-                        {
-                            //ShipmentAddon
-                            var value = cells[$"I{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.ShipmentAddon = parsedValue;
-                            }
-                        }
-                        {
-                            //Other
-                            var value = cells[$"J{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Other = parsedValue;
-                            }
-                        }
-                        {
-                            //CurrencyId
-                            var value = cells[$"K{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
-                            {
-                                //get the currency Id from currency name
-                                var currencyObjs = allCurrencyNames.Where(x => x.Name != null && x.Name.ToLower() == value.ToLower());
-                                if (currencyObjs != null && currencyObjs.Count() > 0)
-                                {
-                                    var currencyNameIds = currencyObjs.Select(x => x.Id);
-                                    model.CurrencyId = currencyNameIds.FirstOrDefault();
-                                }
-                            }
-                        }
-                        {
-                            var isMain = cells[$"L{row}"].Text;
-                            var mainValue = false;
-                            if (string.IsNullOrEmpty(isMain)) mainValue = false;
-                            else
-                            {
-                                if (isMain == "0") mainValue = false;
-                                else if (isMain == "1") mainValue = true;
-                                else if (isMain == "True") mainValue = true;
-                                else if (isMain == "False") mainValue = false;
-                            }
-                            model.IsMain = mainValue;
-                        }
-                        suppliers.Add(model);
-                    }
-                    else
-                    {
-                        read = false;
-                    }
-                }
-            }
-            return suppliers;
-        }
-
 
 
         #region Equipment_ERP_Syncing

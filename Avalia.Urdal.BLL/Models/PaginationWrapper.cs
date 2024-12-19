@@ -177,6 +177,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> TypeIds { get; set; }
         public int? Order_Id { get; set; }
         public int? Offer_Id { get; set; }
+        public int? CustomerPriorityId { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
         public DateTime? LastVisitFromDate { get; set; }
@@ -267,7 +268,7 @@ namespace Avalia.Urdal.BLL.Models
     public class CustomerPaginationRequest : PaginationRequest
     {
         public List<int> ContactTypes { get; set; } // -1 - All, 1 - Enterprice customer, 2 - Supplier, 3- Private customer
-        public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public int? Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
         public List<int> ResponsibleIds { get; set; }
         public List<int> Ids { get; set; }
         public int CustomerPriority { get; set; }
@@ -280,7 +281,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? ShowRecordsByResponsibleFor { get; set; }
         public bool ShowAvailable { get; set; }
         public bool ShowOnlyAvailable { get; set; }
-        public int CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public int? CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public bool GlobalSearchCustomerName { get; set; }
 
     }
 
@@ -321,6 +323,7 @@ namespace Avalia.Urdal.BLL.Models
         public string TotalExVatTo { get; set; }
         public int? Completion_Type { get; set; }
         public string MailStatus { get; set; }
+        public List<int> SalesAccountIds { get; set; }
     }
 
 

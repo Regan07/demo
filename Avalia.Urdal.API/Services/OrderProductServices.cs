@@ -1,11 +1,13 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.Cache.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
+using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -24,7 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Expense> _expenseRepo;
         private readonly IDBRepository<ExpenseHistory> _expenseHistoryRepo;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
-        private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<DAL.Models.Order> _ordersRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Warehouse> _warehousesRepository;
@@ -40,6 +42,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly IOrderOverviewServices _overviewServices;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IRedisConnectionManager _redisConnectionManager;
 
         public OrderProductServices(
             IDBRepository<CurrencyList> currencyListRepository,
@@ -50,7 +53,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ExpenseHistory> expenseHistoryRepo,
             IDBRepository<Currency> currencyRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
-            IDBRepository<Order> ordersRepository,
+            IDBRepository<DAL.Models.Order> ordersRepository,
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<Warehouse> warehousesRepository,
@@ -65,7 +68,8 @@ namespace Avalia.Urdal.API.Services
             IDocumentManagementServices documentManagementServices,
             IConfiguration configuration,
             IOrderOverviewServices overviewServices,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IRedisConnectionManager redisConnectionManager)
         {
             _currencyListRepository = currencyListRepository;
             _triplexSupplierInvoiceRepository = triplexSupplierInvoiceRepository;
@@ -86,6 +90,7 @@ namespace Avalia.Urdal.API.Services
 
             _authServices = authServices;
             _configuration = configuration;
+            _redisConnectionManager = redisConnectionManager;
 
             _currencyServices = currencyServices;
             _stockServices = stockServices;
@@ -93,7 +98,7 @@ namespace Avalia.Urdal.API.Services
             _overviewServices = overviewServices;
             _warehouseServices = warehouseServices;
         }
-        public async Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
+        public async Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool allowAutoPick, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
             string tempStoragePath = CommonHelper.GetTempFolderPath();
@@ -270,8 +275,25 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                await _overviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
-
+                var orderOverviews = await _overviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+                // check if autopick is enabled!
+                if (allowAutoPick)
+                {
+                    var warehouseIds = orderOverviews.Select(x => x.WarehouseId).Distinct().ToList();
+                    if (warehouseIds.Any())
+                    {
+                        var warehouses = await _warehousesRepository.GetMultiple(x => x.EnableAutoPick == true && warehouseIds.Contains(x.Id));
+                        if (warehouses.Any())
+                        {
+                            var listOfAutoPickWarehouses = warehouses.Select(x => x.Id).Distinct().ToList();
+                            var autoPickAllowedProducts = orderOverviews.Where(x => listOfAutoPickWarehouses.Contains(x.WarehouseId ?? 0));
+                            if (autoPickAllowedProducts.Any())
+                            {
+                                await constructProductToBePicked(orderObj.Id, autoPickAllowedProducts.ToList());
+                            }
+                        }
+                    }
+                }
 
                 if (list.Count > 0)
                 {
@@ -294,7 +316,54 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public OrderProduct CurrencyCalculationBeforeAdd(Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency)
+        private async Task constructProductToBePicked(int orderId, List<OrderOverview> products)
+        {
+            var dbName = _authServices.GetDbName();
+            string keyName = $"{dbName}_PackedId";
+            List<PackingListSaveModel> packingListSaveModels = new List<PackingListSaveModel>();
+            if (products.Any())
+            {
+                foreach (var product in products)
+                {
+                    packingListSaveModels.Add(new PackingListSaveModel() { OrderLineId = product.Id, Qty = product.Qty ?? 0, PackQty = product.Qty ?? 0 });
+                }
+            }
+            var getAutoPackedId = await getPackedIdFromRedis(keyName);
+            var packedObj = await _overviewServices.SavePackingList(orderId, getAutoPackedId, packingListSaveModels);
+            await autoPickProductsWhenAddedFromPWA(packedObj.Id, keyName);
+        }
+
+        private async Task autoPickProductsWhenAddedFromPWA(int packedId, string keyName)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            {
+                var keyExists = await cache.KeyExistsAsync(keyName);
+                if (!keyExists)
+                {
+                    await cache.StringSetAsync(keyName, packedId.ToString(), TimeSpan.FromMinutes(15));
+                }
+            }
+        }
+
+        private async Task<int> getPackedIdFromRedis(string keyName)
+        {
+            int packedId = 0;
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            {
+                var keyExists = await cache.KeyExistsAsync(keyName);
+                if (keyExists)
+                {
+                    string packedIdFromCache = await cache.StringGetAsync(keyName);
+                    if (packedIdFromCache != null)
+                    {
+                        packedId = int.Parse(packedIdFromCache);
+                    }
+                }
+            }
+            return packedId;
+        }
+
+        public OrderProduct CurrencyCalculationBeforeAdd(DAL.Models.Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency)
         {
             if (item.Id == 0)
             {
@@ -367,7 +436,7 @@ namespace Avalia.Urdal.API.Services
             orderProduct.IsFixedPriceRow = true;
             orderProduct.AddToFixedPriceRow = false;
             orderProduct.IsPackage = true;
-            return await BulkAddProductsToOrderOverview(orderId, new List<OrderProduct>() { orderProduct }, false, false);
+            return await BulkAddProductsToOrderOverview(orderId, new List<OrderProduct>() { orderProduct }, false, false, false);
         }
     }
 }

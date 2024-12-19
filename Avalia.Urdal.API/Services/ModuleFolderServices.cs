@@ -17,8 +17,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Reflection;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -389,6 +387,17 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncLeadFolder(obj);
                             await _leadRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.INSPECTION:
+                    {
+                        var obj = await _inspectionRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncInspectionFolder(obj);
+                            await _inspectionRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -2533,10 +2542,14 @@ namespace Avalia.Urdal.API.Services
                                 [Order].Your_Reference,
                                 [Order].Main_Order_Id,
                                 [Order].HoursEstimation As HoursEstimation,
+                                [Order].OrderDate,
+                                [User].Name as ResponsibleName,
+                                [Order].VismaBusiness_Id As Visma_Order_Number,
                                 (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged
                                 from [Order]
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
+                                LEFT JOIN [User] ON [User].Id = [Order].Responsible_Id
                                 where [Order].Id = @recordId";
                             }
 

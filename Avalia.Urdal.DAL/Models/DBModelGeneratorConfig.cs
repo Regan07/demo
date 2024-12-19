@@ -195,6 +195,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual bool? IsHourUnit { get; set; }
         public virtual string Translations { get; set; } // Dictionary<string, string>
+        public virtual string Iso_Name { get; set; }
     }
 
     /// <summary>
@@ -1205,6 +1206,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recipients { get; set; }
         public virtual string MailId { get; set; }
         public virtual string MailStatus { get; set; }
+        public virtual bool? IsFollowup { get; set; }
+        public string Type { get; set; }
+        public int? TemplateId { get; set; }
     }
 
     /// <summary>
@@ -2511,6 +2515,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DepartmentIds { get; set; }
         public virtual int? DefaultSupplierId { get; set; }
         public virtual int? DefaultDelivertAddressId { get; set; }
+        public virtual bool? EnableAutoPick { get; set; }
     }
 
     /// <summary>
@@ -2816,7 +2821,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AutoStartChecklist_WhenInspectionOpen { get; set; }
         public virtual bool? Hide_Resposible_Sign_From_Inspection { get; set; }
         public virtual bool? UseOrderStartAndEndTime { get; set; }
-
+        public virtual bool? Default_Sender_Email_For_Inspection_And_Checklist { get; set; }
+        public virtual string Email_For_Inspection_And_Checklist { get; set; }
 
     }
 
@@ -3355,6 +3361,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedFromOrderOverviewId { get; set; }
         public virtual int? FieldOfExpertiseId { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual int? SaleAccountId { get; set; }
 
     }
 
@@ -4799,6 +4806,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? DefaultDeliveryTermId { get; set; }
+        public virtual int? DuePeriod { get; set; }
 
     }
 
@@ -7674,6 +7682,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InspectorSignature { get; set; }
         public virtual string ResponsibleSignature { get; set; }
         public virtual int? TypeId { get; set; }
+        public virtual DateTime? LastMailSent { get; set; }
 
     }
     /// <summary>
@@ -8038,6 +8047,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceInterval { get; set; }
         public virtual DateTime? CalculatedLastVisitDate { get; set; }
         public virtual DateTime? CalculatedNextVisitDate { get; set; }
+        public virtual DateTime? SummaryMailSentAt { get; set; }
 
     }
 
@@ -8114,6 +8124,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual string Responsible { get; set; }
     }
 
     /// <summary>
@@ -8237,5 +8248,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? WorkTypeId { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DBAuditLog table.
+    /// </summary>
+    [Table("DBAuditLog", Schema = "dbo")]
+    public partial class DBAuditLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual DateTime DateOn { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string PropertyName { get; set; }
+        public virtual string OldValue { get; set; }
+        public virtual string NewValue { get; set; }
+
     }
 }

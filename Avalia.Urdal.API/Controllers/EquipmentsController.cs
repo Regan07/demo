@@ -890,6 +890,24 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
+        [Route("bulk_update_customer/{customer_id}")]
+        public async Task<bool> BulkUpdateCustomer(
+            int customer_id, [FromBody] List<int> equipment_ids)
+        {
+            if(customer_id != 0 && equipment_ids != null && equipment_ids.Count > 0)
+            {
+                var equipments = await _dBRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                foreach (var equipment in equipments)
+                {
+                    equipment.Customer_Id = customer_id;
+                    await _dBRepository.Update(equipment, true);
+                }
+                Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(_authServices.GetDbName(), equipment_ids));
+            }
+            return true;
+        }
+
+        [HttpPost]
         [Route("copy_equipments")]
         public async Task<ActionResult<List<int>>> CopyEquipments(
             [FromServices] IModuleFolderServices sharePointFolderServices,
@@ -1081,7 +1099,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_equipment_rental_calendar_view")]
-        public async Task<ActionResult<RentalCalendarView>>  GetRentalCalendarView(EquipmentResourceViewFilter filter)
+        public async Task<ActionResult<RentalCalendarView>>  GetRentalCalendarView(
+            [FromServices] IDBRepository<RentalSetting> rentalSettingRepo,
+            EquipmentResourceViewFilter filter)
         {
             var result = new RentalCalendarView();
 
@@ -1105,15 +1125,43 @@ namespace Avalia.Urdal.API.Controllers
             if (filter.AvailableOnly == true)
             {
                 var equipmentIds = orders.Select(x => x.EquipmentId).ToList();
-                if (equipmentIds.Count() > 0)
+                if (equipmentIds.Any())
                 {
                     equipments = equipments.Where(x => !equipmentIds.Contains(x.Id));
                 }
             }
 
+            var rentalSetting = await rentalSettingRepo.GetSingle(x => x.Id != 0);
+            var rentalNameChoices = new List<string>();
+            if (rentalSetting != null)
+            {
+                try
+                {
+                    rentalNameChoices = JsonConvert.DeserializeObject<List<string>>(rentalSetting.CalendarNameChoices);
+                }
+                catch
+                {
+                    rentalNameChoices = new List<string>();
+                }
+            }
             if (!string.IsNullOrEmpty(filter.Search))
             {
-                equipments = equipments.Where(x => (!string.IsNullOrEmpty(x.Title) && x.Title.ToLower().Contains(filter.Search.ToLower())) || (!string.IsNullOrEmpty(x.Location) && x.Location.ToLower().Contains(filter.Search.ToLower())));
+                if (rentalNameChoices != null && rentalNameChoices.Any())
+                {
+                    equipments = equipments.Where(x => (rentalNameChoices.Contains("machine") && !string.IsNullOrEmpty(x.Machine) && x.Machine.ToLower().Contains(filter.Search.ToLower()))
+                                                    || (rentalNameChoices.Contains("number") && !string.IsNullOrEmpty(x.Number) && x.Number.ToLower().Contains(filter.Search.ToLower()))
+                                                    || (rentalNameChoices.Contains("serial_number") && !string.IsNullOrEmpty(x.Serial_Number) && x.Serial_Number.ToLower().Contains(filter.Search.ToLower()))
+                                                    || (rentalNameChoices.Contains("fabricate_name") && !string.IsNullOrEmpty(x.Fabricate_Name) && x.Fabricate_Name.ToLower().Contains(filter.Search.ToLower()))
+                                                    || (rentalNameChoices.Contains("model_name") && !string.IsNullOrEmpty(x.Model_Name) && x.Model_Name.ToLower().Contains(filter.Search.ToLower()))
+                                                    || (rentalNameChoices.Contains("pnr") && x.Pnr != null && x.Pnr.ToString().Contains(filter.Search.ToLower()))
+                                                    || (rentalNameChoices.Contains("location") && !string.IsNullOrEmpty(x.Location) && x.Location.ToLower().Contains(filter.Search.ToLower()))
+                                                    );
+                } else
+                {
+
+                    equipments = equipments.Where(x => (!string.IsNullOrEmpty(x.Machine) && x.Machine.ToLower().Contains(filter.Search.ToLower())) 
+                                                    || (!string.IsNullOrEmpty(x.Serial_Number) && x.Serial_Number.ToLower().Contains(filter.Search.ToLower())));
+                }
             }
 
             if (filter.SortDescending == true)
@@ -1164,22 +1212,17 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                equipmentForRentalObj.Fabricate_Name = equipmentForRentalObj.Fabricate_Id != null && equipmentForRentalObj.Fabricate_Id > 0 ? allEquipmentFabricates.FirstOrDefault(x => x.Id == equipmentForRentalObj.Fabricate_Id)?.Name : string.Empty;
+                if (equipmentForRentalObj.Fabricate_Id != null && equipmentForRentalObj.Fabricate_Id > 0)
+                {
+                    equipmentForRentalObj.Fabricate_Name = allEquipmentFabricates.FirstOrDefault(x => x.Id == equipmentForRentalObj.Fabricate_Id)?.Name;
+                }
 
-                equipmentForRentalObj.Model_Name = equipmentForRentalObj.Model_Id != null && equipmentForRentalObj.Model_Id > 0 ? allEquipmentModels.FirstOrDefault(x => x.Id == equipmentForRentalObj.Model_Id)?.Name : string.Empty;
+                if (equipmentForRentalObj.Model_Id != null && equipmentForRentalObj.Model_Id > 0)
+                {
+                    equipmentForRentalObj.Model_Name = allEquipmentModels.FirstOrDefault(x => x.Id == equipmentForRentalObj.Model_Id)?.Name;
+                }
 
-                // construct title
-                var firstSection = (equipmentForRentalObj.Pnr != null && equipmentForRentalObj.Pnr > 0) ? equipmentForRentalObj.Pnr.ToString() : 
-                                            (!string.IsNullOrEmpty(equipmentForRentalObj.Number) ? equipmentForRentalObj.Number : 
-                                                (!string.IsNullOrEmpty(equipmentForRentalObj.Serial_Number) ? equipmentForRentalObj.Serial_Number : string.Empty));
-
-                var secondSection = !string.IsNullOrEmpty(equipmentForRentalObj.Fabricate_Name) ? equipmentForRentalObj.Fabricate_Name :
-                                            (!string.IsNullOrEmpty(equipmentForRentalObj.Machine) ? equipmentForRentalObj.Machine : string.Empty);
-
-                var titleItems = new List<string>() { firstSection, secondSection, equipmentForRentalObj.Model_Name }.FindAll(x => !string.IsNullOrEmpty(x));
-
-
-                equipmentForRentalObj.Title = string.Join(" - ", titleItems.ToArray());
+                equipmentForRentalObj.Title = "";
 
                 result.Add(equipmentForRentalObj);
             }
@@ -1808,6 +1851,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
 
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
+
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
@@ -1840,6 +1885,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customer_ids_for_cp", customerIdsForCP);
 
             parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
+            parameters.Add("@customerpriorityid", paginationRequest.CustomerPriorityId ?? 0);
 
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
             parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
