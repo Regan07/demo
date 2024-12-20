@@ -160,7 +160,11 @@ namespace Avalia.Urdal.API.Controllers
                             creditedInvoiceItems.Add(parentInvoiceItemObj.Id);
                         }
 
-                        newInvoiceItemObj.ParentOrderOverviewId = parentOverview.Id;
+                        if (parentOverview != null)
+                        {
+                            newInvoiceItemObj.ParentOrderOverviewId = parentOverview.Id;
+                        }
+
                         result.Add(newInvoiceItemObj);
                     }
                 }

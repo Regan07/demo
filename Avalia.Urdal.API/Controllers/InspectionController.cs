@@ -627,6 +627,25 @@ namespace Avalia.Urdal.API.Controllers
             return createdOrderIds;
         }
 
+        [HttpPost]
+        [Route("update_order_relation/{id}")]
+        public async Task<ActionResult<Inspection>> UpdateOrderRelation(int id, int order_id)
+        {
+            var inspectionObj = await _dbRepository.GetById(id);
+
+            if (inspectionObj != null)
+            {
+                inspectionObj.OrderId = order_id;
+                inspectionObj = await _dbRepository.Update(inspectionObj);
+            }
+            else
+            {
+                return NotFound();
+            }
+
+            return inspectionObj;
+        }
+
         [HttpGet]
         [Route("get_next_inspection_date/{equipment_id}/{inspection_type_id}/{inspection_date}")]
         public async Task<DateTime> GetNextInspectioDate(
