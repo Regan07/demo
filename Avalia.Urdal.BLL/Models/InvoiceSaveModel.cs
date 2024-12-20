@@ -146,7 +146,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class FactoringDefaultTextModel
     {
-        public int currency_id { get; set; }
+        public int currencyid { get; set; }
         public string default_value { get; set; }
     }
 }
