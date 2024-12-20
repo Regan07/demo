@@ -6601,6 +6601,7 @@ namespace Avalia.Urdal.API.Services
             if (paymentMethod != null && !string.IsNullOrEmpty(paymentMethod.FactoringDefaultText))
             {
                 var factoringTextObj = JsonConvert.DeserializeObject<List<FactoringDefaultTextModel>>(paymentMethod.FactoringDefaultText);
+                factoringTextObj = factoringTextObj.Where(x => x.currencyid != null).ToList();
                 if (factoringTextObj.Any())
                 {
                     var currencyText = factoringTextObj.FirstOrDefault(x => x.currencyid == payload.InvoiceCurrencyId);
