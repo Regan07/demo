@@ -23,6 +23,18 @@ namespace Avalia.Urdal.BLL.Models
         public string Comments { get; set; }
     }
 
+    public class QuickPickModel
+    {
+        public int Id { get; set; } // orderoverview_id!
+        public int Order_Id { get; set; } // orderoverview_id!
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+        public string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal PackQty { get; set; }
+    }
+
     public class PackingListViewModel : PackingList
     {
         public string PackedByName { get; set; }

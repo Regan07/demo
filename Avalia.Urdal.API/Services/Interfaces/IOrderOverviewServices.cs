@@ -73,5 +73,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<OrderMaterialParentRow>> GetOrderMaterialParentRows(int orderId);
         Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
         Task<bool> CheckIfNetPriceOptionIsEnabled();
+        Task<bool> QuickPickHandler(QuickPickModel quickPickModel);
     }
 }

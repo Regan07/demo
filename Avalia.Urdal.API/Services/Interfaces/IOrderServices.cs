@@ -41,5 +41,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task ManageParticipantStates(Order order);
         Task SyncOrderResourcePlannings(Order order);
         Task CopyOrder(CopyOrderModel model);
+        Task<OrderOverviewModel> GetPickedAndToPickProducts(int orderId);
+        Task<List<OrderOverviewWithPackedModel>> MaterialsForOrderIncludesPackedQty(int orderId);
+        Task<Order> CreateStoreSaleOrder(Order order);
+        Task<ProductsViewWithStock> GetProductView(string productCode);
     }
 }

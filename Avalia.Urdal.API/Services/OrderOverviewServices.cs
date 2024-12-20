@@ -24,12 +24,11 @@ using System.Xml;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using OfficeOpenXml.Drawing;
-using Microsoft.SharePoint.Client.RecordsRepository;
-using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
-using Microsoft.CodeAnalysis.CSharp;
 using AutoMapper;
-using Spire.Additions.Xps.Schema;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using StackExchange.Redis;
+using Order = Avalia.Urdal.DAL.Models.Order;
+using Avalia.Urdal.Cache.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -90,6 +89,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IWarehouseServices _warehouseServices;
         private readonly IShopifyPickingServices _shopifyPickingServices;
+        private readonly IRedisConnectionManager _redisConnectionManager;
         private readonly IMapper _mapper;
 
         public OrderOverviewServices(
@@ -146,7 +146,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
             IDBRepository<CustomerNetPrice> customerNetpricesRepository,
             IDBRepository<PackingList> packingListsRepository,
-            IShopifyPickingServices shopifyPickingServices)
+            IShopifyPickingServices shopifyPickingServices,
+            IRedisConnectionManager redisConnectionManager)
             
         {
             _configuration = configuration;
@@ -205,6 +206,7 @@ namespace Avalia.Urdal.API.Services
             _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
             _packingListsRepository = packingListsRepository;
             _shopifyPickingServices = shopifyPickingServices;
+            _redisConnectionManager = redisConnectionManager;
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -4013,6 +4015,77 @@ namespace Avalia.Urdal.API.Services
 
         #region PackingList
 
+        public async Task<bool> QuickPickHandler(QuickPickModel quickPickModel)
+        {
+            if (quickPickModel != null && quickPickModel.PackQty > 0)
+            {
+                var orderOverview = await _orderOverviewRepository.GetSingle(x => x.Id == quickPickModel.Id);
+                if (orderOverview != null)
+                {
+                    orderOverview.WarehouseId = quickPickModel.WarehouseId;
+                    orderOverview.LocationId = quickPickModel.LocationId;
+                    if (!string.IsNullOrEmpty(quickPickModel.BatchNumber))
+                    {
+                        orderOverview.BatchNumber = quickPickModel.BatchNumber;
+                    }
+                    await _orderOverviewRepository.Update(orderOverview);
+
+                    // Save packing slip!
+                    PackingListSaveModel packingListSave = new PackingListSaveModel();
+                    packingListSave.OrderLineId = orderOverview.Id;
+                    packingListSave.Qty = orderOverview.Qty ?? 0;
+                    packingListSave.PackQty = quickPickModel.PackQty;
+                    List<PackingListSaveModel> results = new List<PackingListSaveModel>
+                    {
+                        packingListSave
+                    };
+
+                    await constructProductToBePicked(orderOverview.Order_Id, results);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private async Task constructProductToBePicked(int orderId, List<PackingListSaveModel> products)
+        {
+            var dbName = _authServices.GetDbName();
+            string keyName = $"{dbName}_Quick_PackedId";
+            var getAutoPackedId = await getPackedIdFromRedis(keyName);
+            var packedObj = await SavePackingList(orderId, getAutoPackedId, products);
+            await autoPickProductsWhenAddedFromPWA(packedObj.Id, keyName);
+        }
+
+        private async Task autoPickProductsWhenAddedFromPWA(int packedId, string keyName)
+        {
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            {
+                var keyExists = await cache.KeyExistsAsync(keyName);
+                if (!keyExists)
+                {
+                    await cache.StringSetAsync(keyName, packedId.ToString(), TimeSpan.FromMinutes(15));
+                }
+            }
+        }
+
+        private async Task<int> getPackedIdFromRedis(string keyName)
+        {
+            int packedId = 0;
+            IDatabase cache = _redisConnectionManager.GetDatabase();
+            {
+                var keyExists = await cache.KeyExistsAsync(keyName);
+                if (keyExists)
+                {
+                    string packedIdFromCache = await cache.StringGetAsync(keyName);
+                    if (packedIdFromCache != null)
+                    {
+                        packedId = int.Parse(packedIdFromCache);
+                    }
+                }
+            }
+            return packedId;
+        }
+
         public async Task<PackingList> SavePackingList(int orderId, int packedId, List<PackingListSaveModel> models)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
@@ -4251,15 +4324,7 @@ namespace Avalia.Urdal.API.Services
                         if (packingList != null && packingList.Id != 0)
                         {
                             await _shopifyPickingServices.CreateOrUpdatePackingAsFulfillmentHandler(packingList.Id);
-                            return packingList;
                         }
-
-                        //// Register returns on Shopify!
-                        //var shopifyReturnModels = models.Where(x => x.ReturnQty > 0);
-                        //if (shopifyReturnModels != null && shopifyReturnModels.Any() && orderObj.ShopifyId > 0)
-                        //{
-                        //    await _shopifyPickingServices.HandleOrderReturns(orderObj.ShopifyId ?? 0, shopifyReturnModels.ToList());
-                        //}
                     }
 
                     // Register only return items on Digitool!
@@ -4270,10 +4335,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-
-            
-
-            return null;
+            return packingList;
         }
 
         private async Task<int> getNextPackingListNumber()

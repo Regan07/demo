@@ -98,6 +98,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemRepository;
+        private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderRepository;
+        private readonly IDBRepository<WarehouseLocation> _locationsRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitRepository;
+        private readonly IDBRepository<Stock> _stocksRepository;
+        private readonly IDBRepository<OrderType> _orderTypeListRepository;
         private readonly IChecklistApiServices _checklistApiServices;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -187,6 +192,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SmsSetting> smsSettingRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
             IDBRepository<InspectionControlType> inspectionControlTypeRepository,
+            IDBRepository<WarehouseReceivedOrder> receivedOrderRepository,
+            IDBRepository<ProductUnit> productUnitRepository,
+            IDBRepository<Stock> stocksRepository,
+            IDBRepository<OrderType> orderTypeListRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -203,6 +212,7 @@ namespace Avalia.Urdal.API.Services
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
             IDBRepository<PackingListItem> packingListItemRepository,
+            IDBRepository<WarehouseLocation> locationsRepository,
             IMapper mapper)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
@@ -272,6 +282,12 @@ namespace Avalia.Urdal.API.Services
             _hourCostMatrixRepository = hourCostMatrixRepository;
             _textTemplateRepository = textTemplateRepository;
             _inspectionControlTypeRepository = inspectionControlTypeRepository;
+
+            _receivedOrderRepository = receivedOrderRepository;
+            _locationsRepository = locationsRepository;
+            _productUnitRepository = productUnitRepository;
+            _stocksRepository = stocksRepository;
+            _orderTypeListRepository = orderTypeListRepository;
 
             _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
@@ -2223,6 +2239,107 @@ namespace Avalia.Urdal.API.Services
             return false;
         }
 
+        public async Task<Order> CreateStoreSaleOrder(Order order)
+        {
+            if (order != null)
+            {
+                order.StartDate = DateTime.Now;
+                order.OrderDate = DateTime.Now;
+                var customerObj = await _customersRepository.GetById(order.CustomerId);
+                if (customerObj != null)
+                {
+                    order.CustomerPhone = customerObj.Phone;
+                    order.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
+
+                    order.CustomerEmail = customerObj.Email;
+                }
+
+                var defaultOrderType = await _orderTypeListRepository.GetSingle(x => x.IsDefault == true);
+                if (defaultOrderType != null)
+                {
+                    order.Type_Id = defaultOrderType.Id;
+                }
+                string orderObj = JsonConvert.SerializeObject(order);
+                CreateOrderModel orderModel = JsonConvert.DeserializeObject<CreateOrderModel>(orderObj);
+                order = await CreateOrder(orderModel, 0, 0, null, false);
+            }
+            return order;
+        }
+
+        public async Task<ProductsViewWithStock> GetProductView(string productCode)
+        {
+            ProductsViewWithStock productView = new ProductsViewWithStock();
+            var getProduct = await _productsRepository.GetSingle(x => !x.IsPackage && x.Barcode == productCode || x.Number == productCode);
+
+            if (getProduct != null)
+            {
+                var orders = await _receivedOrderRepository.GetMultiple(x => x.ProductId == getProduct.Id);
+                var allReceiveOrders = orders.ToList();
+
+                var locationsList = await _locationsRepository.GetAll();
+                var allLocations = locationsList.ToList();
+                var unitsList = await _productUnitRepository.GetAll();
+                var allUnits = unitsList.ToList();
+
+                var listOfStock = await _stocksRepository.GetMultiple(x => x.ProductId == getProduct.Id);
+                var allStocks = listOfStock.ToList();
+
+                productView.ProductId = getProduct.Id;
+                productView.ProductNumber = getProduct.Number;
+                productView.ProductName = getProduct.Name;
+                productView.IsBatch = getProduct.BatchRequired;
+                productView.Barcode = getProduct.Barcode;
+                productView.CostPrice = getProduct.CostPrice ?? 0;
+                productView.SalesPrice = getProduct.SalesPrice ?? 0;
+                productView.UnitId = getProduct.UnitId ?? 0;
+                var getUnit = allUnits.Find(x => x.Id == getProduct.UnitId);
+                if (getUnit != null)
+                {
+                    productView.UnitName = getUnit.Name;
+                }
+                productView.ProductType = getProduct.Type;
+
+                var stocks = allStocks.FindAll(x => x.ProductId == getProduct.Id);
+                productView.Locations = new List<LocationWithQty>();
+                foreach (var stock in stocks)
+                {
+                    LocationWithQty location = new LocationWithQty();
+                    location.LocationId = stock.LocationId;
+                    var getLocation = allLocations.Find(x => x.Id == stock.LocationId);
+                    if (getLocation != null)
+                    {
+                        location.LocationName = getLocation.Name;
+                    }
+                    location.Batches = new List<ReceivedOrderWrapper>();
+
+                    location.WarehouseId = stock.WarehouseId;
+                    location.AvailableQty = stock.OnStock;
+
+                    //logic from warehouseorderitem
+                    var getBatchNumbers = allReceiveOrders.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.WarehouseId == stock.WarehouseId && x.ProductId == stock.ProductId && x.LocationId == stock.LocationId);
+
+                    var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+                    foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                    {
+                        ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                        model.BatchNumber = groupedByBatchNumber.Key;
+                        var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                        var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                        model.OnStock = receivedQties + adjustedQties;
+                        if (model.OnStock != null && model.OnStock > 0)
+                        {
+                            location.Batches.Add(model);
+                        }
+                    }
+                    productView.Locations.Add(location);
+                }
+                productView.Locations = productView.Locations.Where(x => x.AvailableQty > 0).OrderBy(x => x.LocationName).ToList();
+
+                return productView;
+            }
+            return null;
+        }
+
         public async Task<Order> CreateOrder(CreateOrderModel model, int equipment_id, int building_id, string from_module,
                                                     bool isfromequipmentrental, bool isfrompartialcredit = false)
         {
@@ -3148,6 +3265,342 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<OrderOverviewModel> GetPickedAndToPickProducts(int orderId)
+        {
+            OrderOverviewModel material = new OrderOverviewModel();
+
+            var allOrderMateials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            var productIds = allOrderMateials.Select(x => x.Product_Id).ToList();
+            if (!productIds.Any()) productIds = new List<int?>();
+            var materialIds = allOrderMateials.Select(x => x.Id).ToList();
+            if (!materialIds.Any()) materialIds = new List<int>();
+            var allProductList = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+            var allProducts = allProductList.ToList();
+            var orderMateials = allOrderMateials.ToList();
+            var allReceiveOrders = await _receivedOrderRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+            var packingListItems = await _packingListItemRepository.GetMultiple(x => materialIds.Contains(x.OrderOverviewId));
+
+            var locationsList = await _locationsRepository.GetAll();
+            var allLocations = locationsList.ToList();
+            var unitsList = await _productUnitRepository.GetAll();
+            var allUnits = unitsList.ToList();
+
+            var listOfStock = await _stocksRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+            var allStocks = listOfStock.ToList();
+
+            if (orderMateials != null)
+            {
+                material.PickedProducts = new List<PickedProducts>();
+                material.ToPickProducts = new List<ToPickProducts>();
+                for (int i = 0; i < orderMateials.Count; i++)
+                {
+                    decimal? packedQty = packingListItems.Where(x => x.OrderOverviewId == orderMateials[i].Id).Sum(x => x.PackedQty);
+                    if (orderMateials[i].IsPackage != null && (bool)orderMateials[i].IsPackage)
+                    {
+                        //check for all its content
+                        var childRows = orderMateials.Where(x => x.PackageId != null && x.PackageId == orderMateials[i].Id);
+                            // && !childRows.Any(x => x.Qty != x.PickedQty))
+                        if (childRows != null && childRows.Count() > 0)
+                        {
+                            var childIds = childRows.Select(x => x.Id).ToList();
+                            var contentPackedList = packingListItems.Where(x => childIds.Contains(x.OrderOverviewId));
+
+                            //if all is picked, then set this package as picked
+                            var contentPacked = contentPackedList.Sum(x => x.PackedQty ?? 0);
+                            var contentOrdered = childRows.Sum(x => x.Qty);
+                            if (!(contentOrdered != contentPacked))
+                            {
+                                packedQty = contentPacked;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        packedQty = packingListItems.Where(x => x.OrderOverviewId == orderMateials[i].Id).Sum(x => x.PackedQty);
+                    }
+                    // To pick products on material
+                    if (packedQty == null || packedQty <= 0 || (orderMateials[i].Qty != packedQty))
+                    {
+                        if (orderMateials[i].MainPackageId != null && orderMateials[i].MainPackageId > 0 && !material.ToPickProducts.Any(x => x.Id == orderMateials[i].MainPackageId))
+                        {
+                            var mainParentItem = orderMateials.FirstOrDefault(x => x.Id == orderMateials[i].MainPackageId);
+                            if (mainParentItem != null)
+                            {
+                                ToPickProducts toPickProductList = _mapper.Map<ToPickProducts>(mainParentItem);
+                                toPickProductList.Id = mainParentItem.Id;
+                                toPickProductList.Order_Id = mainParentItem.Order_Id;
+                                toPickProductList.OrderedQty = mainParentItem.Qty ?? 0;
+                                toPickProductList.Product_Id = mainParentItem.Product_Id;
+                                toPickProductList.AlreadyPacked = packedQty ?? 0;
+                                var getProductObj = allProducts.Find(x => x.Id == mainParentItem.Product_Id);
+                                if (getProductObj != null)
+                                {
+                                    if (mainParentItem.Qty != packedQty)
+                                    {
+                                        toPickProductList.OrderedQty = (toPickProductList.Qty - packedQty) ?? 0; // Since it is remaining!
+                                    }
+
+                                    toPickProductList.ProductNumber = getProductObj.Number;
+                                    toPickProductList.ProductName = getProductObj.Name;
+                                    toPickProductList.IsBatch = getProductObj.BatchRequired;
+                                    toPickProductList.Barcode = getProductObj.Barcode;
+                                    var getUnit = allUnits.Find(x => x.Id == getProductObj.UnitId);
+                                    if (getUnit != null)
+                                    {
+                                        toPickProductList.UnitName = getUnit.Name;
+                                    }
+                                    toPickProductList.ProductType = getProductObj.Type;
+
+                                    var stocks = allStocks.FindAll(x => x.ProductId == getProductObj.Id);
+                                    toPickProductList.Locations = new List<LocationWithQty>();
+                                    foreach (var stock in stocks)
+                                    {
+                                        if (stock.OnStock != 0)
+                                        {
+                                            LocationWithQty location = new LocationWithQty();
+                                            location.LocationId = stock.LocationId;
+                                            var getLocation = allLocations.Find(x => x.Id == stock.LocationId);
+                                            if (getLocation != null)
+                                            {
+                                                location.LocationName = getLocation.Name;
+                                            }
+                                            location.Batches = new List<ReceivedOrderWrapper>();
+
+                                            location.WarehouseId = stock.WarehouseId;
+                                            location.AvailableQty = stock.OnStock;
+
+                                            //logic from warehouseorderitem
+                                            var allOrderMaterials = allOrderMateials.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.Product_Id == getProductObj.Id && x.WarehouseId == stock.WarehouseId && x.LocationId == stock.LocationId);
+                                            var getBatchNumbers = allReceiveOrders.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.WarehouseId == stock.WarehouseId && x.ProductId == stock.ProductId && x.LocationId == stock.LocationId);
+
+                                            var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+                                            foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                                            {
+                                                ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                                                model.BatchNumber = groupedByBatchNumber.Key;
+                                                var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                                                var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                                                model.OnStock = receivedQties + adjustedQties;
+                                                if (model.OnStock != null && model.OnStock > 0)
+                                                {
+                                                    location.Batches.Add(model);
+                                                }
+                                            }
+                                            toPickProductList.Locations.Add(location);
+                                        }
+
+                                    }
+                                    toPickProductList.Locations = toPickProductList.Locations.OrderBy(x => x.LocationName).ToList();
+                                    if (string.IsNullOrEmpty(toPickProductList.FirstLocationName) && toPickProductList.Locations.Count > 0)
+                                    {
+                                        toPickProductList.FirstLocationName = toPickProductList.Locations.FirstOrDefault().LocationName;
+                                    }
+
+                                }
+                                material.ToPickProducts.Add(toPickProductList);
+                            }
+                        }
+
+                        ToPickProducts toPickProducts = _mapper.Map<ToPickProducts>(orderMateials[i]);
+                        toPickProducts.Id = orderMateials[i].Id;
+                        toPickProducts.Order_Id = orderMateials[i].Order_Id;
+                        toPickProducts.OrderedQty = orderMateials[i].Qty ?? 0;
+                        toPickProducts.Product_Id = orderMateials[i].Product_Id;
+                        var getProduct = allProducts.Find(x => x.Id == orderMateials[i].Product_Id);
+                        if (getProduct != null)
+                        {
+                            if (orderMateials[i].Qty != packedQty)
+                            {
+                                toPickProducts.OrderedQty = (orderMateials[i].Qty - packedQty) ?? 0; // Since it is remaining!
+                            }
+                            toPickProducts.ProductNumber = getProduct.Number;
+                            toPickProducts.ProductName = getProduct.Name;
+                            toPickProducts.IsBatch = getProduct.BatchRequired;
+                            toPickProducts.Barcode = getProduct.Barcode;
+                            var getUnit = allUnits.Find(x => x.Id == getProduct.UnitId);
+                            if (getUnit != null)
+                            {
+                                toPickProducts.UnitName = getUnit.Name;
+                            }
+                            toPickProducts.ProductType = getProduct.Type;
+
+                            var stocks = allStocks.FindAll(x => x.ProductId == getProduct.Id);
+                            toPickProducts.Locations = new List<LocationWithQty>();
+                            foreach (var stock in stocks)
+                            {
+                                if (stock.OnStock != 0)
+                                {
+                                    LocationWithQty location = new LocationWithQty();
+                                    location.LocationId = stock.LocationId;
+                                    var getLocation = allLocations.Find(x => x.Id == stock.LocationId);
+                                    if (getLocation != null)
+                                    {
+                                        location.LocationName = getLocation.Name;
+                                    }
+                                    location.Batches = new List<ReceivedOrderWrapper>();
+
+                                    location.WarehouseId = stock.WarehouseId;
+                                    location.AvailableQty = stock.OnStock;
+
+                                    //logic from warehouseorderitem
+                                    var allOrderMaterials = allOrderMateials.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.Product_Id == getProduct.Id && x.WarehouseId == stock.WarehouseId && x.LocationId == stock.LocationId);
+                                    var getBatchNumbers = allReceiveOrders.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.WarehouseId == stock.WarehouseId && x.ProductId == stock.ProductId && x.LocationId == stock.LocationId);
+
+                                    var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+                                    foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                                    {
+                                        ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                                        model.BatchNumber = groupedByBatchNumber.Key;
+                                        var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                                        var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                                        model.OnStock = receivedQties + adjustedQties;
+
+                                        if (model.OnStock != null && model.OnStock > 0)
+                                        {
+                                            location.Batches.Add(model);
+                                        }
+                                    }
+                                    toPickProducts.Locations.Add(location);
+                                }
+                            }
+                            toPickProducts.Locations = toPickProducts.Locations.OrderBy(x => x.LocationName).ToList();
+                            if (string.IsNullOrEmpty(toPickProducts.FirstLocationName) && toPickProducts.Locations.Count > 0)
+                            {
+                                toPickProducts.FirstLocationName = toPickProducts.Locations.FirstOrDefault().LocationName;
+                            }
+                        }
+                        material.ToPickProducts.Add(toPickProducts);
+                    }
+
+                    // Assign picked products
+                    if (packedQty > 0)
+                    {
+                        if (orderMateials[i].PackageId != null && orderMateials[i].PackageId > 0)
+                        {
+                            if (orderMateials[i].MainPackageId != null && orderMateials[i].MainPackageId > 0 && !material.PickedProducts.Any(x => x.Id == orderMateials[i].MainPackageId))
+                            {
+                                var mainParentItem = orderMateials.FirstOrDefault(x => x.Id == orderMateials[i].MainPackageId);
+                                if (mainParentItem != null)
+                                {
+                                    var mainProductObj = PickedProductsManipulation(mainParentItem, packedQty, allLocations, allProducts, allUnits);
+                                    material.PickedProducts.Add(mainProductObj);
+                                }
+                            }
+
+                            var packId = orderMateials[i].PackageId;
+                            var parentItemObj = orderMateials.Find(x => x.Id == packId);
+                            if (parentItemObj.MainPackageId != null && parentItemObj.MainPackageId > 0 && !material.PickedProducts.Any(x => x.Id == parentItemObj.MainPackageId))
+                            {
+                                var mainParentItem = orderMateials.FirstOrDefault(x => x.Id == parentItemObj.MainPackageId);
+                                if (mainParentItem != null)
+                                {
+                                    var mainProductObj = PickedProductsManipulation(mainParentItem, packedQty, allLocations, allProducts, allUnits);
+                                    material.PickedProducts.Add(mainProductObj);
+                                }
+                            }
+                            var childRows = orderMateials.Where(x => x.PackageId == parentItemObj.Id).ToList();
+                            if (childRows != null && childRows.Count() > 0)
+                                //&& !childRows.All(x => x.Qty == x.PickedQty))
+                            {
+                                var childIds = childRows.Select(x => x.Id).ToList();
+                                var contentPackedList = packingListItems.Where(x => childIds.Contains(x.OrderOverviewId));
+
+                                var contentPacked = contentPackedList.Sum(x => x.PackedQty ?? 0);
+                                var contentOrdered = childRows.Sum(x => x.Qty);
+
+                                if (!(contentOrdered == contentPacked))
+                                {
+                                    if (!material.PickedProducts.Any(x => x.Id == parentItemObj.Id))//if only the pack is not added yet, then add it
+                                    {
+                                        var getParentPackageObj = PickedProductsManipulation(parentItemObj, packedQty, allLocations, allProducts, allUnits);
+                                        material.PickedProducts.Add(getParentPackageObj);
+                                    }
+                                }
+
+                            }
+                        }
+
+                        var getProductObj = PickedProductsManipulation(orderMateials[i], packedQty, allLocations, allProducts, allUnits);
+                        material.PickedProducts.Add(getProductObj);
+                    }
+                }
+                material.ToPickProducts = material.ToPickProducts.Where(x => x.ProductType == Constants.PRODUCT_TYPE_PRODUCT).OrderBy(x => x.FirstLocationName).ToList();
+                material.PickedProducts = material.PickedProducts.OrderBy(x => x.AlignIndex).ToList();
+            }
+            return material;
+        }
+
+        private PickedProducts PickedProductsManipulation(OrderOverview mainParentItem, decimal? packedQty,
+            List<WarehouseLocation> allLocations, List<Product> allProducts, List<ProductUnit> allUnits)
+        {
+            PickedProducts pickedProductsObj = _mapper.Map<PickedProducts>(mainParentItem);
+            pickedProductsObj.Order_Id = mainParentItem.Order_Id;
+            pickedProductsObj.Product_Id = mainParentItem.Product_Id;
+            var getProductObj = allProducts.Find(x => x.Id == mainParentItem.Product_Id);
+            if (getProductObj != null)
+            {
+                pickedProductsObj.ProductNumber = getProductObj.Number;
+                pickedProductsObj.ProductAvaiable = getProductObj.Available ?? 0;
+                var getUnit = allUnits.Find(x => x.Id == getProductObj.UnitId);
+                if (getUnit != null)
+                {
+                    pickedProductsObj.UnitName = getUnit.Name;
+                }
+                pickedProductsObj.ProductType = getProductObj.Type;
+            }
+            pickedProductsObj.LocationId = mainParentItem.LocationId ?? 0;
+            var getLocationObj = allLocations.Find(x => x.Id == mainParentItem.LocationId);
+            if (getLocationObj != null)
+            {
+                pickedProductsObj.LocationName = getLocationObj.Name;
+            }
+            pickedProductsObj.OrderedQty = mainParentItem.Qty ?? 0;
+            pickedProductsObj.Qty = packedQty;
+            return pickedProductsObj;
+        }
+
+        public async Task<List<OrderOverviewWithPackedModel>> MaterialsForOrderIncludesPackedQty(int orderId)
+        {
+            List<OrderOverviewWithPackedModel> orderOverviewWithPackedModels = new List<OrderOverviewWithPackedModel>();
+            var orderMaterials = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithUnit>(x => x.Order_Id == orderId);
+            var productIds = orderMaterials.Select(x => x.Product_Id).ToList();
+            if (!productIds.Any()) productIds = new List<int?>();
+            var overviewIds = orderMaterials.Select(x => x.Id).ToList();
+            if (!overviewIds.Any()) overviewIds = new List<int>();
+            var allUnits = await _productUnitRepository.GetAll();
+            var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithAvailable>(x => productIds.Contains(x.Id));
+            var allPackedItems = await _packingListItemRepository.GetMultiple(x => overviewIds.Contains(x.OrderOverviewId));
+            if (orderMaterials.Any())
+            {
+                foreach (var item in orderMaterials)
+                {
+                    OrderOverviewWithPackedModel orderOverviewWithPacked = new OrderOverviewWithPackedModel();
+                    orderOverviewWithPacked.Id = item.Id;
+                    orderOverviewWithPacked.Qty = item.Qty;
+                    orderOverviewWithPacked.Number = item.Number;
+                    orderOverviewWithPacked.Description = item.Description;
+                    orderOverviewWithPacked.IsPackage = item.IsPackage ?? false;
+                    if (item.Unit_Id != null)
+                    {
+                        var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+                        if (unitObj != null)
+                        {
+                            orderOverviewWithPacked.ProductUnit_Name = unitObj.Name;
+                        }
+
+                        var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                        if (productObj != null)
+                        {
+                            orderOverviewWithPacked.Product_Type = productObj.Type;
+                            orderOverviewWithPacked.Product_Available = productObj.Available;
+                        }
+                    }
+                    orderOverviewWithPacked.PackedQty = allPackedItems.Where(x => x.OrderOverviewId == item.Id).Sum(x => x.PackedQty);
+                    orderOverviewWithPackedModels.Add(orderOverviewWithPacked);
+                }
+            }
+            return orderOverviewWithPackedModels;
+        }
 
         public async Task CopyOrder(CopyOrderModel model)
         {

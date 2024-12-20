@@ -52,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _loggerManager;
+        private readonly IOrderServices _orderServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -70,7 +71,8 @@ namespace Avalia.Urdal.API.Controllers
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices,
-            ILoggerManager loggerManager)
+            ILoggerManager loggerManager,
+            IOrderServices orderServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -91,6 +93,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
             _productRepository = productRepository;
             _loggerManager = loggerManager;
+            _orderServices = orderServices;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -1883,6 +1886,24 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<OrderMaterialParentRow>>> GetOrderProductsForListView(int orderId)
         {
             return await _orderOverviewServices.GetOrderMaterialParentRows(orderId);
+        }
+
+        [HttpGet]
+        [Route("get_materials_pick_at_pwa/{id}")] // OrderId
+        public async Task<ActionResult<OrderOverviewModel>> GetMaterials(int id)
+        {
+            var result = await _orderServices.GetPickedAndToPickProducts(id);
+            if (result != null) return result;
+            else return new OrderOverviewModel();
+        }
+
+        [HttpGet]
+        [Route("get_materials_with_packed/{id}")] // OrderId
+        public async Task<ActionResult<List<OrderOverviewWithPackedModel>>> GetMaterialsWithPacked(int id)
+        {
+            var result = await _orderServices.MaterialsForOrderIncludesPackedQty(id);
+            if (result != null) return result;
+            else return new List<OrderOverviewWithPackedModel>();
         }
 
         private DynamicParameters constructProcedureParamsForProvisionReport(OrderOverviewProvisionRequestModel request)
