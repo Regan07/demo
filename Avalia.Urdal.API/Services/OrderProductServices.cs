@@ -292,6 +292,14 @@ namespace Avalia.Urdal.API.Services
                                 await constructProductToBePicked(orderObj.Id, autoPickAllowedProducts.ToList());
                             }
                         }
+                        else
+                        {
+                            // the other way is only from Storesales!
+                            if (orderOverviews.Any())
+                            {
+                                await constructProductToBePicked(orderObj.Id, orderOverviews);
+                            }
+                        }
                     }
                 }
 
