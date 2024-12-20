@@ -1288,7 +1288,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(share.Body))
                 {
                     body = share.Body;
-                    // getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
+                    getBody = share.Body; // getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
                 }
                 if (string.IsNullOrEmpty(share.Locale))
                 {
