@@ -97,6 +97,7 @@ namespace Avalia.Urdal.API.Services
                 Customer customer = new Customer();
                 customer.Name = customerName;
                 customer.Address = model.Address;
+                customer.City = model.City;
                 customer.PostCode = model.PostalCode;
                 customer.Email = model.CustomerEmail;
                 customer.Phone = model.CustomerPhone;

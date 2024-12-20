@@ -1,0 +1,7 @@
+﻿Update [FieldCustomization] Set OrderIndex = 101 WHERE Module = 'order' AND FieldName = 'userid'
+Update [FieldCustomization] Set OrderIndex = 102 WHERE Module = 'order' AND FieldName = 'participant'
+Update [FieldCustomization] Set OrderIndex = 103 WHERE Module = 'order' AND FieldName = 'description'
+Update [FieldCustomization] Set OrderIndex = 104 WHERE Module = 'order' AND FieldName = 'tasks_performed'
+Update [FieldCustomization] Set OrderIndex = 105 WHERE Module = 'order' AND FieldName = 'internal_comments'
+Update [FieldCustomization] Set OrderIndex = 106 WHERE Module = 'order' AND FieldName = 'admincomments'
+Update [FieldCustomization] Set OrderIndex = 107 WHERE Module = 'order' AND FieldName = 'declinedcomments'

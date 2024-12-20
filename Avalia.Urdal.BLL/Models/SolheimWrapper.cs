@@ -20,5 +20,6 @@
         public string OrderDeliveryDate { get; set; }
         public string OrderDeliveryTime { get;set; }
         public string PickupDelivery { get; set; }
+        public string City { get; set; }
     }
 }

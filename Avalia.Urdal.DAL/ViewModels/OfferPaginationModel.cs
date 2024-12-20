@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.Extensions;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
@@ -50,6 +51,9 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public int? AttachmentsCount { get; set; }
 
+        public DateTime? OfferSentAt { get; set; }
+        public DateTime? FollowupSent { get; set; }
+        public string FollowupSentType { get; set; }
         public int? Total { get; set; }
     }
 
@@ -64,6 +68,13 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Status_Color { get; set; }
 
         public string CustomerName { get; set; }
+        public string EquipmentFabricateName { get; set; }
+        public string EquipmentModelName { get; set; }
+        public string EquipmentCategoryName { get; set; }
+        public string BuildingName { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Total_Sale_Price { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Cost { get; set; }

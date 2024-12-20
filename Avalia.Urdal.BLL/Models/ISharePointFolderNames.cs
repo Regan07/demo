@@ -22,6 +22,7 @@
         string ProcessFolder { get; set; }
         string LeadFolder { get; set; }
         string InspectionFolder { get; set; }
+        string ServiceContractFolder { get; set; }
     }
 
     public class SharePointFolderNames : ISharePointFolderNames
@@ -47,5 +48,6 @@
         public string ProcessFolder { get; set; }
         public string InspectionFolder { get; set; }
         public string LeadFolder { get; set; }
+        public string ServiceContractFolder { get; set; }
     }
 }

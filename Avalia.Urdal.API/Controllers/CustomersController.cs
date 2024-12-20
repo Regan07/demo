@@ -425,6 +425,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Customer>> Put(
             [FromServices] ICustomerService customerServices,
+            [FromServices] IDBRepository<Contact> contactRepo,
             [FromBody] Dictionary<string, object> parameters, int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -432,6 +433,38 @@ namespace Avalia.Urdal.API.Controllers
             {
                 bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
                 var newObj = await _dBRepository.Update(obj, parameters);
+
+                if (obj.IsPrivateCustomer == true)
+                {
+                    
+                    var currentContactDetails = await contactRepo.GetMultiple(x => (x.FirstName + " " + x.LastName) == obj.Name);
+                    if (currentContactDetails != null && currentContactDetails.Any())
+                    {
+                        foreach (var contactDetail in currentContactDetails)
+                        {
+                            var nameParts = newObj.Name.Split(' ');
+                            contactDetail.FirstName = nameParts[0];
+                            contactDetail.LastName = string.Join(" ", nameParts.Skip(1));
+                            contactDetail.MobilePhone = newObj.Phone;
+                            contactDetail.Phone_Dialcode = newObj.Phone_Dialcode;
+                            contactDetail.Email = newObj.Email;
+                            var newContactObj = await contactRepo.Update(contactDetail);
+                        }
+                    }
+                }
+
+                var currentCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == obj.Id && x.IsDefault == true);
+                if (currentCustomerAddress != null)
+                {
+                    if (currentCustomerAddress.IsDefault == true)
+                    {
+                        currentCustomerAddress.Address1 = obj.Address;
+                        currentCustomerAddress.PostCode = obj.PostCode;
+                        currentCustomerAddress.City = obj.City;
+                        currentCustomerAddress.Country = obj.Country;
+                        var newAddress = await _customerAddressRepository.Update(currentCustomerAddress);
+                    }
+                }
 
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
                 {
@@ -578,6 +611,8 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
 
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "name";
+
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
             parameters.Add("@search", searchTerm);
@@ -594,7 +629,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerTypes", customerTypes);
 
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
-            parameters.Add("@status", paginationRequest.Status);
+            parameters.Add("@status", paginationRequest.Status ?? -1);
 
             parameters.Add("@meetingstatusid", paginationRequest.MeetingStatusId ?? 0);
             parameters.Add("@meetingtypeid", paginationRequest.MeetingTypeId ?? 0);
@@ -620,7 +655,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
             parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
-            parameters.Add("@customerClub", paginationRequest.CustomerClub);
+            parameters.Add("@customerClub", paginationRequest.CustomerClub ?? -1);
+            parameters.Add("@globalsearchcustomername", (bool)paginationRequest.GlobalSearchCustomerName);
 
             parameters.Add("@userId", _authServices.GetUserId());
             return parameters;

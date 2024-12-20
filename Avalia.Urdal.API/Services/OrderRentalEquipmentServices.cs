@@ -443,13 +443,13 @@ namespace Avalia.Urdal.API.Services
                             {
                                 var allProductIds = linesFromOrderOverviews.Where(x =>x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
 
-                                var products = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+                                var stockableProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && x.StockItem == true && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                                 bool isMissingWarehouseLocation = linesFromOrderOverviews.Any(line =>
-                                    products.Any(product => product.Id == line.Product_Id &&
+                                    stockableProducts.Any(product => product.Id == line.Product_Id &&
                                         (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
-                                var batchProducts = products.Where(x => x.BatchRequired).ToList();
+                                var batchProducts = stockableProducts.Where(x => x.BatchRequired).ToList();
                                 if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
                                 bool isMissingBatch = linesFromOrderOverviews.Any(line =>
                                     batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));

@@ -267,6 +267,11 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+                else
+                {
+                    string resultContent = await result.Content.ReadAsStringAsync();
+                    throw new Exception("Something went wrong during checklist tenant creation! Error: " + resultContent);
+                }
             }
             catch (Exception ex)
             {

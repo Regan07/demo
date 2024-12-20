@@ -500,6 +500,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", rowsPerPage + 1);
             parameters.Add("@search", searchTerm);
 
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "name";
+
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 

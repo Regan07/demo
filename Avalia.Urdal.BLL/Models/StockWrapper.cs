@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -59,6 +60,17 @@ namespace Avalia.Urdal.BLL.Models
         public decimal DiscountedNOK { get; set; }
     }
 
+    public class WarehouseReceivedOrderWrapperForCost : WarehouseReceivedOrder
+    {
+        public decimal? SoldQty { get; set; }
+    }
+
+    public class FIFOStockValue
+    {
+        public decimal? StockQty { get; set; }
+        public decimal? CostPrice { get; set; }
+    }
+
     public class StockPerLocation
     {
         public int WarehouseId { get; set; }
@@ -90,6 +102,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> LocationIds { get; set; }
         public int? ProductId { get; set; }
         public string LocationSearchTerm { get; set; }
+        public int? MainSupplier { get; set; }
+        public int? GroupId { get; set; }
         //public int Limit { get; set; }
         //public int Offset { get; set; }
         //public int Order { get; set; }

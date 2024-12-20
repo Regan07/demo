@@ -42,6 +42,14 @@ namespace Avalia.Urdal.API.Services
         {
             targetLocation = folderLocation;
             string currentPath = Directory.GetCurrentDirectory();
+
+
+            //configure spire
+            string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
+            Spire.Doc.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Xls.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Pdf.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+
             //Spire.License.LicenseProvider.SetLicenseFileFullPath(currentPath + "/license.elic.xml");
             var files = Directory.GetFiles(folderLocation);
             List<string> convertedFiles = new List<string>();

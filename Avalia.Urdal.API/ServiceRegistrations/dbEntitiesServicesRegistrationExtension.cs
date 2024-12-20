@@ -427,6 +427,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OfferAttachmentFile>, DBRepository<OfferAttachmentFile>>();
             services.AddScoped<IPDOData<OfferAttachmentFile>, PDOData<OfferAttachmentFile>>();
 
+            services.AddScoped<IDBRepository<ModuleAttachmentFile>, DBRepository<ModuleAttachmentFile>>();
+            services.AddScoped<IPDOData<ModuleAttachmentFile>, PDOData<ModuleAttachmentFile>>();
+
             services.AddScoped<IDBRepository<ProductOfferAttachment>, DBRepository<ProductOfferAttachment>>();
             services.AddScoped<IPDOData<ProductOfferAttachment>, PDOData<ProductOfferAttachment>>();
 
@@ -1015,6 +1018,24 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Shipment>, DBRepository<Shipment>>();
             services.AddScoped<IPDOData<Shipment>, PDOData<Shipment>>();
+
+            services.AddScoped<IDBRepository<ServiceContractType>, DBRepository<ServiceContractType>>();
+            services.AddScoped<IPDOData<ServiceContractType>, PDOData<ServiceContractType>>();
+            
+            services.AddScoped<IDBRepository<ServiceContractSetting>, DBRepository<ServiceContractSetting>>();
+            services.AddScoped<IPDOData<ServiceContractSetting>, PDOData<ServiceContractSetting>>();
+            
+            services.AddScoped<IDBRepository<ServiceContract>, DBRepository<ServiceContract>>();
+            services.AddScoped<IPDOData<ServiceContract>, PDOData<ServiceContract>>();
+
+            services.AddScoped<IDBRepository<ServiceContractFixedPriceAgreement>, DBRepository<ServiceContractFixedPriceAgreement>>();
+            services.AddScoped<IPDOData<ServiceContractFixedPriceAgreement>, PDOData<ServiceContractFixedPriceAgreement>>();
+
+            services.AddScoped<IDBRepository<ServiceContractEarningAndDiscount>, DBRepository<ServiceContractEarningAndDiscount>>();
+            services.AddScoped<IPDOData<ServiceContractEarningAndDiscount>, PDOData<ServiceContractEarningAndDiscount>>();
+
+            services.AddScoped<IDBRepository<ServiceContractHourPricing>, DBRepository<ServiceContractHourPricing>>();
+            services.AddScoped<IPDOData<ServiceContractHourPricing>, PDOData<ServiceContractHourPricing>>();
         }
     }
 }

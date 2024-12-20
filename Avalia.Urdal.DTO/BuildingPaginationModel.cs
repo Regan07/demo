@@ -28,5 +28,8 @@ namespace Avalia.Urdal.DTO
         public DateTime? Last_visit { get; set; }
         public int Total { get; set; }
         public string SharePoint_Id { get; set; }
+        public int? ServiceContractCount { get; set; }
+        public string ServiceContractIds { get; set; }
+        public string ServiceContractName { get; set; }
     }
 }

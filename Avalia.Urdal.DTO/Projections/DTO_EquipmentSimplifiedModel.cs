@@ -62,12 +62,15 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Building_Id { get; set; }
     }
+    public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerIdWithAreaId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId
+    {
+        public virtual int? EquipmentAreaId { get; set; }
+    }
 
     public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId
     {
         public virtual int? Customer_Id { get; set; }
     }
-
     public class DTO_EquipmentSosTrackingSimplifiedModel
     {
         public virtual int Id { get; set; }
