@@ -64,6 +64,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.DeliveryTerm> _deliveryTermRepository;
         private readonly IDBRepository<PaymentMethodBankDetail> _paymentMethodBankRepository;
         private readonly IDBRepository<PackingList> _packingListsRepository;
+        private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -120,6 +121,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
             IDBRepository<DAL.Models.DeliveryTerm> deliveryTermRepository,
             IDBRepository<PaymentMethodBankDetail> paymentMethodBankRepository,
+            IDBRepository<PaymentMethod> paymentMethodRepository,
             IOrderProductServices orderProductServices
            )
         {
@@ -166,6 +168,7 @@ namespace Avalia.Urdal.API.Services
             _paymentMethodBankRepository = paymentMethodBankRepository;
             _packingListsRepository = packingListsRepository;
             _ehfServices = ehfServices;
+            _paymentMethodRepository = paymentMethodRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -2601,17 +2604,25 @@ namespace Avalia.Urdal.API.Services
 
         private async Task checkIfPaymentMethodEnabled(int paymentMethodId)
         {
-            var paymentBankData = await _paymentMethodBankRepository.GetById(paymentMethodId);
-            if (paymentBankData != null)
+            var paymentMethodObj = await _paymentMethodRepository.GetById(paymentMethodId);
+            if (paymentMethodObj != null)
             {
-                if (string.IsNullOrEmpty(paymentBankData.Financial_Payment_Identifier) || string.IsNullOrWhiteSpace(paymentBankData.Financial_Payment_Identifier))
+                var paymentBankData = await _paymentMethodBankRepository.GetSingle(x => x.Id == paymentMethodObj.Id);
+                if (paymentBankData != null)
                 {
-                    throw new Exception("Account number is missing from PaymentBankDetails under systerm setting");
+                    if (string.IsNullOrEmpty(paymentBankData.Financial_Payment_Identifier) || string.IsNullOrWhiteSpace(paymentBankData.Financial_Payment_Identifier))
+                    {
+                        throw new Exception("Account number is missing from PaymentBankDetails under systerm setting");
+                    }
+                }
+                else
+                {
+                    throw new Exception("Account number is missing from PaymentBankDetails under systerm setting!");
                 }
             }
             else
             {
-                throw new Exception("Account number is missing from PaymentBankDetails under systerm setting!");
+                throw new Exception("Paymentmethod is missing from the Order!");
             }
         }
 
