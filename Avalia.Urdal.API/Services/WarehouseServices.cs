@@ -1136,7 +1136,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
+                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 3, MidpointRounding.AwayFromZero);
 
                 var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
                 if (productObj != null)
@@ -1304,7 +1304,7 @@ namespace Avalia.Urdal.API.Services
                         discountedPrice = discounted;
                     }
                 }
-                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
+                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 3, MidpointRounding.AwayFromZero);
 
                 if (productSupplier != null && productSupplier.CurrencyId > 0)
                 {
@@ -1458,10 +1458,10 @@ namespace Avalia.Urdal.API.Services
 
                                 var supplierDiscountedPrice = ((productSupplier.Discounted ?? 0) / unitMatrixQty);
 
-                                orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 2, MidpointRounding.AwayFromZero);
+                                orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 3, MidpointRounding.AwayFromZero);
                             }
 
-                            orderItemsModel.ProductSupplierCostNOKPrice = Math.Round(productSupplier.RealCostNOK ?? 0, 2, MidpointRounding.AwayFromZero);
+                            orderItemsModel.ProductSupplierCostNOKPrice = Math.Round(productSupplier.RealCostNOK ?? 0, 3, MidpointRounding.AwayFromZero);
                         }
                     }
                     else
@@ -1733,7 +1733,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     netPrice *= saleOrderExchangeRate;
 
-                                    netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                                    netPrice = Math.Round(netPrice, 3, MidpointRounding.AwayFromZero);
                                 }
                                 //now the calculated netPrice is the price in NOK
                                 netPriceNOK = netPrice;
@@ -1756,7 +1756,7 @@ namespace Avalia.Urdal.API.Services
 
                                 netPrice /= supplierOrderExchangeRate;
 
-                                netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                                netPrice = Math.Round(netPrice, 3, MidpointRounding.AwayFromZero);
                             }
                             else if (saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId != 0 && saleOrderObj.InvoiceCurrencyId != defaultCurrencyObj.Id)
                             {
@@ -1776,12 +1776,12 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     netPriceNOK *= saleOrderExchangeRate;
 
-                                    netPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
+                                    netPriceNOK = Math.Round(netPriceNOK, 3, MidpointRounding.AwayFromZero);
                                 }
                             }
 
-                            decimal costPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
-                            decimal costPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
+                            decimal costPrice = Math.Round(netPrice, 3, MidpointRounding.AwayFromZero);
+                            decimal costPriceNOK = Math.Round(netPriceNOK, 3, MidpointRounding.AwayFromZero);
                             warehouseOrderItem.CostPrice = costPrice;
                             warehouseOrderItem.CostPriceNOK = costPriceNOK;
                             warehouseOrderItem.Discount = 0;
