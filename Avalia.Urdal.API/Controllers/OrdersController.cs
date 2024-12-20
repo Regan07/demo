@@ -708,6 +708,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("create_store_sale")]
+        public async Task<Order> CreateOrders([FromBody] Order order)
+        {
+            return await _orderServices.CreateStoreSaleOrder(order);
+        }
+
+        [HttpGet("get_product_with_stock/{value}")]
+        public async Task<ActionResult<ProductsViewWithStock>> GetProductWithStock(string value)
+        {
+            return await _orderServices.GetProductView(value);
+        }
+
+        [HttpPost]
         [Route("set_order_as_fixed_price/{id}")]
         public async Task<ActionResult<bool>> SetOrderAsFixedPrice(int id, bool is_fixed_price)
         {
@@ -2342,7 +2355,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("get_order_counts")]
         public async Task<ActionResult<OrdersTotal>> GetTotalCount([FromServices] IDBRepository<WarehouseOrder> warehouseOrder,
             [FromServices] IDBRepository<CCSheet> ccsheetRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IWarehouseServices warehousServices)
         {
             var myWarehouses = await warehousServices.GetMyWarehouses();
@@ -2358,7 +2370,8 @@ namespace Avalia.Urdal.API.Controllers
                 getSupplierCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
                 getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId) && myWarehouseIds.Contains(x.DestinationWarehouseId ?? 0));
                 getAdjustmentCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
-                getOrderCount = await orderRepository.GetTotalCount(); // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales == null || (x.StoreSales != null && (bool)!x.StoreSales))).Count();
+                getOrderCount = await _dBRepository.GetTotalCount(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_INVOICED && x.StoreSales != true);
+                getStoreSaleCount = await _dBRepository.GetTotalCount(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_INVOICED && x.StoreSales == true);
                 getCCSheetCount = await ccsheetRepository.GetTotalCount(x => (x.Status == Constants.CCSHEET_STATE_ON_GOING || (x.EditCount <= 1 && (x.HavingConflict != null && (bool)x.HavingConflict))) && myWarehouseIds.Contains(x.WarehouseId));
             }
             OrdersTotal ordersTotal = new OrdersTotal
@@ -2371,6 +2384,14 @@ namespace Avalia.Urdal.API.Controllers
                 StoreSaleTotal = getStoreSaleCount
             };
             return ordersTotal;
+        }
+
+        [HttpGet("get_order_by_number/{number}")]
+        public async Task<ActionResult<Order>> GetOrderByNumber(int number)
+        {
+            var getObj = await _dBRepository.GetSingle(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_INVOICED && x.Number == number);
+            if (getObj != null) return getObj;
+            return null;
         }
 
         [HttpPost]

@@ -35,12 +35,19 @@ namespace Avalia.Urdal.API.Controllers
             return await _orderOverviewServices.SavePackingList(order_id, 0, models);
         }
 
-        //[HttpPost]
-        //[Route("reverse_packing/{order_id}")]
-        //public async Task ReversePacking(int order_id, bool putBackStock, [FromBody] List<PackingListSaveModel> models)
-        //{
-        //    await _orderOverviewServices.ReversePackingList(order_id, models, putBackStock);
-        //}
+        [HttpPost]
+        [Route("quick_packing")]
+        public async Task<bool> QuickPacking(QuickPickModel model)
+        {
+            return await _orderOverviewServices.QuickPickHandler(model);
+        }
+
+        [HttpPost]
+        [Route("reverse_packing/{order_id}")]
+        public async Task ReversePacking(int order_id, bool putBackStock, [FromBody] List<PackingListSaveModel> models)
+        {
+            await _orderOverviewServices.ReversePackingList(order_id, models, putBackStock);
+        }
 
         [HttpPost]
 
