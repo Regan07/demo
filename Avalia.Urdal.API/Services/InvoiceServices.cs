@@ -2607,7 +2607,7 @@ namespace Avalia.Urdal.API.Services
             var paymentMethodObj = await _paymentMethodRepository.GetById(paymentMethodId);
             if (paymentMethodObj != null)
             {
-                var paymentBankData = await _paymentMethodBankRepository.GetSingle(x => x.Id == paymentMethodObj.Id);
+                var paymentBankData = await _paymentMethodBankRepository.GetSingle(x => x.PaymentMethod1Id == paymentMethodObj.Id);
                 if (paymentBankData != null)
                 {
                     if (string.IsNullOrEmpty(paymentBankData.Financial_Payment_Identifier) || string.IsNullOrWhiteSpace(paymentBankData.Financial_Payment_Identifier))
