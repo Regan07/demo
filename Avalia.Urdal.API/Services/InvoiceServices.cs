@@ -68,6 +68,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IInvoicePdfServices _invoicePdfServices;
+        private readonly IEHFServices _ehfServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IOrderProductServices _orderProductServices;
@@ -112,6 +113,7 @@ namespace Avalia.Urdal.API.Services
             IDocumentManagementServices documentManagementServices,
             IOrderOverviewServices orderOverviewServices,
             IInvoicePdfServices invoicePdfServices,
+            IEHFServices ehfServices,
             IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentsRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentsRepository,
             IDBRepository<DAL.Models.DeliveryTerm> deliveryTermRepository,
@@ -160,6 +162,7 @@ namespace Avalia.Urdal.API.Services
             _deliveryTermRepository = deliveryTermRepository;
             _paymentMethodBankRepository = paymentMethodBankRepository;
             _packingListsRepository = packingListsRepository;
+            _ehfServices = ehfServices;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -2469,9 +2472,18 @@ namespace Avalia.Urdal.API.Services
                     locale = customerObj.Language;
                 }
             }
-            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
-            InvoiceHelper.ValidateCommonSettingDataForInvoiceDetails(commonSetting, locale);
 
+            bool isPaymentMethod1Enabled = await _ehfServices.CheckIfPaymentMethod1IsEnabled();
+            if (isPaymentMethod1Enabled)
+            {
+                await checkIfPaymentMethodEnabled(order.PaymentMethod1 ?? 0);
+            }
+            else
+            {
+                var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
+                InvoiceHelper.ValidateCommonSettingDataForInvoiceDetails(commonSetting, locale);
+            }
+            
             //check the orderoverview records
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
@@ -2562,6 +2574,22 @@ namespace Avalia.Urdal.API.Services
             }
 
             return false;
+        }
+
+        private async Task checkIfPaymentMethodEnabled(int paymentMethodId)
+        {
+            var paymentBankData = await _paymentMethodBankRepository.GetById(paymentMethodId);
+            if (paymentBankData != null)
+            {
+                if (string.IsNullOrEmpty(paymentBankData.Financial_Payment_Identifier) || string.IsNullOrWhiteSpace(paymentBankData.Financial_Payment_Identifier))
+                {
+                    throw new Exception("Account number is missing from PaymentBankDetails under systerm setting");
+                }
+            }
+            else
+            {
+                throw new Exception("Account number is missing from PaymentBankDetails under systerm setting!");
+            }
         }
 
         public async Task<IEnumerable<Invoice>> GetExistingStandardInvoices(int orderId)
