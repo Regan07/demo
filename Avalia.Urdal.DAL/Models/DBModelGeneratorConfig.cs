@@ -8266,6 +8266,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PropertyName { get; set; }
         public virtual string OldValue { get; set; }
         public virtual string NewValue { get; set; }
+        public virtual string OldValueName { get; set; }
+        public virtual string NewValueName { get; set; }
 
     }
 }

@@ -4,6 +4,8 @@ using Avalia.Urdal.DAL.Models;
 using Azure.Core.GeoJson;
 using Dapper;
 using Hangfire;
+using Hangfire.Storage.Monitoring;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -28,6 +30,35 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             _connectionStringProvider = connectionStringProvider;
         }
 
+        private List<string> getPropertiesTobePreventedFromAudit(string tableName)
+        {
+            List<string> propertiesTobePreventedFromAudit = new List<string>();
+            switch (tableName)
+            {
+                case nameof(Customer):
+                    {
+                        new List<string> { 
+                                            //customer fields
+                                            nameof(Customer.UpdatedAt),
+                                            nameof(Customer.SharePoint_Id),
+                                            nameof(Customer.SharePoint_Link),
+                                            nameof(Customer.CreatedAt)
+                                        };
+                    }
+                    break;
+                case nameof(Order):
+                    {
+                        new List<string> {
+                                            nameof(Order.Created_By),
+                                            nameof(Order.Created_On)
+                                        };
+                    }
+                    break;
+            }
+
+            return propertiesTobePreventedFromAudit;
+        }
+
         [AutomaticRetry(Attempts = 1)]
         public async Task InsertDBAuditLogs<T>(string dbName, string connectionStringId, int userId, int recordId, T oldObj, T newObj)
         {
@@ -36,51 +67,120 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 List<DBAuditLog> changes = new List<DBAuditLog>();
 
                 var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+                var tableName = typeof(T).Name;
 
                 foreach (var property in properties)
                 {
-                    // Skip if the property is not readable or writable
-                    if (!property.CanRead || !property.CanWrite)
+                    var propertiesTobePreventedFromAudit = getPropertiesTobePreventedFromAudit(tableName);
+                    
+                    if (propertiesTobePreventedFromAudit.Any(x => x == property.Name))
+                    {
                         continue;
+                    }
+                    
+                    if (!property.CanRead || !property.CanWrite)
+                    {
+                        continue;
+                    }
 
-                    var oldValue = property.GetValue(oldObj);
-                    var newValue = property.GetValue(newObj);
+
+                    var oldValue = property.GetValue(oldObj)?.ToString();
+                    var newValue = property.GetValue(newObj)?.ToString();
 
                     if (!Equals(oldValue, newValue))
                     {
+                        // Dynamically resolve display names for specific properties
+                        string oldValueName = null, newValueName = null;
+                        (oldValueName, newValueName) = ResolveDisplayNames(connectionStringId, dbName, tableName, property.Name, oldValue, newValue);
+
                         changes.Add(new DBAuditLog
                         {
-                            TableName = typeof(T).Name,
+                            TableName = tableName,
                             RecordId = recordId,
                             DateOn = DateTime.Now,
                             UserId = userId,
                             PropertyName = property.Name,
-                            OldValue = oldValue?.ToString(),
-                            NewValue = newValue?.ToString()
+                            OldValue = oldValue,
+                            NewValue = newValue,
+                            OldValueName = oldValueName,
+                            NewValueName = newValueName
                         });
                     }
                 }
 
-                if (changes != null && changes.Count > 0)
+                if (changes.Any())
                 {
                     string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
                     connString = string.Format(connString, dbName);
+
                     using (var _con = new SqlConnection(connString))
                     {
                         _con.Open();
 
                         foreach (var dbLog in changes)
                         {
-                            //insert the ChangeLog
+
                             string insertQuery = @"
-                                                INSERT INTO DBAuditLog (TableName, RecordId, DateOn, UserId, PropertyName, OldValue, NewValue)
-                                                VALUES (@TableName, @RecordId, @DateOn, @UserId, @PropertyName, @OldValue, @NewValue);";
+                                INSERT INTO DBAuditLog (TableName, RecordId, DateOn, UserId, PropertyName, OldValue, NewValue, OldValueName, NewValueName)
+                                VALUES (@TableName, @RecordId, @DateOn, @UserId, @PropertyName, @OldValue, @NewValue, @OldValueName, @NewValueName);";
 
                             await _con.ExecuteAsync(insertQuery, dbLog);
                         }
                     }
                 }
             }
+        }
+
+        private (string OldValueName, string NewValueName) ResolveDisplayNames(string connectionStringId, string dbName, string tableName, string propertyName, string oldValue, string newValue)
+        {
+            string oldValueName = null, newValueName = null;
+
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                string query = string.Empty;
+                switch (tableName)
+                {
+                    case nameof(Customer):
+                        query = getQueryForCustomer();
+                        break;
+                    case nameof(Order):
+                        query = getQueryForOrder();
+                        break;
+                }
+
+                if (!string.IsNullOrEmpty(query))
+                {
+
+                    oldValueName = _con.QueryAsync<string>(query, new { PropertyName = propertyName, Value = oldValue }).Result.FirstOrDefault();
+
+                    newValueName = _con.QueryAsync<string>(query, new { PropertyName = propertyName, Value = newValue }).Result.FirstOrDefault(); // Second result corresponds to NewValue
+                }
+
+            }
+
+            return (oldValueName, newValueName);
+        }
+
+        private string getQueryForCustomer()
+        {
+            string query = @"SELECT 
+                                CASE 
+		                            WHEN @PropertyName = 'CurrencyId' THEN (Select Name From CurrencyList Where Id = @value)
+		                            WHEN @PropertyName = 'Company_Id' THEN (Select Name From Customer Where Id = @value)
+                                    ELSE NULL 
+                                END";
+
+            return query;
+        }
+
+        private string getQueryForOrder()
+        {
+            string query = @"";
+
+            return query;
         }
     }
 }

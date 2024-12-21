@@ -323,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
                         customerHistory.CustomerId = auditLog.RecordId;
                         customerHistory.CreatedOn = auditLog.DateOn;
                         customerHistory.CreatedBy = auditLog.UserId;
-                        customerHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{(!string.IsNullOrEmpty(auditLog.OldValue) ? auditLog.OldValue : "--")}</b>   to   <b>{(!string.IsNullOrEmpty(auditLog.NewValue) ? auditLog.NewValue : "--")}</b>";
+                        customerHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{(!string.IsNullOrEmpty(auditLog.OldValueName) ? auditLog.OldValueName : "--")}</b>   to   <b>{(!string.IsNullOrEmpty(auditLog.NewValueName) ? auditLog.NewValueName : "--")}</b>";
                         lists.Add(customerHistory);
                     }
                 }
