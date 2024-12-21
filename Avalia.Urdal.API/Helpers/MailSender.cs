@@ -118,6 +118,7 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             newMail.html_body = body;
+            newMail.text_body = CommonHelper.StripHTML(body);
 
             if (To != null)
             {

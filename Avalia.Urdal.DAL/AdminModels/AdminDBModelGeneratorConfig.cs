@@ -223,5 +223,18 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string Domain { get; set; }
         public virtual string UniqueToken { get; set; }
     }
+
+
+    [Table("DigiQuipConfig", Schema = "dbo")]
+    public partial class DigiQuipConfig
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AppId { get; set; }
+        public virtual string AppSecret { get; set;}
+        public virtual string AccessToken { get; set;}
+        public virtual DateTime? AccessTokenExpiresAt { get;set;}
+    }
 }
 
