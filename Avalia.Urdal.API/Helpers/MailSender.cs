@@ -12,6 +12,7 @@ using System.Net.Http.Headers;
 using System.Net.Mail;
 using System.Threading;
 using System.Threading.Tasks;
+using HtmlAgilityPack;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -118,6 +119,17 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             newMail.html_body = body;
+
+            if(!string.IsNullOrEmpty(body))
+            {
+                try
+                {
+                    HtmlDocument htmlDoc = new HtmlDocument();
+                    htmlDoc.LoadHtml(body);
+                    newMail.text_body = htmlDoc.DocumentNode.InnerText;
+                }
+                catch  { }
+            }
 
             if (To != null)
             {
