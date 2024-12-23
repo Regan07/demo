@@ -215,6 +215,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
+                await _syncForIntegrations.On_CustomerAddressDelete(obj);
                 return true;
             }
             else

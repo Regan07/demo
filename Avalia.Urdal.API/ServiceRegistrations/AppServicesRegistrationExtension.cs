@@ -10,6 +10,8 @@ using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Hours;
+using Avalia.Urdal.API.Services.Integration.Shopify;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.NotificationServices;
@@ -196,6 +198,18 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICordelHangfireServices, CordelHangfireServices>();
             services.AddScoped<IOrderProductServices, OrderProductServices>();
             services.AddScoped<IVismaLakksHangfireServices, VismaLakksHangfireServices>();
+            services.AddScoped<ICertificateServices, CertificateServices>();
+            services.AddScoped<ITurnOverReportServices, TurnOverReportServices>();
+            services.AddScoped<IFactoringServices, FactoringServices>();
+            services.AddScoped<IXledgerServices, XledgerServices>();
+
+            services.AddScoped<IShopifyHelperServices, ShopifyHelperServices>();
+            services.AddScoped<IShopifyIncomingCustomerServices, ShopifyIncomingCustomerServices>();
+            services.AddScoped<IShopifyCustomerServices, ShopifyCustomerServices>();
+            services.AddScoped<IShopifyCustomerHelperServices, ShopifyCustomerHelperServices>();
+            services.AddScoped<IShopifyOrderServices, ShopifyOrderServices>();
+            services.AddScoped<IShopifyPickingServices, ShopifyPickingServices>();
+            services.AddScoped<IShopifyProductServices, ShopifyProductServices>();
             services.AddScoped<IFIFOCostCalculationServices, FIFOCostCalculationServices>();
         }
     }

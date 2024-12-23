@@ -23,6 +23,18 @@ namespace Avalia.Urdal.BLL.Models
         public string Comments { get; set; }
     }
 
+    public class QuickPickModel
+    {
+        public int Id { get; set; } // orderoverview_id!
+        public int Order_Id { get; set; } // orderoverview_id!
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+        public string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal PackQty { get; set; }
+    }
+
     public class PackingListViewModel : PackingList
     {
         public string PackedByName { get; set; }
@@ -35,4 +47,28 @@ namespace Avalia.Urdal.BLL.Models
         public decimal NewPackedQty { get; set; }
     }
 
+    public class PackingListItemReportModel
+    {
+        public int Id { get; set; }
+        public int OrderOverviewId { get; set; }
+        public string OrderOverview_Description { get; set; }
+        public string OrderOverview_Batchnumber { get; set; }
+        public string OrderOverview_Number { get; set; }
+        public string OrderOverview_Comments { get; set; }
+        public int PackinglistId { get; set; }
+        public string ProductUnit_Translations { get; set; }
+        public DateTime? Packinglist_DateOn { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal AlreadyPackedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal PackedQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal RestQty { get; set; }
+    }
 }

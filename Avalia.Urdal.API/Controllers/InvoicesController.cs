@@ -267,6 +267,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("complete_invoice_by_vipps/{id}")]
+        public async Task<ActionResult<Invoice>> CompleteInvoieWithVipps(int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                Dictionary<string, object> updateProperty = new Dictionary<string, object>();
+                updateProperty.Add("isvipps", 1);
+                updateProperty.Add("completion_type", 5);
+                updateProperty.Add("status", Constants.INVOICE_STATUS_COMPLETED);
+
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<InvoicePaginationModel>>> PaginateAndFilter(InvoicePaginationRequest paginationRequest)
         {
@@ -794,17 +814,96 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
-        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids)
+        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids, bool isVippsPayment)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, ids.ids);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, ids.ids, isVippsPayment);
             return invoice;
+        }
+
+        [HttpPost]
+        [Route("cancel_vipps_payments")]
+        public async Task<ActionResult<bool>> BulkSaveForCredit(MultipleIntIds ids)
+        {
+            if (ids.ids != null)
+            {
+                foreach (var id in ids.ids)
+                {
+                    var invoiceObj = await _dBRepository.GetById(id);
+                    if (invoiceObj != null)
+                    {
+                        Invoice creditNote = new Invoice();
+                        creditNote = CommonHelper.Clone(invoiceObj);
+                        creditNote.Id = 0;
+                        creditNote.Number = 0;
+                        creditNote.Type = Constants.INVOICE_TYPE_VIPPS_CREDITNOTE;
+                        creditNote.Status = Constants.INVOICE_STATUS_COMPLETED;
+                        creditNote.Completion_Type = 5;
+                        creditNote.Invoice_Date = DateTime.Now;
+                        creditNote.Due_Date = DateTime.Now;
+                        creditNote.IsVipps = true;
+                        creditNote.Invoice_Ref = id;
+
+                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false);
+
+                        InvoiceItemBulkSave invoiceItems = new InvoiceItemBulkSave();
+                        List<InvoiceItem> creditnoteItems = new List<InvoiceItem>();
+                        var creditNoteItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == id && (x.IsCredited == null || (x.IsCredited != null && !(bool)x.IsCredited)));
+                        if (creditNoteItems != null && creditNoteItems.Count() > 0)
+                        {
+                            decimal totalSum = 0;
+                            decimal mva = 0;
+                            decimal totalDB = 0;
+
+                            foreach (var item in creditNoteItems)
+                            {
+                                item.Id = 0;
+                                item.Qty = -item.Qty;
+                                item.Discount = item.Discount;
+                                item.DG = -item.DG;
+                                item.Sum_Ex_Vat = -item.Sum_Ex_Vat;
+                                item.Price = -item.Price;
+                                item.Cost = -item.Cost;
+                                item.DB = -item.DB;
+
+                                totalSum = totalSum + (decimal)item.Sum_Ex_Vat;
+                                decimal dgSum = item.DB ?? 0;
+                                totalDB = totalDB + dgSum;
+                                mva = mva + (decimal)(item.Sum_Ex_Vat * item.Vat / 100);
+                                mva = Math.Round(mva, 2, MidpointRounding.AwayFromZero);
+
+                                creditnoteItems.Add(item);
+                            }
+
+                            creditNote.Total_Sum = totalSum;
+                            decimal grandTotal = Math.Round(totalSum + mva, 2, MidpointRounding.AwayFromZero);
+
+                            creditNote.Grand_Total = grandTotal;
+                            creditNote.Rounding_Value = Math.Round((grandTotal - CommonHelper.Truncate(grandTotal, 0)), 2, MidpointRounding.AwayFromZero);
+
+                            creditNote.DG_Sum = Math.Round(totalDB, 2, MidpointRounding.AwayFromZero);
+                            var dgPercentage = creditNote.DG_Sum * 100;
+                            dgPercentage = creditNote.DG_Sum * 100 / creditNote.Total_Sum;
+                            dgPercentage = Math.Round(dgPercentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                            creditNote.DG_Percentage = -dgPercentage;
+
+                            creditNote = await _dBRepository.Update(creditNote);
+                        }
+
+                        invoiceItems.Items = creditnoteItems;
+
+                        await _invoiceServices.BulkSaveForCreditNote(creditNote.Id, invoiceItems);
+                    }
+                }
+            }
+
+            return true;
         }
 
         [HttpPost]
         [Route("create_invoice_from_order_for_rental/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleInvoiceableIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, null, ids.InvoiceDate);//27.3.2024 removing passing orderline ids, because we have made things to invoice all the lines
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, null, false, ids.InvoiceDate);//27.3.2024 removing passing orderline ids, because we have made things to invoice all the lines
 
             if (invoice != null)
             {
@@ -902,13 +1001,13 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await orderProductsRepository.Add(list[i]);
                     }
                 }
-                var orderOverviews = await _orderOverviewServices.AddOrUpdateFromProduct(list);
+                var orderOverviews = await _orderOverviewServices.AddOrUpdateFromProduct(list, null);
 
                 //Create invoice
                 if (orderOverviews != null && orderOverviews.Count > 0)
                 {
                     var orderOverviewIds = orderOverviews.Select(x => x.Id).ToList();
-                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
+                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, false);
                 }
 
             }
@@ -1395,7 +1494,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
@@ -1643,8 +1742,100 @@ namespace Avalia.Urdal.API.Controllers
                 canCustomerReceiveEfaktura = await CheckForCustomerCanReceiveEFaktura(invoiceObj, compelloEInvoiceConfiguration);
             }
             return canCustomerReceiveEfaktura;
-
         }
+
+        [HttpPost]
+        [Route("get_invoice_for_factoring")]
+        public async Task<ActionResult<InvoicesResultForNordea>> GetInvoicesForNordea(
+            [FromServices] IFactoringServices factoringServices,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                return await factoringServices.GetInvoiceForNordeas(ids.ids);
+            }
+            return NotFound();
+        }
+
+        [HttpPost]
+        [Route("generate_and_share_factoring")]
+        public async Task<ActionResult<string>> GenerateAndShareNordea(
+            [FromServices] IFactoringServices nordeaServices,
+            NordeaShareModel model)
+        {
+            return await nordeaServices.GenerateReportAndShare(model);
+        }
+
+        [HttpPost]
+        [Route("export_for_xledger")]
+        public async Task<ActionResult<string>> ExportForXledger(
+            [FromServices] IXledgerServices xledgerServices,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                var filePath = await xledgerServices.CreateImportFile(ids.ids);
+                return Path.GetFileName(filePath);
+            }
+            return NotFound();
+        }
+
+        [HttpPost]
+        [Route("share_export_for_xledger")]
+        public async Task<ActionResult<bool>> ShareExportForXledger(
+            [FromServices] IXledgerServices xledgerServices,
+            xLedgerShareModel model)
+        {
+            return await xledgerServices.SharexLedger(model);
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data")]
+        public async Task<ActionResult<TurnoverResultModel>> GetTurnoverRecords(
+            [FromServices] ITurnOverReportServices turnOverReportServices,
+            TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetTurnoverData(model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data_with_grouping")]
+        public async Task<ActionResult<List<TurnOverReportPerYearForDashboard>>> GetTurnOverData([FromServices] ITurnOverReportServices turnOverReportServices,
+                                                                                TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetOverallTurnoverResult(false, model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data_per_customer_with_period")]
+        public async Task<ActionResult<List<TurnOverReportPerYearForCustomerGrouping>>> GetTurnOverDataForCustomerGrouping([FromServices] ITurnOverReportServices turnOverReportServices,
+                                                                                TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetOverallTurnoverResultForCustomerGrouping(model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data_per_customer")]
+        public async Task<ActionResult<List<TurnOverReportPerCustomer>>> GetTurnOverDataPerCustomer([FromServices] ITurnOverReportServices turnOverReportServices,
+                                                                                TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetTurnOverReportPerCustomers(model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("generate_excel_turnover")]
+        public async Task<ActionResult<string>> GenerateExcelTurnover(
+            [FromServices] ITurnOverReportServices turnOverReportServices,
+            TurnoverRequestModel model)
+        {
+            var filePath = await turnOverReportServices.ExportTurnoverData(model);
+            return Path.GetFileName(filePath);
+        }
+
         private async Task<bool> CheckForCustomerCanReceiveEFaktura(Invoice invoiceObj, ICompelloEInvoiceConfiguration compelloEInvoiceConfiguration)
         {
             bool canCustomerReceiveEfaktura = false;
@@ -1718,7 +1909,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 locale = "no";
             }
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
 
             var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale, isReminderInvoice);

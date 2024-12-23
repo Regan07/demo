@@ -130,6 +130,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenantObj = await getTenantByDbName(tenant.DbName);
 
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<OfferStatusList> offerStatusListRepository = new DBRepository<OfferStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null
                 && new List<int>() { Constants.OFFER_STATE_ACCEPTED, Constants.OFFER_STATE_DECLINED, Constants.OFFER_STATE_CONTACT_ME }.Contains(status))
@@ -150,6 +151,13 @@ namespace Avalia.Urdal.API.Controllers
                 if (offerObj.Status == Constants.OFFER_STATE_DECLINED) offerObj.DeclinedComments = model.DeclinedComments;
                 offerObj.IsUserActionSubmitted = true;
                 await offersRepository.Update(offerObj);
+
+                var offerStatus = await offerStatusListRepository.GetSingle(x => x.Id == offerObj.Status);
+                if (offerStatus != null)
+                {
+                    offerObj.Probability = offerStatus.Probability;
+                    await offersRepository.Update(offerObj);
+                }
 
                 //add history
                 IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);

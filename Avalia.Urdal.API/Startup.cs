@@ -35,6 +35,7 @@ using Avalia.Urdal.DTO;
 using Avalia.Urdal.DAL;
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Linq;
+using Avalia.Urdal.API.Middlewares;
 
 namespace Avalia.Urdal.API
 {
@@ -278,6 +279,7 @@ namespace Avalia.Urdal.API
             app.UseHttpsRedirection();
             app.UseRouting();
             app.UseCors("CORS");
+            app.UseMiddleware<QueryTokenMiddleware>();
             app.UseAuthorization();
             app.UseAuthentication();
 

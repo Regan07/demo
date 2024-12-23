@@ -50,6 +50,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectAddress_PostCode { get; set; }
 
         public int? AttachmentsCount { get; set; }
+        public string InvoiceToName { get; set; }
+        public int? InvoiceTo_Custom_Number { get; set; }
 
         public DateTime? OfferSentAt { get; set; }
         public DateTime? FollowupSent { get; set; }

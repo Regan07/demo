@@ -366,11 +366,11 @@ namespace Avalia.Urdal.API.Services
 
             var vismaBatch = new VismaBusinessBatch();
             vismaBatch.origin = 1; // Manual register
-            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
             {
                 vismaBatch.voucherSeriesNo = configModel.InvoiceVoucherSeriesNo ?? 0;
             }
-            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
             {
                 vismaBatch.voucherSeriesNo = configModel.CreditNoteVoucherSeriesNo ?? 0;
             }
@@ -448,7 +448,7 @@ namespace Avalia.Urdal.API.Services
             string description = string.Empty;
             if (string.IsNullOrEmpty(invoice.Comments))
             {
-                description = $"{(invoice.Type == Constants.INVOICE_TYPE_INVOICE ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}.";
+                description = $"{((invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}.";
             }
             else
             {
@@ -516,14 +516,14 @@ namespace Avalia.Urdal.API.Services
                 invoiceVocher.debitTaxCode = 0;
                 invoiceVocher.creditTaxCode = 0;
 
-                if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                 {
                     invoiceVocher.voucherType = configModel.InvoiceVoucherType ?? 0;
                     invoiceVocher.text = configModel.InvoiceVoucherName;
 
                     invoiceVocher.debitAccountNo = orderCustomerNumber;
                 }
-                else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
                 {
                     invoiceVocher.voucherType = configModel.CreditNoteVoucherType ?? 0;
                     invoiceVocher.text = configModel.CreditNoteVoucherName;
@@ -594,7 +594,7 @@ namespace Avalia.Urdal.API.Services
 
                     var totalPerSaleAccount = item.Sum(x => x.Price ?? 0);
 
-                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                     {
                         saleAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
                         saleAccountLine.text = configModel.InvoiceVoucherName;
@@ -603,7 +603,7 @@ namespace Avalia.Urdal.API.Services
                         saleAccountLine.creditTaxCode = creditVatCode;
 
                     }
-                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
                     {
                         saleAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
                         saleAccountLine.text = configModel.CreditNoteVoucherName;
@@ -676,7 +676,7 @@ namespace Avalia.Urdal.API.Services
 
                     var totalPerCostAccount = item.Sum(x => (x.Qty ?? 0) * (x.Net_Price ?? 0));
 
-                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                     {
                         costAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
                         costAccountLine.text = configModel.InvoiceVoucherName;
@@ -685,7 +685,7 @@ namespace Avalia.Urdal.API.Services
                         // costAccountLine.debitTaxCode = creditVatCode;
 
                     }
-                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
                     {
 
                         costAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
@@ -759,7 +759,7 @@ namespace Avalia.Urdal.API.Services
 
                     var totalPerCostAccount = item.Sum(x => (x.Qty ?? 0) * (x.Net_Price ?? 0));
 
-                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                     {
                         costAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
                         costAccountLine.text = configModel.InvoiceVoucherName;
@@ -768,7 +768,7 @@ namespace Avalia.Urdal.API.Services
                         // costAccountLine.debitTaxCode = creditVatCode;
 
                     }
-                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
                     {
 
                         costAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
@@ -797,12 +797,12 @@ namespace Avalia.Urdal.API.Services
                 roundingAccountLine.creditTaxCode = 0;
                 roundingAccountLine.debitTaxCode = 0;
 
-                if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                 {
                     roundingAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
                     roundingAccountLine.text = configModel.InvoiceVoucherName;
                 }
-                else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
                 {
                     roundingAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
                     roundingAccountLine.text = configModel.CreditNoteVoucherName;

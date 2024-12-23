@@ -47,10 +47,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<Translation> _translationRepo;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _loggerManager;
+        private readonly IOrderServices _orderServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -65,10 +67,12 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<Translation> translationRepo,
+            IDBRepository<Product> productRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices,
-            ILoggerManager loggerManager)
+            ILoggerManager loggerManager,
+            IOrderServices orderServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -87,7 +91,9 @@ namespace Avalia.Urdal.API.Controllers
             _translationRepo = translationRepo;
             _stockServices = stockServices;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
+            _productRepository = productRepository;
             _loggerManager = loggerManager;
+            _orderServices = orderServices;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -102,6 +108,24 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
 
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
+
+            if (filter.StockFilter != null)
+            {
+                switch (filter.StockFilter)
+                {
+                    case StockFilter.StockAvailable:
+                        list = list.Where(x => (x.Product_Available > x.Qty) || x.IsPackage == true);
+                        break;
+                    case StockFilter.Backlog:
+                        list = list.Where(x => (x.Product_Available < x.Qty));
+                        break;
+                    case StockFilter.Picked:
+                        list = list.Where(x => (x.IsPackedAndStockAdjusted  == true) || x.IsPackage == true);
+                        break;
+                    default:
+                        break;
+                }
+            }
 
             return list;
         }
@@ -366,6 +390,14 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.Supplier_InvoiceNumber = null;
             orderOverViewClone.IsSentForPriceRequest = null;
             orderOverViewClone.IsSupplierOrderCreatedByBackOrder = null;
+            orderOverViewClone.ShopifyId = null;
+            orderOverViewClone.StockNotAdjustedDuringCredit = null;
+            orderOverViewClone.IsFixedPriceRowForCredit = null;
+            orderOverViewClone.AttachDataSheet = null;
+            orderOverViewClone.GeneratedCode = null;
+            orderOverViewClone.ShopifyId = null;
+            orderOverViewClone.ShopifyFulFillmentOrderId = null;
+            orderOverViewClone.ShopifyFulfillmentOrderLineItemId = null;
             return orderOverViewClone;
         }
 
@@ -713,6 +745,14 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.CopiedToOrderId = 0;
             newOrderlineObj.IsSentForPriceRequest = null;
             newOrderlineObj.IsSupplierOrderCreatedByBackOrder = null;
+            newOrderlineObj.ShopifyId = null;
+            newOrderlineObj.StockNotAdjustedDuringCredit = null;
+            newOrderlineObj.IsFixedPriceRowForCredit = null;
+            newOrderlineObj.AttachDataSheet = null;
+            newOrderlineObj.GeneratedCode = null;
+            newOrderlineObj.ShopifyId = null;
+            newOrderlineObj.ShopifyFulFillmentOrderId = null;
+            newOrderlineObj.ShopifyFulfillmentOrderLineItemId = null;
             return newOrderlineObj;
         }
 
@@ -922,7 +962,38 @@ namespace Avalia.Urdal.API.Controllers
                     orderProducts.Add(orderProduct);
                 }
             }
-            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts);
+            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts, null);
+            return true;
+        }
+
+        [HttpPost]
+        [Route("create_orderoverview_from_hose/{orderId}")]
+        public async Task<ActionResult<bool>> CreateOrderOverviewRecordsForHose(int orderId, HoseModel model)
+        {
+            List<OrderProduct> orderProducts = new List<OrderProduct>();
+
+            int hosePackageId = 0;
+            var hosePackage = await _productRepository.GetSingle(x => x.IsHosePackage == true);
+            if (hosePackage != null)
+            {
+                hosePackageId = hosePackage.Id;
+            }
+
+            OrderProduct orderProduct = new OrderProduct();
+            orderProduct.OrderId = orderId;
+            orderProduct.Cost = 0;
+            orderProduct.Price = 0;
+            orderProduct.ProductId = hosePackageId;
+            orderProduct.Product_Text = model.HosePackageModel.Name;
+            orderProduct.Comments = model.HosePackageModel.Comments;
+            orderProduct.Qty = 1;
+            orderProduct.DateUsed = DateTime.Now;
+            orderProduct.IsPackage = true;
+            orderProduct.GeneratedCode = model.HosePackageModel.CodeValue;
+            orderProduct = await _orderProductsRepository.Add(orderProduct);
+            orderProducts.Add(orderProduct);
+
+            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts, model);
             return true;
         }
 
@@ -1801,6 +1872,31 @@ namespace Avalia.Urdal.API.Controllers
             string subject = $"{_configuration["SystemName"]} Provision rapport";
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
+        }
+
+        [HttpGet]
+        [Route("get_parent_materials/{orderId}")]
+        public async Task<ActionResult<List<OrderMaterialParentRow>>> GetOrderProductsForListView(int orderId)
+        {
+            return await _orderOverviewServices.GetOrderMaterialParentRows(orderId);
+        }
+
+        [HttpGet]
+        [Route("get_materials_pick_at_pwa/{id}")] // OrderId
+        public async Task<ActionResult<OrderOverviewModel>> GetMaterials(int id)
+        {
+            var result = await _orderServices.GetPickedAndToPickProducts(id);
+            if (result != null) return result;
+            else return new OrderOverviewModel();
+        }
+
+        [HttpGet]
+        [Route("get_materials_with_packed/{id}")] // OrderId
+        public async Task<ActionResult<List<OrderOverviewWithPackedModel>>> GetMaterialsWithPacked(int id)
+        {
+            var result = await _orderServices.MaterialsForOrderIncludesPackedQty(id);
+            if (result != null) return result;
+            else return new List<OrderOverviewWithPackedModel>();
         }
 
         private DynamicParameters constructProcedureParamsForProvisionReport(OrderOverviewProvisionRequestModel request)

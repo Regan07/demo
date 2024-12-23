@@ -765,14 +765,14 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
             {
                 // var uniInvoiceObj = await createInvoiceUsingOrderPostMethod(invoice, invoiceItems);
                 var uniInvoiceObj = await createInvoice(invoice, invoiceItems);
 
                 return uniInvoiceObj;
             }
-            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
+            else if ((invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && invoice.Invoice_Ref != null)
             {
                 var parentInvoice = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
                 if (parentInvoice != null && parentInvoice.UniMicro_Id != 0)

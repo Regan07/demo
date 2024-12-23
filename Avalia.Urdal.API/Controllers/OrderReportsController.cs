@@ -26,6 +26,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.VisualStudio.Web.CodeGeneration;
+using Spire.Pdf.Fields;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
@@ -53,6 +55,11 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<Shipment> _shipmentRepository;
+        private readonly IDBRepository<DeliveryTerm> _deliveryTermsRepository;
+        private readonly ISharePointGraphServices _sharepointGraphServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -76,7 +83,12 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<Product> productRepository,
+            IDBRepository<Shipment> shipmentRepository,
+            IDBRepository<DeliveryTerm> deliveryTermsRepository,
             IDBProcedureRepository dBProcedureRepository,
+            ISharePointGraphServices sharepointGraphServices,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<Inspection> inspectionsRepository,
@@ -100,7 +112,12 @@ namespace Avalia.Urdal.API.Controllers
             _projectsRepository = projectsRepository;
             _orderRentalEquipmentsRepository = orderRentalEquipmentsRepository;
             _commonSettingRepository = commonSettingRepository;
+            _productRepository = productRepository;
+            _shipmentRepository = shipmentRepository;
+            _deliveryTermsRepository = deliveryTermsRepository;
+            _orderOverviewRepository = orderOverviewRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _sharepointGraphServices = sharepointGraphServices;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
             _inspectionsRepository = inspectionsRepository;
@@ -217,7 +234,44 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                reportInfo.ShipmentMethodName = "";
+                if (orderObj.ShipmentId != null)
+                {
+                    var shipmentObj = await _shipmentRepository.GetById(orderObj.ShipmentId ?? 0);
+                    if (shipmentObj != null)
+                    {
+                        reportInfo.ShipmentMethodName = shipmentObj.Name ?? string.Empty;
+                    }
+                }
+                if (string.IsNullOrEmpty(reportInfo.ShipmentMethodName))
+                {
+                    reportInfo.ShipmentMethodName = " ";
+                }
+
+                if (orderObj.DeliveryTerms_Id != null)
+                {
+                    var deliveryTermObj = await _deliveryTermsRepository.GetById(orderObj.DeliveryTerms_Id ?? 0);
+                    if (deliveryTermObj != null)
+                    {
+                        reportInfo.DeliveryTermName = deliveryTermObj.Name ?? string.Empty;
+                    }
+                }
+                if (string.IsNullOrEmpty(reportInfo.DeliveryTermName))
+                {
+                    reportInfo.DeliveryTermName = " ";
+                }
+
+                if (orderObj.Responsible_Id != null)
+                {
+                    var responsibleObj = await _usersRepository.GetById(orderObj.Responsible_Id ?? 0);
+                    if (responsibleObj != null)
+                    {
+                        reportInfo.ResponsibleName = responsibleObj.Name ?? string.Empty;
+                    }
+                }
+                if (string.IsNullOrEmpty(reportInfo.ResponsibleName))
+                {
+                    reportInfo.ResponsibleName = " ";
+                }
 
                 if (orderObj.UserWhoChangedToControlled != null)
                 {
@@ -342,10 +396,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             return reportInfo;
         }
+
         [HttpPost]
         [Route("generate_confirmation_oder_report_pdf/{id}")]
         public async Task<ActionResult<ProductExportResultModel>> GenerateConfirmationOrderReportPdf(
-            int id, HtmlContentModel model, bool include_checklists,
+            int id, HtmlContentModel model, bool include_checklists, bool include_datasheets,
             [FromServices] IAuthServices authServices,
             [FromServices] IMailShareHangfireServices mailShareHangfireServices
             //[FromServices] IDBRepository<DAL.Models.Translation> translationRepo,
@@ -359,7 +414,7 @@ namespace Avalia.Urdal.API.Controllers
             var userId = authServices.GetUserId();
             var lang = authServices.GetSystemLang();
             var webRootPath = _hostingEnvironment.WebRootPath;
-            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, id, model, webRootPath, include_checklists);
+            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, id, model, webRootPath, include_checklists, include_datasheets);
 
             return result;
 
@@ -507,7 +562,7 @@ namespace Avalia.Urdal.API.Controllers
             //        }
             //        orderOfferNumber = orderObj.Number.ToString();
             //    }
-                
+
             //    headerString = headerString.Replace("{{order_offer_number}}", orderOfferNumber);
             //    headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations));
             //    headerString = headerString.Replace("{{customer_name}}", customerName);
@@ -536,7 +591,7 @@ namespace Avalia.Urdal.API.Controllers
             //        (orderInspections != null && orderInspections.Any()))
             //    {
             //        var azureOrSharepointFileRefs = new List<DMSFileRefModel>();
-                    
+
             //        var tempPath = CommonHelper.GetTempFolderPath();
             //        string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
             //        if (!Directory.Exists(filesLocation))
@@ -770,6 +825,10 @@ namespace Avalia.Urdal.API.Controllers
             else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 3) // powermec
             {
                 invoiceTemplateFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            }
+            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 4) // noso
+            {
+                invoiceTemplateFooterFileName = "NosoConfimationReportFooterTemplate.txt";
             }
 
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
