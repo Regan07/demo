@@ -2330,6 +2330,41 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        public async Task<bool> TransferOrderToMyWarehouse(TransferToOwnWarehouse payload)
+        {
+            // Create new TransferOrder!
+            var orderObj = new WarehouseOrder();
+            orderObj.Number = await _warehouseServices.GetOrderNumber();
+            orderObj.Type = Constants.ORDER_TYPE_TRANSFER;
+            orderObj.OrderDate = payload.OrderDate;
+            orderObj.UpdatedBy = _authServices.GetUserId();
+            orderObj.UpdatedOn = DateTime.Now;
+            orderObj.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+            orderObj.Status = Constants.ORDER_STATE_RECEIVED;
+            orderObj.WarehouseId = payload.WarehouseId;
+            orderObj.DestinationWarehouseId = payload.DestinationWarehouseId;
+            orderObj = await _orderManipulations.Add(orderObj);
+
+            if (payload.TransferOwnProducts.Any())
+            {
+                var productIds = payload.TransferOwnProducts.Select(x => x.ProductId).ToList();
+                if (!productIds.Any()) productIds = new List<int>();
+                var allReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
+                var allProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>(x => productIds.Contains(x.Id));
+                var allCustomers = await _customerManipulations.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>(x => x.Id == orderObj.SupplierId);
+                var allCurrencies = await _currenciesRepository.GetAll();
+                var allWorkflows = await _productWorkFlowRepository.GetAll();
+                var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
+
+                List<QuickLocationChange> list = new List<QuickLocationChange>();
+                foreach (var item in payload.TransferOwnProducts)
+                {
+                    await MakeTheStockMovement(orderObj, item, allProducts.ToList(), systemConfig, allCustomers.ToList(), allCurrencies.ToList(), allReceivedOrders.ToList(), allWorkflows.ToList());
+                }
+            }
+            return true;
+        }
+
         private async Task<List<WarehouseOrderItem>> ManageTransferOrder(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, bool isNewProduct = false)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
@@ -2684,12 +2719,16 @@ namespace Avalia.Urdal.API.Services
                 itemSaveModel.Id = newObj.Id;
                 orderItemId = itemSaveModel.Id;
             }
+            if (locationChange.ToWarehouseId == 0)
+            {
+                locationChange.ToWarehouseId = locationChange.WarehouseId;
+            }
             itemSaveModel.PickedQty = locationChange.Qty;
             itemSaveModel.PickedOrders = new List<WarehouseAdjustOrder>() { new WarehouseAdjustOrder() { OrderItemId = orderItemId, LocationId = locationChange.FromLocationId,
                     PickedQty = locationChange.Qty, ProductId = locationChange.ProductId, BatchNumber = locationChange.BatchNumber } };
             itemSaveModel.AdjustOrder = new WarehouseAdjustOrder() { LocationId = locationChange.FromLocationId, OrderItemId = orderItemId };
             itemSaveModel.ReceivedOrders = new List<WarehouseReceivedOrder>() { new WarehouseReceivedOrder() { ProductId = locationChange.ProductId, ReceivedQty = locationChange.Qty,
-                    WarehouseId = locationChange.WarehouseId, LocationId = locationChange.ToLocationId, BatchNumber = locationChange.BatchNumber} };
+                    WarehouseId = locationChange.ToWarehouseId, LocationId = locationChange.ToLocationId, BatchNumber = locationChange.BatchNumber} };
             warehouseOrderItems.Add(itemSaveModel);
             foreach (var item in warehouseOrderItems)
             {
@@ -2777,7 +2816,7 @@ namespace Avalia.Urdal.API.Services
                                     receivedOrder.OrderItemId = item.Id;
                                     receivedOrder.LocationId = recOrder.LocationId;
                                     receivedOrder.ProductId = item.ProductId;
-                                    receivedOrder.WarehouseId = locationChange.WarehouseId;
+                                    receivedOrder.WarehouseId = locationChange.ToWarehouseId;
                                     receivedOrder.BatchNumber = recOrder.BatchNumber;
                                     receivedOrder.ReceivedQty = recOrder.ReceivedQty;
                                     receivedOrder.AdjustedQty = 0;

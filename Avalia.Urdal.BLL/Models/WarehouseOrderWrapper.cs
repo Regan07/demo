@@ -44,6 +44,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int? LocationId { get; set; }
         public string LocationName { get; set; }
+        public string DefaultLocationName { get; set; }
         public string ProductName { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ProductCostPrice { get; set; }
@@ -156,9 +157,25 @@ namespace Avalia.Urdal.BLL.Models
         public WarehouseAdjustOrder AdjustOrder { get; set; }
     }
 
+    public class TransferToOwnWarehouse : WarehouseOrder
+    {
+        public List<QuickLocationChange> TransferOwnProducts { get; set; }
+    }
+
+    public class TransferOwnProduct
+    {
+        public int ProductId { get; set; }
+        public int LocationId { get; set; }
+        public string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Qty { get; set; }
+    }
+
     public class QuickLocationChange
     {
         public int WarehouseId { get; set; }
+        public int ToWarehouseId { get; set; } // For transfer own!
         public int FromLocationId { get; set; }
         public int ToLocationId { get; set; }
         public int ProductId { get; set; }
@@ -283,4 +300,40 @@ namespace Avalia.Urdal.BLL.Models
         public string WarehouseName { get; set; }
     }
 
+    public class BatchExistsWrapper
+    {
+        public int OrderId { get; set; }
+        public int ProductId { get; set; }
+        public string BatchNumber { get; set; }
+        public int? WarehouseId { get; set; }
+        public string WarehouseName { get; set; }
+        public int? LocationId { get; set; }
+        public string LocationName { get; set; }
+        public decimal? OnStock { get; set; }
+    }
+
+    public class ProductsViewWithStock
+    {
+        public int ProductId { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public string ProductType { get; set; }
+        public int UnitId { get; set; }
+        public decimal? CostPrice { get; set; }
+        public decimal? SalesPrice { get; set; }
+        public bool IsBatch { get; set; }
+        public string Barcode { get; set; }
+        public decimal OrderedQty { get; set; }
+        public string UnitName { get; set; }
+        public List<LocationWithQty> Locations { get; set; }
+    }
+
+    public class LocationWithQty
+    {
+        public int LocationId { get; set; }
+        public int WarehouseId { get; set; }
+        public string LocationName { get; set; }
+        public decimal AvailableQty { get; set; }
+        public List<ReceivedOrderWrapper> Batches { get; set; }
+    }
 }

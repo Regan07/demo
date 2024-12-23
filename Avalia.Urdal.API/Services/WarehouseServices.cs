@@ -57,6 +57,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
         private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
+        private readonly IDBRepository<ProductUnit> _productUnitRepo;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IMapper _mapper;
@@ -101,6 +102,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<Order> saleOrdersRepository,
              IDBRepository<Invoice> invoiceRepository,
              IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
+             IDBRepository<ProductUnit> productUnitRepo,
 
              IMapper mapper,
              ILoggerManager logger,
@@ -140,6 +142,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _invoiceRepository = invoiceRepository;
             _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
+            _productUnitRepo = productUnitRepo;
 
             _configuration = configuration;
             _logger = logger;
@@ -2161,6 +2164,71 @@ namespace Avalia.Urdal.API.Services
                 {
                     return $"warehouse/products/advanced_form/{productObj.Id}";
                 }
+            }
+            return null;
+        }
+
+        public async Task<ProductsViewWithStock> GetProductView(string productCode)
+        {
+            ProductsViewWithStock productView = new ProductsViewWithStock();
+            var getProduct = await _productsRepository.GetSingle(x => !x.IsPackage && (x.Barcode == productCode || x.Number == productCode));
+            if (getProduct != null)
+            {
+                var orders = await _receivedOrderManipulations.GetMultiple(x => x.ProductId == getProduct.Id);
+                var allReceiveOrders = orders.ToList();
+                var locationsList = await _warehouseLocationRepository.GetAll();
+                var allLocations = locationsList.ToList();
+                var unitsList = await _productUnitRepo.GetAll();
+                var allUnits = unitsList.ToList();
+                var listOfStock = await _stockManipulations.GetMultiple(x => x.ProductId == getProduct.Id);
+                var allStocks = listOfStock.ToList();
+                productView.ProductId = getProduct.Id;
+                productView.ProductNumber = getProduct.Number;
+                productView.ProductName = getProduct.Name;
+                productView.IsBatch = getProduct.BatchRequired;
+                productView.Barcode = getProduct.Barcode;
+                productView.CostPrice = getProduct.CostPrice ?? 0;
+                productView.SalesPrice = getProduct.SalesPrice ?? 0;
+                productView.UnitId = getProduct.UnitId ?? 0;
+                var getUnit = allUnits.Find(x => x.Id == getProduct.UnitId);
+                if (getUnit != null)
+                {
+                    productView.UnitName = getUnit.Name;
+                }
+                productView.ProductType = getProduct.Type;
+                var stocks = allStocks.FindAll(x => x.ProductId == getProduct.Id);
+                productView.Locations = new List<LocationWithQty>();
+                foreach (var stock in stocks)
+                {
+                    LocationWithQty location = new LocationWithQty();
+                    location.LocationId = stock.LocationId;
+                    var getLocation = allLocations.Find(x => x.Id == stock.LocationId);
+                    if (getLocation != null)
+                    {
+                        location.LocationName = getLocation.Name;
+                    }
+                    location.Batches = new List<ReceivedOrderWrapper>();
+                    location.WarehouseId = stock.WarehouseId;
+                    location.AvailableQty = stock.OnStock;
+                    //logic from warehouseorderitem
+                    var getBatchNumbers = allReceiveOrders.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.WarehouseId == stock.WarehouseId && x.ProductId == stock.ProductId && x.LocationId == stock.LocationId);
+                    var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+                    foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                    {
+                        ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                        model.BatchNumber = groupedByBatchNumber.Key;
+                        var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                        var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                        model.OnStock = receivedQties + adjustedQties;
+                        if (model.OnStock != null && model.OnStock > 0)
+                        {
+                            location.Batches.Add(model);
+                        }
+                    }
+                    productView.Locations.Add(location);
+                }
+                productView.Locations = productView.Locations.Where(x => x.AvailableQty > 0).OrderBy(x => x.LocationName).ToList();
+                return productView;
             }
             return null;
         }

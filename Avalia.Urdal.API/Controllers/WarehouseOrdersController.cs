@@ -35,21 +35,26 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _commonManipulations;
         private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
         private readonly IDBRepository<Currency> _currenciesRepository;
+        private readonly IDBRepository<Warehouse> _warehouseRepository;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IWarehouseServices _warehouseServices;
-        //private readonly IDBRepository<WarehouseOrderHistory> _orderHistoriesRepository;
+        private readonly IStockServices _stockServices;
 
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
             IDBRepository<Currency> currenciesRepository,
+            IDBRepository<Warehouse> warehouseRepository,
+            IDBRepository<WarehouseLocation> warehouseLocationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IStockServices stockServices)
         {
             _authServices = authServices;
             _commonManipulations = commonManipulations;
@@ -59,6 +64,9 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _warehouseServices = warehouseServices;
             _documentManagementServices = documentManagementServices;
+            _warehouseRepository = warehouseRepository;
+            _warehouseLocationRepository = warehouseLocationRepository;
+            _stockServices = stockServices;
         }
 
         [HttpGet]
@@ -159,6 +167,50 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new WarehouseOrderPaginationResponse();
             }
+        }
+
+        [HttpGet]
+        [Route("has_own_warehouse")]
+        public async Task<ActionResult<bool>> HasOwnWarehouse()
+        {
+            var userId = _authServices.GetUserId();
+            var myWarehouse = await _warehouseRepository.GetSingle(x => x.ResponsibleId == userId);
+            return myWarehouse != null;
+        }
+
+        [HttpGet("get_product_with_stock/{value}")]
+        public async Task<ActionResult<ProductsViewWithStock>> GetProductWithStock(string value)
+        {
+            return await _warehouseServices.GetProductView(value);
+        }
+
+        [HttpGet]
+        [Route("get_own_default_location/{warehouseId}")]
+        public async Task<ActionResult<int>> GetOwnLocation(int warehouseId)
+        {
+            var userId = _authServices.GetUserId();
+            var myLocations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseId);
+            var myLocationList = myLocations.ToList();
+            if (myLocationList.Any())
+            {
+                var defaultLocation = myLocationList.FirstOrDefault(x => x.IsDefault == true);
+                if (defaultLocation != null)
+                {
+                    return defaultLocation.Id;
+                }
+                else
+                {
+                    return myLocationList[0].Id;
+                }
+            }
+            return 0;
+        }
+
+        [HttpPost]
+        [Route("transfer_to_my_warehouse")]
+        public async Task<ActionResult<bool>> TransferProductsToMyWarehouse([FromBody] TransferToOwnWarehouse payload)
+        {
+            return await _stockServices.TransferOrderToMyWarehouse(payload);
         }
 
         [HttpPost]

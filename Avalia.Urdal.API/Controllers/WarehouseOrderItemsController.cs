@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NuGet.Versioning;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -29,6 +30,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
         private readonly IDBRepository<WarehouseAdjustOrder> _adjustOrderManipulations;
         private readonly IDBRepository<Stock> _stockManipulations;
+        private readonly IDBRepository<Warehouse> _warehouseManipulations;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationManipulations;
         private readonly IStockServices _stockServices;
         private readonly IAuthServices _authService;
 
@@ -37,6 +40,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrder> orderManipulations,
             IDBRepository<Stock> stockManipulations,
             IDBRepository<WarehouseAdjustOrder> adjustOrderManipulations,
+            IDBRepository<Warehouse> warehouseManipulations,
+            IDBRepository<WarehouseLocation> warehouseLocationManipulations,
             IStockServices stockServices,
             IAuthServices authService
             )
@@ -46,6 +51,8 @@ namespace Avalia.Urdal.API.Controllers
             _orderManipulations = orderManipulations;
             _stockManipulations = stockManipulations;
             _adjustOrderManipulations = adjustOrderManipulations;
+            _warehouseManipulations = warehouseManipulations;
+            _warehouseLocationManipulations = warehouseLocationManipulations;
             _stockServices = stockServices;
             _authService = authService;
         }
@@ -90,6 +97,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductUnit> productUnitsRepo,
             [FromServices] IDBRepository<ProductWorkFlow> productWorkFlowRepo,
             [FromServices] IDBRepository<SystemConfiguration> systemConfirRepo,
+            [FromServices] IDBRepository<ProductWarehouseLocation> defaultLocationRepo,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepo,
             int id)//Order Id
         {
             List<WarehouseOrderItem> orderItemsModels = new List<WarehouseOrderItem>();
@@ -98,6 +107,8 @@ namespace Avalia.Urdal.API.Controllers
             var units = await productUnitsRepo.GetAll();
             var allWorkflows = await productWorkFlowRepo.GetAll();
             var systemConfig = await systemConfirRepo.GetSingle(x => x.Id != 0);
+            var defaultLocations = await defaultLocationRepo.GetMultiple(x => x.WarehouseId == orderObj.WarehouseId);
+            var allLocations = await warehouseLocationRepo.GetMultiple(x => x.WarehouseId == orderObj.WarehouseId);
 
             List<int> orderItemIds = new List<int>();
             if (orderObj != null && orderItems != null && orderItems.Count() > 0)
@@ -165,6 +176,15 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         orderItemsModel.IsBatch = product.BatchRequired;
+                    }
+                    var productDefaultLocation = defaultLocations.FirstOrDefault(x => x.ProductId == product.Id);
+                    if (productDefaultLocation != null)
+                    {
+                        var locationObj = allLocations.FirstOrDefault(x => x.Id == productDefaultLocation.LocationId);
+                        if (locationObj != null)
+                        {
+                            orderItemsModel.DefaultLocationName = locationObj.Name;
+                        }
                     }
                     orderItemsModel.Barcode = product.Barcode;
                 }
@@ -326,6 +346,61 @@ namespace Avalia.Urdal.API.Controllers
                 //    var onStock = (float)model.OnStock;
                 //    model.OnStock = onStock - (float)customerOrderQties;
                 //}
+                if (model.OnStock != null && model.OnStock > 0)
+                {
+                    listOfBatches.Add(model);
+                }
+            }
+            return listOfBatches;
+        }
+
+        [HttpPost]
+        [Route("batch_exists")]
+        public async Task<ActionResult<List<BatchExistsWrapper>>> BatchExistsWarehouseAndLocation(BatchExistsWrapper batchExists)
+        {
+            List<BatchExistsWrapper> listOfBatches = new List<BatchExistsWrapper>();
+            var getBatchNumbers = await _receivedOrderManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.BatchNumber == batchExists.BatchNumber && x.ProductId == batchExists.ProductId);
+
+            var warehouseIds = getBatchNumbers.Select(x => x.WarehouseId).ToList();
+            var locationIds = getBatchNumbers.Select(x => x.LocationId).ToList();
+
+            var warehouses = await _warehouseManipulations.GetMultiple(x => warehouseIds.Contains(x.Id));
+            var locations = await _warehouseLocationManipulations.GetMultiple(x => locationIds.Contains(x.Id));
+
+            if (batchExists.OrderId != 0)
+            {
+                //return only those items which are not reserved
+                var reservedwarehouseOrderItems = await _commonManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => x.ProductId == batchExists.ProductId && x.SaleOrderId != null && x.SaleOrderlineId != null);
+                if (reservedwarehouseOrderItems != null && reservedwarehouseOrderItems.Count() > 0)
+                {
+                    var orderItemIds = reservedwarehouseOrderItems.Select(x => x.Id);
+                    getBatchNumbers = getBatchNumbers.Where(x => !orderItemIds.Contains(x.OrderItemId));//return only those items which are not reserved
+                }
+            }
+
+            var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => new { x.WarehouseId, x.LocationId });
+            foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+            {
+                BatchExistsWrapper model = new BatchExistsWrapper();
+                model.BatchNumber = batchExists.BatchNumber;
+                model.WarehouseId = groupedByBatchNumber.Key.WarehouseId;
+
+                var warehouseObj = warehouses.FirstOrDefault(x => x.Id == model.WarehouseId);
+                if (warehouseObj != null)
+                {
+                    model.WarehouseName = warehouseObj.Name;
+                }
+
+                model.OrderId = batchExists.OrderId;
+                model.LocationId = groupedByBatchNumber.Key.LocationId;
+                var locationObj = locations.FirstOrDefault(x => x.Id == model.LocationId);
+                if (locationObj != null)
+                {
+                    model.LocationName = locationObj.Name;
+                }
+                var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                model.OnStock = receivedQties + adjustedQties;
                 if (model.OnStock != null && model.OnStock > 0)
                 {
                     listOfBatches.Add(model);
