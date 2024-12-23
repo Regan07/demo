@@ -13,6 +13,8 @@ using System.Net.Mail;
 using System.Threading;
 using System.Threading.Tasks;
 using HtmlAgilityPack;
+using System.Linq;
+using System.Web;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -126,7 +128,14 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     HtmlDocument htmlDoc = new HtmlDocument();
                     htmlDoc.LoadHtml(body);
-                    newMail.text_body = htmlDoc.DocumentNode.InnerText;
+                    var root = htmlDoc.DocumentNode;
+                    string textContent = string.Empty;
+                    if (htmlDoc.DocumentNode == null || !htmlDoc.DocumentNode.HasChildNodes)
+                    {
+                        textContent = string.Empty;
+                    }
+                    textContent = ProcessNode(root).Trim();
+                    newMail.text_body = textContent;
                 }
                 catch  { }
             }
@@ -285,6 +294,39 @@ namespace Avalia.Urdal.API.Helpers
                 loggerManager.LogError(ex.ToString());
                 return new ResultBase { status = false, errorMessage = ex.Message };
             }
+        }
+
+        private static string ProcessNode(HtmlNode node)
+        {
+            if (node == null) return string.Empty;
+
+            // If the node is a Document, process its children
+            if (node.NodeType == HtmlNodeType.Document)
+            {
+                return ProcessChildren(node);
+            }
+
+            switch (node.NodeType)
+            {
+                case HtmlNodeType.Text:
+                    var text = HttpUtility.HtmlDecode(node.InnerText);
+                    return string.IsNullOrWhiteSpace(text) ? string.Empty : text.Trim();
+
+                case HtmlNodeType.Element:
+                    if (node.Name == "br") return "\n";
+                    if (node.Name == "p") return ProcessChildren(node) + "\n\n";
+                    return ProcessChildren(node);
+
+                default:
+                    return string.Empty;
+            }
+        }
+
+        private static string ProcessChildren(HtmlNode node)
+        {
+            if (!node.HasChildNodes) return string.Empty;
+
+            return string.Join("", node.ChildNodes.Select(ProcessNode));
         }
     }
 }
