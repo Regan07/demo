@@ -157,9 +157,25 @@ namespace Avalia.Urdal.BLL.Models
         public WarehouseAdjustOrder AdjustOrder { get; set; }
     }
 
+    public class TransferToOwnWarehouse : WarehouseOrder
+    {
+        public List<QuickLocationChange> TransferOwnProducts { get; set; }
+    }
+
+    public class TransferOwnProduct
+    {
+        public int ProductId { get; set; }
+        public int LocationId { get; set; }
+        public string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Qty { get; set; }
+    }
+
     public class QuickLocationChange
     {
         public int WarehouseId { get; set; }
+        public int ToWarehouseId { get; set; } // For transfer own!
         public int FromLocationId { get; set; }
         public int ToLocationId { get; set; }
         public int ProductId { get; set; }

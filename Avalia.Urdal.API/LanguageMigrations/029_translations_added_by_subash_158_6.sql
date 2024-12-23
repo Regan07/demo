@@ -1960,3 +1960,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrd
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'noStockAvailable', N'No stock available!', N'No stock available!', N'No stock available!', N'No stock available!')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'draftTransfer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'draftTransfer', N'Order is not completed. Would you like to cancel the transfer', N'Ordre er ikke fullført. Vil du avbryte overføring?', N'Order is not completed. Would you like to cancel the transfer', N'Order is not completed. Would you like to cancel the transfer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'noLocationFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'noLocationFound', N'No locations on my warehouse found!', N'No locations on my warehouse found', N'No locations on my warehouse found', N'No locations on my warehouse found')
+END;
