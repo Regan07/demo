@@ -1955,3 +1955,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrd
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'transferToMe', N'Transfer to me', N'Overfør til mitt lager', N'Transfer to me', N'Transfer to me')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'noStockAvailable')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'noStockAvailable', N'No stock available!', N'No stock available!', N'No stock available!', N'No stock available!')
+END;

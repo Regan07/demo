@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _commonManipulations;
         private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
         private readonly IDBRepository<Currency> _currenciesRepository;
+        private readonly IDBRepository<Warehouse> _warehouseRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
             IDBRepository<Currency> currenciesRepository,
+            IDBRepository<Warehouse> warehouseRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _warehouseServices = warehouseServices;
             _documentManagementServices = documentManagementServices;
+            _warehouseRepository = warehouseRepository;
         }
 
         [HttpGet]
@@ -158,6 +161,27 @@ namespace Avalia.Urdal.API.Controllers
                 return new WarehouseOrderPaginationResponse();
             }
         }
+
+        [HttpGet]
+        [Route("has_own_warehouse")]
+        public async Task<ActionResult<bool>> HasOwnWarehouse()
+        {
+            var userId = _authServices.GetUserId();
+            var myWarehouse = await _warehouseRepository.GetSingle(x => x.ResponsibleId == userId);
+            return myWarehouse != null;
+        }
+
+        [HttpGet("get_product_with_stock/{value}")]
+        public async Task<ActionResult<ProductsViewWithStock>> GetProductWithStock(string value)
+        {
+            return await _warehouseServices.GetProductView(value);
+        }
+
+        //[HttpGet("transfer_to_my_warehouse")]
+        //public async Task<ActionResult<ProductsViewWithStock>> TransferProductsToMyWarehouse()
+        //{
+            
+        //}
 
         [HttpPost]
         [Route("get_paginate_filter_count")]

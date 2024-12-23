@@ -2316,6 +2316,12 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        public async Task TransferOrderToMyWarehouse(List<WarehouseOrderItemSaveModel> orderItems, bool isNewProduct = false)
+        {
+            // Create new TransferOrder!
+
+        }
+
         private async Task<List<WarehouseOrderItem>> ManageTransferOrder(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, bool isNewProduct = false)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
