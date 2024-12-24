@@ -634,6 +634,17 @@ namespace Avalia.Urdal.DAL
                     records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0));
                 }
+                if (records.Any())
+                {
+                    foreach (var item in records)
+                    {
+                        if (!string.IsNullOrEmpty(item.PackingListData))
+                        {
+                            item.PackingListDataModel = JsonConvert.DeserializeObject<List<OrderOverviewWithPackModel>>(item.PackingListData);
+                            item.TotalPackedQty = item.PackingListDataModel.Sum(x => x.PackedQty);
+                        }
+                    }
+                }
                 return records;
             }
         }
@@ -798,6 +809,14 @@ namespace Avalia.Urdal.DAL
             {
                 await _con.OpenAsync();
                 return await _con.QueryAsync<BookingPaginationModel>("P_PaginateBookings", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<IEnumerable<CertificateProductView>> GetOrderCertificateProducts(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<CertificateProductView>("P_GetOrderCertificateProducts", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

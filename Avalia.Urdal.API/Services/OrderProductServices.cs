@@ -275,7 +275,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                var orderOverviews = await _overviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+                var orderOverviews = await _overviewServices.AddOrUpdateFromProduct(list, null, fromVismaLakksSync);
                 // check if autopick is enabled!
                 if (allowAutoPick)
                 {
@@ -290,6 +290,14 @@ namespace Avalia.Urdal.API.Services
                             if (autoPickAllowedProducts.Any())
                             {
                                 await constructProductToBePicked(orderObj.Id, autoPickAllowedProducts.ToList());
+                            }
+                        }
+                        else
+                        {
+                            // the other way is only from Storesales!
+                            if (orderOverviews.Any())
+                            {
+                                await constructProductToBePicked(orderObj.Id, orderOverviews);
                             }
                         }
                     }

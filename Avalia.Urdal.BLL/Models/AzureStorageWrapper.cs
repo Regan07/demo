@@ -68,5 +68,8 @@ namespace Avalia.Urdal.BLL.Models
         public bool? ShowInPublic { get; set; }
         public bool? IsAutoAddToInvoice { get; set; }
         public bool? IsAutoAddToOffer { get; set; }
+
+        public virtual bool? ShopifyProductImage_IsMainThumbnail { get; set; }
+        public virtual bool? ShopifyProductImage_SyncToShopify { get; set; }
     }
 }
