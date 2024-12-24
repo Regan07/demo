@@ -98,7 +98,10 @@ namespace Avalia.Urdal.BLL
             CreateMap<Hour, HourView>();
             CreateMap<InvoicePaginationModel, InvoiceReportModelPerInvoiceRow>();
             CreateMap<ToDo, TaskView>();
+            CreateMap<InvoiceItem, InvoiceItemForNordea>();
             CreateMap<WarehouseReceivedOrder, WarehouseReceivedOrderWrapperForCost>();
+            CreateMap<OrderOverview, ToPickProducts>();
+            CreateMap<OrderOverview, PickedProducts>();
         }
     }
 }

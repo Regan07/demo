@@ -14,6 +14,7 @@ using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
 using Microsoft.Graph;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -26,6 +27,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
+        private readonly IServiceScopeFactory _serviceScopeFactory;
 
         public AzureStorageServices(
             IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
@@ -34,7 +36,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
             IAuthServices authServices,
             IMapper mapper,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IServiceScopeFactory serviceScopeFactory)
         {
             _azureStorageSettingsRepository = azureStorageSettingsRepository;
             _openDocumentRepository = openDocumentRepository;
@@ -43,6 +46,7 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _mapper = mapper;
             _logger = logger;
+            _serviceScopeFactory = serviceScopeFactory;
         }
 
         private async Task<AzureStorageSettingViewModel> getSetting()
@@ -201,6 +205,32 @@ namespace Avalia.Urdal.API.Services
                 if (_authServices.IsCustomerUser())
                 {
                     folderItems = folderItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                }
+
+                var documentIds = folderItems.Select(x => x.Id).ToList();
+
+                if (documentIds != null && documentIds.Any())
+                {
+                    List<ShopifyProductImage> shopifyProductImageList = null;
+                    using (var scope = _serviceScopeFactory.CreateScope())
+                    {
+                        IDBRepository<ShopifyProductImage> shoppifyProductImageRep = scope.ServiceProvider.GetRequiredService<IDBRepository<ShopifyProductImage>>();
+                        var shopifyProductImages = await shoppifyProductImageRep.GetMultiple(x => documentIds.Contains(x.SharePointId));
+                        shopifyProductImageList = shopifyProductImages.ToList();
+
+                        if (shopifyProductImageList != null && shopifyProductImageList.Any())
+                        {
+                            foreach (var item in folderItems)
+                            {
+                                var shoppifyProductImage = shopifyProductImageList.FirstOrDefault(x => x.SharePointId == item.Id);
+                                if (shoppifyProductImage != null)
+                                {
+                                    item.ShopifyProductImage_SyncToShopify = shoppifyProductImage.SyncToShopify;
+                                    item.ShopifyProductImage_IsMainThumbnail = shoppifyProductImage.IsMainThumbnail;
+                                }
+                            }
+                        }
+                    }
                 }
 
             }

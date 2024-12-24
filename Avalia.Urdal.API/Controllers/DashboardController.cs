@@ -62,6 +62,27 @@ namespace Avalia.Urdal.API.Controllers
             return await _dashboardServices.GetDashboard();
         }
 
+        [HttpGet]
+        [Route("get_dashboard_topcustomers")]
+        public async Task<ActionResult<DashboardTopCustomer>> GetDashboardForTopCustomers()
+        {
+            return await _dashboardServices.GetDashboardForTopCustomers();
+        }
+
+        [HttpGet]
+        [Route("get_dashboard_store_vs_web")]
+        public async Task<ActionResult<DashboardStoreVsWeb>> GetDashboardForStoreVsWeb()
+        {
+            return await _dashboardServices.GetDashboardForStoreVsWeb();
+        }
+
+        [HttpGet]
+        [Route("get_dashboard_turnover_report_current_month")]
+        public async Task<ActionResult<List<TurnOverReportPerYearForDashboard>>> GetDashboardForTurnOverReportForCurrentMonth()
+        {
+            return await _dashboardServices.GetDashboardForTurnOverReportForCurrentMonth();
+        }
+
         [HttpPost]
         [Route("get_orders")]
         public async Task<ActionResult<BarChart>> GetOrders(DashboardOrderFilter filter)

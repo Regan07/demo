@@ -190,13 +190,23 @@ namespace Avalia.Urdal.API.Controllers
                 records = records.Where(x => ids.ids.Contains(x.Id));
             }
 
-            var orderLineIds = records.Select(x => x.Id).ToList();
-            if (orderLineIds.Any())
+            bool isRecordFound = false;
+            foreach (var item in records)
             {
-                var packedItems = await packingListItemRepository.GetMultiple(x => orderLineIds.Contains(x.OrderOverviewId));
-                return packedItems.Any(x => x.RestQty > 0);
+                if (isRecordFound)
+                {
+                    return true;
+                }
+
+                var packedItems = await packingListItemRepository.GetMultiple(x => x.OrderOverviewId == item.Id);
+                if (packedItems.Any())
+                {
+                    var qty = item.Qty;
+                    var totalPacked = packedItems.Sum(x => x.PackedQty ?? 0);
+                    isRecordFound = (qty - totalPacked) > 0;
+                }
             }
-            return false;
+            return isRecordFound;
         }
 
         [HttpPost]
@@ -246,10 +256,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if ((item.PackageId != null && item.PackageId != 0) || (item.Parent_Row != null && item.Parent_Row != 0))
                 {
-                    var packedItem = await packingListItemRepository.GetSingle(x => x.OrderOverviewId == item.Id);
-                    if (packedItem != null)
+                    var packedItems = await packingListItemRepository.GetMultiple(x => x.OrderOverviewId == item.Id);
+                    if (packedItems.Any())
                     {
-                        isRecordFound = packedItem.RestQty > 0;
+                        var qty = item.Qty;
+                        var totalPacked = packedItems.Sum(x => x.PackedQty ?? 0);
+                        isRecordFound = (qty - totalPacked) > 0;
                     }
                 }
             }
@@ -277,7 +289,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
-            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
+            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj }, null);
 
             return newObj;
         }
@@ -294,7 +306,7 @@ namespace Avalia.Urdal.API.Controllers
                 orderProduct.UserId = _authServices.GetUserId();
                 var newObj = await _dBRepository.Update(orderProduct);
 
-                await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
+                await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj }, null);
 
                 return newObj;
             }
@@ -398,7 +410,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
-                await orderOverviewServices.AddOrUpdateFromProduct(list);
+                await orderOverviewServices.AddOrUpdateFromProduct(list, null);
             }
             return true;
         }

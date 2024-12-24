@@ -1,0 +1,37 @@
+﻿<!DOCTYPE html>
+<html>
+<style type="text/css">
+    body, body div, .deftext {
+        font-family: Arial !important;
+        font-size: 11px !important;
+    }
+</style>
+<meta name="viewport" content="text/html" charset="UTF-8">
+<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css">
+<div class="PageClass">
+    <div class="showLast" style="height: 80px">
+     <table class="table table-sm table-bordered" style='font-size: 14px !important;'>
+        <thead>
+            <tr style="background-color: lightgrey !important;">
+                <th width="15%">Mottatt</th>
+                <th width="15%">Dato</th>
+                <th width="15%">Kolli</th>
+                <th width="15%">Pakket av</th>
+                <th width="15%">Kontrollert av</th>
+                <th width="15%">Postpakkenr</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td>&nbsp;</td>
+                <td>&nbsp;</td>
+            </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+</html>

@@ -386,7 +386,7 @@ namespace Avalia.Urdal.API.Controllers
                             orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
                             orderProduct = await _orderProductRepository.Add(orderProduct);
-                            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
+                            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct }, null);
                         }
                     }
                 }
