@@ -37,7 +37,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             {
                 case nameof(Customer):
                     {
-                        new List<string> { 
+                        propertiesTobePreventedFromAudit = new List<string> { 
                                             //customer fields
                                             nameof(Customer.UpdatedAt),
                                             nameof(Customer.SharePoint_Id),
@@ -48,7 +48,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     break;
                 case nameof(Order):
                     {
-                        new List<string> {
+                        propertiesTobePreventedFromAudit = new List<string> {
                                             nameof(Order.Created_By),
                                             nameof(Order.Created_On)
                                         };
@@ -69,9 +69,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
                 var tableName = typeof(T).Name;
 
+                var propertiesTobePreventedFromAudit = getPropertiesTobePreventedFromAudit(tableName);
+
                 foreach (var property in properties)
                 {
-                    var propertiesTobePreventedFromAudit = getPropertiesTobePreventedFromAudit(tableName);
                     
                     if (propertiesTobePreventedFromAudit.Any(x => x == property.Name))
                     {
@@ -155,8 +156,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 {
 
                     oldValueName = _con.QueryAsync<string>(query, new { PropertyName = propertyName, Value = oldValue }).Result.FirstOrDefault();
+                    if (oldValueName == null) oldValueName = oldValue;
 
                     newValueName = _con.QueryAsync<string>(query, new { PropertyName = propertyName, Value = newValue }).Result.FirstOrDefault(); // Second result corresponds to NewValue
+                    if (newValueName == null) newValueName = newValue;
                 }
 
             }
@@ -170,6 +173,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                 CASE 
 		                            WHEN @PropertyName = 'CurrencyId' THEN (Select Name From CurrencyList Where Id = @value)
 		                            WHEN @PropertyName = 'Company_Id' THEN (Select Name From Customer Where Id = @value)
+                                    WHEN @PropertyName = 'SaleTypeId' THEN (Select Name From CustomerSaleType Where Id = @value)
+                                    WHEN @PropertyName = 'ResponsibleId' THEN (Select Name From [User] Where Id = @value)
+                                    WHEN @PropertyName = 'SecondaryResponsibleId' THEN (Select Name From [User] Where Id = @value)
                                     ELSE NULL 
                                 END";
 
@@ -178,7 +184,19 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
         private string getQueryForOrder()
         {
-            string query = @"";
+            string query = @"SELECT 
+                                CASE 
+		                            WHEN @PropertyName = 'CustomerId' THEN (Select Name From Customer Where Id = @value)
+		                            WHEN @PropertyName = 'Contact_Id' THEN (Select Name From Contact Where Id = @value)
+		                            WHEN @PropertyName = 'ProjectLead_Id' THEN (Select Name From [User] Where Id = @value)
+		                            WHEN @PropertyName = 'Type_Id' THEN (Select Name From OrderType Where Id = @value)
+		                            WHEN @PropertyName = 'InvoiceTo' THEN (Select Name From Customer Where Id = @value)
+		                            WHEN @PropertyName = 'ChecklistDefaultId' THEN (Select Name From ChecklistDefault Where Id = @value)
+		                            WHEN @PropertyName = 'Project_Id' THEN (Select Name From Project Where Id = @value)
+		                            WHEN @PropertyName = 'Standard_Id' THEN (Select Name From OrderStandard Where Id = @value)
+		                            WHEN @PropertyName = 'DepartmentId' THEN (Select Name From Department Where Id = @value)
+                                    ELSE NULL 
+                                END";
 
             return query;
         }
