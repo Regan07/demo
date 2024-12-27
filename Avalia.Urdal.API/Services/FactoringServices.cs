@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Services
                             string city = customerAddress.City ?? string.Empty;
                             string postAndCity = $"{post};{city}";
                             customerRow.InvoiceToZipAndCity = CommonHelper.LimitString(postAndCity, 44);
-                            string orgNumber = customerObj.Vat ?? string.Empty;
+                            string orgNumber = customerObj.OrganizationNumber ?? string.Empty;
                             customerRow.OrganisationNumber = CommonHelper.EscapeSemicolonForInvoiceFactoring(orgNumber, 23);
                             customerRow.InvoiceToCustomerType = companyOrPrivate;
                             //customerRow.BankAccountNumber = CommonHelper.EscapeSemicolonForInvoiceFactoring(bankAccountNo, 30);
