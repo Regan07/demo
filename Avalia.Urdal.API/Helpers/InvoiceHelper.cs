@@ -120,7 +120,8 @@ namespace Avalia.Urdal.API.Helpers
                 }
                 else if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_NOSO)
                 {
-                    return createInvoiceKIDNumberForNOSOTemplate(invoiceNumber, systemConfiguration.CustomerNumberForKidNumberGeneration.ToString());
+                    string customerKidGeneration = $"0{systemConfiguration.CustomerNumberForKidNumberGeneration.ToString()}"; // Added 0, because 'CustomerNumberForKidNumberGeneration' stores only int!
+                    return createInvoiceKIDNumberForNOSOTemplate(invoiceNumber, customerKidGeneration);
                 }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
