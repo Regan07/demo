@@ -1283,11 +1283,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 attachment.PhysicalPath = filePath;
                 attachments.Add(attachment);
-                string body = string.Empty;
                 string getBody = string.Empty;
                 if (!string.IsNullOrEmpty(share.Body))
                 {
-                    body = share.Body;
                     getBody = share.Body; // getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
                 }
                 if (string.IsNullOrEmpty(share.Locale))

@@ -263,6 +263,18 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case (int)ModuleIdConstants.INSPECTION:
+                    {
+                        var obj = await _inspectionRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncInspectionFolder(obj);
+                            await _inspectionRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+
 
             }
             return folderId;
