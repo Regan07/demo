@@ -96,7 +96,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                     if (nosoOrder.OrderDate == null && shoppifyOrder.CreatedAt != null)
                     {
-                        nosoOrder.StartDate = shoppifyOrder.CreatedAt.Value.DateTime;
+                        nosoOrder.OrderDate = shoppifyOrder.CreatedAt.Value.DateTime;
                     }
 
                     var shopifyShippingMethod = string.Empty;

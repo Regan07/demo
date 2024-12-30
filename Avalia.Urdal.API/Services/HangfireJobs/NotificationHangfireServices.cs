@@ -397,8 +397,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     var _messageBody = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Bank_Guarantee);
 
-                    // string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", orderNumber);
-                    // _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
+                    //string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", orderNumber);
+                    //_emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
 
                 }
             }

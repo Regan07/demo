@@ -3525,7 +3525,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 material.ToPickProducts = material.ToPickProducts.Where(x => x.ProductType == Constants.PRODUCT_TYPE_PRODUCT).OrderBy(x => x.FirstLocationName).ToList();
-                material.PickedProducts = material.PickedProducts.OrderBy(x => x.AlignIndex).ToList();
+                material.PickedProducts = material.PickedProducts.OrderBy(x => x.Order_Index).ToList();
             }
             return material;
         }
