@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Controllers
                     orderHistory.OrderId = auditLog.RecordId;
                     orderHistory.UpdatedOn = auditLog.DateOn;
                     orderHistory.UpdatedBy = auditLog.UserId;
-                    orderHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{(!string.IsNullOrEmpty(auditLog.OldValue) ? auditLog.OldValue : "--")}</b>   to   <b>{(!string.IsNullOrEmpty(auditLog.NewValue) ? auditLog.NewValue : "--")}</b>";
+                    orderHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{(!string.IsNullOrEmpty(auditLog.OldValueName) ? auditLog.OldValueName : "--")}</b>   to   <b>{(!string.IsNullOrEmpty(auditLog.NewValueName) ? auditLog.NewValueName : "--")}</b>";
                     result.Add(orderHistory);
                 }
             }
