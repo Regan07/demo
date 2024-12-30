@@ -17,6 +17,8 @@ namespace Avalia.Urdal.BLL.Models
         public const string OPEN_API_HEADER = "x-digitool-open-api";
         public const string DIGICARE_API_HEADER = "x-digitool-digicare-api";
 
+        public const string AIRPARSER_SECRETKEY = "airparser-signature";
+
         //Auth elements
         public const string USERNAME = "user_username";
         public const string ID = "user_id";

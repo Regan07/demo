@@ -1,0 +1,204 @@
+﻿using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Azure.Core.GeoJson;
+using Dapper;
+using Hangfire;
+using Hangfire.Storage.Monitoring;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Reflection;
+using System.Text;
+using System.Threading.Channels;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.DAL.DBBackgroundActions
+{
+    public class DBAuditLogServices : IDBAuditLogServices
+    {
+        private readonly IConfiguration _configuration;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        public DBAuditLogServices(IConfiguration configuration, IConnectionStringProvider connectionStringProvider)
+        {
+            _configuration = configuration;
+            _connectionStringProvider = connectionStringProvider;
+        }
+
+        private List<string> getPropertiesTobePreventedFromAudit(string tableName)
+        {
+            List<string> propertiesTobePreventedFromAudit = new List<string>();
+            switch (tableName)
+            {
+                case nameof(Customer):
+                    {
+                        propertiesTobePreventedFromAudit = new List<string> { 
+                                            //customer fields
+                                            nameof(Customer.UpdatedAt),
+                                            nameof(Customer.SharePoint_Id),
+                                            nameof(Customer.SharePoint_Link),
+                                            nameof(Customer.CreatedAt)
+                                        };
+                    }
+                    break;
+                case nameof(Order):
+                    {
+                        propertiesTobePreventedFromAudit = new List<string> {
+                                            nameof(Order.Created_By),
+                                            nameof(Order.Created_On)
+                                        };
+                    }
+                    break;
+            }
+
+            return propertiesTobePreventedFromAudit;
+        }
+
+        [AutomaticRetry(Attempts = 1)]
+        public async Task InsertDBAuditLogs<T>(string dbName, string connectionStringId, int userId, int recordId, T oldObj, T newObj)
+        {
+            if (oldObj != null && newObj != null)
+            {
+                List<DBAuditLog> changes = new List<DBAuditLog>();
+
+                var properties = typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance);
+                var tableName = typeof(T).Name;
+
+                var propertiesTobePreventedFromAudit = getPropertiesTobePreventedFromAudit(tableName);
+
+                foreach (var property in properties)
+                {
+                    
+                    if (propertiesTobePreventedFromAudit.Any(x => x == property.Name))
+                    {
+                        continue;
+                    }
+                    
+                    if (!property.CanRead || !property.CanWrite)
+                    {
+                        continue;
+                    }
+
+
+                    var oldValue = property.GetValue(oldObj)?.ToString();
+                    var newValue = property.GetValue(newObj)?.ToString();
+
+                    if (!Equals(oldValue, newValue))
+                    {
+                        // Dynamically resolve display names for specific properties
+                        string oldValueName = null, newValueName = null;
+                        (oldValueName, newValueName) = ResolveDisplayNames(connectionStringId, dbName, tableName, property.Name, oldValue, newValue);
+
+                        changes.Add(new DBAuditLog
+                        {
+                            TableName = tableName,
+                            RecordId = recordId,
+                            DateOn = DateTime.Now,
+                            UserId = userId,
+                            PropertyName = property.Name,
+                            OldValue = oldValue,
+                            NewValue = newValue,
+                            OldValueName = oldValueName,
+                            NewValueName = newValueName
+                        });
+                    }
+                }
+
+                if (changes.Any())
+                {
+                    string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+                    connString = string.Format(connString, dbName);
+
+                    using (var _con = new SqlConnection(connString))
+                    {
+                        _con.Open();
+
+                        foreach (var dbLog in changes)
+                        {
+
+                            string insertQuery = @"
+                                INSERT INTO DBAuditLog (TableName, RecordId, DateOn, UserId, PropertyName, OldValue, NewValue, OldValueName, NewValueName)
+                                VALUES (@TableName, @RecordId, @DateOn, @UserId, @PropertyName, @OldValue, @NewValue, @OldValueName, @NewValueName);";
+
+                            await _con.ExecuteAsync(insertQuery, dbLog);
+                        }
+                    }
+                }
+            }
+        }
+
+        private (string OldValueName, string NewValueName) ResolveDisplayNames(string connectionStringId, string dbName, string tableName, string propertyName, string oldValue, string newValue)
+        {
+            string oldValueName = null, newValueName = null;
+
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                string query = string.Empty;
+                switch (tableName)
+                {
+                    case nameof(Customer):
+                        query = getQueryForCustomer();
+                        break;
+                    case nameof(Order):
+                        query = getQueryForOrder();
+                        break;
+                }
+
+                if (!string.IsNullOrEmpty(query))
+                {
+
+                    oldValueName = _con.QueryAsync<string>(query, new { PropertyName = propertyName, Value = oldValue }).Result.FirstOrDefault();
+                    if (oldValueName == null) oldValueName = oldValue;
+
+                    newValueName = _con.QueryAsync<string>(query, new { PropertyName = propertyName, Value = newValue }).Result.FirstOrDefault(); // Second result corresponds to NewValue
+                    if (newValueName == null) newValueName = newValue;
+                }
+
+            }
+
+            return (oldValueName, newValueName);
+        }
+
+        private string getQueryForCustomer()
+        {
+            string query = @"SELECT 
+                                CASE 
+		                            WHEN @PropertyName = 'CurrencyId' THEN (Select Name From CurrencyList Where Id = @value)
+		                            WHEN @PropertyName = 'Company_Id' THEN (Select Name From Customer Where Id = @value)
+                                    WHEN @PropertyName = 'SaleTypeId' THEN (Select Name From CustomerSaleType Where Id = @value)
+                                    WHEN @PropertyName = 'ResponsibleId' THEN (Select Name From [User] Where Id = @value)
+                                    WHEN @PropertyName = 'SecondaryResponsibleId' THEN (Select Name From [User] Where Id = @value)
+                                    ELSE NULL 
+                                END";
+
+            return query;
+        }
+
+        private string getQueryForOrder()
+        {
+            string query = @"SELECT 
+                                CASE 
+		                            WHEN @PropertyName = 'CustomerId' THEN (Select Name From Customer Where Id = @value)
+		                            WHEN @PropertyName = 'Contact_Id' THEN (Select Name From Contact Where Id = @value)
+		                            WHEN @PropertyName = 'ProjectLead_Id' THEN (Select Name From [User] Where Id = @value)
+		                            WHEN @PropertyName = 'Type_Id' THEN (Select Name From OrderType Where Id = @value)
+		                            WHEN @PropertyName = 'InvoiceTo' THEN (Select Name From Customer Where Id = @value)
+		                            WHEN @PropertyName = 'ChecklistDefaultId' THEN (Select Name From ChecklistDefault Where Id = @value)
+		                            WHEN @PropertyName = 'Project_Id' THEN (Select Name From Project Where Id = @value)
+		                            WHEN @PropertyName = 'Standard_Id' THEN (Select Name From OrderStandard Where Id = @value)
+		                            WHEN @PropertyName = 'DepartmentId' THEN (Select Name From Department Where Id = @value)
+                                    ELSE NULL 
+                                END";
+
+            return query;
+        }
+    }
+}

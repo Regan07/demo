@@ -1332,7 +1332,7 @@ namespace Avalia.Urdal.API.Helpers
             </html>";
         }
 
-        public static bool IsHtmlValid (string htmlContent)
+        public static bool IsHtmlValid(string htmlContent)
         {
             try
             {
@@ -1398,6 +1398,16 @@ namespace Avalia.Urdal.API.Helpers
                 return val.Substring(0, length);
             }
             return val;
+        }
+        
+        public static string LimitString(string strValue, int limit)
+        {
+            if (!string.IsNullOrEmpty(strValue) && strValue.Length > limit)
+            {
+                strValue = strValue.Substring(0, limit);
+            }
+
+            return strValue;
         }
 
     }

@@ -13,6 +13,11 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Microsoft.Extensions.Primitives;
+using Microsoft.AspNetCore.Http;
+using System.IO;
+using System.Text;
+using System.Security.Cryptography;
 using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
@@ -123,6 +128,83 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("create_order_from_airparser")]
+        public async Task<bool> CreateOrderFromAirParser(
+            [FromServices] IAdminDBRepository<OpenCallbackConfig> opencallbackRepository,
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository, string domain)
+        {
+            // Ensure the body can be read multiple times (if needed)
+
+            string rawBody = string.Empty;
+            Request.EnableBuffering();
+
+            using (var reader = new StreamReader(Request.Body, Encoding.UTF8, leaveOpen: true))
+            {
+                // Read the body content
+                var bodyContent = await reader.ReadToEndAsync();
+
+                // Reset the request body stream position
+                Request.Body.Position = 0;
+                rawBody = bodyContent;
+            }
+            
+            AirParserWrapper<AirParserOrderCreationModel> model = JsonConvert.DeserializeObject<AirParserWrapper<AirParserOrderCreationModel>>(rawBody);
+
+            _logger.LogInfo($"create_order_from_airparser is called, model: {JsonConvert.SerializeObject(model)}");
+            
+            if(Request.Headers.TryGetValue(Constants.AIRPARSER_SECRETKEY, out StringValues headerValue))
+            {
+                string sentSecurityToken = headerValue;
+
+
+                var opencallbackObj = await opencallbackRepository.GetSingle(x => x.Domain == domain);
+                if(opencallbackObj != null)
+                {
+                    var parsedSecurityToken = CreateHmacSha256Signature(opencallbackObj.UniqueToken, rawBody);
+
+                    if(sentSecurityToken != parsedSecurityToken)
+                    {
+                        throw new Exception("Security token did not match!");
+                    }
+
+
+                    var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == opencallbackObj.Domain);
+
+                    if(tenantObj == null)
+                    {
+                        throw new Exception("No Tenant found!");
+                    }
+
+                    IAirParserServices airParserServices = new AirParserServices(_logger, _configuration, _connectionStringProvider, _backgroundActionsManager, _mapper, tenantObj);
+                    return await airParserServices.SaveOrder(tenantObj.Domain, model.payload.parsed);
+                }
+                else
+                {
+                    throw new Exception("No tenant found!");
+                }
+            }
+            else
+            {
+                throw new Exception("No header value found!");
+            }
+        }
+
+        private string CreateHmacSha256Signature(string secret, string message)
+        {
+            // Convert the secret and message to byte arrays
+            byte[] keyBytes = Encoding.UTF8.GetBytes(secret);
+            byte[] messageBytes = Encoding.UTF8.GetBytes(message);
+
+            using (var hmac = new HMACSHA256(keyBytes))
+            {
+                // Compute the hash
+                byte[] hashBytes = hmac.ComputeHash(messageBytes);
+
+                // Encode the hash as Base64
+                return Convert.ToBase64String(hashBytes);
+            }
+        }
+
         [Route("receive_lead_from_mailparser")]
         public async Task<ActionResult<bool>> ReceiveLeadFromMailParser(
            Lead model, string domain,

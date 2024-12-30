@@ -4812,6 +4812,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HermeticallySealed { get; set; }
         public virtual int? EquipmentAreaId{ get; set; }
         public virtual int? ServiceContractId { get; set; }
+        public virtual string VismaBusinessOrg7Id { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -8351,6 +8353,26 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual int MaterialType { get; set; }
         public virtual bool IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DBAuditLog table.
+    /// </summary>
+    [Table("DBAuditLog", Schema = "dbo")]
+    public partial class DBAuditLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual DateTime DateOn { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string PropertyName { get; set; }
+        public virtual string OldValue { get; set; }
+        public virtual string NewValue { get; set; }
+        public virtual string OldValueName { get; set; }
+        public virtual string NewValueName { get; set; }
     }
 
     /// <summary>

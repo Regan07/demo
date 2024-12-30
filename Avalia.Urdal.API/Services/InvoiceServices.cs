@@ -3046,7 +3046,6 @@ namespace Avalia.Urdal.API.Services
 
                 string invoiceTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.invoice", lang, translations);
                 string creditNoteTranslationText = TranslationHelper.GetTextByTranslationKey("message.invoice.creditNote", lang, translations);
-
                 string avaliaPrint = "Print";
 
                 row++;
