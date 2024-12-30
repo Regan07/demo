@@ -1390,15 +1390,6 @@ namespace Avalia.Urdal.API.Helpers
 
             }
         }
-
-        public static string LimitString(string val, int length)
-        {
-            if (!string.IsNullOrEmpty(val) && val.Length > length)
-            {
-                return val.Substring(0, length);
-            }
-            return val;
-        }
         
         public static string LimitString(string strValue, int limit)
         {
