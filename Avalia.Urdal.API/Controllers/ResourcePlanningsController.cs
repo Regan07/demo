@@ -98,10 +98,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allOrderTypes = await _orderTypesRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true);
                 var allOrderStatus = await _orderStatusRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true);
+                if (filter.OrderStatus.Count > 0)
+                {
+                    allOrderStatus = await _orderStatusRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true && filter.OrderStatus.Contains(x.Id));
+                }
                 
                 var validOrderTypeIdsForRC = allOrderTypes.Select(x => x.Id).ToList();
                 var validOrderStatusIdsForRC = allOrderStatus.Select(x => x.Id).ToList();
-                
+
                 var filteredOrders = await _ordersRepository.GetMultiple(x =>  (x.StartDate != null || x.EndDate != null)
                                                                             && ((x.StartDate != null && x.EndDate == null && (x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date))
                                                                                 || (x.StartDate == null && x.EndDate != null && (x.EndDate.Value.Date >= filter.Start.Date && x.EndDate.Value.Date <= filter.End.Date))
