@@ -97,7 +97,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allOrderTypes = await _orderTypesRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true);
                 var allOrderStatus = await _orderStatusRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true);
-
+                if (filter.OrderStatus.Count > 0)
+                {
+                    allOrderStatus = await _orderStatusRepository.GetMultiple(x => x.ExcludeFromResourceCalendar != true && filter.OrderStatus.Contains(x.Id));
+                }
+                
                 var validOrderTypeIdsForRC = allOrderTypes.Select(x => x.Id).ToList();
                 var validOrderStatusIdsForRC = allOrderStatus.Select(x => x.Id).ToList();
 
