@@ -121,7 +121,6 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IMapper _mapper;
         private int userId = 0;
-        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
 
         public OrderServices(
@@ -1123,8 +1122,8 @@ namespace Avalia.Urdal.API.Services
                                 break;
                         }
 
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Font.Bold = true;
 
                         excelColumnIndex++;
                     }
@@ -1179,7 +1178,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalHours != 0)
                                         {
                                             value = totalHours;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1190,7 +1189,7 @@ namespace Avalia.Urdal.API.Services
                                         if (hourcost != 0)
                                         {
                                             value = hourcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
 
                                         }
                                     }
@@ -1201,7 +1200,7 @@ namespace Avalia.Urdal.API.Services
                                         if (materialcost != 0)
                                         {
                                             value = materialcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1211,7 +1210,7 @@ namespace Avalia.Urdal.API.Services
                                         if (pickedmaterialcost != 0)
                                         {
                                             value = pickedmaterialcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1221,7 +1220,7 @@ namespace Avalia.Urdal.API.Services
                                         if (exclVat != 0)
                                         {
                                             value = exclVat;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1232,7 +1231,7 @@ namespace Avalia.Urdal.API.Services
                                         if (inclVat != 0)
                                         {
                                             value = inclVat;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1242,7 +1241,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalUninvoicedCost != 0)
                                         {
                                             value = totalUninvoicedCost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1252,7 +1251,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalCost != 0)
                                         {
                                             value = totalCost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1263,7 +1262,7 @@ namespace Avalia.Urdal.API.Services
                                         if (earning != 0)
                                         {
                                             value = earning;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1274,7 +1273,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalcostonlysupplierinvoiceandhours != 0)
                                         {
                                             value = totalcostonlysupplierinvoiceandhours;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1285,7 +1284,7 @@ namespace Avalia.Urdal.API.Services
                                         if (costofunimportedsupplierinvoices != 0)
                                         {
                                             value = costofunimportedsupplierinvoices;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1296,7 +1295,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalUninvoicedPrice != 0)
                                         {
                                             value = totalUninvoicedPrice;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1307,7 +1306,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalKickback != 0)
                                         {
                                             value = totalKickback;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1319,7 +1318,7 @@ namespace Avalia.Urdal.API.Services
                                         if (total_db != 0)
                                         {
                                             value = total_db;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1331,7 +1330,7 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
                             excelColumnIndex++;
                         }
                     }
@@ -1405,12 +1404,12 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
 
                         excelColumnIndex++;
@@ -1501,8 +1500,8 @@ namespace Avalia.Urdal.API.Services
                                 break;
                         }
 
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Font.Bold = true;
 
                         excelColumnIndex++;
                     }
@@ -1538,7 +1537,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalHours != 0)
                                         {
                                             value = totalHours;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1549,7 +1548,7 @@ namespace Avalia.Urdal.API.Services
                                         if (hourcost != 0)
                                         {
                                             value = hourcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
 
                                         }
                                     }
@@ -1560,7 +1559,7 @@ namespace Avalia.Urdal.API.Services
                                         if (materialcost != 0)
                                         {
                                             value = materialcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1570,7 +1569,7 @@ namespace Avalia.Urdal.API.Services
                                         if (exclVat != 0)
                                         {
                                             value = exclVat;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1581,7 +1580,7 @@ namespace Avalia.Urdal.API.Services
                                         if (inclVat != 0)
                                         {
                                             value = inclVat;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1591,7 +1590,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalUninvoicedCost != 0)
                                         {
                                             value = totalUninvoicedCost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1601,7 +1600,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalCost != 0)
                                         {
                                             value = totalCost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1612,7 +1611,7 @@ namespace Avalia.Urdal.API.Services
                                         if (earning != 0)
                                         {
                                             value = earning;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1623,7 +1622,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalcostonlysupplierinvoiceandhours != 0)
                                         {
                                             value = totalcostonlysupplierinvoiceandhours;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1634,7 +1633,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalUninvoicedPrice != 0)
                                         {
                                             value = totalUninvoicedPrice;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1646,7 +1645,7 @@ namespace Avalia.Urdal.API.Services
                                         if (total_db != 0)
                                         {
                                             value = total_db;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1655,7 +1654,7 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
                             excelColumnIndex++;
                         }
                     }
@@ -1718,12 +1717,12 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
 
                         excelColumnIndex++;
