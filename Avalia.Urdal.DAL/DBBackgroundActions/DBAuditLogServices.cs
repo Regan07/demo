@@ -50,7 +50,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     {
                         propertiesTobePreventedFromAudit = new List<string> {
                                             nameof(Order.Created_By),
-                                            nameof(Order.Created_On)
+                                            nameof(Order.Created_On),
+                                            nameof(Order.Updated_On),
+                                            nameof(Order.PowerOfficeDepartmentCodeId)
                                         };
                     }
                     break;
@@ -187,14 +189,14 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             string query = @"SELECT 
                                 CASE 
 		                            WHEN @PropertyName = 'CustomerId' THEN (Select Name From Customer Where Id = @value)
-		                            WHEN @PropertyName = 'Contact_Id' THEN (Select Name From Contact Where Id = @value)
-		                            WHEN @PropertyName = 'ProjectLead_Id' THEN (Select Name From [User] Where Id = @value)
+		                            WHEN @PropertyName = 'Contact_Id' THEN (Select FirstName From Contact Where Id = @value)
 		                            WHEN @PropertyName = 'Type_Id' THEN (Select Name From OrderType Where Id = @value)
 		                            WHEN @PropertyName = 'InvoiceTo' THEN (Select Name From Customer Where Id = @value)
 		                            WHEN @PropertyName = 'ChecklistDefaultId' THEN (Select Name From ChecklistDefault Where Id = @value)
 		                            WHEN @PropertyName = 'Project_Id' THEN (Select Name From Project Where Id = @value)
 		                            WHEN @PropertyName = 'Standard_Id' THEN (Select Name From OrderStandard Where Id = @value)
 		                            WHEN @PropertyName = 'DepartmentId' THEN (Select Name From Department Where Id = @value)
+		                            WHEN @PropertyName = 'ProjectLead_Id' THEN (Select Name From [User] Where Id = @value)
                                     ELSE NULL 
                                 END";
 
