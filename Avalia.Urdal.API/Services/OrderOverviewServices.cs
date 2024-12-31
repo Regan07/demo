@@ -43,35 +43,39 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         private readonly IDBRepository<Order> _ordersRepository;
-        private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
+
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
         private readonly IDBRepository<Stock> _stockRepository;
         private readonly IDBRepository<ProductStockHistory> _stockHistoryRepository;
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderRepository;
         private readonly IDBRepository<OrderMaterialStockPickTrack> _orderMaterialStockPickTrackRepository;
+
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemRepository;
         private readonly IDBRepository<Warehouse> _warehousesRepository;
         private readonly IDBRepository<PackingList> _packingListRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemsRepository;
         private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationRepository;
+
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
@@ -79,12 +83,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
         private readonly IDBRepository<ProductPackage> _productPackagesRepository;
         private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
+
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentRepository;
         private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<CodeGeneratedMaterial> _codeGeneratedRepository;
         private readonly IDBRepository<CustomerNetPrice> _customerNetpricesRepository;
+
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
         private readonly IDBRepository<PackingList> _packingListsRepository;
@@ -102,7 +108,6 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             IConnectionStringProvider connectionStringProvider,
             IDBRepository<Order> ordersRepository,
-            IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
@@ -165,7 +170,6 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
 
             _ordersRepository = ordersRepository;
-            _orderTypeRepository = orderTypeRepository;
             _customersRepository = customersRepository;
             _orderProductsRepository = orderProductsRepository;
             _systemConfigRepository = systemConfigRepository;
@@ -229,36 +233,50 @@ namespace Avalia.Urdal.API.Services
             _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderProductsRepository = new DBRepository<OrderProduct>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _systemConfigV2Repository = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             _productWorkflowRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productsRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _workTypesRepository = new DBRepository<WorkType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _unitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderOverviewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             _productTaxRepository = new DBRepository<ProductTax>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _equipmentProductsRepository = new DBRepository<EquipmentProduct>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _stockRepository = new DBRepository<Stock>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _stockHistoryRepository = new DBRepository<ProductStockHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _receivedOrderRepository = new DBRepository<WarehouseReceivedOrder>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderMaterialStockPickTrackRepository = new DBRepository<OrderMaterialStockPickTrack>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             _warehouseLocationRepository = new DBRepository<WarehouseLocation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehousesRepository = new DBRepository<Warehouse>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _packingListRepository = new DBRepository<PackingList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _packingListItemsRepository = new DBRepository<PackingListItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productWarehouseLocationRepository = new DBRepository<ProductWarehouseLocation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderEarningAndDiscountRepository = new DBRepository<OrderEearningAndDiscount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             _customerSaleTypesRepository = new DBRepository<CustomerSaleType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _currencyRepository = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _salesAccountsRepository = new DBRepository<SalesAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _costAccountsRepository = new DBRepository<CostAccount>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
             _translationRepository = new DBRepository<DAL.Models.Translation>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderHourPricingRepository = new DBRepository<OrderHourPricing>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productPackagesRepository = new DBRepository<ProductPackage>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _departmentRepository = new DBRepository<Department>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
+            _moduleAttachmentRepository = new DBRepository<ModuleAttachmentFile>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _productOfferAttachmentRepository = new DBRepository<ProductOfferAttachment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _customerNetpricesRepository = new DBRepository<CustomerNetPrice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _serviceContractRepository = new DBRepository<ServiceContract>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _serviceContractFixedPriceAgreementRepository = new DBRepository<ServiceContractFixedPriceAgreement>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            _packingListsRepository = new DBRepository<PackingList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _hourCostMatrixRepository = new DBRepository<HourCostMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _drainFillRepository = new DBRepository<DrainFill>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehouseOrderItemRepository = new DBRepository<WarehouseOrderItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
