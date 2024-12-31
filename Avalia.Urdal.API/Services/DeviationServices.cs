@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Services
             var allRecordsWithType = await _dBRepository.GetMultiple(x => x.Type != null && x.Type == type && x.AutoNumber != null);
             long nextNumber = 1;
 
-            if (allRecordsWithType != null && allRecordsWithType.Count() > 0)
+            if (allRecordsWithType != null && allRecordsWithType.Any())
             {
                 var lastNumber = allRecordsWithType.Max(x => x.AutoNumber ?? 0);
                 nextNumber = lastNumber + 1;
