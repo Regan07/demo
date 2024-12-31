@@ -175,6 +175,12 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         #endregion
 
+        #region LowStockProposal
+        Task<List<DTO_WarehouseOrderItemSimplifiedModel>> GetWarehouseOrderItems();
+        Task<List<DTO_ProductSupplierSimplifiedModel>> GetAllMainProductSuppliers();
+        Task<List<DTO_OrderOverviewSimplifiedModelForLowStock>> GetMaterialsForLowStockProposal();
+        #endregion
+
         Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters);
         #region Leads
         Task<IEnumerable<CustomerCallHistoryReportResult>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter);

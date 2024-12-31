@@ -140,4 +140,15 @@ namespace Avalia.Urdal.DTO.Projections
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
     }
+
+    public class DTO_OrderOverviewSimplifiedModelForLowStock : DTO_IdEntity
+    {
+        public virtual int Order_Id { get; set; }
+        public virtual int? Product_Id { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+        public virtual bool? IsPackedAndStockAdjusted { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
+    }
 }
