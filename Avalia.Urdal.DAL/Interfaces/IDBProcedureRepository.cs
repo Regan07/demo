@@ -176,7 +176,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         #region LowStockProposal
         Task<List<DTO_WarehouseOrderItemSimplifiedModel>> GetWarehouseOrderItems();
-        Task<List<DTO_ProductSupplierSimplifiedModel>> GetAllMainProductSuppliers();
+        Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers();
         Task<List<DTO_OrderOverviewSimplifiedModelForLowStock>> GetMaterialsForLowStockProposal();
         #endregion
 

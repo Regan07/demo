@@ -14,6 +14,14 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string ArticleNumber { get; set; }
         public virtual int SupplierId { get; set; }
         public virtual bool IsMain { get; set; }
+    }
+
+    public class DTO_ProductSupplierSimplifiedModelForLowStock : DTO_IdEntity
+    {
+        public virtual int? ProductId { get; set; }
+        public virtual string ArticleNumber { get; set; }
+        public virtual int SupplierId { get; set; }
+        public virtual bool IsMain { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Discounted { get; set; }
