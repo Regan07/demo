@@ -1502,6 +1502,7 @@ namespace Avalia.Urdal.API.Services
                     // orderItemsModel.LocationId = null;
                 }
                 orderItemsModel.RestQty = item.RestQty;
+                orderItemsModel.ReceivedOn = item.ReceivedOn;
 
                 orderItemsModels.Add(orderItemsModel);
             }

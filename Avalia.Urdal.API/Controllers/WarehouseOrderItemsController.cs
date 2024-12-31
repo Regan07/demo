@@ -178,6 +178,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     orderItemsModel.OnStock = null;
                 }
+                orderItemsModel.ReceivedOn = item.ReceivedOn;
 
                 orderItemsModels.Add(orderItemsModel);
             }

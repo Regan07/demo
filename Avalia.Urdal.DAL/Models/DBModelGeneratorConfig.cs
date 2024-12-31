@@ -3064,6 +3064,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ReceivedQty { get; set; }
+        public virtual DateTime? ReceivedOn { get; set; }
         public virtual string Comments { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -3934,6 +3935,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty { get; set; }
         public virtual DateTime Date { get; set; }
+        public virtual DateTime? ReceivedDate { get; set; }
         public virtual int? OrderItemId { get; set; }
         public virtual int? FromLocation { get; set; }
         public virtual string LocationName { get; set; }
