@@ -386,7 +386,7 @@ namespace Avalia.Urdal.API.Services
                                     paddingIndex++; // by default all the content will be included inside the fixedpricerow!
                                 }
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
-                                orderIndexObj.order_index = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                orderIndexObj.order_index = currentPackageChildren.Any() ? currentPackageChildren.Max(x => (x.Order_Index ?? 0)) : 0;
                                 orderIndexObj.order_index++;
                                 await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
                                      allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndexObj, userFieldOfExpertiseId, hoseModel);
@@ -437,7 +437,7 @@ namespace Avalia.Urdal.API.Services
                             var parentRow = await _orderOverviewRepository.GetById((int)orderProduct.PackageId);
                             var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
 
-                            int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                            int orderIndex = currentPackageChildren.Any() ? currentPackageChildren.Max(x => (x.Order_Index ?? 0)) : 0;
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
                             var newProduct = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
@@ -447,7 +447,7 @@ namespace Avalia.Urdal.API.Services
                                 currentPackageChildren.Add(newProduct);
                             }
                             // calculate total prices for the package!
-                            if (currentPackageChildren != null && currentPackageChildren.Count > 0)
+                            if (currentPackageChildren != null && currentPackageChildren.Any())
                             {
                                 var parentPackage = await calculateParentPackageRow(parentRow, currentPackageChildren, exchangeRate);
                                 if (parentPackage != null)
@@ -697,7 +697,7 @@ namespace Avalia.Urdal.API.Services
 
             if (getChildRecords != null && getChildRecords.Count > 0)
             {
-                int packageMaxIndex = getChildRecords.Max(x => (x.Order_Index ?? 0));
+                int packageMaxIndex = getChildRecords.Any() ? getChildRecords.Max(x => (x.Order_Index ?? 0)) : 0;
                 if (packageMaxIndex != -1)
                 {
                     var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
