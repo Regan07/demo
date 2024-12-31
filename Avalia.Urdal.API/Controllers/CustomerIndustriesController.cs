@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<CustomerIndustry>> Get()
         {
             var result = await _services.GetAll();
-            return result;
+            return result.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]

@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly IDBRepository<Offer> _offerRepo;
+        private readonly IDBRepository<Invoice> _invoiceRepo;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepo;
         private readonly IMailShareHangfireServices _mailShareHangfireServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
@@ -58,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
             IDBRepository<LeadHistory> leadHistoryRepo,
             IDBRepository<Offer> offerRepo,
+            IDBRepository<Invoice> invoiceRepo,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepo,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices,
@@ -85,6 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             _leadService = leadService;
             _configuration = configuration;
             _offerService = offerService;
+            _invoiceRepo = invoiceRepo;
         }
 
         [HttpPost]
@@ -262,6 +265,34 @@ namespace Avalia.Urdal.API.Controllers
             else if (moduleId == (int)ModuleIdConstants.OFFER)
             {
                 var records = await _offerRepo.GetMultiple(x => recordIds.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    var customerIds = records.Select(x => x.Customer_Id);
+                    var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                    foreach (var record in records)
+                    {
+                        var recpient = new ModuleReceordAndRecepients()
+                        {
+                            RecordId = record.Id,
+                            Emails = new List<string>()
+                        };
+                        /*if (!string.IsNullOrEmpty(record.CustomerEmail))
+                        {
+                            recpient.Emails.Add(record.CustomerEmail);
+                        }*/
+
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == record.Customer_Id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                        {
+                            recpient.Emails.Add(customerObj.Email);
+                        }
+                        recepients.Add(recpient);
+                    }
+                }
+            }
+            else if (moduleId == (int)ModuleIdConstants.INVOICE)
+            {
+                var records = await _invoiceRepo.GetMultiple(x => recordIds.Contains(x.Id));
                 if (records != null && records.Any())
                 {
                     var customerIds = records.Select(x => x.Customer_Id);
