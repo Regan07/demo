@@ -251,7 +251,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] List<int> contact_ids, string status)
         {
             VismaContactSyncStatus vismaContactSyncStatus = new VismaContactSyncStatus();
-            if (contact_ids != null && contact_ids.Count > 0)
+            if (contact_ids != null && contact_ids.Any())
             {
                 var _enabledIntegrations = await syncForIntegration.GetEnabledIntegrations();
                 var contacts = await _dBRepository.GetMultiple(x => contact_ids.Contains(x.Id));
