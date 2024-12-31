@@ -127,12 +127,12 @@ namespace Avalia.Urdal.API.Controllers
 
 
             var customerIds = string.Empty;
-            if (request.CustomerIds != null && request.CustomerIds.Count > 0)
+            if (request.CustomerIds != null && request.CustomerIds.Any())
             {
                 customerIds = JsonConvert.SerializeObject(request.CustomerIds);
             }
             var categoryIds = string.Empty;
-            if (request.CategoryIds != null && request.CategoryIds.Count > 0)
+            if (request.CategoryIds != null && request.CategoryIds.Any())
             {
                 categoryIds = JsonConvert.SerializeObject(request.CategoryIds);
             }
@@ -140,14 +140,14 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerIds", customerIds);
 
             var typeIds = string.Empty;
-            if (request.TypeIds != null && request.TypeIds.Count > 0)
+            if (request.TypeIds != null && request.TypeIds.Any())
             {
                 typeIds = JsonConvert.SerializeObject(request.TypeIds);
             }
             parameters.Add("@typeIds", typeIds);
 
             var fabricates = string.Empty;
-            if (request.Fabricates != null && request.Fabricates.Count > 0)
+            if (request.Fabricates != null && request.Fabricates.Any())
             {
                 fabricates = JsonConvert.SerializeObject(request.Fabricates);
             }

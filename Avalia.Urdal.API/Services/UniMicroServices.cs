@@ -758,8 +758,12 @@ namespace Avalia.Urdal.API.Services
             {
                 var invoicesList = JsonConvert.DeserializeObject<List<UniMicroInvoice>>(response);
 
-                lastInvoiceNumber = invoicesList.Max(x => x.InvoiceNumber) ?? 0;
+                if (invoicesList != null && invoicesList.Any())
+                {
+                    lastInvoiceNumber = invoicesList.Max(x => x.InvoiceNumber) ?? 0;
+                } 
             }
+
             return lastInvoiceNumber;
         }
 

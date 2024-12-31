@@ -249,8 +249,21 @@ namespace Avalia.Urdal.API.Services
                                     paddingIndex++; // by default all the content will be included inside the fixedpricerow!
                                 }
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
-                                orderIndexObj.order_index = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
-                                orderIndexObj.order_index++;
+
+                                var indexData = 0;
+                                if (currentPackageChildren.Any())
+                                {
+                                    indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                }
+                                else
+                                {
+                                    indexData = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews);
+                                }
+
+                                int orderIndex = indexData;
+                                orderIndex = orderIndex + 1;
+                                orderIndexObj.order_index = orderIndex;
+
                                 await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, offerObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
 
                                 currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
@@ -294,7 +307,18 @@ namespace Avalia.Urdal.API.Services
                             var parentRow = await _offerOrderOverviewRepository.GetById((int)orderProduct.PackageId);
                             var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
 
-                            int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+
+                            var indexData = 0;
+                            if (currentPackageChildren.Any())
+                            {
+                                indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                            }
+                            else
+                            {
+                                indexData = getLastOrderIndexOnThisPackage(offerObj.Id, orderOverviews);
+                            }
+
+                            int orderIndex = indexData;
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
                             var newProduct = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, defaultVat, defaultSaleAccount, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
@@ -351,7 +375,17 @@ namespace Avalia.Urdal.API.Services
             List<OfferOrderOverview> getChildRecords = new List<OfferOrderOverview>();
             allChildrenForParent(orderOverviews.ToList(), parentRow, getChildRecords);
 
-            int packageMaxIndex = getChildRecords.Max(x => (x.Order_Index ?? 0));
+            var indexData = 0;
+            if (getChildRecords.Any())
+            {
+                indexData = getChildRecords.Max(x => (x.Order_Index ?? 0));
+            }
+            else
+            {
+                indexData = getLastOrderIndexOnThisPackage(parentRow.Offer_Id, orderOverviews);
+            }
+
+            int packageMaxIndex = indexData;
             if (packageMaxIndex != -1)
             {
                 var packageItemIds = getChildRecords.Select(x => x.Id).ToList();

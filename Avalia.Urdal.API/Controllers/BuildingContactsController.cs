@@ -132,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             //delete removable values
-            if (deletableValues != null && deletableValues.Count > 0)
+            if (deletableValues != null && deletableValues.Any())
             {
                 await _dBRepository.DeleteMultiple(x => x.Building_Id == id && deletableValues.Contains(x.Contact_Id));
             }
