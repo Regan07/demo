@@ -23,7 +23,9 @@ namespace Avalia.Urdal.API.Services
     public class ModuleFolderServices : IModuleFolderServices
     {
         private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IAzureFolderServices _azureFolderServices;
+        private readonly IAzureStorageServices _azureStorageServices;
         private readonly IAuthServices _authServices;
         
         private readonly IDBRepository<User> _userRepository;
@@ -87,7 +89,9 @@ namespace Avalia.Urdal.API.Services
         private int userId = 0;
 
         public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
+            ISharePointGraphServices sharePointGraphServices,
             IAzureFolderServices azureFolderServices,
+            IAzureStorageServices azureStorageServices,
             IAuthServices authServices,
             IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
@@ -139,7 +143,9 @@ namespace Avalia.Urdal.API.Services
             )
         {
             _sharePointFolderServices = sharePointFolderServices;
+            _sharePointGraphServices = sharePointGraphServices;
             _azureFolderServices = azureFolderServices;
+            _azureStorageServices = azureStorageServices;
             _authServices = authServices;
 
             _userRepository = userRepository;
@@ -1825,6 +1831,59 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return moduleFieldValues;
+        }
+
+        public async Task<int> getDMSType()
+        {
+            var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+            if (tenantObj == null)
+            {
+                throw new Exception("No such tenant found!");
+            }
+
+            int type = Constants.DMS_TYPE_SHAREPOINT;
+            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
+            {
+                type = Constants.DMS_TYPE_AZURE_SHARE;
+            }
+            return type;
+        }
+
+        public async Task<bool> RenameFolderAsDeleted(int module, int recordId)
+        {
+            int dmsType = await getDMSType();
+
+            var folderId = string.Empty;
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                folderId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
+                if (!string.IsNullOrEmpty(folderId))
+                {
+                    var folderObj = await _sharePointGraphServices.GetDocument(folderId);
+                    if (folderObj != null)
+                    {
+                        var oldName = folderObj.Name;
+                        var newName = folderObj.Name + " - deleted";
+                        await _sharePointGraphServices.RenameFolder(folderObj.Id, newName);
+                    }
+                }
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                folderId = await _azureFolderServices.GetRecordsFolderPath(module, recordId);
+                if (!string.IsNullOrEmpty(folderId))
+                {
+                    var folderObj = await _azureStorageServices.GetFolder(folderId);
+                    if (folderObj != null)
+                    {
+                        var oldName = folderObj.Name;
+                        var newName = folderObj.Name + " - deleted";
+                        await _azureStorageServices.RenameFolder(Path.GetDirectoryName(folderObj.Path), oldName, newName);
+                    }
+                }
+            }
+
+            return true;
         }
 
         private async Task<string> getOrderStatusTextById(int status)
