@@ -1817,7 +1817,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
-        public async Task<List<DTO_ProductSupplierSimplifiedModel>> GetAllMainProductSuppliers()
+        public async Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers()
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -1838,7 +1838,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 							  LEFT JOIN CurrencyList CUR ON CUR.Id = ProductSupplier.[CurrencyId]
                               WHERE IsMain = 1";
 
-                var result = await _con.QueryAsync<DTO_ProductSupplierSimplifiedModel>(query, parameters, commandType: CommandType.Text);
+                var result = await _con.QueryAsync<DTO_ProductSupplierSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
                 return result.ToList();
             }
         }
