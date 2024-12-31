@@ -443,8 +443,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             var newObj = await updateOrderRentalEquipmentProduct(obj);           
 
-            await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
-
             if (newObj == null)
             {
                 return NotFound();
@@ -452,6 +450,8 @@ namespace Avalia.Urdal.API.Controllers
 
             if (newObj != null)
             {
+                await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
+                
                 //if this has orderoverview and update it
                 var orderProducts = await _orderProductRepository.GetMultiple(x => x.EquipmentRentalProductId != null
                                                     && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
