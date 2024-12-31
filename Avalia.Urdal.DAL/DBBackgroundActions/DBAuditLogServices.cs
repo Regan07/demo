@@ -197,6 +197,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 		                            WHEN @PropertyName = 'Standard_Id' THEN (Select Name From OrderStandard Where Id = @value)
 		                            WHEN @PropertyName = 'DepartmentId' THEN (Select Name From Department Where Id = @value)
 		                            WHEN @PropertyName = 'ProjectLead_Id' THEN (Select Name From [User] Where Id = @value)
+                                    WHEN @PropertyName = 'Status' THEN (Select Name From OrderStatusList Where Status = @value)
                                     ELSE NULL 
                                 END";
 
