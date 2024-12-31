@@ -746,7 +746,7 @@ namespace Avalia.Urdal.API.Services
             DateTime last12MonthDate = DateTime.Now;
             last12MonthDate = last12MonthDate.AddMonths(-12);
             var unitsList = await _unitManipulations.GetAll();
-            var getRecordsAsync = await _stockHistoryManipulations.GetMultiple(x => x.Type == Constants.CUSTOMER && x.Date >= last12MonthDate && x.Date <= DateTime.Now);
+            var getRecordsAsync = await _stockHistoryManipulations.GetMultiple(x => x.Type == Constants.CUSTOMER && x.ReceivedDate >= last12MonthDate && x.ReceivedDate <= DateTime.Now);
             var getRecords = getRecordsAsync.GroupBy(x => x.ProductId).ToList();
             if (groupIds != null && groupIds.Count > 0)
             {
@@ -758,7 +758,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (getFilteredProducts != null && getFilteredProducts.Count > 0)
                 {
-                    var recordsAsync = await _stockHistoryManipulations.GetMultiple(x => getFilteredProducts.Contains(x.ProductId) && x.Type == Constants.CUSTOMER && x.Date >= last12MonthDate && x.Date <= DateTime.Now);
+                    var recordsAsync = await _stockHistoryManipulations.GetMultiple(x => getFilteredProducts.Contains(x.ProductId) && x.Type == Constants.CUSTOMER && x.ReceivedDate >= last12MonthDate && x.ReceivedDate <= DateTime.Now);
                     getRecords = recordsAsync.GroupBy(x => x.ProductId).ToList();
 
                     allStockProducts = allStockProducts.Where(x => getFilteredProducts.Contains(x.Key)).ToList();
@@ -1472,7 +1472,14 @@ namespace Avalia.Urdal.API.Services
                                 receivedOrder.UnitQty = item.UnitQty;
                                 receivedOrder.ReceivedQty = (item.ReceivedQty * item.UnitQty ?? 0);
                                 receivedOrder.AdjustedQty = 0;
-                                receivedOrder.ReceivedOn = DateTime.Now;
+                                if (recOrder.ReceivedOn == DateTime.MinValue)
+                                {
+                                    receivedOrder.ReceivedOn = DateTime.Now;
+                                }
+                                else
+                                {
+                                    receivedOrder.ReceivedOn = recOrder.ReceivedOn;
+                                }
                                 receivedOrder.Discount = recOrder.Discount;
                                 receivedOrder.Discounted = recOrder.Discounted;
                                 receivedOrder.DiscountedNOK = recOrder.DiscountedNOK;
@@ -2131,7 +2138,14 @@ namespace Avalia.Urdal.API.Services
                         receivedOrder.ProductId = item.ProductId;
                         receivedOrder.WarehouseId = order.WarehouseId;
                         receivedOrder.BatchNumber = item.AdjustOrder.BatchNumber;
-                        receivedOrder.ReceivedOn = DateTime.Now;
+                        if (item.ReceivedOn != null)
+                        {
+                            receivedOrder.ReceivedOn = (DateTime)item.ReceivedOn;
+                        }
+                        else
+                        {
+                            receivedOrder.ReceivedOn = DateTime.Now;
+                        }
                         receivedOrder.ReceivedQty = item.ReceivedQty ?? 0;
                         receivedOrder.AdjustedQty = 0;
                         receivedOrder.OrderItemId = item.Id;
@@ -3532,6 +3546,7 @@ namespace Avalia.Urdal.API.Services
                     var oldItem = allOrderList.FirstOrDefault(x => x.Id == item.Id);
                     if (oldItem != null)
                     {
+                        oldItem.ReceivedOn = item.ReceivedOn;
                         oldItem.Comments = item.Comments;
                         oldItem.OrderId = item.OrderId;
                         oldItem.ProductId = item.ProductId;
@@ -3763,6 +3778,11 @@ namespace Avalia.Urdal.API.Services
                 stock.Qty = warehouseReceivedOrder.ReceivedQty;
 
                 stock.Date = DateTime.Now;
+                stock.ReceivedDate = warehouseReceivedOrder.ReceivedOn;
+                if (stock.ReceivedDate == null)
+                {
+                    stock.ReceivedDate = DateTime.Now;
+                }
                 stock.Type = Constants.WAREHOUSE;
 
                 stock.OrderItemId = warehouseReceivedOrder.OrderItemId;
@@ -3901,6 +3921,13 @@ namespace Avalia.Urdal.API.Services
                 stock.BatchNumber = item.AdjustOrder.BatchNumber;
                 stock.Qty = item.ReceivedQty ?? 0;
                 stock.Date = DateTime.Now;
+                if (item.ReceivedOn != null)
+                {
+                    stock.ReceivedDate = item.ReceivedOn;
+                } else
+                {
+                    stock.ReceivedDate = DateTime.Now;
+                }
                 stock.Type = Constants.WAREHOUSE;
                 stock.OrderItemId = item.Id;
 
