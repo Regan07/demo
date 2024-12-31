@@ -35,7 +35,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<Shipment>> Get()
         {
-            return await _commonManipulations.GetAll();
+            var list = await _commonManipulations.GetAll();
+            return list.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
