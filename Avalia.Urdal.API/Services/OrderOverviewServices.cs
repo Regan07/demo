@@ -723,7 +723,18 @@ namespace Avalia.Urdal.API.Services
 
             if (getChildRecords != null && getChildRecords.Count > 0)
             {
-                int packageMaxIndex = getChildRecords.Any() ? getChildRecords.Max(x => (x.Order_Index ?? 0)) : 0;
+
+                var indexData = 0;
+                if (getChildRecords.Any())
+                {
+                    indexData = getChildRecords.Max(x => (x.Order_Index ?? 0));
+                }
+                else
+                {
+                    indexData = getLastOrderIndexOnThisPackage(orderId, orderOverviews);
+                }
+
+                int packageMaxIndex = indexData;
                 if (packageMaxIndex != -1)
                 {
                     var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
