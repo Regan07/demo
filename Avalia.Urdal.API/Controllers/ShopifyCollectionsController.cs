@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<ShopifyCollection>>> Get()
         {
             var list = await _shopifyCollectionRepository.GetAll();
-            return list.ToList();
+            return list.OrderBy(x => x.Title).ToList();
         }
 
         [HttpGet("{id}")]
