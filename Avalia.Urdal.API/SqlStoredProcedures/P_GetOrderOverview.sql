@@ -1,4 +1,5 @@
-﻿Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
+﻿
+Create OR ALTER PROCEDURE [dbo].[P_GetOrderOverview]
     -- Add the parameters for the stored procedure here
     @order_id int,
     @enabledColumns varchar(max),
@@ -121,6 +122,12 @@ BEGIN
 	OrderOverview.CreatedFromOfferOverviewId,
 	OrderOverview.EmployeeKickback,
 	OrderOverview.FieldOfExpertiseId,
+	OrderOverview.IsFixedPriceRowForCredit,
+	OrderOverview.AttachDataSheet,
+	OrderOverview.GeneratedCode,
+	OrderOverview.ShopifyFulFillmentOrderId,
+	OrderOverview.ShopifyFulfillmentOrderLineItemId,
+	OrderOverview.ShopifyId,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
@@ -128,6 +135,7 @@ BEGIN
     ModifiedUser.Initial AS ModifiedByInitial,
     ModifiedUser.Name AS ModifiedByName,
     ProductUnit.Name UnitName,
+    ProductUnit.Translations As UnitTranslations,
     IIF(TripletexSupplierInvoice.InvoiceDate is null, null, CAST(TripletexSupplierInvoice.InvoiceDate as Date)) as SupplierInvoiceDate,
     ProductGroup.Name as ProductGroupName,
     Customer.Name AS SupplierName,
@@ -140,8 +148,20 @@ BEGIN
         WHEN sc.HasProductionModule = 1 THEN ProductWorkFlow.Is_Generate_WIN
         ELSE 0
     END AS IsGenerateWIN,
-    PackingListItem.PackingListId,
-    PackingList.DateOn as PackedOn,
+	(
+        SELECT 
+            PackingList.Id AS PackingListId,
+			PackingList.Number as PackingListNumber,
+            PackingList.DateOn AS PackedOn,
+            PackingListItem.PackedQty AS PackedQty
+        FROM 
+            PackingListItem
+        LEFT JOIN 
+            PackingList ON PackingList.Id = PackingListItem.PackingListId
+        WHERE 
+            PackingListItem.OrderOverviewId = OrderOverview.Id
+        FOR JSON PATH
+    ) AS PackingListData,
     CopiedOrder.Number as CopiedToOrderNumber,
     Expense.Title as ExpenseTitle,
     Expense.Sharepoint_Id as ExpenseSharePointId,
@@ -161,14 +181,17 @@ BEGIN
                                     OR (SubQueryOrderOverview.Invoice_Id is not null AND SubQueryOrderOverview.Invoice_Id IN (SELECT [Id] FROM Invoice where Invoice.Type = 1 and Invoice.Status = 'draft'))
 								)
 								AND (StockNotAdjustedDuringCredit is null AND SubQueryOrderOverview.IsPackedAndStockAdjusted is null)
-                                AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0) AS Product_Reserved
+                                AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0) AS Product_Reserved,
 
- 
+	-- To calculate actual availableqty
+	(IIF(Stock.OnStock is not null, Stock.OnStock, Product.Available) - IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)), 
+                    (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview Where 
+                                ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0) 
+                                    OR (SubQueryOrderOverview.Invoice_Id is not null AND SubQueryOrderOverview.Invoice_Id IN (SELECT [Id] FROM Invoice where Invoice.Type = 1 and Invoice.Status = 'draft'))
+								)
+								AND (StockNotAdjustedDuringCredit is null AND SubQueryOrderOverview.IsPackedAndStockAdjusted is null)
+                                AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0)) As Product_Available
 
-    --IIF((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON('["product_onstock", "product_available"]') 
-    --                            INTERSECT 
-    --                            SELECT value FROM OPENJSON(@enabledColumns)) AS common_values) > 0, 
-    --            (Select SUM(Stock.OnStock) From Stock where Stock.ProductId = Product.Id), 0) as Product_OnStock
     FROM OrderOverview 
     LEFT JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id
     LEFT JOIN [User] CreatedUser ON CreatedUser.Id = OrderOverview.Created_By
@@ -186,8 +209,6 @@ BEGIN
     -- LEFT JOIN Stock ON Stock.ProductId = OrderOverview.Product_Id AND (OrderOverview.WarehouseId is not null AND OrderOverview.WarehouseId = Stock.WarehouseId) AND (OrderOverview.LocationId is not null AND OrderOverview.LocationId = Stock.LocationId)
     LEFT JOIN Warehouse ON Warehouse.Id = OrderOverview.WarehouseId
     LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = OrderOverview.LocationId
-    LEFT JOIN PackingListItem ON PackingListItem.OrderOverviewId = OrderOverview.Id
-    LEFT JOIN PackingList ON PackingList.Id = PackingListItem.PackingListId
     LEFT JOIN [Order] CopiedOrder ON CopiedOrder.Id = OrderOverview.CopiedToOrderId
     LEFT JOIN ProductGroup ON ProductGroup.Id  = OrderOverview.ProductGroupId AND ProductGroup.IsActive = 1
     LEFT JOIN TripletexSupplierInvoice ON TripletexSupplierInvoice.SupplierInvoiceId = OrderOverview.Supplier_InvoiceId

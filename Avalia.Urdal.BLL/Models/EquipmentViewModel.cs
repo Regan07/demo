@@ -26,9 +26,13 @@ namespace Avalia.Urdal.BLL.Models
 
         // inspection
         public int? ControlTypeId { get; set; }
+        public int? ResponsibleId { get; set; }
+        public int? InspectionBy { get; set; }
         public int? OrderId { get; set; }
         public DateTime? InspectionDate { get; set; }
         public string Description { get; set; }
+        public bool? SetOrderDateFromInspectionDue { get; set; }
+        public bool? SetInspectionDateFromInspectionDue { get; set; }
     }
 
     public class EquipmentInspectionDetailPaginationViewModel
@@ -151,6 +155,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> ids { get; set; }
         public string Body { get; set; }
         public List<string> Phone_Numbers { get; set; }
+        public int? SmsTemplateId { get; set; }
     }
 
     public class EquipmentDetailSelectOption

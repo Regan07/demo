@@ -366,65 +366,24 @@ namespace Avalia.Urdal.API.Controllers
                 sObj.IsSupplier = true;
                 sObj.IsCustomer = false;
 
-                var supplierObj = await customerServices.CreateAsync(sObj, createBuiliding);
+                var supplierObj = await customerServices.CreateAsync(sObj, false, createBuiliding);
                 await AddCustomerHistory(supplierObj.Id, Constants.CUSTOMER_CREATED);
 
                 obj.IsSupplier = false;
                 obj.IsCustomer = true;
             }
 
-            var customerObj = await customerServices.CreateAsync(obj, createBuiliding);
+            var customerObj = await customerServices.CreateAsync(obj, false, createBuiliding);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
         }
-
-        //[HttpPost]
-        //[Route("bulksave_for_1881lookup")]
-        //public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
-        //    [FromServices] ICustomerService customerServices,
-        //    [FromServices] ISyncForIntegrations syncForIntegrations,
-        //    [FromBody] List<CustomerWithAddress> contactWithAddresses,
-        //    [FromServices] ILeadService leadService
-        //    )
-        //{
-        //    List<CustomerWithAddress> result = new List<CustomerWithAddress>();
-        //    if (contactWithAddresses != null && contactWithAddresses.Count > 0)
-        //    {
-        //        foreach (var item in contactWithAddresses)
-        //        {
-        //            bool isCustomerExists = await leadService.IsCustomerNameExists(0, item.Customer.Name);
-        //            if (isCustomerExists) throw new Exception($"{item.Customer.Name} already exists!");
-
-        //            var customerObj = await customerServices.CreateAsync(item.Customer);
-
-        //            CustomerWithAddress contactWithAddress = new CustomerWithAddress
-        //            {
-        //                Customer = customerObj,
-        //                CustomerAddresses = new List<CustomerAddress>()
-        //            };
-        //            if (item.CustomerAddresses != null && item.CustomerAddresses.Any())
-        //            {
-        //                foreach (var address in item.CustomerAddresses)
-        //                {
-        //                    address.Customer_Id = customerObj.Id;
-        //                    var newAddress = await _customerAddressRepository.Add(address);
-        //                    // sync customer address to integrations
-        //                    await syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
-        //                    contactWithAddress.CustomerAddresses.Add(newAddress);
-        //                }
-        //            }
-
-        //            result.Add(contactWithAddress);
-        //        }
-        //    }
-        //    return result;
-        //}
 
 
         [PublicEndpoint]
         [HttpPut("{id}")]
         public async Task<ActionResult<Customer>> Put(
             [FromServices] ICustomerService customerServices,
+            [FromServices] IDBRepository<Contact> contactRepo,
             [FromBody] Dictionary<string, object> parameters, int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -432,6 +391,38 @@ namespace Avalia.Urdal.API.Controllers
             {
                 bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
                 var newObj = await _dBRepository.Update(obj, parameters);
+
+                if (obj.IsPrivateCustomer == true)
+                {
+                    
+                    var currentContactDetails = await contactRepo.GetMultiple(x => (x.FirstName + " " + x.LastName) == obj.Name);
+                    if (currentContactDetails != null && currentContactDetails.Any())
+                    {
+                        foreach (var contactDetail in currentContactDetails)
+                        {
+                            var nameParts = newObj.Name.Split(' ');
+                            contactDetail.FirstName = nameParts[0];
+                            contactDetail.LastName = string.Join(" ", nameParts.Skip(1));
+                            contactDetail.MobilePhone = newObj.Phone;
+                            contactDetail.Phone_Dialcode = newObj.Phone_Dialcode;
+                            contactDetail.Email = newObj.Email;
+                            var newContactObj = await contactRepo.Update(contactDetail);
+                        }
+                    }
+                }
+
+                var currentCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == obj.Id && x.IsDefault == true);
+                if (currentCustomerAddress != null)
+                {
+                    if (currentCustomerAddress.IsDefault == true)
+                    {
+                        currentCustomerAddress.Address1 = obj.Address;
+                        currentCustomerAddress.PostCode = obj.PostCode;
+                        currentCustomerAddress.City = obj.City;
+                        currentCustomerAddress.Country = obj.Country;
+                        var newAddress = await _customerAddressRepository.Update(currentCustomerAddress);
+                    }
+                }
 
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
                 {
@@ -501,7 +492,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var matchobj in responseObj.matches)
                         {
-                            if (matchobj.docTypes != null && matchobj.docTypes.Count > 0)
+                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
                             {
                                 if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
                                 {
@@ -578,6 +569,8 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
 
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "name";
+
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
             parameters.Add("@search", searchTerm);
@@ -594,7 +587,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerTypes", customerTypes);
 
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
-            parameters.Add("@status", paginationRequest.Status);
+            parameters.Add("@status", paginationRequest.Status ?? -1);
 
             parameters.Add("@meetingstatusid", paginationRequest.MeetingStatusId ?? 0);
             parameters.Add("@meetingtypeid", paginationRequest.MeetingTypeId ?? 0);
@@ -620,7 +613,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
             parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
-            parameters.Add("@customerClub", paginationRequest.CustomerClub);
+            parameters.Add("@customerClub", paginationRequest.CustomerClub ?? -1);
+            parameters.Add("@globalsearchcustomername", (bool)paginationRequest.GlobalSearchCustomerName);
 
             parameters.Add("@userId", _authServices.GetUserId());
             return parameters;

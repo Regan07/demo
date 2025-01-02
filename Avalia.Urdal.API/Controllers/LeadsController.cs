@@ -380,7 +380,7 @@ namespace Avalia.Urdal.API.Controllers
                 customer.IsCustomer = true;
                 customer.CreatedFrom = leadObj.Id.ToString();
 
-                var newCustomer = await customerServices.CreateAsync(customer);
+                var newCustomer = await customerServices.CreateAsync(customer, false, false);
 
                 await _moduleFolderServices.MoveLeadToCustomerBaseFolder(leadObj, customer);
 
@@ -499,6 +499,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
             parameters.Add("@search", searchTerm);
+
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "name";
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);

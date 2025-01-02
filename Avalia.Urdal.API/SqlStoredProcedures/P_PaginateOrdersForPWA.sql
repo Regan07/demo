@@ -22,6 +22,7 @@
 	@ids NVARCHAR(MAX),
 	@user_id int,
 	@projectaddressid int,
+	@servicecontractid int,
 
 	@orderlistType NVARCHAR(50),
 	@canSeeOthersOrder int,
@@ -100,6 +101,7 @@ BEGIN
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
 					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
+					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
 					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 					AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
 					--AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
@@ -147,7 +149,12 @@ BEGIN
 				AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 	'
 
-	SET @SqlQuery = N'SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
+	SET @SqlQuery = N'
+			SELECT OrderRecords_3.*,
+			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
+				IN (Select TOP 1 OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = OrderRecords_3.Id) FOR JSON AUTO
+			) AS Buildings
+			FROM (SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
             [Order].Id,
             [Order].Number,
             [Order].Name,
@@ -212,18 +219,18 @@ BEGIN
 			
 			) AS OrderRecords --just adding some content here
 			WHERE '+ @CommonSearchQuery_2 + N') AS OrderRecords_2
-			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)) AS OrderRecords_3
 			'
 
 	EXEC sp_executesql @SqlQuery, 
         N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @departmentIds NVARCHAR(max), 
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
-		@projectaddressid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @bookingsentconfirmation int, @latestbookingstatus varchar(MAX)',
+		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @bookingsentconfirmation int, @latestbookingstatus varchar(MAX)',
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, 
-		@projectaddressid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @bookingsentconfirmation, @latestbookingstatus;
+		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @bookingsentconfirmation, @latestbookingstatus;
 	
 
 	EXEC sp_recompile P_PaginateOrdersForPWA

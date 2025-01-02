@@ -12,6 +12,12 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -23,6 +29,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<CurrencyList> _currencyRepository;
         private readonly ILoggerManager _logger;
         public VismaLakksServices(
@@ -32,8 +39,8 @@ namespace Avalia.Urdal.API.Services
            IDBRepository<User> userRepository,
            IDBRepository<CurrencyList> currencyRepository,
            IDBRepository<Product> productRepository,
+           IDBRepository<Order> orderRepository,
            IDBRepository<OrderOverview> orderOverviewRepository,
-           IAuthServices authServices,
            ILoggerManager logger)
         {
             _vismaLakksConfigRepo = vismaLakksConfigRepo;
@@ -42,54 +49,138 @@ namespace Avalia.Urdal.API.Services
             _userRepository = userRepository;
             _currencyRepository = currencyRepository;
             _productRepository = productRepository;
+            _orderRepository = orderRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _logger = logger;
+        }
+
+        public VismaLakksServices(IConfiguration _configuration, ILoggerManager logger,
+             IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager, Tenant tenant)
+        {
+            _logger = logger;
+            _vismaLakksConfigRepo = new DBRepository<VismaLakksApiConfiguration>(_configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _customerRepository = new DBRepository<Customer>(_configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _contactRepository = new DBRepository<Contact>(_configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _userRepository = new DBRepository<User>(_configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _currencyRepository = new DBRepository<CurrencyList>(_configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _productRepository = new DBRepository<Product>(_configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _orderRepository = new DBRepository<Order>(_configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _orderOverviewRepository = new DBRepository<OrderOverview>(_configuration, backgroundActionsManager, connectionStringProvider, tenant);
         }
 
         // Documentation link 
         // https://crm.lakkspesialisten.no/swagger/
 
-        public async Task<VismaLakksContact> SyncContact(Contact contact)
+        public async Task<VismaContactSyncStatus> SyncContacts(List<Contact> contacts)
         {
-            var vismaConfig = await getVismaLakksConfiguration();
-            VismaLakksContact lakksContact = new VismaLakksContact();
-
-            if (contact.Customer_Id > 0)
+            VismaContactSyncStatus status = new VismaContactSyncStatus();
+            status.StatusMessages = new List<string>();
+            if (contacts != null && contacts.Count > 0)
             {
-                var customerObj = await _customerRepository.GetById(contact.Customer_Id);
-                if (customerObj != null && customerObj.VismaBusiness_Associate_Id != null && customerObj.VismaBusiness_Associate_Id > 0)
+                VismaLakksApiConfiguration vismaConfig = null;
+                try
                 {
-                    lakksContact.ContactFor = customerObj.VismaBusiness_Associate_Id;
-                    
-                    var nameProps = new List<string>() { contact.FirstName, contact.LastName };
-                    lakksContact.Name = string.Join(" ", nameProps.Where(x => !string.IsNullOrEmpty(x)));
-            
-                    lakksContact.EmailAddress = contact.Email;
-                    lakksContact.Title = contact.Title;
+                    vismaConfig = await getVismaLakksConfiguration();
+                } 
+                catch
+                {
+                    vismaConfig = null;
+                    status.StatusMessages.Add("Visma lakks configration not found...");
+                }
 
-                    lakksContact.MobilePhone = contact.Title;
-                    lakksContact.Phone = contact.Telephone;
-                    
-                    var url = "api/Contact";
-                    var method = "POST";
-                    if (!string.IsNullOrEmpty(contact.VismaBusiness_Id)) // Associate number
+                if (vismaConfig != null)
+                {
+                    var relatedCustomersIds = contacts.Where(x => x.Customer_Id > 0).Select(x => x.Customer_Id);
+                    var relatedCustomers = await _customerRepository.GetMultiple(x => relatedCustomersIds.Contains(x.Id));
+                    int counter = 0;
+                    foreach (var contact in contacts)
                     {
-                        url = $"{url}/{contact.VismaBusiness_Id}";
-                        method = "PUT";
-                    }
+                        try
+                        {
+                            if (contact.Customer_Id > 0)
+                            {
+                                counter++;
+                                var customerObj = relatedCustomers.First(x => x.Id == contact.Customer_Id);
+                                if (customerObj != null && customerObj.VismaBusiness_Associate_Id != null && customerObj.VismaBusiness_Associate_Id > 0)
+                                {
+                                    VismaLakksContact lakksContact = new VismaLakksContact();
+                                    lakksContact.ContactFor = customerObj.VismaBusiness_Associate_Id;
 
-                    var responseString = MakeAPIRequest(vismaConfig, method, url, lakksContact).Result;
-                    var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksContact>>(responseString);
+                                    var nameProps = new List<string>() { contact.FirstName, contact.LastName };
+                                    lakksContact.Name = string.Join(" ", nameProps.Where(x => !string.IsNullOrEmpty(x)));
 
-                    if (response.Item != null && response.Item.Any())
-                    {
-                        var vismaOrder = response.Item[0];
-                        return vismaOrder;
+                                    lakksContact.EmailAddress = contact.Email;
+                                    lakksContact.Title = contact.Title;
+
+                                    lakksContact.MobilePhone = contact.Title;
+                                    lakksContact.Phone = contact.Telephone;
+
+                                    var url = "api/Contact";
+                                    var method = "POST";
+                                    if (!string.IsNullOrEmpty(contact.VismaBusiness_Id)) // Associate number
+                                    {
+                                        url = $"{url}/{contact.VismaBusiness_Id}";
+                                        method = "PUT";
+                                    }
+
+                                    string responseString = MakeAPIRequest(vismaConfig, method, url, lakksContact).Result;
+                                    var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksContact>>(responseString);
+
+                                    if (response.Item != null && response.Item.Any())
+                                    {
+                                        var vismaContact = response.Item[0];
+                                        if (vismaContact != null)
+                                        {
+                                            contact.SyncStatus = Constants.VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED;
+                                            contact.VismaBusiness_Id = vismaContact.AssociateNo.ToString();
+                                            await _contactRepository.Update(contact);
+                                            status.SuccessCount++;
+                                        }
+                                    }
+                                    else
+                                    {
+                                        throw new Exception($"Visma response: {responseString}");
+                                    }
+                                }
+                                else
+                                {
+                                    throw new Exception("Respective customer is not in sync with Visma!");
+                                }
+                            }
+                            else
+                            {
+                                contact.SyncStatus = Constants.VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED;
+                                string customerNotExistsErrorMsg = "Customer not exists!";
+                                contact.ErrorMessage = customerNotExistsErrorMsg;
+                                await _contactRepository.Update(contact);
+
+                                throw new Exception(customerNotExistsErrorMsg);
+                            }
+                            if (counter % 10 == 0)
+                            {
+                                Thread.Sleep(2000); // 2000 milliseconds = 2 seconds
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            status.FailureCount++;
+                            string errorMessage = ex.Message;
+                            if (errorMessage.Length > 999)
+                            {
+                                errorMessage = errorMessage.Substring(0, 999);
+                            }
+                            status.StatusMessages.Add($"{contact.FirstName} {contact.LastName}, failed with error: {errorMessage}");
+
+
+                            contact.SyncStatus = Constants.VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED;
+                            contact.ErrorMessage = errorMessage;
+                            await _contactRepository.Update(contact);
+                        }
                     }
                 }
             }
-
-            return lakksContact;
+            return status;
         }
 
 
@@ -107,11 +198,13 @@ namespace Avalia.Urdal.API.Services
                     lakksOrder.CustomerNo = CommonHelper.ParseStringToInt(orderCustomer.VismaBusiness_Id);
                     lakksOrder.CustomerName = orderCustomer.Name;
 
-                } else
+                }
+                else
                 {
                     throw new Exception("VismaBusiness customer doesn't exists!");
                 }
-            } else
+            }
+            else
             {
                 throw new Exception("Customer doesn't exists!");
             }
@@ -162,10 +255,30 @@ namespace Avalia.Urdal.API.Services
                 lakksOrder.OrderDate = (DateTime)order.StartDate;
             }
 
-            lakksOrder.YourReference = order.Your_Reference;
-            
-            lakksOrder.Information1 = "12966";
-            lakksOrder.RequisitionNo = order.Number.ToString();
+            lakksOrder.YourReference = "12966";
+            lakksOrder.RequisitionNo = order.Number?.ToString();
+
+            if (!string.IsNullOrEmpty(order.Main_Order_Id))
+            {
+                var orderIds = new List<int>();
+                try
+                {
+                    orderIds = JsonConvert.DeserializeObject<List<int>>(order.Main_Order_Id);
+                }
+                catch
+                {
+                    orderIds = new List<int>();
+                }
+                if (orderIds != null && orderIds.Any())
+                {
+                    var mainOrders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => orderIds.Contains(x.Id));
+                    if (mainOrders != null && mainOrders.Any())
+                    {
+                        var firstMainOrder = mainOrders.FirstOrDefault();
+                        lakksOrder.RequisitionNo = firstMainOrder.Number?.ToString();
+                    }
+                }
+            }
             // lakksOrder.GrandTotal = order.OrderTotalExVat;
             // lakksOrder.TotalVat = (order.OrderTotalIncVat - order.OrderTotalExVat);
 

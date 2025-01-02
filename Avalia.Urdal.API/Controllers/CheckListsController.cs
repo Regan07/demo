@@ -26,6 +26,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Web;
+using NuGet.Packaging.Signing;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -40,17 +41,20 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IChecklistApiServices _checklistApiServices;
+        private readonly IInspectionServices _inspectionServices;
 
         public CheckListsController(IDBRepository<CheckList> dBRepository,
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
             IAuthServices authServices,
-            IChecklistApiServices checklistApiServices)
+            IChecklistApiServices checklistApiServices,
+            IInspectionServices inspectionServices)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
             _configuration = configuration;
             _authServices = authServices;
+            _inspectionServices = inspectionServices;
             _checklistApiServices = checklistApiServices;
         }
 
@@ -159,7 +163,7 @@ namespace Avalia.Urdal.API.Controllers
 
             PaginationResponse<ChecklistPaginationModel> paginationResult = new PaginationResponse<ChecklistPaginationModel>();
             paginationResult.items = await dBProcedureRepository.PaginateChecklists(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
             return paginationResult;
         }
 
@@ -169,11 +173,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ChecklistPaginationRequest paginationRequest)
         {
-            var parameters = ConstructPaginateParameters(paginationRequest);
+            var parameters = await ConstructPaginateParameters(paginationRequest);
 
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
             return paginationResult;
         }
 
@@ -235,7 +239,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var files = Request.Form.Files;
 
-                if (files != null && files.Count > 0)
+                if (files != null && files.Any())
                 {
                     var domain = authServices.GetDomain();
                     var file = files[0];
@@ -653,7 +657,7 @@ namespace Avalia.Urdal.API.Controllers
             var fileName = string.Empty;
             if (pdfGenerateModel != null)
             {
-                if (pdfGenerateModel.HtmlContents != null && pdfGenerateModel.HtmlContents.Count > 0)
+                if (pdfGenerateModel.HtmlContents != null && pdfGenerateModel.HtmlContents.Any())
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
                     string filesLocation = tempPath + $"machine_checklist_{Guid.NewGuid()}/";
@@ -771,7 +775,7 @@ namespace Avalia.Urdal.API.Controllers
             MultipleIntIds ids, int module)
         {
             bool copied = false;
-            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
                 copied = await checklistServices.CopyChecklists(ids.ids, module);
             }
@@ -785,7 +789,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             //bool copied = false;
             List <CheckList> listOFChecklist = new List<CheckList>();
-            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
                 listOFChecklist = await checklistServices.CopyChecklistsForms(ids.ids);
             }
@@ -798,12 +802,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ChecklistPaginationRequest paginationRequest)
         {
-            var parameters = ConstructPaginateParameters(paginationRequest);
+            var parameters = await ConstructPaginateParameters(paginationRequest);
             var filePath = await checklistServices.ExportChecklistsAsXlsx(paginationRequest.ChecklistsSelected, await dBProcedureRepository.PaginateModuleChecklists(parameters), paginationRequest.Locale);
             return Path.GetFileName(filePath);
         }
 
-        private DynamicParameters ConstructPaginateParameters(ChecklistPaginationRequest paginationRequest)
+        private async Task<DynamicParameters> ConstructPaginateParameters(ChecklistPaginationRequest paginationRequest)
         {
             int start = 0;
             int length = 10;
@@ -839,7 +843,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Category filter
             var categoryIds = string.Empty;
-            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Count > 0)
+            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Any())
             {
                 categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
             }
@@ -847,7 +851,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Period filter
             var periodIds = string.Empty;
-            if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Count > 0)
+            if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Any())
             {
                 periodIds = JsonConvert.SerializeObject(paginationRequest.PeriodIds);
             }
@@ -855,7 +859,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Created by filter
             var createdByIds = string.Empty;
-            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Count > 0)
+            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Any())
             {
                 createdByIds = JsonConvert.SerializeObject(paginationRequest.Created_By);
             }
@@ -863,7 +867,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Updated by filter
             var updatedByIds = string.Empty;
-            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Count > 0)
+            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Any())
             {
                 updatedByIds = JsonConvert.SerializeObject(paginationRequest.Updated_By);
             }
@@ -871,7 +875,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Asigned tofilter
             var assignedToIds = string.Empty;
-            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Count > 0)
+            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Any())
             {
                 assignedToIds = JsonConvert.SerializeObject(paginationRequest.Assigned_To);
             }
@@ -915,15 +919,41 @@ namespace Avalia.Urdal.API.Controllers
 
             paginationRequest.ActiveUserId = _authServices.GetUserId();
             parameters.Add("@userId", paginationRequest.ActiveUserId);
-            
 
             // Checklist template based checklist filter
             var checklistTemplateIds = string.Empty;
-            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Count > 0)
+            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Any())
             {
                 checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
             }
             parameters.Add("@checklistTemplateIds", checklistTemplateIds);
+
+            // Checklist template based checklist filter
+            var controlTypeIds = string.Empty;
+            if (paginationRequest.ControlTypeIds != null && paginationRequest.ControlTypeIds.Any())
+            {
+                controlTypeIds = JsonConvert.SerializeObject(paginationRequest.ControlTypeIds);
+            }
+            parameters.Add("@controlTypeIds", controlTypeIds);
+
+            var inspectionIds = new List<int>();
+            var inspectionFilterApplied = false;
+            if (paginationRequest.Module == (int)ModuleIdConstants.EQUIPMENT && _inspectionServices.IsInspectionFilterApplied(paginationRequest.InspectionFilters))
+            {
+                inspectionFilterApplied = true;
+                var filterInspections = await _inspectionServices.FilterInspecitons(paginationRequest.InspectionFilters);
+                if (paginationRequest.ControlTypeIds != null && paginationRequest.ControlTypeIds.Any())
+                {
+                    filterInspections = filterInspections.Where(x => paginationRequest.ControlTypeIds.Contains(x.TypeId ?? 0)).ToList();
+                }
+
+                inspectionIds = filterInspections.Select(x => x.Id).Where(x => x > 0).ToList();
+            }
+
+            var inspectionIdsString = inspectionFilterApplied ? (inspectionIds != null && inspectionIds.Any() ? JsonConvert.SerializeObject(inspectionIds) : "[]") : string.Empty;
+            parameters.Add("@inspectionFilterApplied", inspectionFilterApplied ? 1 : 0);
+            parameters.Add("@inspectionIds", inspectionIdsString);
+
             return parameters;
         }
     }

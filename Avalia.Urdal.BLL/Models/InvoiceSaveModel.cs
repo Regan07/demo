@@ -59,9 +59,13 @@ namespace Avalia.Urdal.BLL.Models
         public string Order_Number { get; set; }
         public string Order_Name { get; set; }
         public Order OrderObj { get; set; }
+        public string Order_DeliveryTerm { get; set; }
+        public string Order_Shipment { get; set; }
         public Customer CustomerObjData { get; set; }
         public CustomerAddress CustomerAddressObjData { get; set; }
+        public CustomerAddress InvoiceAddressObjData { get; set; }
         public Customer OrderCustomerObjData { get; set; }
+        public User OurReferenceObjData { get; set; }
         public ProjectSimplifiedModel ProjectObjData { get; set; }
         public CommonSettingForInvoiceRendering CommonSettingObjData { get; set; }
         public CommonSettingDataForInvoiceDetails CommonSettingDataForInvoiceDetails { get; set; }
@@ -75,6 +79,7 @@ namespace Avalia.Urdal.BLL.Models
         public string CurrencyName { get; set; }
         public CustomerAddress ProjectAddressObjData { get; set; }
         public string ProjectAddressString { get; set; }
+        public int? OriginalInvoiceNumber { get; set; }
     }
 
     public class InvoiceTotalValues
@@ -137,5 +142,11 @@ namespace Avalia.Urdal.BLL.Models
         public string SectionKey { get; set; }
         public string Key { get; set; }
         public string Text { get; set; }
+    }
+
+    public class FactoringDefaultTextModel
+    {
+        public int? currencyid { get; set; }
+        public string default_value { get; set; }
     }
 }

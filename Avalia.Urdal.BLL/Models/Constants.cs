@@ -4,6 +4,12 @@ namespace Avalia.Urdal.BLL.Models
 {
     public static class Constants
     {
+        // lang
+        public const string SYSTEM_LANG_EN = "en";
+        public const string SYSTEM_LANG_NO = "no";
+        public const string SYSTEM_LANG_PO = "po";
+        public const string SYSTEM_LANG_SW = "sw";
+
         // Netowrk header constants
         public const string NETWORK_HEADER_WEB_VERSION = "x-web-version";
         public const string NETWORK_HEADER_PWA_VERSION = "x-pwa-version";
@@ -107,6 +113,8 @@ namespace Avalia.Urdal.BLL.Models
         //Invoice type
         public const int INVOICE_TYPE_INVOICE = 1;
         public const int INVOICE_TYPE_CREDITNOTE = 2;
+        public static int INVOICE_TYPE_VIPPS_INVOICE = 3;
+        public static int INVOICE_TYPE_VIPPS_CREDITNOTE = 4;
 
         public static string INVOICE_STATUS_DRAFT = "draft";
         public static string INVOICE_STATUS_COMPLETED = "completed";
@@ -141,6 +149,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int PO_ENV_DEMO = 1;
         public const int PO_ENV_TEST = 2;
         public const int PO_ENV_PRODUCTION = 3;
+
+        public const string CUSTOMER_PRIVATE = "private";
+        public const string CUSTOMER_BUSINESS = "company";
 
         public const int CUSTOMER_TYPE_PRIVATE = 1;
         public const int CUSTOMER_TYPE_BUSINESS = 2;
@@ -183,6 +194,13 @@ namespace Avalia.Urdal.BLL.Models
         public const int CUSTOMER_ORDER_STATUS_INVOICED = 5;
         public const int CUSTOMER_ORDER_STATUS_ON_SERVICE = 6;
         public const int CUSTOMER_ORDER_STATUS_PAUSED = 7;
+        //
+        public const int CUSTOMER_OFFER_STATUS_Draft = 5000;
+        public const int CUSTOMER_OFFER_STATUS_NEW = 5001;
+        public const int CUSTOMER_OFFER_STATUS_SENT = 5002;
+        public const int CUSTOMER_OFFER_STATUS_ACCEPTED = 5003;
+        public const int CUSTOMER_OFFER_STATUS_DECLINED = 5004;
+        public const int CUSTOMER_OFFER_STATUS_CONTACT_ME = 5005;
 
         public static List<string> DEFAULT_STATUS_TRANSLATION_KEYS = new List<string>() { "toBeAssigned", "onGoing", "completed", "controlled", "invoiced", "onService", "paused" };
 
@@ -202,7 +220,8 @@ namespace Avalia.Urdal.BLL.Models
                                                             "komathi@processdrive.com",
                                                             "pavithra@processdrive.com",
                                                             "aevin.rabago@gmail.com",
-                                                            "gopinath@processdrive.com"
+                                                            "gopinath@processdrive.com",
+                                                            "pavankalyan.m@processdrive.com"
                                                 };
 
         public const int INVALID_TOKEN_STATUS_CODE = 410;
@@ -325,6 +344,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR = 7;
         public const int KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR = 8;
         public const int KID_16DIGIT_7CUSTOMERNR_8INVOICEDIGITS_CHECKDIGIT = 9;
+        public const int KID_TEMPLATE_NOSO = 10;
 
         // background jobs
         public const string BG_JOB_STATUS_NEW = "new";
@@ -408,7 +428,11 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_TERMOTEAM = 8;
         public const int INVOICE_PDF_TEMPLATE_ALPHAMASKIN = 9;
         public const int INVOICE_PDF_TEMPLATE_JAKOBSEN = 10;
+        public const int INVOICE_PDF_TEMPLATE_POWERMEC = 11;
         public const int INVOICE_PDF_TEMPLATE_DF_WIIG = 12;
+        public const int INVOICE_PDF_TEMPLATE_UTSTYRSLEVRENDOREN = 14;
+        public const int INVOICE_PDF_TEMPLATE_GODT_VARMT_AS = 15;
+        public const int INVOICE_PDF_TEMPLATE_NOSO = 16;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -476,5 +500,54 @@ namespace Avalia.Urdal.BLL.Models
 
         public const string INSPECTION_CONTROL_TYPE_YEARLY = "yearly";
         public const string INSPECTION_CONTROL_TYPE_PERIODIC = "periodic";
+
+        public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED = "approved";
+        public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_DENIED = "denied";
+        public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED = "failed";
+
+        // Order material code generator prints
+        public static string MATERIAL_LABEL = "common";
+        public static string MATERIAL_HOSE_LABEL = "hose";
+
+        // INVOICE factoring File types for SOAP integration
+        public static string INVOICE_CUSTOMER_TYPE = "customer";
+        public static string INVOICE_FACTORING_TYPE = "factoring";
+        public static string INVOICE_FAKTURA_TYPE = "faktura";
+
+        public static string PAYMENTMETHOD1_DIRECT = "Direkte";
+        public static string PAYMENTMETHOD1_DIRECT_LOWERCASE = "direkte";
+        public static string PAYMENTMETHOD1_DIRECT_EN = "Direct";
+        public static string PAYMENTMETHOD1_DIRECT_EN_LOWERCASE = "direct";
+
+        public const string ENABLE_NETPRICE_OPTION = "EnableCustomerNetPrice";
+        public const string ENABLE_PAYMENTMETHOD1 = "EnablePaymentMethod1";
+
+
+        public const int CUSTOMER_STATE_BUYING_CUSTOMER = 1;
+        public const int CUSTOMER_STATE_POTENTIAL_CUSTOMER = 2;
+        public const int CUSTOMER_STATE_SUPPLIER = 3;
+
+        public const string LANGUAGE_EN = "en";
+        public const string LANGUAGE_NO = "no";
+
+        public const string LOCATION_NORWEGIAN = "norwegian";
+        public const string LOCATION_FOREIGN = "foreign";
+
+        public static int? PAYMENTMETHOD1_SAVE_AND_MAIL = 1;
+        public static int? PAYMENTMETHOD1_SAVE_AND_EHF = 2;
+        public static int? PAYMENTMETHOD1_SHOPIFY = 3;
+
+        // ENABLE/DISABLE MODULE
+        public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
+        public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
+
+        //Customer paymentmethod
+        public const int SERVICECONTRACT_STATUS_ACTIVE = 1;
+        public const int SERVICECONTRACT_STATUS_INACTIVE = 0;
+        public const int SERVICECONTRACT_STATUS_ENDED= 2;
+
+        //Offer History Type
+        public const string OFFER_HISTORY_TYPE_MAIL = "Mail";
+        public const string OFFER_HISTORY_TYPE_SMS = "Sms";
     }
 }

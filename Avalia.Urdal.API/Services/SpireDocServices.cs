@@ -214,6 +214,14 @@ namespace Avalia.Urdal.API.Services
         public string ConvertFileToPdf(string filePath, string pdfPath)
         {
             string currentPath = Directory.GetCurrentDirectory();
+
+
+            //configure spire
+            string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
+            Spire.Doc.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Xls.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Pdf.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+
             //Spire.License.LicenseProvider.SetLicenseFileFullPath(currentPath + "/license.elic.xml");
             if (File.Exists(filePath))
             {

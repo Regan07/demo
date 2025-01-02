@@ -17,6 +17,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.IO;
+using Microsoft.Extensions.Configuration;
+using System.IO.Compression;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -27,12 +31,27 @@ namespace Avalia.Urdal.API.Controllers
     public class InspectionChecklistsController : ControllerBase
     {
         private readonly IDBRepository<InspectionChecklist> _dBRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
         private readonly ILoggerManager _logger;
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
         public InspectionChecklistsController(IDBRepository<InspectionChecklist> dBRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IConfiguration configuration,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
+            IAuthServices authServices,
+            IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<DefaultMailContent> defaultMailContentRepository)
         {
             _dBRepository = dBRepository;
             _logger = logger;
+            _configuration = configuration;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
+            _authServices = authServices;
+            _inspectionRepository = inspectionRepository;
+            _defaultMailContentRepository = defaultMailContentRepository;
         }
 
         [HttpGet]
@@ -243,11 +262,55 @@ namespace Avalia.Urdal.API.Controllers
                     checklistWrapper.FooterId = checklistTemplate.FooterId;
                     checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                     checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
+                    checklistWrapper.InspectionId = inspection_id;
                 }
 
                 inspectionChecklistViews.Add(checklistWrapper);
             }
             return inspectionChecklistViews;
+        }
+        [HttpPost]
+        [Route("get_multiple_checklists_ids_for_archive")]
+        public async Task<IEnumerable<InspectionChecklistView>> GetMultipleChecklistsIdsForArchive(List<int> inspection_ids,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
+        {
+            List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
+            foreach (var inspection_id in inspection_ids)
+            {
+
+                var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
+                foreach (var checklist in inspectionChecklists)
+                {
+                    var checklistObj = JsonConvert.SerializeObject(checklist);
+
+                    var checklistWrapper = JsonConvert.DeserializeObject<InspectionChecklistView>(checklistObj);
+
+                    var checklistTemplate = await checklistTemplatesRepository.GetById(checklist.Checklist_Template_Id);
+                    if (checklistTemplate != null)
+                    {
+                        checklistWrapper.ChecklistHeader = checklistTemplate.ChecklistHeader;
+
+                        checklistWrapper.HeaderId = checklistTemplate.HeaderId;
+                        checklistWrapper.FooterId = checklistTemplate.FooterId;
+                        checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                        checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
+                        checklistWrapper.InspectionId = inspection_id;
+                    }
+
+                    inspectionChecklistViews.Add(checklistWrapper);
+                }
+            }
+            return inspectionChecklistViews;
+        }
+
+        [HttpPost]
+        [Route("send_inspection_archive_file_link")]
+        public ActionResult<bool> SendInspectionArchiveFileLink(ShareInspectionChecklistAttachment model,
+            [FromServices] IMailShareHangfireServices inspectionHangfireServices)
+        {
+            Hangfire.BackgroundJob.Enqueue(() => inspectionHangfireServices.DoBulkInspectionChecklistsShare(model, _authServices.GetDbName(), _authServices.GetUserId()));
+
+            return true;
         }
 
         [HttpPut("{id}")]

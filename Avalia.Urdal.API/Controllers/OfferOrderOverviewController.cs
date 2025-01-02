@@ -71,6 +71,13 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPut]
+        [Route("update_package_contents_as_comments/{materialId}/{count}")]
+        public async Task<ActionResult<bool>> UpdatePackageCommentsFromContents(int materialId, int count)
+        {
+            return await _offerOverviewServices.UpdateCommentFromPackageContents(materialId, count);
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<OfferOrderOverview>> Put(int id, OfferOrderOverview item)
         {
@@ -397,10 +404,10 @@ namespace Avalia.Urdal.API.Controllers
             var offerObj = await _offersRepository.GetById(offer_id);
             CustomerSaleType customerSaleTypeObj = null;
 
-            if (offerObj != null && offerObj.Customer_Id != 0)
+            if (offerObj != null && offerObj.Customer_Id != null && offerObj.Customer_Id > 0)
             {
                 var customerObj = await _customersRepository.GetById((int)offerObj.Customer_Id);
-                if (customerObj != null && customerObj.SaleTypeId != null)
+                if (customerObj != null && customerObj.SaleTypeId != null && customerObj.SaleTypeId > 0)
                 {
                     customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
                 }

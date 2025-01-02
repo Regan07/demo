@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
 
-                if (receipts != null && receipts.Count > 0)
+                if (receipts != null && receipts.Any())
                 {
                     foreach (var receipt in receipts)
                     {
@@ -157,7 +157,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    if (newReceipts.Count > 0)
+                    if (newReceipts.Any())
                     {
                         newReceipts = newReceipts.OrderByDescending(x => x.date).ToList();
 
@@ -173,7 +173,7 @@ namespace Avalia.Urdal.API.Controllers
                                 if (tenant != null)
                                 {
                                     var orgReceipts = item.ToList();
-                                    if (orgReceipts != null && orgReceipts.Count > 0)
+                                    if (orgReceipts != null && orgReceipts.Any())
                                     {
                                         DBRepository<Invoice> invoiceRepo = new DBRepository<Invoice>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                                         var invoiceNumbersFromReceipts = orgReceipts.Where(x => !string.IsNullOrEmpty(x.InvoiceNumber)).Select(x => x.InvoiceNumber).ToList();

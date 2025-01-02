@@ -19,9 +19,11 @@ BEGIN
 		(TableName = 'Customer' 
 		OR TableName = 'Order' 
 		OR TableName = 'EquipmentFabricate' 
+		OR TableName = 'CustomerPriority' 
 		OR TableName = 'EquipmentModel' 
 		OR TableName = 'EquipmentCategory' 
 		OR TableName = 'Building' 
+		OR TableName = 'User' 
 		OR TableName = 'Equipment' 
 		OR TableName = 'EquipmentType' 
 		OR TableName = 'EquipmentOwnStatusList'
@@ -107,6 +109,8 @@ BEGIN
 			Equipment.EquipmentAreaId,
 			EquipmentArea.Name As EquipmentAreaName,
 
+			Equipment.ServiceContractId,
+
 			Refrigerant.Name as Refrigerant_Name,
 
 			Building.Zip As Building_Zip,
@@ -118,6 +122,9 @@ BEGIN
 			Customer.Phone As Customer_Phone,
 			Customer.Email As Customer_Email,
 			Customer.PostCode As Customer_Zip,
+
+			Customer.Priority As CustomerPriorityId,
+			CustomerPriority.Name As CustomerPriorityName,
 			
 			EquipmentFabricate.Name As Fabricate_Name,
 			EquipmentModel.Name AS Model_Name,
@@ -125,6 +132,9 @@ BEGIN
 			EquipmentType.Name AS Type_Name,
 			EquipmentOwnStatusList.Name AS Status_Name,
 			EquipmentOwnStatusList.Color AS EquipmentOwnStatus_Color,
+
+			Equipment.Responsible_Id,
+			ResponsibleUser.Name As Responsible_Name,
 			
 			-- done
 
@@ -152,8 +162,10 @@ BEGIN
 		LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
 		LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
 		LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
+		LEFT JOIN CustomerPriority ON Customer.Priority = CustomerPriority.Id
 		LEFT JOIN Building ON Equipment.Building_Id = Building.Id
 		LEFT JOIN EquipmentArea ON Equipment.EquipmentAreaId = EquipmentArea.Id
+		LEFT JOIN [USER] As ResponsibleUser ON Equipment.Responsible_Id = ResponsibleUser.Id
 		LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
 		LEFT JOIN Refrigerant ON Refrigerant.Id = (
 			Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
@@ -246,6 +258,7 @@ BEGIN
 			Target.NextService = Source.NextService,
 			Target.LastService = Source.LastService,
 			Target.Machine = Source.Machine,
+			Target.Comment = Source.Comment,
 			
 			Target.Type_Id = Source.Type_Id,
 			Target.Location = Source.Location,
@@ -281,6 +294,9 @@ BEGIN
 			Target.Customer_Phone = Source.Customer_Phone,
 			Target.Customer_Email = Source.Customer_Email,
 			Target.Customer_Zip = Source.Customer_Zip,
+
+			Target.CustomerPriorityName = Source.CustomerPriorityName,
+			Target.CustomerPriorityId = Source.CustomerPriorityId,
 			
 			Target.Fabricate_Name = Source.Fabricate_Name,
 			Target.Model_Name = Source.Model_Name,
@@ -291,6 +307,11 @@ BEGIN
 
 			Target.EquipmentAreaId = Source.EquipmentAreaId,
 			Target.EquipmentAreaName = Source.EquipmentAreaName,
+
+			Target.ServiceContractId = Source.ServiceContractId,
+
+			Target.Responsible_Name = Source.Responsible_Name,
+			Target.Responsible_Id = Source.Responsible_Id,
 
 			Target.LastNoteAddedAt = Source.LastNoteAddedAt,
 			Target.Customer_District_Address = Source.Customer_District_Address,
@@ -308,7 +329,7 @@ BEGIN
 			EquipmentId, Number, Agreement_Number, Barcode, 
 			Serial_Number, Refrigerant_Volume, AvailableForRental, Install_Date, 
 			Warrenty_Due, Hours_Per_Visit, SharePoint_Id, 
-			CategoryId, Checklist_Id, Machine, 
+			CategoryId, Checklist_Id, Machine, Comment,
 			
 			Type_Id, Location, Info, 
 			IsActive, IsServiceAgreement, 
@@ -318,14 +339,15 @@ BEGIN
 			Pnr, RentalPercentage, AnsweredMessage, 
 			Model_Id, Fabricate_Id, Status_Id, 
 
-			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName,
+			Refrigerant_Name, EquipmentAreaId, EquipmentAreaName, 
+			Responsible_Id, Responsible_Name, ServiceContractId,
 			
 			Building_Zip, Building_City, Building_Name,
 			
 			Customer_Name, Customer_Custom_Number, Customer_Phone, 
-			Customer_Email, Customer_Zip, Fabricate_Name, 
+			Customer_Email, Customer_Zip, CustomerPriorityName, CustomerPriorityId,
 			
-			Model_Name, Category_Name, Type_Name, 
+			Fabricate_Name,  Model_Name, Category_Name, Type_Name, 
 			Status_Name, EquipmentOwnStatus_Color, 
 			LastNoteAddedAt, Customer_District_Address, 
 
@@ -335,7 +357,7 @@ BEGIN
 			Source.EquipmentId, Source.Number, Source.Agreement_Number, IIF(Source.Barcode is not null, Source.Barcode,  ''), 
 			Source.Serial_Number, Source.Refrigerant_Volume, Source.AvailableForRental, Source.Install_Date, 
 			Source.Warrenty_Due, Source.Hours_Per_Visit, Source.SharePoint_Id, 
-			Source.CategoryId, Source.Checklist_Id, Source.Machine, 
+			Source.CategoryId, Source.Checklist_Id, Source.Machine, Comment,
 			
 			Source.Type_Id, Source.Location, Source.Info, 
 			Source.IsActive, Source.IsServiceAgreement, 
@@ -345,14 +367,14 @@ BEGIN
 			Source.Pnr, Source.RentalPercentage, Source.AnsweredMessage, 
 			Source.Model_Id, Source.Fabricate_Id, Source.Status_Id,
 
-			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName,
-
+			Source.Refrigerant_Name, Source.EquipmentAreaId, Source.EquipmentAreaName, 
+			Source.Responsible_Id, Source.Responsible_Name, Source.ServiceContractId,
 			Source.Building_Zip,  Source.Building_City, Source.Building_Name, 
 
 			Source.Customer_Name, Source.Customer_Custom_Number, Source.Customer_Phone, 
-			Source.Customer_Email, Source.Customer_Zip, Source.Fabricate_Name, 
-
-			Source.Model_Name, Source.Category_Name, Source.Type_Name, 
+			Source.Customer_Email, Source.Customer_Zip, Source.CustomerPriorityName, Source.CustomerPriorityId,
+			
+			Source.Fabricate_Name,  Source.Model_Name, Source.Category_Name, Source.Type_Name, 
 			Source.Status_Name, Source.EquipmentOwnStatus_Color, 
 			Source.LastNoteAddedAt, Source.Customer_District_Address, 
 
@@ -370,6 +392,25 @@ BEGIN
 	ON Target.EquipmentId = Source.EquipmentId
 	WHEN MATCHED AND Source.OperationType = 'D'
 		THEN DELETE;
+
+	-- Update the materialized view based on the changes in 'Responsible'
+   UPDATE target
+			SET target.Responsible_Name = CASE 
+										   -- Set the new Responsible_Name when OperationType is 'U' or 'I'
+										   WHEN source.OperationType IN ('U', 'I') THEN source.Responsible_Name
+										   -- Reset EquipmentAreaName to an empty string when OperationType is 'D'
+										   ELSE ''
+										END
+			FROM EquipmentPaginationView AS target
+			JOIN (
+				SELECT 
+					r.Id AS Responsible_Id,
+					r.Name AS Responsible_Name,
+					cl.OperationType
+				FROM [User] r
+				JOIN @Changes cl ON r.Id = cl.PrimaryKeyValue
+				WHERE cl.TableName = 'User'
+			) AS source ON target.Responsible_Id = source.Responsible_Id;
 
 
 	-- Update the materialized view based on the changes in 'EquipmentFabricate'
@@ -509,6 +550,14 @@ BEGIN
 					target.Customer_Zip = CASE 
 											WHEN source.OperationType IN ('U', 'I') THEN source.Customer_PostCode 
 											ELSE ''
+										 END,
+					target.CustomerPriorityId = CASE 
+											WHEN source.OperationType IN ('U', 'I') THEN source.CustomerPriorityId 
+											ELSE null
+										END,
+					target.CustomerPriorityName = CASE 
+											WHEN source.OperationType IN ('U', 'I') THEN source.CustomerPriorityName 
+											ELSE null
 										 END
 				FROM EquipmentPaginationView AS target
 				JOIN (
@@ -518,12 +567,32 @@ BEGIN
 						c.Custom_Number AS Customer_Custom_Number, 
 						c.Phone AS Customer_Phone, 
 						c.Email AS Customer_Email, 
+						c.[Priority] AS CustomerPriorityId, 
+						CustomerPriority.Name As CustomerPriorityName,
 						c.PostCode AS Customer_PostCode, 
 						cl.OperationType
 					FROM Customer c
 					JOIN @Changes cl ON c.Id = cl.PrimaryKeyValue
+					LEFT JOIN CustomerPriority ON CustomerPriority.Id = c.[Priority]
 					WHERE cl.TableName = 'Customer'
 				) AS source ON target.Customer_Id = source.CustomerId;
+
+	-- Update the materialized view based on the changes in 'EquipmentType'
+    UPDATE target
+			SET target.CustomerPriorityName = CASE 
+										WHEN source.OperationType IN ('U', 'I') THEN source.PriorityName 
+										ELSE ''
+									 END
+			FROM EquipmentPaginationView AS target
+			JOIN (
+				SELECT 
+					cp.Id AS CustomerPriorityId,
+					cp.Name AS PriorityName,
+					cl.OperationType
+				FROM CustomerPriority cp
+				JOIN @Changes cl ON cp.Id = cl.PrimaryKeyValue
+				WHERE cl.TableName = 'CustomerPriority'
+			) AS source ON target.CustomerPriorityId = source.CustomerPriorityId;
 
 
 	-- Update the materialized view based on the changes in 'Building'

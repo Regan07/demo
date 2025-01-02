@@ -13,6 +13,9 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int Order_Id { get; set; }
         public virtual int Entry_Type { get; set; }
         public virtual int Entry_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Net_Price { get; set; }
     }
 
     public class DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat : DTO_OrderOverviewSimplifiedModel
@@ -30,6 +33,18 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_OrderOverviewSimplifiedModelWithModifiedOn : DTO_IdEntity
     {
         public virtual DateTime? Modified_On { get; set; }
+    }
+
+    public class DTO_OrderOverviewSimplifiedModelWithUnit : DTO_IdEntity
+    {
+        public virtual string Number { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int? Product_Id { get; set; }
+        public virtual int? Unit_Id { get; set; }
+        public virtual bool? IsPackage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
     }
 
     public class DTO_OrderOverviewSimplifiedModelForStockListPage : DTO_IdEntity
@@ -121,9 +136,6 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Unit_Id { get; set; }
         public virtual string Number { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? Net_Price { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }

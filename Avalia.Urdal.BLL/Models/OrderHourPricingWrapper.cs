@@ -25,4 +25,14 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string ProductName { get; set; }
     }
+
+    public class ServiceContractPricingWrapper : ServiceContractHourPricing
+    {
+        public string ProductName { get; set; }
+    }
+
+    public class ServiceContractFixedPriceAgreementWrapper : ServiceContractFixedPriceAgreement
+    {
+        public string ProductName { get; set; }
+    }
 }

@@ -43,7 +43,15 @@ namespace Avalia.Urdal.API.Controllers
                 var redirectUri = _uniMicroAPIConfiguration.RedirectUrl;
                 var scope = _uniMicroAPIConfiguration.Scope;
                 var state = "0000000000000000000000000";
-                url = $"{_uniMicroAPIConfiguration.AuthUrl}authorize?client_id={clientId}&redirect_uri={redirectUri}&response_type=code&prompt=login&scope={scope}&state={state}";
+
+                string authUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
+
+                if(obj.IsDnB != null && (bool)obj.IsDnB)
+                {
+                    authUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
+                }
+
+                url = $"{authUrl}connect/authorize?client_id={clientId}&redirect_uri={redirectUri}&response_type=code&prompt=login&scope={scope}&state={state}";
             }
             return url;
         }

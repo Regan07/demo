@@ -32,13 +32,17 @@ namespace Avalia.Urdal.API.Services
             var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
             if (defaultMailContent != null)
             {
-                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId, obj.UserId);
                 string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
+                body = defaultMailContent.Content;
+                if (obj.Action == "order_service_report_with_checklists")
+                {
+                    body += "<a href='{mailPath}'>Klikk for å laste ned fil</a>";
+                }
                 if (body.Contains(footerPlaceholder))
                 {
                     body = body.Replace(footerPlaceholder, standardFooterContent);
                 }
-
+                body = await ReplacePlaceHoldersValues(body, obj.Module, obj.RecordId, obj.UserId);
             }
             return body;
         }
@@ -70,6 +74,12 @@ namespace Avalia.Urdal.API.Services
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             if (moduleFields != null && moduleFields.Any())
             {
+                var footerFields = _moduleFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.FOOTER);
+                if (footerFields != null && footerFields.Any())
+                {
+                    moduleFields.AddRange(footerFields);
+                }
+
                 /*Replace placeholders by values for modules*/
                 Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();
                 switch (module)

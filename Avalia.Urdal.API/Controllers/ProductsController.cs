@@ -326,6 +326,9 @@ namespace Avalia.Urdal.API.Controllers
                 [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
                                         Product obj)
         {
+            //make sure the product creation is not allowed for "visma_lakks"
+            await canCreateEditProduct();
+
             if (obj != null)
             {
                 obj.CreatedAt = DateTime.Now;
@@ -346,6 +349,9 @@ namespace Avalia.Urdal.API.Controllers
             // [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
+
+            await canCreateEditProduct();
+
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
@@ -493,6 +499,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                await canCreateEditProduct();
+
                 bool canDelete = await canDeleteProduct(obj);
 
                 await _syncForIntegrations.On_ProductDelete(obj);
@@ -517,6 +525,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var item in products)
                     {
+                        await canCreateEditProduct();
                         await canDeleteProduct(item);
                     }
 
@@ -933,11 +942,11 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         if (type == 1)
                         {
-                            productServices.ImportProducts(fullPath); // Products import
+                            await productServices.ImportProducts(fullPath); // Products import
                         }
                         else if (type == 2)
                         {
-                            productServices.ImportProductSuppliers(fullPath); // Suppliers import
+                            await productServices.ImportProductSuppliers(fullPath); // Suppliers import
                         }
                         else if (type == 3)
                         {
@@ -1525,6 +1534,17 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Product is in use!");
             }
 
+            return true;
+        }
+
+        private async Task<bool> canCreateEditProduct()
+        {
+            //13.11.2024 - dont this since the windows service syncing is failing
+            //var _enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            //if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            //{
+            //    throw new Exception("Product create/edit is not allowed!");
+            //}
             return true;
         }
 

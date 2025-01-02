@@ -33,6 +33,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Type { get; set; }
         public virtual bool? StockItem { get; set; }
     }
+    public class DTO_ProductSimplifiedModelWithAvailable : DTO_ProductSimplifiedModel
+    {
+        public virtual string Type { get; set; }
+        public virtual decimal? Available { get; set; }
+    }
 
     public class DTO_ProductSimplifiedModelWithTypeId : DTO_ProductSimplifiedModel
     {
@@ -103,6 +108,9 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? SalesPrice { get; set; }
         public virtual int? VATId { get; set; }
         public virtual bool BatchRequired { get; set; }
+        public virtual bool IsPackage { get; set; }
+
+        public virtual bool? StockItem { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithPriceAndGroup : DTO_ProductSimplifiedModelWithPriceAndVat

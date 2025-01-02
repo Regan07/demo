@@ -169,6 +169,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (result.NotUsingSharePoint == true)
                 {
                     // azure
+                    result.HasDocuments = true;
                 }
                 else
                 {
@@ -195,10 +196,15 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-            } catch
+            }
+            catch
             {
 
             }
+            IDBRepository<CommonSetting> commonSettingRepo= new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var commonSetting = await commonSettingRepo.GetSingle(x => x.Id != 0);
+            result.InspectionCompanyName = commonSetting.CaseBusiness;
+            result.InspectionCompanyLogo = systemConfig.Certification_Logo;
 
             return result;
         }
@@ -258,7 +264,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
 
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
@@ -333,7 +339,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
 
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";

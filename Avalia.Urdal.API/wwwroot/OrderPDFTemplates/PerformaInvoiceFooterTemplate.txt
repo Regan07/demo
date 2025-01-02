@@ -84,13 +84,7 @@
     </head>
     <body onload="setFooter()">
         <form id="firstPage">
-            <table align="center" border="0" cellpadding="4" cellspacing="0" class="{{bordertop}} table table-hover custom-table rep-style border-none" height="10px" width="100%">
-                <tr class="border-none">
-                    <td align="left" class="border-none" valign="top" width="100%">
-                        <span>{{standard_invoice_text}}</span>
-                    </td>
-                </tr>
-            </table>
+            {{standard_invoice_text_slot}}
             <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style footer-sections" width="100%">
                 <tbody class="align-top-vertically">
                     <tr width="100%" >
@@ -147,5 +141,8 @@
                 </tbody>
             </table>
         </form>
+        <div style="text-align: right;">
+		    {{lang_page}} <span class="page"></span>/<span class="topage"></span>
+	    </div>
 	</body>
 </html>

@@ -103,7 +103,13 @@ namespace Avalia.Urdal.API.Services
             };
 
             var content = new FormUrlEncodedContent(pairs);
-            var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+            string baseUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
+
+            if(model.IsDnB != null && (bool)model.IsDnB)
+            {
+                baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
+            }
+            var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
             var resposnseText = await result.Content.ReadAsStringAsync();
             var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
             if (string.IsNullOrEmpty(tokenObj.access_token))
@@ -131,8 +137,15 @@ namespace Avalia.Urdal.API.Services
                     new KeyValuePair<string, string>("redirect_uri", _uniMicroAPIConfiguration.RedirectUrl)
                 };
 
-                var content = new FormUrlEncodedContent(pairs);
-                var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
+                var content = new FormUrlEncodedContent(pairs); 
+
+                string baseUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
+
+                if (model.IsDnB != null && (bool)model.IsDnB)
+                {
+                    baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
+                }
+                var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
                 var resposnseText = await result.Content.ReadAsStringAsync();
                 var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
                 return await updateTokenValues(model, tokenObj);
@@ -745,21 +758,25 @@ namespace Avalia.Urdal.API.Services
             {
                 var invoicesList = JsonConvert.DeserializeObject<List<UniMicroInvoice>>(response);
 
-                lastInvoiceNumber = invoicesList.Max(x => x.InvoiceNumber) ?? 0;
+                if (invoicesList != null && invoicesList.Any())
+                {
+                    lastInvoiceNumber = invoicesList.Max(x => x.InvoiceNumber) ?? 0;
+                } 
             }
+
             return lastInvoiceNumber;
         }
 
         public async Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
             {
                 // var uniInvoiceObj = await createInvoiceUsingOrderPostMethod(invoice, invoiceItems);
                 var uniInvoiceObj = await createInvoice(invoice, invoiceItems);
 
                 return uniInvoiceObj;
             }
-            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
+            else if ((invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && invoice.Invoice_Ref != null)
             {
                 var parentInvoice = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
                 if (parentInvoice != null && parentInvoice.UniMicro_Id != 0)

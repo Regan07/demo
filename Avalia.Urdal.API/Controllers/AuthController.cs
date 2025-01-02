@@ -78,13 +78,16 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IInspectionServices inspectionServices,
+            [FromServices] IUniMicroServices uniMicroServices,
             string testVal)//
         {
             try
             {
 
-                var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
+                // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
+
+                await uniMicroServices.GetActiveUser();
+                await uniMicroServices.GetLastInvoiceNumber();
 
                // var token = new JwtSecurityToken
                //(
@@ -228,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                         string customerSubDomain = login.CustomerDomain ?? String.Empty;//login.CustomerDomain must be the customer subdomain 
-                        if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
+                        if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Any())//if the customer domain was passed, make sure he has access
                         {
                             if (!listOfDomains.Contains(customerSubDomain, StringComparer.OrdinalIgnoreCase))
                             {
@@ -342,7 +345,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (systemUser.Tenants == null) systemUser.Tenants = string.Empty;
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
-                        if (listOfDomains != null && listOfDomains.Count > 0)
+                        if (listOfDomains != null && listOfDomains.Any())
                         {
                             customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(customerDomain, listOfDomains);
                         }
@@ -995,7 +998,7 @@ namespace Avalia.Urdal.API.Controllers
             string customerDomain = string.Empty;
             var domains = await _sharePointGraphServices.GetDomains(accessToken);
             string customerDomainFromEmail = userEmail.Split("@")[1];
-            if (domains != null && domains.Count > 0 && !string.IsNullOrEmpty(customerDomainFromEmail))
+            if (domains != null && domains.Any() && !string.IsNullOrEmpty(customerDomainFromEmail))
             {
                 var domainObj = domains.FirstOrDefault(x => x.Id != null && x.Id.ToLower() == customerDomainFromEmail.ToLower());
                 if (domainObj != null)
@@ -1126,7 +1129,7 @@ namespace Avalia.Urdal.API.Controllers
                     //login.CustomerDomain must be the customer subdomain 
                     listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                     string customerSubDomain = login.CustomerDomain ?? String.Empty;
-                    if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
+                    if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Any())//if the customer domain was passed, make sure he has access
                     {
                         if (!listOfDomains.Contains(customerSubDomain, StringComparer.OrdinalIgnoreCase))
                         {

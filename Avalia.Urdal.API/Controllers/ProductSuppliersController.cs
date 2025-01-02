@@ -140,17 +140,22 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ProductSupplier>> Post(ProductSupplier obj)
         {
-            bool isExists = await checkIfSupplierExists(obj);
-            if (isExists) throw new Exception("Supplier already exists!!!");
-            else
+            if(obj.SupplierId != 0)
             {
-                var newObj = await _dBRepository.Add(obj);
-                await UpdateMainSupplierItem(newObj);
+                bool isExists = await checkIfSupplierExists(obj);
+                if (isExists) throw new Exception("Supplier already exists!!!");
+                else
+                {
+                    obj.Active = true;
+                    var newObj = await _dBRepository.Add(obj);
+                    await UpdateMainSupplierItem(newObj);
 
-                await syncToTripletex(newObj.ProductId ?? 0, null);
+                    await syncToTripletex(newObj.ProductId ?? 0, null);
 
-                return newObj;
+                    return newObj;
+                }
             }
+            return null;
         }
 
         [HttpPut("{id}")]

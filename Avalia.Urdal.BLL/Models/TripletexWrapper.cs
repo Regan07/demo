@@ -72,6 +72,15 @@ namespace Avalia.Urdal.BLL.Models
         public string addressLine2 { get; set; }
         public string postalCode { get; set; }
         public string city { get; set; }
+        public TripletexEntity country { get; set; }
+    }
+
+    public class TripletexCountry : TripletexEntity
+    {
+        public string name { get; set; }
+        public string isoAlpha2Code { get; set; }
+        public string isoAlpha3Code { get; set; }
+        public string isoNumericCode { get; set; }
     }
 
     public class TripletexContact : TripletexEntity

@@ -28,6 +28,10 @@
         PRODUCTION_ORDER_ITEM = 24,
         ORDER_PLAN = 25,
         CHANGELOG = 100,
-        BOOKING = 26
+        BOOKING = 26,
+        CONTACT = 27,
+        SERVICECONTRACT = 28,
+        //
+        FOOTER = 999
     }
 }

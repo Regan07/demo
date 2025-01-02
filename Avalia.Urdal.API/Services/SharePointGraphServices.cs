@@ -15,6 +15,8 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
+using Microsoft.CodeAnalysis;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -28,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OpenDocument> _openDocumentsRepository;
         private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentRepository;
+        private readonly IServiceScopeFactory _serviceScopeFactory;
 
 
         private string _field_Name = "FileLeafRef";
@@ -39,7 +42,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SharePointSetting> sharePointSettingRepository,
             IDBRepository<OpenDocument> openDocumentsRepository,
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
-            IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository
+            IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
+            IServiceScopeFactory serviceScopeFactory
             )
         {
             _logger = logger;
@@ -50,6 +54,7 @@ namespace Avalia.Urdal.API.Services
             _openDocumentsRepository = openDocumentsRepository;
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
             _productInvoiceAttachmentRepository = productInvoiceAttachmentRepository;
+            _serviceScopeFactory = serviceScopeFactory;
         }
 
         private async Task<SharePointInitializeModel> initialize()
@@ -694,12 +699,37 @@ namespace Avalia.Urdal.API.Services
 
                     sharePointItem.IsAutoAddToInvoice = autoAddToInvoiceDocumentObj != null;
                     sharePointItem.IsAutoAddToOffer = autoAddToOfferDocumentObj != null;
-
                 }
 
                 if (fromCustomerPortal || _authServices.IsCustomerUser())
                 {
                     sharePointItems = sharePointItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                }
+            }
+
+            var documentIds = sharePointItems.Select(x => x.Id).ToList();
+
+            if (documentIds != null && documentIds.Any())
+            {
+                List<ShopifyProductImage> shopifyProductImageList = null;
+                using (var scope = _serviceScopeFactory.CreateScope())
+                {
+                    IDBRepository<ShopifyProductImage> shopifyProductImageRep = scope.ServiceProvider.GetRequiredService<IDBRepository<ShopifyProductImage>>();
+                    var shopifyProductImages = await shopifyProductImageRep.GetMultiple(x => documentIds.Contains(x.SharePointId));
+                    shopifyProductImageList = shopifyProductImages.ToList();
+
+                    if (shopifyProductImageList != null && shopifyProductImageList.Any())
+                    {
+                        foreach (var item in sharePointItems)
+                        {
+                            var shopifyProductImage = shopifyProductImageList.FirstOrDefault(x => x.SharePointId == item.Id);
+                            if (shopifyProductImage != null)
+                            {
+                                item.ShopifyProductImage_SyncToShopify = shopifyProductImage.SyncToShopify;
+                                item.ShopifyProductImage_IsMainThumbnail = shopifyProductImage.IsMainThumbnail;
+                            }
+                        }
+                    }
                 }
             }
 
