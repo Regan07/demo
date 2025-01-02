@@ -27,7 +27,7 @@ namespace Avalia.Urdal.BLL
         {
             //read from cache
             var cacheResult = await _cacheServices.GetListAsync();
-            if (cacheResult != null && cacheResult.Count > 0)
+            if (cacheResult != null && cacheResult.Any())
             {
                 return cacheResult;
             }
@@ -43,10 +43,10 @@ namespace Avalia.Urdal.BLL
         {
             //read from cache
             var cacheResult = await _cacheServices.GetListAsync();
-            if (cacheResult != null && cacheResult.Count > 0)
+            if (cacheResult != null && cacheResult.Any())
             {
                 cacheResult = cacheResult.Where(x => x.IsActive == true).ToList();
-                if (ids != null && ids.ids != null && ids.ids.Count > 0)
+                if (ids != null && ids.ids != null && ids.ids.Any())
                 {
                     cacheResult = cacheResult.Where(x => ids.ids.Contains(x.Id)).ToList();
                 }
@@ -60,7 +60,7 @@ namespace Avalia.Urdal.BLL
 
             //MUST DO THIS CONDITION AFTER SAVING TO CACHE
             dbResults = dbResults.Where(x => x.IsActive == true);
-            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
                 dbResults = dbResults.Where(x => ids.ids.Contains(x.Id));
             }
