@@ -227,7 +227,7 @@ namespace Avalia.Urdal.API.Services
 
             var result = await invoiceClient.GetInvoicesAsync(invoiceSearchParameters, new string[] { "InvoiceId" }, null);
 
-            if (result != null && result.Length > 0)
+            if (result != null && result.Any())
             {
                 var maxInvNumber = result.Max(x => x.InvoiceId);
                 return maxInvNumber;

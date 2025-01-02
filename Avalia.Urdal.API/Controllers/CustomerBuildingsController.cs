@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (!string.IsNullOrEmpty(model.Contacts))
                     {
                         var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
-                        if (ids != null && ids.Count > 0)
+                        if (ids != null && ids.Any())
                         {
                             var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x => x.FirstName).ToList();
                             model.Contacts_List = contactsList;

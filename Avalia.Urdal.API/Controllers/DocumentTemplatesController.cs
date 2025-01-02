@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
                 name = Request.Form["name"];
             }
 
-            if (files != null && files.Count > 0)
+            if (files != null && files.Any())
             {
                 var file = files[0];
                 string storagePath = CommonHelper.GetTempFolderPath();
