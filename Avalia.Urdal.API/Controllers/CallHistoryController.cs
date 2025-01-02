@@ -202,21 +202,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@dateTill", request.TillDate);
 
             var userIds = string.Empty;
-            if (request.UserIds != null && request.UserIds.Count > 0)
+            if (request.UserIds != null && request.UserIds.Any())
             {
                 userIds = JsonConvert.SerializeObject(request.UserIds);
             }
             parameters.Add("@userIds", userIds);
 
             var customerIds = string.Empty;
-            if (request.CustomerIds != null && request.CustomerIds.Count > 0)
+            if (request.CustomerIds != null && request.CustomerIds.Any())
             {
                 customerIds = JsonConvert.SerializeObject(request.CustomerIds);
             }
             parameters.Add("@customerIds", customerIds);
 
             var leadIds = string.Empty;
-            if (request.LeadIds != null && request.LeadIds.Count > 0)
+            if (request.LeadIds != null && request.LeadIds.Any())
             {
                 leadIds = JsonConvert.SerializeObject(request.LeadIds);
             }
