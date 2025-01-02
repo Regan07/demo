@@ -43,6 +43,7 @@ Delete from InvoiceHistory;
 Delete from InvoiceItem;
 Delete from InvoiceItemHistory;
 Delete from Equipment;
+Delete from EquipmentPaginationView;
 Delete from EquipmentChecklist;
 Delete from Building;
 Delete from Inspection;
