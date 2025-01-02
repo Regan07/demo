@@ -1232,7 +1232,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.PriceValidFrom = product.PriceValidFrom != null ? product.PriceValidFrom : existingObj.PriceValidFrom;
                         existingObj.CostPrice = product.CostPrice != null && product.CostPrice != 0 ? product.CostPrice : existingObj.CostPrice ?? 0;
                         existingObj.GrosMargin = product.GrosMargin != null && product.GrosMargin != 0 ? product.GrosMargin : existingObj.GrosMargin ?? 0;
-                        existingObj.SalesPrice = product.SalesPrice != null && product.SalesPrice != 0 ? product.SalesPrice : existingObj.SalesPrice ?? 0;
+                        existingObj.SalesPrice = product.SalesPrice != null ? product.SalesPrice : existingObj.SalesPrice ?? 0;
                         existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat; //  && product.SalesPriceIncVat != 0
                     }
 
@@ -1315,7 +1315,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                             }
 
-                            if (existingObj.SalesPrice == null || existingObj.SalesPrice == 0)
+                            if (existingObj.SalesPrice == null)
                             {
                                 var salesPrice = existingObj.CostPrice;
 
