@@ -1061,7 +1061,15 @@ namespace Avalia.Urdal.API.Services
                         stockAndCost = _fifoCostCalculationServices.CalculateWeightedAvgCost(listOfStocks, false, null);
                     }
 
-                    productStock = stockAndCost.StockQty ?? 0;
+                    if (stockAndCost.StockQty == 0)
+                    {
+                        var totalStock = listOfStocks.Sum(x => x.ReceivedQty + x.AdjustedQty);
+                        productStock = totalStock ?? 0;
+                    }
+                    else
+                    {
+                        productStock = stockAndCost.StockQty ?? 0;
+                    }
                     costValue = stockAndCost.CostPrice ?? 0;
 
                     if (productStock != 0)
