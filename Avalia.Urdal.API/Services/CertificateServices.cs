@@ -79,7 +79,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 var existingCertRows = await _certificateProductRepository.GetMultiple(x => x.CertificateId == certObj.Id);
                 int line = 0;
-                if (existingCertRows.Count() > 0)
+                if (existingCertRows.Any())
                 {
                     line = existingCertRows.Where(x => x.LineNumber != null).Max(x => (int)x.LineNumber);
                 }

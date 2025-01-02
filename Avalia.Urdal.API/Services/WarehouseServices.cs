@@ -642,7 +642,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                if (numbersList.Count > 0)
+                if (numbersList.Any())
                 {
                     numStarts = numbersList.Max();
                     numStarts = numStarts + 1;

@@ -337,7 +337,7 @@ namespace Avalia.Urdal.API.Controllers
             List<int> ids)
         {
             List<DrainFillViewModel> listOfDrainFills = new List<DrainFillViewModel>();
-            if (ids != null && ids.Count > 0)
+            if (ids != null && ids.Any())
             {
                 var drainFills = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 if (drainFills != null && drainFills.Count() > 0)
@@ -519,14 +519,14 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@dateTill", request.TillDate);
 
             var productIds = string.Empty;
-            if (request.ProductIds != null && request.ProductIds.Count > 0)
+            if (request.ProductIds != null && request.ProductIds.Any())
             {
                 productIds = JsonConvert.SerializeObject(request.ProductIds);
             }
             parameters.Add("@productIds", productIds);
 
             var equipmentIds = string.Empty;
-            if (request.EquipmentIds != null && request.EquipmentIds.Count > 0)
+            if (request.EquipmentIds != null && request.EquipmentIds.Any())
             {
                 equipmentIds = JsonConvert.SerializeObject(request.EquipmentIds);
             }
@@ -835,7 +835,7 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.fgas.adresse", lang, translations);
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex = columnIndex + 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = (record?.Results != null && record.Results.Count > 0) ? record.Results[0].CustomerFullAddress ?? "" : "";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = (record?.Results != null && record.Results.Any()) ? record.Results[0].CustomerFullAddress ?? "" : "";
                     row++;
 
                     columnIndex = 0;

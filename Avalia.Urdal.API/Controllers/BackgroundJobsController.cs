@@ -56,21 +56,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             string status = string.Empty;
-            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
             {
                 status = JsonConvert.SerializeObject(paginationRequest.Status);
             }
             parameters.Add("@status", status);
 
             string action = string.Empty;
-            if (paginationRequest.Action != null && paginationRequest.Action.Count > 0)
+            if (paginationRequest.Action != null && paginationRequest.Action.Any())
             {
                 action = JsonConvert.SerializeObject(paginationRequest.Action);
             }
             parameters.Add("@action", action);
 
             string createdBy = string.Empty;
-            if (paginationRequest.CreatedBy != null && paginationRequest.CreatedBy.Count > 0)
+            if (paginationRequest.CreatedBy != null && paginationRequest.CreatedBy.Any())
             {
                 createdBy = JsonConvert.SerializeObject(paginationRequest.CreatedBy);
             }

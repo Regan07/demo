@@ -248,7 +248,7 @@ namespace Avalia.Urdal.API.Services
                                     paddingIndex++; // by default all the content will be included inside the fixedpricerow!
                                 }
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
-                                orderIndexObj.order_index = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                orderIndexObj.order_index = currentPackageChildren.Any() ? currentPackageChildren.Max(x => (x.Order_Index ?? 0)) : 0;
                                 orderIndexObj.order_index++;
                                 await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, offerObj, defaultUnit, defaultVat, defaultSaleAccount, customerSaleTypeObj, fixedSalePriceItems, exchangeRate, fromVismaLakksSync, paddingIndex, orderIndexObj);
 
@@ -293,7 +293,7 @@ namespace Avalia.Urdal.API.Services
                             var parentRow = await _offerOrderOverviewRepository.GetById((int)orderProduct.PackageId);
                             var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
 
-                            int orderIndex = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                            int orderIndex = currentPackageChildren.Any() ? currentPackageChildren.Max(x => (x.Order_Index ?? 0)) : 0;
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
                             var newProduct = await constructProductFromOfferOverview(orderOverviews, orderProduct, offerObj, defaultUnit, defaultVat, defaultSaleAccount, exchangeRate, customerSaleTypeObj, fixedSalePriceItems, fromVismaLakksSync, false);
@@ -350,7 +350,7 @@ namespace Avalia.Urdal.API.Services
             List<OfferOrderOverview> getChildRecords = new List<OfferOrderOverview>();
             allChildrenForParent(orderOverviews.ToList(), parentRow, getChildRecords);
 
-            int packageMaxIndex = getChildRecords.Max(x => (x.Order_Index ?? 0));
+            int packageMaxIndex = getChildRecords.Any() ? getChildRecords.Max(x => (x.Order_Index ?? 0)) : 0;
             if (packageMaxIndex != -1)
             {
                 var packageItemIds = getChildRecords.Select(x => x.Id).ToList();

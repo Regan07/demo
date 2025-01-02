@@ -201,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
                     isLastChunk = Convert.ToBoolean(Request.Form["is_last"]);
                 }
 
-                if (files != null && files.Count > 0)
+                if (files != null && files.Any())
                 {
                     foreach (var file in files)
                     {

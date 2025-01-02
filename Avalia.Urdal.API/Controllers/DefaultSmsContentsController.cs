@@ -11,6 +11,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Avalia.Urdal.DTO;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -83,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> BulkUpdate(List<DefaultSmsContent> defaultMailContents)
         {
             var updated = false;
-            if (defaultMailContents != null && defaultMailContents.Count > 0)
+            if (defaultMailContents != null && defaultMailContents.Any())
             {
                 foreach (var obj in defaultMailContents)
                 {

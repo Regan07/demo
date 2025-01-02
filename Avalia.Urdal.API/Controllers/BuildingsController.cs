@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Controllers
            )
         {
             IEnumerable<Building> buildings = new List<Building>();
-            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
                 buildings = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
             }
@@ -351,7 +351,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> ImportExcel([FromServices] IBuildingServices importExportServices)
         {
             var files = Request.Form.Files;
-            if (files != null && files.Count > 0)
+            if (files != null && files.Any())
             {
                 for (int i = 0; i < files.Count; i++)
                 {
