@@ -1689,7 +1689,7 @@ namespace Avalia.Urdal.API.Services
 
                 foreach (var taxProductObj in taxProductObjs)
                 {
-                    OrderOverview orderOverview = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == parentOrderOverview.Id);
+                    OrderOverview orderOverview = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId != null && x.RelatedTaxProductRowId == parentOrderOverview.Id && taxProductObj.Id == x.Product_Id);
                     if (orderOverview == null)
                     {
                         orderOverview = new OrderOverview();
