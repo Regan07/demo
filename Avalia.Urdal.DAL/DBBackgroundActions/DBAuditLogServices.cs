@@ -178,6 +178,8 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                     WHEN @PropertyName = 'SaleTypeId' THEN (Select Name From CustomerSaleType Where Id = @value)
                                     WHEN @PropertyName = 'ResponsibleId' THEN (Select Name From [User] Where Id = @value)
                                     WHEN @PropertyName = 'SecondaryResponsibleId' THEN (Select Name From [User] Where Id = @value)
+                                    WHEN @PropertyName = 'Priority' THEN (Select Name From CustomerPriority Where Id = @value)
+                                    WHEN @PropertyName = 'RentalInvoicePeriod' THEN (Select Name From PricePeriodForRental Where Value = @value)
                                     ELSE NULL 
                                 END";
 
@@ -198,6 +200,10 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 		                            WHEN @PropertyName = 'DepartmentId' THEN (Select Name From Department Where Id = @value)
 		                            WHEN @PropertyName = 'ProjectLead_Id' THEN (Select Name From [User] Where Id = @value)
                                     WHEN @PropertyName = 'Status' THEN (Select Name From OrderStatusList Where Status = @value)
+                                    WHEN @PropertyName = 'Category_Id' THEN (Select Name From ProductCategory Where Id = @value)
+                                    WHEN @PropertyName = 'FieldOfExpertiseId' THEN (Select Name From FieldOfExpertise Where Id = @value)
+                                    WHEN @PropertyName = 'ShipmentId' THEN (Select Name From Shipment Where Id = @value)
+                                    WHEN @PropertyName = 'Responsible_Id' THEN (Select Name From [User] Where Id = @value)
                                     ELSE NULL 
                                 END";
 
