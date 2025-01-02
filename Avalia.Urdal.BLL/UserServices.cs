@@ -79,7 +79,7 @@ namespace Avalia.Urdal.BLL
         {
             //read from cache
             var cacheResult = await _cacheServices.GetListAsync();
-            if (cacheResult != null && cacheResult.Count > 0)
+            if (cacheResult != null && cacheResult.Any())
             {
                 return cacheResult;
             }
@@ -94,7 +94,7 @@ namespace Avalia.Urdal.BLL
         {
             //read from cache
             var cacheResult = await _cacheServicesForActiveUserModel.GetListAsync();
-            if (cacheResult != null && cacheResult.Count > 0)
+            if (cacheResult != null && cacheResult.Any())
             {
                 return cacheResult;
             }
@@ -241,7 +241,7 @@ namespace Avalia.Urdal.BLL
                 if (tenantObj != null && systemUserObj != null)
                 {
                     var listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUserObj.Tenants);
-                    if(listOfDomains != null && listOfDomains.Count > 0 && listOfDomains.Contains(tenantObj.CustomerSubDomain))
+                    if(listOfDomains != null && listOfDomains.Any() && listOfDomains.Contains(tenantObj.CustomerSubDomain))
                     {
                         listOfDomains.Remove(tenantObj.CustomerSubDomain);
 
