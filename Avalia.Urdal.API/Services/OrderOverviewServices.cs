@@ -386,8 +386,20 @@ namespace Avalia.Urdal.API.Services
                                     paddingIndex++; // by default all the content will be included inside the fixedpricerow!
                                 }
                                 OrderIndexReference orderIndexObj = new OrderIndexReference();
-                                orderIndexObj.order_index = currentPackageChildren.Any() ? currentPackageChildren.Max(x => (x.Order_Index ?? 0)) : 0;
-                                orderIndexObj.order_index++;
+
+                                var indexData = 0;
+                                if (currentPackageChildren.Any())
+                                {
+                                    indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                                }
+                                else
+                                {
+                                    indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
+                                }
+
+                                int orderIndex = indexData;
+                                orderIndex = orderIndex + 1;
+                                orderIndexObj.order_index = orderIndex;
                                 await insertAllPackageContentIntoOrderOverview(orderProduct, parentRow, orderOverviews, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
                                      allProductWarehouseLocations, allWarehouses, allWarehouseLocations, exchangeRate, fromVismaLakksSync, results, paddingIndex, orderIndexObj, userFieldOfExpertiseId, hoseModel);
 
@@ -433,11 +445,25 @@ namespace Avalia.Urdal.API.Services
                             {
                                 orderProduct.PaddingIndex = oneOfTheRowsForPaddingIdx.PaddingIndex;
                             }
+                            else
+                            {
+                                orderProduct.PaddingIndex = 1;
+                            }
 
                             var parentRow = await _orderOverviewRepository.GetById((int)orderProduct.PackageId);
                             var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id)).ToList();
 
-                            int orderIndex = currentPackageChildren.Any() ? currentPackageChildren.Max(x => (x.Order_Index ?? 0)) : 0;
+                            var indexData = 0;
+                            if (currentPackageChildren.Any())
+                            {
+                                indexData = currentPackageChildren.Max(x => (x.Order_Index ?? 0));
+                            }
+                            else
+                            {
+                                indexData = getLastOrderIndexOnThisPackage(orderObj.Id, orderOverviews);
+                            }
+
+                            int orderIndex = indexData;
                             orderIndex = orderIndex + 1;
                             orderProduct.OrderIndex = orderIndex;
                             var newProduct = await constructProductFromOrderOverview(orderOverviews, orderProduct, orderObj, defaultUnit, defaultVat, defaultSaleAccount, defaultCostAccount, customerSaleTypeObj, fixedSalePriceItems,
@@ -696,7 +722,18 @@ namespace Avalia.Urdal.API.Services
 
             if (getChildRecords != null && getChildRecords.Count > 0)
             {
-                int packageMaxIndex = getChildRecords.Any() ? getChildRecords.Max(x => (x.Order_Index ?? 0)) : 0;
+
+                var indexData = 0;
+                if (getChildRecords.Any())
+                {
+                    indexData = getChildRecords.Max(x => (x.Order_Index ?? 0));
+                }
+                else
+                {
+                    indexData = getLastOrderIndexOnThisPackage(orderId, orderOverviews);
+                }
+
+                int packageMaxIndex = indexData;
                 if (packageMaxIndex != -1)
                 {
                     var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
