@@ -6994,7 +6994,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? NotASaleProduct { get; set; }
         public virtual string AdditionalTaxRateProductIds { get; set; }
         public virtual string OrderLineDescription { get; set; }
-
         public virtual string Code { get; set; }
         public virtual string CodeType { get; set; }
         public virtual int? MaterialId { get; set; }
