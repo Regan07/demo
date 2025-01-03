@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 url = url + $"/{customer.Duett_Id}";
-                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?extend=Address&extend=ContactPerson&extend=ContactInfo", null);
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?extend=Address&extend=ContactPerson&extend=ContactInfo&extend=PaymentInfo&extend=InvoiceInfo", null);
                 postModel = JsonConvert.DeserializeObject<DuettCustomerModel>(existUniMicroCustomerStr);
                 if (postModel == null || postModel.id == 0) return new DuettCustomerModel();
                 postModel = await mapDuettCustomer(postModel, customer);
@@ -380,12 +380,13 @@ namespace Avalia.Urdal.API.Services
         {
             //set customer info
             duettCustomerModel.contactInfo = new DuettContactInfoModel();
-            duettCustomerModel.contactInfo.name = customer.Name;
+            duettCustomerModel.name = customer.Name;
             duettCustomerModel.contactInfo.mobile = customer.Phone;
             duettCustomerModel.contactInfo.email = customer.Email;
             // duettCustomerModel.externalId = Convert.ToString(customer.Custom_Number + 100000);
             duettCustomerModel.vatNumber = customer.OrganizationNumber;
-            duettCustomerModel.invoiceEmail = customer.Invoice_Email;
+
+           ////////// duettCustomerModel. = customer.Invoice_Email;
 
             //set address
             if (!string.IsNullOrEmpty(customer.Address))

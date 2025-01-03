@@ -50,9 +50,8 @@ namespace Avalia.Urdal.BLL.Models
     public class DuettCustomerModel
     {
         public int id { get; set; }
+        public string name { get; set; }
         public string externalId { get; set; } // used for duplicate check
-        public string bankAccountNumber { get; set; } // Need to confirm
-        public string invoiceEmail { get; set; }
         public string vatNumber { get; set; }
         public string customerNumber { get; set; }
         public DuettAddressModel address { get; set; }
@@ -73,7 +72,6 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string email { get; set; }
         public string mobile { get; set; }
-        public string name { get; set; }
         public string phone1 { get; set; }
         public string phone2 { get; set; }
     }
@@ -85,6 +83,19 @@ namespace Avalia.Urdal.BLL.Models
         public string phone1 { get; set; }
         public string phone2 { get; set; }
     }
+
+    public class DuettCustomerInvoiceInfo
+    {
+        public string bankAccountNumber { get; set; } // Need to confirm
+        public string currencyCode { get; set; }
+        public int payDays { get; set; }
+    }
+
+    public class DuettCustomerPaymentInfo
+    {
+        public string invoiceEmail { get; set; }
+    }
+
     public class DuettAttachment
     {
         public string fileData { get; set; }
