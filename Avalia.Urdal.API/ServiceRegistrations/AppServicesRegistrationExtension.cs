@@ -78,6 +78,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             services.AddScoped<ISharePointTokenServices, SharePointTokenServices>();
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
+            services.AddScoped<ISecondaryAzureStorageServices, SecondaryAzureStorageServices>();
             services.AddScoped<IOrderServices, OrderServices>();
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             services.AddScoped<IEventServices, EventServices>();
