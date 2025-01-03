@@ -178,6 +178,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                     WHEN @PropertyName = 'SaleTypeId' THEN (Select Name From CustomerSaleType Where Id = @value)
                                     WHEN @PropertyName = 'ResponsibleId' THEN (Select Name From [User] Where Id = @value)
                                     WHEN @PropertyName = 'SecondaryResponsibleId' THEN (Select Name From [User] Where Id = @value)
+                                    WHEN @PropertyName = 'UpdatedBy' THEN (Select Name From [User] Where Id = @value)
                                     WHEN @PropertyName = 'Priority' THEN (Select Name From CustomerPriority Where Id = @value)
                                     WHEN @PropertyName = 'RentalInvoicePeriod' THEN (Select Name From PricePeriodForRental Where Value = @value)
                                     ELSE NULL 
@@ -204,6 +205,25 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                     WHEN @PropertyName = 'FieldOfExpertiseId' THEN (Select Name From FieldOfExpertise Where Id = @value)
                                     WHEN @PropertyName = 'ShipmentId' THEN (Select Name From Shipment Where Id = @value)
                                     WHEN @PropertyName = 'Responsible_Id' THEN (Select Name From [User] Where Id = @value)
+                                    WHEN @PropertyName = 'CompletedBy' THEN (Select Name From [User] Where Id = @value)
+                                    WHEN @PropertyName = 'Participant' THEN (
+                                                            SELECT STRING_AGG(Name, ', ') 
+                                                            FROM [User] 
+                                                            WHERE Id IN (
+                                                                SELECT VALUE 
+                                                                FROM STRING_SPLIT(REPLACE(REPLACE(@value, '[', ''), ']', ''), ',')
+                                                            )
+                                                          )
+                                    WHEN @PropertyName = 'Participant_Status' THEN (
+                                                            SELECT STRING_AGG(CONCAT(u.Name, '(', s.Name, ')'), ', ') 
+                                                            FROM OPENJSON(@value) 
+                                                            WITH (
+                                                                userid INT '$.userid',
+                                                                state INT '$.state'
+                                                            ) p
+                                                            JOIN [User] u ON p.userid = u.Id
+                                                            JOIN OrderStatusList s ON p.state = s.Status
+                                                        )
                                     ELSE NULL 
                                 END";
 
