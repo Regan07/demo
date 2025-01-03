@@ -328,7 +328,7 @@ namespace Avalia.Urdal.API.Services
         private async Task constructProductToBePicked(int orderId, List<OrderOverview> products)
         {
             var dbName = _authServices.GetDbName();
-            string keyName = $"{dbName}_PackedId";
+            string keyName = $"{dbName}_{orderId}_PackedId";
             List<PackingListSaveModel> packingListSaveModels = new List<PackingListSaveModel>();
             if (products.Any())
             {
