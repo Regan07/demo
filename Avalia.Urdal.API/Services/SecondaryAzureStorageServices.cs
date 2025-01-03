@@ -30,13 +30,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
-        private string _domain = string.Empty;
 
 
-        public SecondaryAzureStorageServices(IMapper mapper, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, string domain, Tenant tenant)
+        public SecondaryAzureStorageServices(IMapper mapper, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, Tenant tenant)
         {
             _mapper = mapper;
-            _domain = domain;
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;

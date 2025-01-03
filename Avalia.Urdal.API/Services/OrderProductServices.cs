@@ -292,7 +292,8 @@ namespace Avalia.Urdal.API.Services
                                 await constructProductToBePicked(orderObj.Id, autoPickAllowedProducts.ToList());
                             }
                         }
-                        else
+                        
+                        if (orderObj.StoreSales == true)
                         {
                             // the other way is only from Storesales!
                             if (orderOverviews.Any())
@@ -327,7 +328,8 @@ namespace Avalia.Urdal.API.Services
         private async Task constructProductToBePicked(int orderId, List<OrderOverview> products)
         {
             var dbName = _authServices.GetDbName();
-            string keyName = $"{dbName}_PackedId";
+            var userId = _authServices.GetUserId();
+            string keyName = $"{dbName}_order_{orderId}_user_{userId}_PackedId";
             List<PackingListSaveModel> packingListSaveModels = new List<PackingListSaveModel>();
             if (products.Any())
             {
