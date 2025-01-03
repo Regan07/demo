@@ -4116,7 +4116,8 @@ namespace Avalia.Urdal.API.Services
         private async Task constructProductToBePicked(int orderId, List<PackingListSaveModel> products)
         {
             var dbName = _authServices.GetDbName();
-            string keyName = $"{dbName}_Quick_PackedId";
+            var userId = _authServices.GetUserId();
+            string keyName = $"{dbName}_order_{orderId}_user_{userId}_Quick_PackedId";
             var getAutoPackedId = await getPackedIdFromRedis(keyName);
             var packedObj = await SavePackingList(orderId, getAutoPackedId, products);
             await autoPickProductsWhenAddedFromPWA(packedObj.Id, keyName);

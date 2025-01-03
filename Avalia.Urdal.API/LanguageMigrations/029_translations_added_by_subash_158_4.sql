@@ -1961,3 +1961,13 @@ BEGIN
 END
 ELSE 
     UPDATE [dbo].[Translation] set [En_value] = 'Other', [No_Value] = 'Annet tillegg', [Po_Value] = 'Other', [Sw_Value] = 'Other' WHERE [SectionKey] = 'product' AND [Key] = 'other';
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'notValidBatch')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'notValidBatch', N'Batchnumber is not valid!', N'Batchnummer er ugyldig!', N'Batchnumber is not valid!', N'Batchnumber is not valid!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'reverseReceived')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'reverseReceived', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?')
+END;

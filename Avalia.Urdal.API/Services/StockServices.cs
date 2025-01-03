@@ -2213,6 +2213,56 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        public async Task ReverseReceivedQtyFromSupplierOrder(int receivedId)
+        {
+            WarehouseReceivedOrder getExistingItem = await _receivedOrdersManipulations.GetSingle(x => x.Id == receivedId && (x.ReceivedQty + x.AdjustedQty) > 0);
+            if (getExistingItem != null)
+            {
+                int orderId = 0;
+                WarehouseOrderItem orderItem = await _orderItemsManipulations.GetSingle(x => x.Id == getExistingItem.OrderItemId);
+                if (orderItem != null)
+                {
+                    var productObjs = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>(x => x.Id == orderItem.ProductId);
+                    var receivedQty = getExistingItem.ReceivedQty + getExistingItem.AdjustedQty;
+                    var totalReceived = getExistingItem.ReceivedQty;
+                    if (receivedQty < totalReceived)
+                    {
+                        throw new Exception("Oops! Qty has been used already!");
+                    }
+                    orderId = orderItem.OrderId;
+
+                    var orderObj = await _orderManipulations.GetById(orderId);
+                    if (orderObj != null)
+                    {
+                        orderObj.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
+                        await _orderManipulations.Update(orderObj);
+                    }
+
+                    // It is not used so reverse it!
+                    await _receivedOrdersManipulations.Delete(getExistingItem);
+
+                    // update stock and adjust the history!
+                    WarehouseOrderItemSaveModel orderItemSaveModel = new WarehouseOrderItemSaveModel();
+                    orderItemSaveModel.AdjustOrder = new WarehouseAdjustOrder();
+                    orderItemSaveModel.AdjustOrder.LocationId = getExistingItem.LocationId;
+                    orderItemSaveModel.AdjustOrder.BatchNumber = getExistingItem.BatchNumber;
+                    orderItemSaveModel.ProductId = getExistingItem.ProductId;
+                    orderItemSaveModel.ReceivedQty = getExistingItem.ReceivedQty * -1;
+                    orderItemSaveModel.Id = getExistingItem.OrderItemId;
+
+                    orderItemSaveModel.CostPrice = getExistingItem.CostPrice;
+                    orderItemSaveModel.CostPriceNOK = getExistingItem.CostPriceNOK;
+                    orderItemSaveModel.Discounted = getExistingItem.Discounted;
+                    orderItemSaveModel.DiscountedNOK = getExistingItem.DiscountedNOK;
+                    await UpdateOnStock(orderObj, orderItemSaveModel, productObjs.ToList());
+                }
+            }
+            else
+            {
+                throw new Exception("Oops! Qty has been used already!");
+            }
+        }
+
         private async Task downAdjustStocksAccordingToFIFO(DTO_ProductSimplifiedManageReturnAndTakeOut productObj, WarehouseOrder order, WarehouseOrderItemSaveModel item,
             List<ProductWorkFlow> allWorkflows, SystemConfiguration systemConfig,
             decimal qtyToAdjust, WarehouseAdjustOrder pickOrder, bool isFromAdjustOrder = false)

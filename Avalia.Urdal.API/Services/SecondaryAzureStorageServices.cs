@@ -20,6 +20,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL;
 using GenFu.ValueGenerators.Internet;
 using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -30,17 +31,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
-        private string _domain = string.Empty;
+        private readonly IDBRepository<OpenDocument> _openDocumentRepository;
 
 
-        public SecondaryAzureStorageServices(IMapper mapper, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, string domain, Tenant tenant)
+        public SecondaryAzureStorageServices(IMapper mapper, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, Tenant tenant)
         {
             _mapper = mapper;
-            _domain = domain;
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
             _azureStorageSettingsRepository = new DBRepository<AzureStorageSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _openDocumentRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         private async Task<AzureStorageSettingViewModel> getSetting(string domain)
@@ -143,6 +144,8 @@ namespace Avalia.Urdal.API.Services
 
                 var azurePaths = items.Select(x => $"{parentFolderPAth}/{x.Name}").ToList();
 
+                var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && azurePaths.Contains(x.AzurePath));
+
                 foreach (var item in items)
                 {
                     var fullPath = $"{path}/{item.Name}";
@@ -166,6 +169,13 @@ namespace Avalia.Urdal.API.Services
                         FileAttributes = item.FileAttributes,
                         PermissionKey = item.PermissionKey
                     };
+
+                    var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
+                    if (openDocumentObj != null)
+                    {
+                        folderItem.ShowInPublic = openDocumentObj.ShowInPublic;
+                        folderItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                    }
 
                     folderItems.Add(folderItem);
                 }
