@@ -515,7 +515,10 @@ namespace Avalia.Urdal.API.Controllers
             ISecondaryAzureStorageServices secondaryAzureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             AzureItemsAndCurrentPath result = new AzureItemsAndCurrentPath();
             result.CurrentPath = current_folder_path;
-            result.Items = await secondaryAzureStorageServices.GetItems(tenant.Domain, current_folder_path);
+            var items = await secondaryAzureStorageServices.GetItems(tenant.Domain, current_folder_path);
+
+            result.Items = items.Where(x => x.ShowInPublic == true).ToList();
+
             return result;
         }
 
