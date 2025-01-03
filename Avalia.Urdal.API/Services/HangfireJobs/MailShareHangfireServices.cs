@@ -523,7 +523,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 var dmsType = getDMSType(tenant);
 
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
 
@@ -657,7 +657,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (azureOrSharepointFileRefs != null && azureOrSharepointFileRefs.Any())
             {
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 var tempPath = CommonHelper.GetTempFolderPath();
                 string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
@@ -941,7 +941,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var dmsType = getDMSType(tenant);
 
                 var sharepointAccessToken = "";
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
@@ -1068,7 +1068,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var tempPath = CommonHelper.GetTempFolderPath();
 
                 var dmsType = getDMSType(tenant);
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
 
