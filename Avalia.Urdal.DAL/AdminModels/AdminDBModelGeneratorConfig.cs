@@ -148,6 +148,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string OrganizationNumber { get; set; }
         public virtual bool? HaveOutlookEventSync { get; set; }
         public virtual string GivenMSConsents { get; set; }
+        public virtual string DigiQuipId { get; set; }
     }
 
     /// <summary>

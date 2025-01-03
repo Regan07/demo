@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -28,6 +29,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ICordelServices _cordelServices;
         private readonly IVismaLakksServices _vismaLakksServices;
         private readonly IVismaEAccountingServices _vismaEAccountingServices;
+        private readonly IDigiQuipServices _digiQuipServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -46,6 +48,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivityRepository;
         private readonly IDBRepository<CustomerPriority> _customerPriorityRepository;
+        private readonly IAdminDBRepository<Tenant> _tenantRepository;
+
         private readonly ILoggerManager _logger;
 
         public SyncForIntegrations(
@@ -61,7 +65,8 @@ namespace Avalia.Urdal.API.Services
             IVismaBusinessServices vismaBusinessServices,
             ICordelServices cordelServices,
             IVismaLakksServices vismaLakksServices,
-            IVismaEAccountingServices vismaEAccountingServices,
+            IVismaEAccountingServices vismaEAccountingServices, 
+            IDigiQuipServices digiQuipServices,
 
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
@@ -80,6 +85,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Department> departmentRepository,
             IDBRepository<InvoiceActivity> invoiceActivityRepository,
             IDBRepository<CustomerPriority> customerPriorityRepository,
+            IAdminDBRepository<Tenant> tenantRepository,
             ILoggerManager logger)
         {
 
@@ -98,6 +104,7 @@ namespace Avalia.Urdal.API.Services
             _cordelServices = cordelServices;
             _vismaLakksServices = vismaLakksServices;
             _vismaEAccountingServices = vismaEAccountingServices;
+            _digiQuipServices = digiQuipServices;
 
             _systemConfigRepository = systemConfigRepository;
             _customersRepository = customersRepository;
@@ -115,6 +122,8 @@ namespace Avalia.Urdal.API.Services
             _departmentRepository = departmentRepository;
             _invoiceActivityRepository = invoiceActivityRepository;
             _customerPriorityRepository = customerPriorityRepository;
+            _tenantRepository = tenantRepository;
+
             _logger = logger;
         }
 
@@ -2642,6 +2651,19 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
+        #region Inspection
 
+        public async Task SyncInspectionToDigiQuip(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain)
+        {
+            var enabledIntegrations = await GetEnabledIntegrations();
+
+            if (enabledIntegrations.Contains(Integrations.DIGIQUIP))
+            {
+                await _digiQuipServices.CreateActionAndActionDocument(tenantDomain, inspectionHistoryId, inspection, filePath);
+            }
+        }
+
+
+        #endregion
     }
 }
