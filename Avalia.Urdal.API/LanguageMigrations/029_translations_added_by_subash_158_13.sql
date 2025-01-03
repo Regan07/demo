@@ -1958,5 +1958,5 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'reverseReceived')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'reverseReceived', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'reverseReceived', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?')
 END;
