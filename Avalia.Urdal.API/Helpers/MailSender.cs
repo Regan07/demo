@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Helpers
         {
             try
             {
+                ILoggerManager loggerManager = new LoggerManager();
                 var fromAddress = new MailAddress(From);
                 //org.Contact
                 string Username = smtpConfig.UserName;
@@ -52,6 +53,8 @@ namespace Avalia.Urdal.API.Helpers
                     IsBodyHtml = true,
                 })
                 {
+                    loggerManager.LogInfo($"SendMail: FromMailAddress: {From}, Body: {body}");
+
                     if (attachments != null && attachments.Count > 0)
                     {
                         foreach (var item in attachments)
@@ -102,6 +105,8 @@ namespace Avalia.Urdal.API.Helpers
 
         public static async Task<string> SendMailByApiKey(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
         {
+            ILoggerManager loggerManager = new LoggerManager();
+
             // Construct payload
             NewMail newMail = new NewMail();
             newMail.api_key = smtpConfig.Smtp2GoApiKey;
@@ -121,6 +126,7 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             newMail.html_body = body;
+            loggerManager.LogInfo($"SendMailByApiKey: FromMailAddress: {From}, Body: {body}");
 
             if(!string.IsNullOrEmpty(body))
             {
@@ -214,7 +220,6 @@ namespace Avalia.Urdal.API.Helpers
                     }
                     else
                     {
-                        ILoggerManager loggerManager = new LoggerManager();
                         loggerManager.LogError($"Issue with mail sending: \nError code: {mailResponseObj.data.error_code}, Error: {mailResponseObj.data.error}");
                         throw new Exception($"Issue with mail sending: \nError code: {mailResponseObj.data.error_code}, Error: {mailResponseObj.data.error}");
                     }
