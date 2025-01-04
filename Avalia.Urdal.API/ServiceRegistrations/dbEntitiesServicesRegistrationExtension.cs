@@ -1043,6 +1043,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<DBAuditLog>, DBRepository<DBAuditLog>>();
             services.AddScoped<IPDOData<DBAuditLog>, PDOData<DBAuditLog>>();
+
+            services.AddScoped<IDBRepository<InspectionDigiQuip>, DBRepository<InspectionDigiQuip>>();
         }
     }
 }

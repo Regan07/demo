@@ -7685,7 +7685,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ResponsibleSignature { get; set; }
         public virtual int? TypeId { get; set; }
         public virtual DateTime? LastMailSent { get; set; }
-        public virtual string DigiQuipId { get; set; }
     }
 
     /// <summary>
@@ -8270,5 +8269,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OldValue { get; set; }
         public virtual string NewValue { get; set; }
 
+    }
+
+    /// <summary>
+    /// A class which represents the InspectionDigiQuip table.
+    /// </summary>
+    [Table("InspectionDigiQuip", Schema = "dbo")]
+    public partial class InspectionDigiQuip
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InspectionId { get; set; }
+        public virtual string DigiQuipId { get; set; }
+        public virtual string DigiQuipActionDocumentId { get; set; }
     }
 }

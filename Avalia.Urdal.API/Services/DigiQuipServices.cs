@@ -32,15 +32,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<InspectionDigiQuip> _inspectionDigiQuipRepository;
         private readonly ILoggerManager _logger;
         public DigiQuipServices(IDigiQuipAppSettings digiQuipAppSettings,
             IAdminDBRepository<DigiQuipConfig> digiQuipAppRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
-            IDBRepository<EquipmentModel> equipmentModelRepository, 
+            IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<User> usersRepository,
+            IDBRepository<InspectionDigiQuip> inspectionDigiQuipRepository,
             ILoggerManager logger)
         {
             _digiQuipAppSettings = digiQuipAppSettings;
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _inspectionRepository = inspectionRepository;
             _usersRepository = usersRepository;
+            _inspectionDigiQuipRepository = inspectionDigiQuipRepository;
 
             _logger = logger;
         }
@@ -73,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _inspectionRepository = new DBRepository<Inspection>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _usersRepository = new DBRepository<User>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _inspectionDigiQuipRepository = new DBRepository<InspectionDigiQuip>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
 
             _logger = logger;
         }
@@ -218,45 +222,47 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception("Tenant is not found!");
                 }
 
+                string accessToken = await GetAccessToken();
+
                 //sync organization
                 if (string.IsNullOrEmpty(tenant.DigiQuipId))
                 {
-                    if(string.IsNullOrEmpty(tenant.OrganizationNumber))
+                    if (string.IsNullOrEmpty(tenant.OrganizationNumber))
                     {
                         throw new Exception("Org number is missing on tenant setting!");
                     }
 
                     string countryName = "NO";
-                    var digiQuipOrg = await FindOrganization(tenant.OrganizationNumber, countryName);
-                    if(digiQuipOrg == null)
+                    var digiQuipOrg = await FindOrganization(accessToken, tenant.OrganizationNumber, countryName);
+                    if (digiQuipOrg == null)
                     {
                         //create org
-                        digiQuipOrg = await CreateOrganization(tenant.Name, tenant.OrganizationNumber, countryName);
+                        digiQuipOrg = await CreateOrganization(accessToken, tenant.Name, tenant.OrganizationNumber, countryName);
                     }
                     tenant.DigiQuipId = digiQuipOrg.id;
                     await _tenantsRepository.Update(tenant);
                 }
 
                 //sync person
-                if(inspection.InspectedBy == null)
+                if (inspection.InspectedBy == null)
                 {
                     throw new Exception("Inspection 'by' is missing");
                 }
 
                 var userObj = await _usersRepository.GetById((int)inspection.InspectedBy);
-                if(userObj == null)
+                if (userObj == null)
                 {
                     throw new Exception("Inspection 'by' is missing");
                 }
-                if(string.IsNullOrEmpty(userObj.DigiQuipId))
+                if (string.IsNullOrEmpty(userObj.DigiQuipId))
                 {
                     string firstName = string.Empty;
                     string lastName = string.Empty;
                     CommonHelper.GetFirstAndLastNameFromName(userObj.Name, out firstName, out lastName);
-                    var digiQuipPerson = await FindOrCreatePerson(firstName, lastName, userObj.Date_Of_Birth);
+                    var digiQuipPerson = await FindOrCreatePerson(accessToken, firstName, lastName, userObj.Date_Of_Birth);
 
                     //link user to org
-                    await LinkPersonToOrganization(userObj.DigiQuipId, tenant.DigiQuipId);
+                    await LinkPersonToOrganization(accessToken, userObj.DigiQuipId, tenant.DigiQuipId);
 
                     userObj.DigiQuipId = digiQuipPerson.id;
                     await _usersRepository.Update(userObj);
@@ -264,7 +270,7 @@ namespace Avalia.Urdal.API.Services
 
                 //create action
                 var equipment = await _equipmentRepository.GetById(inspection.EquipmentId ?? 0);
-                if(equipment == null)
+                if (equipment == null)
                 {
                     throw new Exception("Respective equipment is not found!");
                 }
@@ -285,24 +291,42 @@ namespace Avalia.Urdal.API.Services
                     equipment = await SyncEquipment(equipment, equipmentModel, fabricateModel);
                 }
 
-                if (string.IsNullOrEmpty(inspection.DigiQuipId))
+                var inspectionDigiQuip = await _inspectionDigiQuipRepository.GetSingle(x => x.InspectionId == inspection.Id);
+                if(inspectionDigiQuip == null)
                 {
-                    var actionModel = await CreateAction(domain, userObj.DigiQuipId, tenant.DigiQuipId, equipment.DigiQuipId, inspection);
-                    inspection.DigiQuipId = actionModel.id;
-                    await _inspectionRepository.Update(inspection);
+                    inspectionDigiQuip = new InspectionDigiQuip();
+                    inspectionDigiQuip.InspectionId = inspection.Id;
+                    inspectionDigiQuip = await _inspectionDigiQuipRepository.Add(inspectionDigiQuip);
+                }
+
+                if (string.IsNullOrEmpty(inspectionDigiQuip.DigiQuipId))
+                {
+                    var actionModel = await CreateAction(accessToken, domain, userObj.DigiQuipId, tenant.DigiQuipId, equipment.DigiQuipId, inspection);
+                    inspectionDigiQuip.DigiQuipId = actionModel.id;
+                    await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
                 }
 
                 //create action document
-                await CreateActionDocument(domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspection.DigiQuipId);
+                if (string.IsNullOrEmpty(inspectionDigiQuip.DigiQuipActionDocumentId))
+                {
+                    var actionDoc = await CreateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId);
+
+                    inspectionDigiQuip.DigiQuipActionDocumentId = actionDoc.id;
+                    await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
+                }
+                else
+                {
+                    //Update the action document
+                    await UpdateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId, inspectionDigiQuip.DigiQuipActionDocumentId);
+                }
 
             }
             return inspection;
         }
 
-        private async Task<DigiQuipOrganization> FindOrganization(string orgNumber, string country)
+        private async Task<DigiQuipOrganization> FindOrganization(string accessToken, string orgNumber, string country)
         {
             string url = $"organizations/find";
-            string accessToken = await GetAccessToken();
             try
             {
                 var response = await MakeAPIRequest("POST", accessToken, url, new { registration_number = orgNumber, country = country });
@@ -322,10 +346,9 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        private async Task<DigiQuipOrganization> CreateOrganization(string name, string orgNumber, string country)
+        private async Task<DigiQuipOrganization> CreateOrganization(string accessToken, string name, string orgNumber, string country)
         {
             string url = $"organizations/";
-            string accessToken = await GetAccessToken();
             var org = new
             {
                 country = country,
@@ -338,17 +361,16 @@ namespace Avalia.Urdal.API.Services
             return orgObj;
         }
 
-        private async Task<DigiQuipPerson> FindOrCreatePerson(string firstName, string lastName, DateTime? dateOfBirth)
+        private async Task<DigiQuipPerson> FindOrCreatePerson(string accessToken, string firstName, string lastName, DateTime? dateOfBirth)
         {
             string url = $"people/find?create=true";
-            string accessToken = await GetAccessToken();
             DigiQuipPerson person = new DigiQuipPerson()
             {
                 first_name = firstName,
                 last_name = lastName
             };
 
-            if(dateOfBirth == null)
+            if (dateOfBirth == null)
             {
                 throw new Exception("Date of birth of user is mandatory!");
             }
@@ -361,20 +383,18 @@ namespace Avalia.Urdal.API.Services
             return orgObj;
         }
 
-        private async Task<DigiQuipPerson> LinkPersonToOrganization(string personId, string organizationId)
+        private async Task<DigiQuipPerson> LinkPersonToOrganization(string accessToken, string personId, string organizationId)
         {
             string url = $"people/{personId}/organizations/{organizationId}?relation_type=employee";
-            string accessToken = await GetAccessToken();
             var response = await MakeAPIRequest("POST", accessToken, url);
             var orgObj = JsonConvert.DeserializeObject<DigiQuipPerson>(response);
             return orgObj;
         }
 
-        private async Task<DigiQuipAction> CreateAction(string tenantDomain, string personId, string orgId, string assetId, Inspection inspection)
+        private async Task<DigiQuipAction> CreateAction(string accessToken, string tenantDomain, string personId, string orgId, string assetId, Inspection inspection)
         {
             if (inspection.isFinalized != null && inspection.isFinalized == true)
             {
-                string accessToken = await GetAccessToken();
 
                 DigiQuipActionCreateModel digiQuipAction = new DigiQuipActionCreateModel();
                 digiQuipAction.asset_id = assetId;
@@ -425,18 +445,10 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        private async Task<DigiQuipActionDocument> CreateActionDocument(string tenantDomain, int inspectionHistoryId, string inspectionControlNumber, string filePath, string actionId)
+        private async Task<DigiQuipActionDocument> CreateActionDocument(string accessToken, string tenantDomain, int inspectionHistoryId, string inspectionControlNumber, string filePath, string actionId)
         {
-            string url = "documents/";
-            string accessToken = await GetAccessToken();
 
-            //first create the document
-            List<KeyValuePair<string, string>> parameters = new List<KeyValuePair<string, string>>();
-            parameters.Add(new KeyValuePair<string, string>("document_type", "expert_control_report"));
-
-            var response = await UploadFileWithParams(url, accessToken, filePath, parameters);
-
-            var docModel = JsonConvert.DeserializeObject<DigiQuipDocument>(response);
+            var docModel = await CreateDocument(accessToken, filePath);
 
             //create Action document
             DigiQuipActionDocumentCreateModel actionDocModel = new DigiQuipActionDocumentCreateModel()
@@ -447,10 +459,42 @@ namespace Avalia.Urdal.API.Services
                 source_reference = $"{tenantDomain}_{inspectionControlNumber}_{inspectionHistoryId}"
             };
 
-            url = $"actions/{actionId}/action_documents";
+            string url = $"actions/{actionId}/action_documents";
             var actionDocReponse = await MakeAPIRequest("POST", accessToken, url, actionDocModel);
             var actionDocResponseModel = JsonConvert.DeserializeObject<DigiQuipActionDocument>(actionDocReponse);
             return actionDocResponseModel;
+        }
+
+        private async Task<DigiQuipDocument> CreateDocument(string accessToken, string filePath)
+        {
+
+            string url = "documents/";
+
+            //first create the document
+            List<KeyValuePair<string, string>> parameters = new List<KeyValuePair<string, string>>();
+            parameters.Add(new KeyValuePair<string, string>("document_type", "expert_control_report"));
+
+            var response = await UploadFileWithParams(url, accessToken, filePath, parameters);
+
+            var docModel = JsonConvert.DeserializeObject<DigiQuipDocument>(response);
+            return docModel;
+        }
+
+        private async Task UpdateActionDocument(string accessToken, string tenantDomain, int inspectionHistoryId, string inspectionControlNumber, string filePath, string actionId, string actionDocumentId)
+        {
+            var docModel = await CreateDocument(accessToken, filePath);
+
+            //create Action document
+            DigiQuipActionDocumentCreateModel actionDocModel = new DigiQuipActionDocumentCreateModel()
+            {
+                action_id = actionId,
+                document_id = docModel.id,
+                source_system = "Digitool",
+                source_reference = $"{tenantDomain}_{inspectionControlNumber}_{inspectionHistoryId}"
+            };
+
+            string url = $"actions/{actionId}/action_documents/{actionDocumentId}";
+            var actionDocReponse = await MakeAPIRequest("PUT", accessToken, url, actionDocModel);
         }
 
         private async Task<string> UploadFileWithParams(string url, string accessToken, string filePath, List<KeyValuePair<string, string>> parameters)
