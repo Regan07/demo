@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
             IWebHostEnvironment hostingEnvironment,
@@ -54,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             _productUnitRepository = productUnitRepository;
             _customerRepository = customerRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _currencyListRepository = currencyListRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
             _hostingEnvironment = hostingEnvironment;
@@ -389,7 +392,18 @@ namespace Avalia.Urdal.API.Services
             duettCustomerModel.paymentInfo = new DuettCustomerPaymentInfo { invoiceEmail = customer.Invoice_Email };
 
             duettCustomerModel.invoiceInfo = new DuettCustomerInvoiceInfo();
+            string currencyCode = "NOK";
+            if(customer.CurrencyId != null)
+            {
+                var currencyObj = await _currencyListRepository.GetById((int)customer.CurrencyId);
+                if(currencyObj != null)
+                {
+                    currencyCode = currencyObj.Name;
+                }
+            }
 
+            duettCustomerModel.invoiceInfo.currencyCode = currencyCode;
+            duettCustomerModel.invoiceInfo.payDays = customer.PaymentTerm ?? 0;
 
             //set address
             if (!string.IsNullOrEmpty(customer.Address))
