@@ -54,6 +54,18 @@ namespace Avalia.Urdal.BLL.Models
         public string Term { get; set; }
     }
 
+    public class EquipmentDashbaordFilterModel
+    {
+        public List<int> OrderTypeIdsForOrderPricesChart { get; set; }
+    }
+
+    public class EquipmentDashbaordOrderPrices
+    {
+        public decimal Total_Cost { get; set; }
+        public decimal Total_Ex_Vat { get; set; }
+        public decimal Total_Incl_Vat { get; set; }
+    }
+
     public class EquipmentWithRefrigerentDetail : Equipment
     {
         public virtual int EquipmentId { get; set; }
