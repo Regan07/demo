@@ -2026,7 +2026,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         if(equipment_ids.Count == 1)
                         {
-                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant);
                             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -2089,7 +2089,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (allEquipments.Any())
                 {
-                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant);
 
                     foreach (var equipment in allEquipments)
                     {

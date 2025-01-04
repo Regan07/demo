@@ -19,6 +19,7 @@ using Azure.Core;
 using System.IO;
 using Spire.Doc.Interface;
 using Avalia.Urdal.API.Helpers;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -34,6 +35,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<InspectionDigiQuip> _inspectionDigiQuipRepository;
         private readonly ILoggerManager _logger;
+        private readonly IMapper _mapper;
+
         public DigiQuipServices(IDigiQuipAppSettings digiQuipAppSettings,
             IAdminDBRepository<DigiQuipConfig> digiQuipAppRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
@@ -43,7 +46,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<InspectionDigiQuip> inspectionDigiQuipRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IMapper mapper)
         {
             _digiQuipAppSettings = digiQuipAppSettings;
             _digiQuipAppRepository = digiQuipAppRepository;
@@ -56,6 +60,7 @@ namespace Avalia.Urdal.API.Services
             _inspectionDigiQuipRepository = inspectionDigiQuipRepository;
 
             _logger = logger;
+            _mapper = mapper;
         }
 
         public DigiQuipServices(
@@ -64,6 +69,7 @@ namespace Avalia.Urdal.API.Services
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             ILoggerManager logger,
+            IMapper mapper,
             Tenant tenant)
         {
             _digiQuipAppSettings = digiQuipAppSettings;
@@ -79,6 +85,7 @@ namespace Avalia.Urdal.API.Services
             _inspectionDigiQuipRepository = new DBRepository<InspectionDigiQuip>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
 
             _logger = logger;
+            _mapper = mapper;
         }
 
         public async Task<Equipment> SyncEquipment(Equipment equipment, EquipmentModel model, EquipmentFabricate fabricateObj)
@@ -90,10 +97,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             string barcodeValue = equipment.Barcode;
-            if (string.IsNullOrEmpty(barcodeValue) || string.IsNullOrWhiteSpace(barcodeValue))
-            {
-                throw new Exception("Barcode is mandatory for syncing equipment to DigiQuip.");
-            }
 
             string modelValue = string.Empty;
 
@@ -121,16 +124,19 @@ namespace Avalia.Urdal.API.Services
             var digiQuipAssetObj = await FindOrCreateEquipment(serialNumber, modelValue, fabricateValue);
             if (digiQuipAssetObj != null)
             {
-                bool identifierFound = false;
-                if (digiQuipAssetObj.identifiers != null && digiQuipAssetObj.identifiers.Any(x => x.identity == barcodeValue))
+                if(!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
                 {
-                    identifierFound = true;
-                }
+                    bool identifierFound = false;
+                    if (digiQuipAssetObj.identifiers != null && digiQuipAssetObj.identifiers.Any(x => x.identity == barcodeValue))
+                    {
+                        identifierFound = true;
+                    }
 
-                if (!identifierFound)
-                {
-                    //create identifier
-                    await CreateIdentifier(digiQuipAssetObj.id, "asset", barcodeValue);
+                    if (!identifierFound)
+                    {
+                        //create identifier
+                        await CreateIdentifier(digiQuipAssetObj.id, "asset", barcodeValue);
+                    }
                 }
                 equipment.DigiQuipId = digiQuipAssetObj.id;
                 await _equipmentRepository.Update(equipment);
@@ -299,12 +305,10 @@ namespace Avalia.Urdal.API.Services
                     inspectionDigiQuip = await _inspectionDigiQuipRepository.Add(inspectionDigiQuip);
                 }
 
-                if (string.IsNullOrEmpty(inspectionDigiQuip.DigiQuipId))
-                {
-                    var actionModel = await CreateAction(accessToken, domain, userObj.DigiQuipId, tenant.DigiQuipId, equipment.DigiQuipId, inspection);
-                    inspectionDigiQuip.DigiQuipId = actionModel.id;
-                    await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
-                }
+                //Create or Update Action
+                var actionModel = await CreateOrUpdateAction(accessToken, domain, userObj.DigiQuipId, tenant.DigiQuipId, equipment.DigiQuipId, inspectionDigiQuip.DigiQuipId, inspection);
+                inspectionDigiQuip.DigiQuipId = actionModel.id;
+                await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
 
                 //create action document
                 if (string.IsNullOrEmpty(inspectionDigiQuip.DigiQuipActionDocumentId))
@@ -391,7 +395,7 @@ namespace Avalia.Urdal.API.Services
             return orgObj;
         }
 
-        private async Task<DigiQuipAction> CreateAction(string accessToken, string tenantDomain, string personId, string orgId, string assetId, Inspection inspection)
+        private async Task<DigiQuipAction> CreateOrUpdateAction(string accessToken, string tenantDomain, string personId, string orgId, string assetId, string actionId, Inspection inspection)
         {
             if (inspection.isFinalized != null && inspection.isFinalized == true)
             {
@@ -437,8 +441,19 @@ namespace Avalia.Urdal.API.Services
                 digiQuipAction.data = null;
                 digiQuipAction.meta_data = null;
 
+                string method = "POST";
                 string url = $"actions/";
-                var response = await MakeAPIRequest("POST", accessToken, url, digiQuipAction);
+                object payloadModel = digiQuipAction;
+                if (!string.IsNullOrEmpty(actionId))
+                {
+                    method = "PUT";
+                    url = $"actions/{actionId}";
+                    DigiQuipAction updateModel = _mapper.Map<DigiQuipAction>(digiQuipAction);
+                    updateModel.id = actionId;
+                    payloadModel = updateModel;
+                }
+
+                var response = await MakeAPIRequest(method, accessToken, url, payloadModel);
                 var actionResult = JsonConvert.DeserializeObject<DigiQuipAction>(response);
                 return actionResult;
             }
