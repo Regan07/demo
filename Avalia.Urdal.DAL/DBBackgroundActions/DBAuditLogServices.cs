@@ -143,27 +143,33 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
             using (var _con = new SqlConnection(connString))
             {
-                string query = string.Empty;
-                switch (tableName)
+                try
                 {
-                    case nameof(Customer):
-                        query = getQueryForCustomer();
-                        break;
-                    case nameof(Order):
-                        query = getQueryForOrder();
-                        break;
-                }
-
-                if (!string.IsNullOrEmpty(query))
-                {
-
-                    oldValueName = _con.QueryAsync<string>(query, new { PropertyName = propertyName, Value = oldValue }).Result.FirstOrDefault();
+                    DynamicParameters parameters = new DynamicParameters();
+                    parameters.Add("@PropertyName", propertyName);
+                    parameters.Add("@Value", oldValue);
+                    parameters.Add("@TableName", tableName);
+                    oldValueName = _con.QueryAsync<string>($"P_GetModulePropertyValueForHistory", parameters, commandType: CommandType.StoredProcedure).Result.FirstOrDefault();
                     if (oldValueName == null) oldValueName = oldValue;
-
-                    newValueName = _con.QueryAsync<string>(query, new { PropertyName = propertyName, Value = newValue }).Result.FirstOrDefault(); // Second result corresponds to NewValue
+                }
+                catch (Exception ex)
+                {
+                    oldValueName = oldValue;
+                }
+                //
+                try
+                {
+                    DynamicParameters parameters = new DynamicParameters();
+                    parameters.Add("@PropertyName", propertyName);
+                    parameters.Add("@Value", newValue);
+                    parameters.Add("@TableName", tableName);
+                    newValueName = _con.QueryAsync<string>($"P_GetModulePropertyValueForHistory", parameters, commandType: CommandType.StoredProcedure).Result.FirstOrDefault();
                     if (newValueName == null) newValueName = newValue;
                 }
-
+                catch (Exception ex) 
+                {
+                    newValueName = newValue;
+                }
             }
 
             return (oldValueName, newValueName);
@@ -207,23 +213,29 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                                     WHEN @PropertyName = 'Responsible_Id' THEN (Select Name From [User] Where Id = @value)
                                     WHEN @PropertyName = 'CompletedBy' THEN (Select Name From [User] Where Id = @value)
                                     WHEN @PropertyName = 'Participant' THEN (
-                                                            SELECT STRING_AGG(Name, ', ') 
-                                                            FROM [User] 
-                                                            WHERE Id IN (
-                                                                SELECT VALUE 
-                                                                FROM STRING_SPLIT(REPLACE(REPLACE(@value, '[', ''), ']', ''), ',')
-                                                            )
-                                                          )
+                                                SELECT STRING_AGG(Name, ', ') 
+                                                FROM [User] 
+                                                WHERE Id IN (
+                                                    SELECT VALUE 
+                                                    FROM STRING_SPLIT(REPLACE(REPLACE(@value, '[', ''), ']', ''), ',')
+                                                )
+                                            )
                                     WHEN @PropertyName = 'Participant_Status' THEN (
-                                                            SELECT STRING_AGG(CONCAT(u.Name, '(', s.Name, ')'), ', ') 
-                                                            FROM OPENJSON(@value) 
-                                                            WITH (
-                                                                userid INT '$.userid',
-                                                                state INT '$.state'
-                                                            ) p
-                                                            JOIN [User] u ON p.userid = u.Id
-                                                            JOIN OrderStatusList s ON p.state = s.Status
-                                                        )
+                                                SELECT STRING_AGG(CONCAT(u.Name, '(', s.Name, ')'), ', ') 
+                                                FROM OPENJSON(@value) 
+                                                WITH (
+                                                    userid INT '$.userid',
+                                                    state INT '$.state'
+                                                ) p
+                                                JOIN [User] u ON p.userid = u.Id
+                                                JOIN OrderStatusList s ON p.state = s.Status
+                                            )
+                                    WHEN @PropertyName = 'Responsible_Status' THEN (
+                                                SELECT CONCAT(u.Name, '(', s.Name, ')') 
+                                                FROM [User] u
+                                                JOIN OrderStatusList s ON s.Status = CAST(JSON_VALUE(@value, '$.state') AS INT)
+                                                WHERE u.Id = CAST(JSON_VALUE(@value, '$.userid') AS INT)
+                                            )
                                     ELSE NULL 
                                 END";
 
