@@ -3443,3 +3443,8 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'deleteApproved', N'Delete approved', N'Delete approved', N'Delete approved', N'Delete approved')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboard' AND [Key] = 'costAndSale')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'costAndSale', N'Cost and sale', N'Cost and sale', N'Cost and sale', N'Cost and sale')
+END;
+
