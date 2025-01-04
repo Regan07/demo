@@ -57,6 +57,8 @@ namespace Avalia.Urdal.BLL.Models
         public DuettAddressModel address { get; set; }
         public DuettContactInfoModel contactInfo { get; set; }
         public DuettContactModel contactPerson { get; set; }
+        public DuettCustomerPaymentInfo paymentInfo { get; set; }
+        public DuettCustomerInvoiceInfo invoiceInfo { get; set; }
     }
 
     public class DuettAddressModel

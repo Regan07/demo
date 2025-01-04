@@ -386,7 +386,10 @@ namespace Avalia.Urdal.API.Services
             // duettCustomerModel.externalId = Convert.ToString(customer.Custom_Number + 100000);
             duettCustomerModel.vatNumber = customer.OrganizationNumber;
 
-           ////////// duettCustomerModel. = customer.Invoice_Email;
+            duettCustomerModel.paymentInfo = new DuettCustomerPaymentInfo { invoiceEmail = customer.Invoice_Email };
+
+            duettCustomerModel.invoiceInfo = new DuettCustomerInvoiceInfo();
+
 
             //set address
             if (!string.IsNullOrEmpty(customer.Address))
