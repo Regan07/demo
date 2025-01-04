@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
+        private readonly IWarehouseServices _warehousServices;
 
         public StocksController(IDBRepository<Stock> commonManipulations,
             IDBRepository<WarehouseLocation> warehouseLocationManipulations,
@@ -60,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             IOrderOverviewServices orderOverviewServices,
             IFIFOCostCalculationServices fifoCostCalculationServices,
             IDBProcedureRepository dBProcedureRepository,
+            IWarehouseServices warehousServices,
             ILoggerManager logger)
         {
             _commonManipulations = commonManipulations;
@@ -74,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             _stockServices = stockServices;
             _orderOverviewServices = orderOverviewServices;
             _fifoCostCalculationServices = fifoCostCalculationServices;
+            _warehousServices = warehousServices;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
         }
@@ -96,73 +99,61 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public async Task<ActionResult<PaginationResponse<StockWrapper>>> Filter(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IWarehouseServices warehousServices,
-            StockListFilter paginationRequest)
+        public async Task<ActionResult<PaginationResponse<StockWrapper>>> Filter(StockListFilter paginationRequest)
         {
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
-            var myWarehouses = await warehousServices.GetMyWarehouses();
-            var allWarehouseLocations = new List<WarehouseLocation>();
-            if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
-            {
-                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.Contains(paginationRequest.LocationSearchTerm));
-                allWarehouseLocations = locations.ToList();
-            }
+            return await stockFilter(paginationRequest);
+        }
 
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+        [HttpPost]
+        [Route("filter_stock_for_order")]
+        public async Task<ActionResult<List<StockWrapper>>> FilterStockForOrder(StockListFilterForOrder paginationRequest)
+        {
+            var productIds = paginationRequest.ProductIds;
+            if (productIds != null && productIds.Any())
             {
-                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
-
-                if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
+                List<int> listOfWarehouseIds = new List<int>();
+                List<int> listOfLocationIds = new List<int>();
+                if (paginationRequest.Warehouse > 0)
                 {
-                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
-                    paginationRequest.LocationIds = filteredLocationIds.ToList();
-
-                    // just take only the location's warehouse not any all my warehouses when location search performed!
-                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
-                    {
-                        paginationRequest.WarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
-                    }
+                    listOfWarehouseIds = new List<int>() { (int)paginationRequest.Warehouse };
                 }
+                paginationRequest.WarehouseIds = listOfWarehouseIds;
+                paginationRequest.LocationIds = listOfLocationIds;
 
-                var parameters = constructPaginationParams(paginationRequest, myWarehouses);
-                var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
-                var stocks = stocksPagination.ToList();
-                var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
-                var finalResult = new PaginationResponse<StockWrapper>()
+                string warehouseIds = string.Empty;
+                string locationIds = string.Empty;
+                if (listOfWarehouseIds != null && listOfWarehouseIds.Count > 0)
                 {
-                    total = 0,
-                    items = results
-                };
-
-                var paginateItemsCount = finalResult.items != null && finalResult.items.Any() ? finalResult.items.Count() : 0;
-                if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
-                {
-                    finalResult.HasNextPage = true;
-
-                    // to remove the last item from list
-                    var list = finalResult.items.ToList();
-                    list.RemoveAt(list.Count - 1);
-                    finalResult.items = list.AsEnumerable();
+                    warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
                 }
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@searchterm", string.Empty);
+                parameters.Add("@warehouseIds", warehouseIds);
+                parameters.Add("@locationIds", locationIds);
+                parameters.Add("@offset", 0);
+                parameters.Add("@limit", Int32.MaxValue);
+                parameters.Add("@productid", 0);
+                parameters.Add("@sortcolumn", "productnumber");
+                parameters.Add("@sortOrder", "ASC");
+                parameters.Add("@exclusiveSearch", true);
+                parameters.Add("@groupId", 0);
+                parameters.Add("@supplierId", 0);
 
-                return finalResult;
-            } else
-            {
-                return new PaginationResponse<StockWrapper>();
+                var stocksResponse = await _dBProcedureRepository.GetStocksPagination(parameters);
+                var stocks = stocksResponse.ToList();
+                var stockRecords = await _stockServices.GetStockIndex(paginationRequest, stocks);
+                var productList = stockRecords.Where(x => productIds.Contains(x.ProductId)).ToList();
+                return productList;
             }
+            return null;
         }
 
         [HttpPost]
         [Route("get_paginate_filter_count")]
-        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
-             [FromServices] IDBProcedureRepository dBProcedureRepository,
-             [FromServices] IWarehouseServices warehousServices,
-             StockListFilter paginationRequest)
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(StockListFilter paginationRequest)
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
-            var myWarehouses = await warehousServices.GetMyWarehouses();
+            var myWarehouses = await _warehousServices.GetMyWarehouses();
 
             var allWarehouseLocations = new List<WarehouseLocation>();
             if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
@@ -187,9 +178,65 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var parameters = constructPaginationParams(paginationRequest, myWarehouses);
-                return await dBProcedureRepository.GetPaginateStocksCount(parameters);
+                return await _dBProcedureRepository.GetPaginateStocksCount(parameters);
             }
             else return 0;
+        }
+
+        private async Task<PaginationResponse<StockWrapper>> stockFilter(StockListFilter paginationRequest)
+        {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
+            var myWarehouses = await _warehousServices.GetMyWarehouses();
+            var allWarehouseLocations = new List<WarehouseLocation>();
+            if (!string.IsNullOrEmpty(paginationRequest.LocationSearchTerm))
+            {
+                var locations = await _warehouseLocationManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.Name) && x.Name.Contains(paginationRequest.LocationSearchTerm));
+                allWarehouseLocations = locations.ToList();
+            }
+
+            if (myWarehouses != null && myWarehouses.Count() > 0)
+            {
+                paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+
+                if (paginationRequest.WarehouseIds != null && paginationRequest.WarehouseIds.Any())
+                {
+                    var filteredLocationIds = allWarehouseLocations.Where(x => paginationRequest.WarehouseIds.Contains(x.WarehouseId)).Select(x => x.Id);
+                    paginationRequest.LocationIds = filteredLocationIds.ToList();
+
+                    // just take only the location's warehouse not any all my warehouses when location search performed!
+                    if (allWarehouseLocations != null && allWarehouseLocations.Any())
+                    {
+                        paginationRequest.WarehouseIds = allWarehouseLocations.Select(x => x.WarehouseId).ToList();
+                    }
+                }
+
+                var parameters = constructPaginationParams(paginationRequest, myWarehouses);
+                var stocksPagination = await _dBProcedureRepository.GetStocksPagination(parameters);
+                var stocks = stocksPagination.ToList();
+                var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
+                var finalResult = new PaginationResponse<StockWrapper>()
+                {
+                    total = 0,
+                    items = results
+                };
+
+                var paginateItemsCount = finalResult.items != null && finalResult.items.Any() ? finalResult.items.Count() : 0;
+                if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+                {
+                    finalResult.HasNextPage = true;
+
+                    // to remove the last item from list
+                    var list = finalResult.items.ToList();
+                    list.RemoveAt(list.Count - 1);
+                    finalResult.items = list.AsEnumerable();
+                }
+
+                return finalResult;
+            }
+            else
+            {
+                return new PaginationResponse<StockWrapper>();
+            }
         }
 
         private DynamicParameters constructPaginationParams(StockListFilter paginationRequest, List<Warehouse> myWarehouses)
