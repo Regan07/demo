@@ -595,6 +595,11 @@ namespace Avalia.Urdal.API.Services
                         if (customer.Duett_Id == null && newContactObj != null && newContactObj.id > 0)
                         {
                             customer.Duett_Id = newContactObj.id;
+                            Int32 duettCustomerNumber = 0;
+                            if (Int32.TryParse(newContactObj.customerNumber, NumberStyles.Any, CultureInfo.InvariantCulture, out duettCustomerNumber))
+                            {
+                                customer.Custom_Number = duettCustomerNumber;
+                            }
                             updateNeeded = true;
                         }
                         if (customer.Duett_Id > 0)
