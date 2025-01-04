@@ -27,6 +27,7 @@ BEGIN
                             WHEN @PropertyName = 'FieldOfExpertiseId' THEN (SELECT Name FROM FieldOfExpertise WHERE Id = @Value)
                             WHEN @PropertyName = 'ShipmentId' THEN (SELECT Name FROM Shipment WHERE Id = @Value)
                             WHEN @PropertyName = 'Responsible_Id' THEN (SELECT Name FROM [User] WHERE Id = @Value)
+                            WHEN @PropertyName = 'Updated_By' THEN (SELECT Name FROM [User] WHERE Id = @Value)
                             WHEN @PropertyName = 'CompletedBy' THEN (SELECT Name FROM [User] WHERE Id = @Value)
                             WHEN @PropertyName = 'Participant' THEN (
                                 SELECT STRING_AGG(Name, ', ') 
