@@ -329,7 +329,7 @@ namespace Avalia.Urdal.API.Services
             var org = new
             {
                 country = country,
-                organization_type = "public",
+                organization_type = "private",
                 registration_number = orgNumber,
                 name = name,
             };
