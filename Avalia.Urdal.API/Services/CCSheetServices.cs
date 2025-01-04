@@ -991,7 +991,7 @@ namespace Avalia.Urdal.API.Services
             var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
             var availableProductIds = allStocks.Select(x => x.ProductId).ToList();
 
-            var allProductsList = await _productManipulations.GetMultiple(x => availableProductIds.Contains(x.Id));
+            var allProductsList = await _productManipulations.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) || availableProductIds.Contains(x.Id));
             List<Product> allProducts = new List<Product>();
             if (allProductsList.Any())
             {
@@ -1061,15 +1061,7 @@ namespace Avalia.Urdal.API.Services
                         stockAndCost = _fifoCostCalculationServices.CalculateWeightedAvgCost(listOfStocks, false, null);
                     }
 
-                    if (stockAndCost.StockQty == 0)
-                    {
-                        var totalStock = listOfStocks.Sum(x => x.ReceivedQty + x.AdjustedQty);
-                        productStock = totalStock ?? 0;
-                    }
-                    else
-                    {
-                        productStock = stockAndCost.StockQty ?? 0;
-                    }
+                    productStock = stockAndCost.StockQty ?? 0;
                     costValue = stockAndCost.CostPrice ?? 0;
 
                     if (productStock != 0)
