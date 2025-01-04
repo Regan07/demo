@@ -23,7 +23,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
         public DBBackgroundActionsManager(
             IRedisConnectionManager redisConnectionManager,
             IConfiguration configuration,
-            IConnectionStringProvider connectionStringProvider) 
+            IConnectionStringProvider connectionStringProvider)
         {
             _redisConnectionManager = redisConnectionManager;
             _configuration = configuration;
@@ -35,6 +35,9 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             //equipment dates update
             await DoEquipmentDatesUpdate(dbName, connectionStringId, obj);
 
+            //product stock history handling
+            DoProductStockHistoryHandling(dbName, connectionStringId, obj, dbOperationType);
+
             //product pagination handling
             //DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
@@ -42,12 +45,36 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
         }
 
+        private void DoProductStockHistoryHandling<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                IStockTransactionDBActionsServices stockDBActionsServices = new StockTransactionDBActionsServices(_configuration, _connectionStringProvider);
+
+                switch (typeof(T).Name)
+                {
+                    case nameof(ProductStockHistory):
+                    {
+                        int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
+                        int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
+                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
+                        if (historyId != 0 && productId != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
+                        }
+                    }
+                    break;
+                    default:
+                        break;
+                }
+            }
+        }
+
         private async Task DoEquipmentDatesUpdate<T>(string dbName, string connectionStringId, T obj)
         {
             IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
             // IVismaLakksSyncDBActionServices vismaLakksSyncDBActionServices = new VismaLakksSyncDBActionServices(_configuration, _connectionStringProvider);
             IOrderDBActionsServices orderDBActionsServices = new OrderDBActionsServices(_configuration, _connectionStringProvider);
-            IStockTransactionDBActionsServices stockDBActionsServices = new StockTransactionDBActionsServices(_configuration, _connectionStringProvider);
             switch (typeof(T).Name)
             {
                 case nameof(DAL.Models.Order)://Order table
@@ -85,17 +112,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         }
                     }
                     break;
-                case nameof(ProductStockHistory):
-                    {
-                        int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
-                        int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
-                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
-                        if (historyId != 0 && productId != 0)
-                        {
-                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
-                        }
-                    }
-                    break;
                 //case nameof(DAL.Models.OrderOverview)://Order table
                 //    {
                 //        // sync orderlines to visma lakks
@@ -105,7 +121,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 //            string keyName = $"VismaLakks_Sync_OrderLines_{orderId}";
                 //            keyName = constructKeyName(dbName, keyName);
                 //            var keyExists = await cache.KeyExistsAsync(keyName);
-                            
+
                 //            if (keyExists)
                 //            {
                 //                // Get the existing job ID
@@ -115,7 +131,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 //                // create new job
                 //                Hangfire.BackgroundJob.Delete(existingJobId);
                 //            }
-                            
+
                 //            var jobId = Hangfire.BackgroundJob.Schedule(() => vismaLakksSyncDBActionServices.SyncOrderLines(dbName, connectionStringId, orderId), TimeSpan.FromMinutes(2));//update next visit
                 //            await cache.StringSetAsync(keyName, jobId, TimeSpan.FromMinutes(2));
                 //        }
@@ -210,7 +226,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         }
                     }
                     break;
-                default: 
+                default:
                     break;
             }
         }
