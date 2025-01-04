@@ -991,7 +991,7 @@ namespace Avalia.Urdal.API.Services
             var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
             var availableProductIds = allStocks.Select(x => x.ProductId).ToList();
 
-            var allProductsList = await _productManipulations.GetMultiple(x => availableProductIds.Contains(x.Id));
+            var allProductsList = await _productManipulations.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) || availableProductIds.Contains(x.Id));
             List<Product> allProducts = new List<Product>();
             if (allProductsList.Any())
             {
