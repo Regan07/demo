@@ -18,6 +18,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Name { get; set; }
     }
 
+    public class DTO_ProductSimplifiedModelWithNameAndIsActive : DTO_ProductSimplifiedModelWithName
+    {
+        public virtual bool? IsActive { get; set; }
+    }
+
     public class DTO_ProductSimplifiedModelWithNameAndGroupId : DTO_ProductSimplifiedModelWithName
     {
         public virtual int? Group_Id { get; set; }

@@ -117,7 +117,7 @@ namespace Avalia.Urdal.BLL.Models
         public string UnitName { get; set; }
         public decimal? MinQty { get; set; }
         public decimal? OrderQty { get; set; }
-        public bool HavingDefaultWarehouseLocations { get; set; }
+        // public bool HavingDefaultWarehouseLocations { get; set; }
     }
 
     public class CurrencyWithRateSet : CurrencyList

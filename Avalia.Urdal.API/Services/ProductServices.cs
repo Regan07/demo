@@ -102,22 +102,17 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> ExportProductWarehouseLocations(ProductDefaultWarehouseLocationExport_FilterModel model)
         {
             var allDefaultWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
-            var allProducts = new List<DTO_ProductSimplifiedModelWithName>();
 
             var allWarehosues = await _warehouseRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
             var suppliers = await _productSupplierRepository.GetMultiple(x => x.ProductId == 0);
 
+            var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndIsActive>(x => x.StockItem == true);
 
             if (model.ActiveOnly == true)
             {
-                var allProductsEnum = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithName>(x => x.IsActive == true);
-                allProducts = allProductsEnum.ToList();
-            } else
-            {
-                var allProductsEnum = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
-                allProducts = allProductsEnum.ToList();
+                allProducts = allProducts.Where(x => x.IsActive == true);
             }
 
             if (model.WarehouseIds != null && model.WarehouseIds.Any())
@@ -142,46 +137,43 @@ namespace Avalia.Urdal.API.Services
                 viewModel.ProductName = product.Name;
 
                 var productWarehouseLocations = allDefaultWarehouseLocations.Where(x => x.ProductId == product.Id);
-                viewModel.HavingDefaultWarehouseLocations = productWarehouseLocations.Any();
-
                 if (model.HavingNoWarehouseLocation_ProductsOnly == true)
                 {
-                    if (!viewModel.HavingDefaultWarehouseLocations)
+                    var havingAtleastOneWarehouseSetting = productWarehouseLocations != null && productWarehouseLocations.Any();
+                    if (!havingAtleastOneWarehouseSetting)
                     {
-                        productsViewModels.Add(viewModel);
+                         productsViewModels.Add(viewModel);
                     }
                 } 
                 else
                 {
                     foreach(var defaultWarehouse in productWarehouseLocations) 
                     {
-
-                        var viewModelClone = CommonHelper.Clone(viewModel);
                         var warehouseObj = allWarehosues.FirstOrDefault(x => x.Id == defaultWarehouse.WarehouseId);
                         if (warehouseObj != null)
                         {
-                            viewModelClone.WarehouseName = warehouseObj.Name;
+                            viewModel.WarehouseName = warehouseObj.Name;
                         }
 
                         var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == defaultWarehouse.LocationId);
                         if (locationObj != null)
                         {
-                            viewModelClone.LocationName = locationObj.Name;
+                            viewModel.LocationName = locationObj.Name;
                         }
 
-                        if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
-                        {
-                            var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
-                            if (unitObj != null)
-                            {
-                                viewModelClone.UnitName = unitObj.Name;
-                            }
-                        }
+                        //if (defaultWarehouse.UnitId != null && defaultWarehouse.UnitId > 0)
+                        //{
+                        //    var unitObj = allProductUnits.FirstOrDefault(x => x.Id == (defaultWarehouse.UnitId ?? 0));
+                        //    if (unitObj != null)
+                        //    {
+                        //        viewModel.UnitName = unitObj.Name;
+                        //    }
+                        //}
 
-                        viewModelClone.MinQty = defaultWarehouse.MinQty;
-                        viewModelClone.OrderQty = defaultWarehouse.OrderQty;
+                        //viewModel.MinQty = defaultWarehouse.MinQty;
+                        //viewModel.OrderQty = defaultWarehouse.OrderQty;
 
-                        productsViewModels.Add(viewModelClone);
+                        productsViewModels.Add(viewModel);
                     }
                 }
 
