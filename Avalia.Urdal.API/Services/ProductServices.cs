@@ -185,7 +185,8 @@ namespace Avalia.Urdal.API.Services
 
             }
 
-            return ConstructProductWarehouseLocationsXlsx(productsViewModels);
+            var filePath = ConstructProductWarehouseLocationsXlsx(productsViewModels);
+            return filePath;
         }
 
         public async Task<string> ExportProductSuppliersAsXlsx(int id)
@@ -345,12 +346,12 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"E{row}"].Value = "Location";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Unit";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Min qty";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Order qty";
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                //worksheet.Cells[$"F{row}"].Value = "Unit";
+                //worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                //worksheet.Cells[$"G{row}"].Value = "Min qty";
+                //worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                //worksheet.Cells[$"H{row}"].Value = "Order qty";
+                //worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
 
 
                 foreach (var productDefaultWarehouseLocationRecord in productDefaultWarehouseLocationRecords)
@@ -361,9 +362,9 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"C{row}"].Value = productDefaultWarehouseLocationRecord.ProductName;
                     worksheet.Cells[$"D{row}"].Value = productDefaultWarehouseLocationRecord.WarehouseName;
                     worksheet.Cells[$"E{row}"].Value = productDefaultWarehouseLocationRecord.LocationName;
-                    worksheet.Cells[$"F{row}"].Value = productDefaultWarehouseLocationRecord.UnitName;
-                    worksheet.Cells[$"G{row}"].Value = productDefaultWarehouseLocationRecord.MinQty;
-                    worksheet.Cells[$"H{row}"].Value = productDefaultWarehouseLocationRecord.OrderQty;
+                    //worksheet.Cells[$"F{row}"].Value = productDefaultWarehouseLocationRecord.UnitName;
+                    //worksheet.Cells[$"G{row}"].Value = productDefaultWarehouseLocationRecord.MinQty;
+                    //worksheet.Cells[$"H{row}"].Value = productDefaultWarehouseLocationRecord.OrderQty;
                 }
 
                 for (int i = 1; i <= 5; i++)
@@ -582,11 +583,11 @@ namespace Avalia.Urdal.API.Services
                         //
                         model.LocationName = cells[$"E{row}"].Text;
                         //
-                        model.UnitName = cells[$"F{row}"].Text;
+                        // model.UnitName = cells[$"F{row}"].Text;
                         //
-                        model.MinQty = CommonHelper.ParseStringToDecimal(cells[$"G{row}"].Text);
+                        // model.MinQty = CommonHelper.ParseStringToDecimal(cells[$"G{row}"].Text);
                         //
-                        model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"H{row}"].Text);
+                        // model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"H{row}"].Text);
 
                         productsViewModels.Add(model);
                     }
@@ -770,18 +771,18 @@ namespace Avalia.Urdal.API.Services
                                                 ProductId = productId,
                                                 WarehouseId = loccationObj.WarehouseId,
                                                 LocationId = loccationObj.Id,
-                                                MinQty = productWarehouseLocation.MinQty ?? 0,
-                                                OrderQty = productWarehouseLocation.OrderQty ?? 0
+                                                // MinQty = productWarehouseLocation.MinQty ?? 0,
+                                                // OrderQty = productWarehouseLocation.OrderQty ?? 0
                                             };
 
-                                            if (!string.IsNullOrEmpty(productWarehouseLocation.UnitName))
-                                            {
-                                                var unitObj = allProductUnits.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.UnitName.Trim().ToLower());
-                                                if (unitObj != null)
-                                                {
-                                                    newProductWarehouseLocation.UnitId = unitObj.Id;
-                                                }
-                                            }
+                                            //if (!string.IsNullOrEmpty(productWarehouseLocation.UnitName))
+                                            //{
+                                            //    var unitObj = allProductUnits.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.UnitName.Trim().ToLower());
+                                            //    if (unitObj != null)
+                                            //    {
+                                            //        newProductWarehouseLocation.UnitId = unitObj.Id;
+                                            //    }
+                                            //}
 
                                             newProductWarehouseLocation = await _productWarehouseLocationRepository.Add(newProductWarehouseLocation);
 
