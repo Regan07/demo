@@ -550,7 +550,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<PostCreateEquipmentModel> PreCreateUpdateEquipmentValues (PreCreateUpdateEquipmentModel model)
         {
             PostCreateEquipmentModel obj = new PostCreateEquipmentModel();
-            string[] stringFields = new string[] { "machine", "serial_number", "barcode", "agreement_number", "info", "comment", "model_details", "swl", "location" };
+            string[] stringFields = new string[] { "machine", "serial_number", "barcode", "agreement_number", "info", "comment", "model_details", "swl", "location", "number" };
             string[] selectFields = new string[] { "categoryid", "fabricate_id", "model_id", "type_id", "building_id" };
             string[] dateFields = new string[] { "warranty_due", "install_date", "lastservice", "nextservice", "followup" };
             string[] checkboxFields = new string[] { "isactive", "isserviceagreement", "deactivatenotification" };
@@ -568,6 +568,10 @@ namespace Avalia.Urdal.API.Services
             string eqModelText = string.Empty;
             if (eqModelObj != null) eqModelText = eqModelObj.Value ?? string.Empty;    
 
+            var bldgAddressObj = model.Values.Find(x => x.Field == "building_address");
+            var bldgCityObj = model.Values.Find(x => x.Field == "building_city");
+            var bldgZipObj = model.Values.Find(x => x.Field == "building_zip");
+
             foreach (var item in model.Values)
             {
                 if (!string.IsNullOrEmpty(item.Value))
@@ -581,6 +585,9 @@ namespace Avalia.Urdal.API.Services
                             break;
                         case "serial_number":
                             obj.Serial_Number = item.Value;
+                            break;
+                        case "number":
+                            obj.Number = item.Value;
                             break;
                         case "barcode":
                             obj.Barcode = item.Value;
@@ -626,16 +633,6 @@ namespace Avalia.Urdal.API.Services
                                 await _equipmentFabricateCacheServices.DeleteKey();
                             }
                             obj.Fabricate_Id = eqfObj.Id;
-                            break;
-                        case "building_id":
-                            Building bldgObj = await _buildingRepository.GetSingle(x => x.Address.ToLower() == value.ToLower());
-                            if (bldgObj == null)
-                            {
-                                bldgObj = new Building();
-                                bldgObj.Address = value;
-                                bldgObj = await _buildingRepository.Add(bldgObj);
-                            }
-                            obj.Building_Id = bldgObj.Id;
                             break;
                         case "warranty_due":
                             obj.Warrenty_Due = DateTime.Parse(item.Value);
@@ -684,6 +681,25 @@ namespace Avalia.Urdal.API.Services
                             break;
                     }
                 }
+            }
+
+            if (bldgAddressObj != null || bldgCityObj != null || bldgZipObj != null)
+            {
+                List<Building> buildings = (List<Building>) await _buildingRepository.GetAll();
+                if (bldgAddressObj != null) buildings = buildings.Where(x => x.Address.ToLower() == bldgAddressObj.Value.ToLower()).ToList();
+                if (bldgCityObj != null) buildings = buildings.Where(x => x.City.ToLower() == bldgCityObj.Value.ToLower()).ToList();
+                if (bldgZipObj != null) buildings = buildings.Where(x => x.Zip.ToLower() == bldgZipObj.Value.ToLower()).ToList();
+
+                Building bldgObj = buildings.FirstOrDefault();
+                if (buildings.Count == 0)
+                {
+                    bldgObj = new Building();
+                    bldgObj.Address = bldgAddressObj.Value ?? string.Empty;
+                    bldgObj.City = bldgCityObj.Value ?? string.Empty;
+                    bldgObj.Zip = bldgZipObj.Value ?? string.Empty;
+                    bldgObj = await _buildingRepository.Add(bldgObj);
+                }
+                obj.Building_Id = bldgObj.Id;
             }
 
             // Create equipment type and check if equipment category is set
