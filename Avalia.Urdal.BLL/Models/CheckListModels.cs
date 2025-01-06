@@ -96,6 +96,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class PostCreateEquipmentModel
     {
+        public virtual string Number { get; set; }
         public virtual string Machine { get; set; }
         public virtual string Serial_Number { get; set; }
         public virtual string Barcode { get; set; }
