@@ -3651,3 +3651,18 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboard', N'costAndSale', N'Cost and sale', N'Cost and sale', N'Cost and sale', N'Cost and sale')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalReport' AND [Key] = 'rentalPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalReport', N'rentalPrice', N'Rental price', N'Rental price', N'Rental price', N'Rental price')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalReport' AND [Key] = 'totalPurchaseCost')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalReport', N'totalPurchaseCost', N'Total purchase cost', N'Total kjøpskostnad', N'Total purchase cost', N'total purchase cost')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalReport' AND [Key] = 'totalRentalCostPerDay')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalReport', N'totalRentalCostPerDay', N'total leiekkostnad pr dogn', N'Total kjøpskostnad', N'Total rental cost per day', N'Total rental cost per day')
+END;
