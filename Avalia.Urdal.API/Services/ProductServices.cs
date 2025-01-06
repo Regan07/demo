@@ -744,22 +744,27 @@ namespace Avalia.Urdal.API.Services
                     if (productWarehouseLocationsFromExcel != null && productWarehouseLocationsFromExcel.Any())
                     {
                         // delete the existing records
-                        var exitingDefaultWarehouseLocations = allDefaultWarehouseLocations.Where(x => x.ProductId == productId);
+                        var productDefaultWarehouseLocations = allDefaultWarehouseLocations.Where(x => x.ProductId == productId);
+                        if (productDefaultWarehouseLocations != null && productDefaultWarehouseLocations.Any())
+                        {
+                            var productDefaultWarehouseLocationIds = productDefaultWarehouseLocations.Select(x => x.Id).ToList();
+
+                            await _productWarehouseLocationRepository.DeleteMultiple(x => productDefaultWarehouseLocationIds.Contains(x.Id));
+                        }
+
                         var newDefaultWarehouseLoctions = new List<ProductWarehouseLocation>();
 
                         foreach (var productWarehouseLocation in productWarehouseLocationsFromExcel)
                         {
-                            var warehouseName = productWarehouseLocation.WarehouseName?.Trim().ToLower();
-                            var warehouseObj = allWarehosues.FirstOrDefault(x => x.Name.Trim().ToLower() == warehouseName);
+                            var warehouseObj = allWarehosues.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.WarehouseName.Trim().ToLower());
                             if (warehouseObj != null)
                             {
-                                var locationName = productWarehouseLocation.LocationName?.Trim().ToLower();
-                                var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Name.Trim().ToLower() == locationName);
-                                if (locationObj != null)
+                                var loccationObj = allWarehouseLocations.FirstOrDefault(x => x.Name.Trim().ToLower() == productWarehouseLocation.LocationName.Trim().ToLower());
+                                if (loccationObj != null)
                                 {
-                                    if (locationObj.WarehouseId == warehouseObj.Id)
+                                    if (loccationObj.WarehouseId == warehouseObj.Id)
                                     {
-                                        var warehouseExists = newDefaultWarehouseLoctions.FirstOrDefault(x => x.ProductId == productId && x.WarehouseId == locationObj.WarehouseId);
+                                        var warehouseExists = newDefaultWarehouseLoctions.FirstOrDefault(x => x.ProductId == productId && x.WarehouseId == loccationObj.WarehouseId);
 
                                         if (warehouseExists == null)
                                         {
@@ -789,14 +794,6 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
-                        }
-
-                        // cleanup the existing records
-                        if (exitingDefaultWarehouseLocations != null && exitingDefaultWarehouseLocations.Any())
-                        {
-                            var exitingDefaultWarehouseLocationIds = exitingDefaultWarehouseLocations.Select(x => x.Id).ToList();
-
-                            await _productWarehouseLocationRepository.DeleteMultiple(x => exitingDefaultWarehouseLocationIds.Contains(x.Id));
                         }
                     }
                 }
