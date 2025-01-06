@@ -111,6 +111,11 @@ namespace Avalia.Urdal.BLL.Models
 
     }
 
+    public class StockListFilterForOrder : StockListFilter
+    {
+       public List<int> ProductIds { get; set; }
+    }
+
     public class InventoryRequestModel
     {
         public List<int> WarehouseIds { get; set; }
