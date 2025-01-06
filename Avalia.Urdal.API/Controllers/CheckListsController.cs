@@ -27,6 +27,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Web;
 using NuGet.Packaging.Signing;
+using Spire.Pdf.Graphics;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -42,13 +43,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IInspectionServices _inspectionServices;
+        private readonly ISpireDocServices _spireDocServices;
 
         public CheckListsController(IDBRepository<CheckList> dBRepository,
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
-            IInspectionServices inspectionServices)
+            IInspectionServices inspectionServices,
+            ISpireDocServices spireDocServices)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
@@ -56,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _inspectionServices = inspectionServices;
             _checklistApiServices = checklistApiServices;
+            _spireDocServices = spireDocServices;
         }
 
         [HttpGet]
@@ -682,6 +686,9 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (System.IO.File.Exists(pdfPath))
                     {
+                        //convert to pdf/a
+                        _spireDocServices.ConvertPdfToPdf_A(pdfPath);
+
                         fileName = Path.GetFileName(pdfPath);
                     }
                     else
@@ -766,6 +773,10 @@ namespace Avalia.Urdal.API.Controllers
                 pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
             }
             PdfConvert.Convert(pdfSettings);
+
+            //convert to pdf/a
+            _spireDocServices.ConvertPdfToPdf_A(filePath);
+
             return filePath;
         }
 
