@@ -3664,5 +3664,5 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalReport' AND [Key] = 'totalRentalCostPerDay')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalReport', N'totalRentalCostPerDay', N'total leiekkostnad pr dogn', N'Total kjøpskostnad', N'Total rental cost per day', N'Total rental cost per day')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalReport', N'totalRentalCostPerDay', N'Total rental cost per day', N'total leiekkostnad pr dogn', N'Total rental cost per day', N'Total rental cost per day')
 END;
