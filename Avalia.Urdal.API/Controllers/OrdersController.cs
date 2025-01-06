@@ -1761,8 +1761,8 @@ namespace Avalia.Urdal.API.Controllers
                         order.Responsible_Status = JsonConvert.SerializeObject(responsibleStatus);
                     }
                     order = _orderServices.validateOrderParticipantAndResponsible(order);
-                    order = await _dBRepository.Update(order);
-                    newObj = await updateOrderStatus(order, status, systemObj);
+                    newObj = await _dBRepository.Update(order);
+                    //newObj = await updateOrderStatus(order, status, systemObj);
                 }
 
                 return newObj;
