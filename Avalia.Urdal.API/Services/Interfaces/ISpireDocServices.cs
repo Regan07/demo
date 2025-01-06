@@ -10,5 +10,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //void ReplacePdfPlaceholdersWithValues(string pdfPath, Dictionary<string, object> properties);
         string ConvertFileToPdf(string filePath, string pdfPath);
         bool UpdateDocumentWithValues(string filePath, Dictionary<string, object> properties, List<SharePointField> sharePointFields);
+        string ConvertPdfToPdf_A(string filePath);
     }
 }

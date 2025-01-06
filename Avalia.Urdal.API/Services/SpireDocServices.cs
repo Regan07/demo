@@ -21,6 +21,8 @@ using PdfSharp.Drawing.Layout;
 using PdfSharp.Drawing;
 using Spire.Pdf.Texts;
 using Spire.Xls;
+using Microsoft.AspNetCore.Components.Forms;
+using Spire.Pdf.Conversion;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -589,6 +591,21 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
+        }
+
+        public string ConvertPdfToPdf_A(string filePath)
+        {
+
+
+            //configure spire
+            string spireLicenseKey = File.ReadAllText(Path.Combine(Directory.GetCurrentDirectory(), "SpireLicenseKey.txt"));
+            Spire.Doc.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Xls.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+            Spire.Pdf.License.LicenseProvider.SetLicenseKey(spireLicenseKey);
+
+            PdfStandardsConverter converter = new PdfStandardsConverter(filePath);
+            converter.ToPdfA1A(filePath);
+            return filePath;
         }
     }
 }

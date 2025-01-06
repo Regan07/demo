@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
             IWebHostEnvironment hostingEnvironment,
@@ -54,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             _productUnitRepository = productUnitRepository;
             _customerRepository = customerRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _currencyListRepository = currencyListRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
             _hostingEnvironment = hostingEnvironment;
@@ -75,7 +78,7 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 url = url + $"/{customer.Duett_Id}";
-                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?extend=Address&extend=ContactPerson&extend=ContactInfo", null);
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?extend=Address&extend=ContactPerson&extend=ContactInfo&extend=PaymentInfo&extend=InvoiceInfo", null);
                 postModel = JsonConvert.DeserializeObject<DuettCustomerModel>(existUniMicroCustomerStr);
                 if (postModel == null || postModel.id == 0) return new DuettCustomerModel();
                 postModel = await mapDuettCustomer(postModel, customer);
@@ -380,12 +383,27 @@ namespace Avalia.Urdal.API.Services
         {
             //set customer info
             duettCustomerModel.contactInfo = new DuettContactInfoModel();
-            duettCustomerModel.contactInfo.name = customer.Name;
+            duettCustomerModel.name = customer.Name;
             duettCustomerModel.contactInfo.mobile = customer.Phone;
             duettCustomerModel.contactInfo.email = customer.Email;
             // duettCustomerModel.externalId = Convert.ToString(customer.Custom_Number + 100000);
             duettCustomerModel.vatNumber = customer.OrganizationNumber;
-            duettCustomerModel.invoiceEmail = customer.Invoice_Email;
+
+            duettCustomerModel.paymentInfo = new DuettCustomerPaymentInfo { invoiceEmail = customer.Invoice_Email };
+
+            duettCustomerModel.invoiceInfo = new DuettCustomerInvoiceInfo();
+            string currencyCode = "NOK";
+            if(customer.CurrencyId != null)
+            {
+                var currencyObj = await _currencyListRepository.GetById((int)customer.CurrencyId);
+                if(currencyObj != null)
+                {
+                    currencyCode = currencyObj.Name;
+                }
+            }
+
+            duettCustomerModel.invoiceInfo.currencyCode = currencyCode;
+            duettCustomerModel.invoiceInfo.payDays = customer.PaymentTerm ?? 0;
 
             //set address
             if (!string.IsNullOrEmpty(customer.Address))
