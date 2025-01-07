@@ -918,7 +918,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<bool>> ImportExcel([FromServices] IProductServices productServices, int type, int supplierId)
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] IProductServices productServices,
+                int type,
+                bool replaceMainSupplierWithNewAndDeactivateExisting, 
+                int supplierId)
         {
             var files = Request.Form.Files;
             if (files != null && files.Any())
@@ -942,7 +945,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         if (type == 1)
                         {
-                            await productServices.ImportProducts(fullPath); // Products import
+                            await productServices.ImportProducts(fullPath, replaceMainSupplierWithNewAndDeactivateExisting); // Products import
                         }
                         else if (type == 2)
                         {

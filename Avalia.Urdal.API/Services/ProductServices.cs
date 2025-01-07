@@ -519,9 +519,9 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task ImportProducts(string filePath)
+        public async Task ImportProducts(string filePath, bool replaceMainSupplierWithNewAndDeactivateExisting)
         {
-            await _productHangfireServices.ImportProducts(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
+            await _productHangfireServices.ImportProducts(_authServices.GetDbName(), _authServices.GetUserId(), filePath, replaceMainSupplierWithNewAndDeactivateExisting);
         }
 
         public async Task ImportProductSuppliers(string filePath)

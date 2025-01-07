@@ -3677,3 +3677,8 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'showOnlyRowsWithVat0', N'Show 0 VAT rows only', N'Vis kun linjer med 0% i mva', N'Show 0 VAT rows only', N'Show 0 VAT rows only')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'replaceMainSupplierWithNewAndDeactivateExisting')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'replaceMainSupplierWithNewAndDeactivateExisting', N'Replace the main supplier with new and deactivate existing', N'Replace the main supplier with new and deactivate existing', N'Replace the main supplier with new and deactivate existing', N'Replace the main supplier with new and deactivate existing')
+END;
+
