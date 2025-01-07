@@ -120,6 +120,8 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> Columns { get; set; }
         public int? ProjectLeadId { get; set; }
         public int? Standard_Id { get; set; }
+
+        public bool ShowOnlyRowsWithVat0 { get; set; }
     }
 
     public class OrderReportResult

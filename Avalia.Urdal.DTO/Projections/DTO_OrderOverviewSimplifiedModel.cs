@@ -24,6 +24,9 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? Qty { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

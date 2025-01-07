@@ -753,6 +753,12 @@ namespace Avalia.Urdal.API.Services
                                                                     && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
                                                                     && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
 
+            if (request.ShowOnlyRowsWithVat0)
+            {
+                //filter rows with vat == null || vat == 0
+                getOrderOverviews = getOrderOverviews.Where(x => x.Vat == null || x.Vat == 0);
+            }
+
             if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
             {
                 getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On.Value.Date >= request.OrderItemCreatedFrom && x.Created_On.Value.Date <= request.OrderItemCreatedTo);
