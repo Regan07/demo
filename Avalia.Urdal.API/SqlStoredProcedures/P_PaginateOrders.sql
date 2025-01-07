@@ -326,7 +326,7 @@ BEGIN
 					SELECT TOP(1) [OrderHistory].Id
 					FROM  [OrderHistory]
 					WHERE Comments = ''SentConfirmation''
-						AND [OrderHistory].OrderId = LastCustomerBooking.RecordId
+						AND [OrderHistory].OrderId = [Order].Id
 				)
 				'+ @CommonSearchQuery_1 + N'
 			
