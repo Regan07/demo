@@ -276,11 +276,6 @@ namespace Avalia.Urdal.API.Services
             _drainFillRepository = new DBRepository<DrainFill>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehouseOrderItemRepository = new DBRepository<WarehouseOrderItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _codeGeneratedRepository = new DBRepository<CodeGeneratedMaterial>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-            _moduleAttachmentRepository = new DBRepository<ModuleAttachmentFile>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
-            _productOfferAttachmentRepository = new DBRepository<ProductOfferAttachment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
-            _serviceContractRepository = new DBRepository<ServiceContract>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
-            _serviceContractFixedPriceAgreementRepository = new DBRepository<ServiceContractFixedPriceAgreement>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant); ;
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
