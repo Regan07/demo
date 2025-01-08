@@ -3682,3 +3682,9 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'replaceMainSupplierWithNewAndDeactivateExisting', N'Replace the main supplier with new and deactivate existing', N'Replace the main supplier with new and deactivate existing', N'Replace the main supplier with new and deactivate existing', N'Replace the main supplier with new and deactivate existing')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'replaceMainSupplierWithNewAndDeactivateExistingInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'replaceMainSupplierWithNewAndDeactivateExistingInfo', N'If checked, then the old supplier will be deactivated. If unchecked, then the old supplier will be set as secondary and will still be active. Only applicable if old supplier is not the same as imported.', N'If checked, then the old supplier will be deactivated. If unchecked, then the old supplier will be set as secondary and will still be active. Only applicable if old supplier is not the same as imported.', N'If checked, then the old supplier will be deactivated. If unchecked, then the old supplier will be set as secondary and will still be active. Only applicable if old supplier is not the same as imported.', N'If checked, then the old supplier will be deactivated. If unchecked, then the old supplier will be set as secondary and will still be active. Only applicable if old supplier is not the same as imported.')
+END;
+
+
