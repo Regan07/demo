@@ -1295,7 +1295,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var productSupplier = await saveWithMainSupplierForProduct(
                                 _productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId,
                                 productSuppliers.ToList(), supplier, getExistingSupplier, currencyHistories.ToList(), canDoThePricesUpdateNow, productPriceHistory.PriceValidFrom,
-                                canAddPriceHistory: false, replaceMainSupplierWithNewAndDeactivateExisting: false, fromProductExcel: true);
+                                canAddPriceHistory: false, replaceMainSupplierWithNewAndDeactivateExisting: replaceMainSupplierWithNewAndDeactivateExisting, fromProductExcel: true);
                             productPriceHistory.SupplierId = productSupplier.SupplierId;
                             productPriceHistory.SupplierPrice = productSupplier.SupplierPrice;
                             productPriceHistory.Discounted = productSupplier.Discounted;
@@ -2214,7 +2214,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
                 await saveWithMainSupplierForProduct(
                     _productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId,
-                    existingProductSuppliers.ToList(), supplier, existingObj, currencyHistories.ToList(), true, DateTime.Now, canAddPriceHistory: true, replaceMainSupplierWithNewAndDeactivateExisting: false, fromProductExcel: false);
+                    existingProductSuppliers.ToList(), supplier, existingObj, currencyHistories.ToList(), true, DateTime.Now,
+                    canAddPriceHistory: true, replaceMainSupplierWithNewAndDeactivateExisting: false, fromProductExcel: false);
             }
         }
 
