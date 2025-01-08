@@ -42,6 +42,19 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
         }
 
+        public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
+        {
+            if(oldObject != null && newObject != null)
+            {
+                int recordId = GetIntPropertyValue(oldObject, "Id");
+                if (recordId > 0)
+                {
+                    IDBAuditLogServices dBAuditLogServices = new DBAuditLogServices(_configuration, _connectionStringProvider);
+                    Hangfire.BackgroundJob.Enqueue(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject));
+                }
+            }
+        }
+
         private async Task DoEquipmentDatesUpdate<T>(string dbName, string connectionStringId, T obj)
         {
             IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
