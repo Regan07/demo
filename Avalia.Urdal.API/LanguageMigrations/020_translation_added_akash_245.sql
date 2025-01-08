@@ -3468,3 +3468,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'renta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalReport', N'totalRentalCostPerDay', N'Rental price per day', N'Total leiekostnad pr døgn', N'Rental price per day', N'Rental price per day')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'editOverview')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'checklist', N'editOverview', N'Edit overview', N'Edit overview', N'Edit overview', N'Edit overview')
+END;
