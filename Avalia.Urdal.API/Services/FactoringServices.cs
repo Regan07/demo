@@ -776,35 +776,35 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> SyncInvoiceWithFactoringSOAP(List<InvoiceFactoringModel> factoringModels)
         {
             var factoringModel = await getFactoringConfiguration();
-            //if (factoringModel != null)
-            //{
-            //    var url = $"{factoringModel.InvoiceFactoringSOAPUrl}?op=UploadFileDualFilename";
+            if (factoringModel != null)
+            {
+                var url = $"{factoringModel.InvoiceFactoringSOAPUrl}?op=UploadFileDualFilename";
 
-            //    if (factoringModels != null)
-            //    {
-            //        foreach (var invoiceItem in factoringModels)
-            //        {
-            //            try
-            //            {
-            //                string soapString = CreateSoapEnvelope(invoiceItem, factoringModel);
-            //                HttpResponseMessage response = postXmlRequest(url, soapString, factoringModel);
-            //                if (response.IsSuccessStatusCode)
-            //                {
-            //                    string content = response.Content.ReadAsStringAsync().Result;
-            //                }
-            //                else
-            //                {
-            //                    _logger.LogError($"Error while syncing Invoice {invoiceItem.FileType} via SOAP : " + response.Content.ToString());
-            //                }
-            //            }
-            //            catch (Exception ex)
-            //            {
-            //                _logger.LogError("Error while syncing Invoice via SOAP : " + ex.ToString());
-            //            }
-            //        }
-            //    }
-            //    return true;
-            //}
+                if (factoringModels != null)
+                {
+                    foreach (var invoiceItem in factoringModels)
+                    {
+                        try
+                        {
+                            string soapString = CreateSoapEnvelope(invoiceItem, factoringModel);
+                            HttpResponseMessage response = postXmlRequest(url, soapString, factoringModel);
+                            if (response.IsSuccessStatusCode)
+                            {
+                                string content = response.Content.ReadAsStringAsync().Result;
+                            }
+                            else
+                            {
+                                _logger.LogError($"Error while syncing Invoice {invoiceItem.FileType} via SOAP : " + response.Content.ToString());
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogError("Error while syncing Invoice via SOAP : " + ex.ToString());
+                        }
+                    }
+                }
+                return true;
+            }
             return false;
         }
 
