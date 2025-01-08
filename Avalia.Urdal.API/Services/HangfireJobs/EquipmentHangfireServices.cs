@@ -1528,27 +1528,30 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             existingObj.Comment = item.Comment;
             existingObj.FollowUp = item.FollowUp;
             existingObj.CalculatedNextVisitDate = item.CalculatedNextVisitDate;
-            if (equipmenntAsMachine)
-            {
-                existingObj.Pnr = item.Pnr;
-                existingObj.CategoryId = item.CategoryId;
-                existingObj.Model_Details = item.Model_Details;
-                existingObj.Location = item.Location;
-                existingObj.HourMeter = item.HourMeter;
-                existingObj.Year = item.Year;
-                existingObj.Swl = item.Swl;
-                existingObj.DeactivateNotification = item.DeactivateNotification;
-            }
-            else
-            {
-                existingObj.Warrenty_Due = item.Warrenty_Due;
-                existingObj.Install_Date = item.Install_Date;
-                existingObj.LeakInterval = item.LeakInterval;
-                existingObj.Unit_Placement = item.Unit_Placement;
-                existingObj.IsServiceAgreement = item.IsServiceAgreement;
-                existingObj.AirVolume_Supply = item.AirVolume_Supply;
-                existingObj.AirVolume_Deduction = item.AirVolume_Deduction;
-            }
+
+            existingObj.Pnr = item.Pnr;
+            existingObj.CategoryId = item.CategoryId;
+            existingObj.Model_Details = item.Model_Details;
+            existingObj.EquipmentAreaId = item.EquipmentAreaId;
+            existingObj.Location = item.Location;
+            existingObj.HourMeter = item.HourMeter;
+            existingObj.Year = item.Year;
+            existingObj.Swl = item.Swl;
+            existingObj.DeactivateNotification = item.DeactivateNotification;
+
+            existingObj.Warrenty_Due = item.Warrenty_Due;
+            existingObj.Install_Date = item.Install_Date;
+            existingObj.LeakInterval = item.LeakInterval;
+            existingObj.Unit_Placement = item.Unit_Placement;
+            existingObj.IsServiceAgreement = item.IsServiceAgreement;
+            existingObj.AirVolume_Supply = item.AirVolume_Supply;
+            existingObj.AirVolume_Deduction = item.AirVolume_Deduction;
+            //if (equipmenntAsMachine)
+            //{
+            //}
+            //else
+            //{
+            //}
 
 
             if (existingObj.Id == 0)
