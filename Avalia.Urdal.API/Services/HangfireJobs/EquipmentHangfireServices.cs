@@ -1898,6 +1898,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             ProductSupplier productSupplier = new ProductSupplier();
             productSupplier.IsMain = supplier.IsMain;
+            productSupplier.Active = supplier.Active;
             productSupplier.ArticleNumber = !string.IsNullOrEmpty(supplier.ArticleNumber) ? supplier.ArticleNumber : existingSupplier.ArticleNumber;
             productSupplier.ArticleName = !string.IsNullOrEmpty(supplier.ArticleName) ? supplier.ArticleName : existingSupplier.ArticleName;
             productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount ?? 0;
