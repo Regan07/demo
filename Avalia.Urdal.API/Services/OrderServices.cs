@@ -2119,6 +2119,9 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<Order>> extractValuesFromXlsx(string filePath)
         {
             List<Order> orders = new List<Order>();
+
+            var allContacts = await _contactRepository.GetAllWithProjection<DTO_ContactSimplifiedModel>();
+
             FileInfo file = new FileInfo(filePath);
 
             // var rowsHavingWithoutNumber = new List<int>();
@@ -2216,7 +2219,15 @@ namespace Avalia.Urdal.API.Services
 
                         order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"N{row}"].Text);
 
-                        order.Contact_Id = CommonHelper.ParseStringToInt(cells[$"O{row}"].Text);
+                        var contactName = cells[$"O{row}"].Text;
+                        if(order.CustomerId != 0 && !string.IsNullOrEmpty(contactName) && !string.IsNullOrWhiteSpace(contactName))
+                        {
+                            var contactObj = allContacts.FirstOrDefault(x => x.Customer_Id == order.CustomerId && string.Concat(x.FirstName ?? string.Empty, " ", x.LastName ?? string.Empty).Equals(contactName));
+                            if(contactObj != null)
+                            {
+                                order.Contact_Id = contactObj.Id;
+                            }
+                        }
 
                         orders.Add(order);
                     }
