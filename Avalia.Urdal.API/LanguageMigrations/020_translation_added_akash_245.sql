@@ -3473,3 +3473,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'check
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'checklist', N'editOverview', N'Edit overview', N'Edit overview', N'Edit overview', N'Edit overview')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'filtersApplied')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'filtersApplied', N'Filters applied', N'Filters applied', N'Filters applied', N'Filters applied')
+END;
+
