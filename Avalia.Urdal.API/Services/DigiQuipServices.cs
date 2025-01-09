@@ -255,23 +255,12 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception("Inspection 'by' is missing");
                 }
 
+
                 var userObj = await _usersRepository.GetById((int)inspection.InspectedBy);
-                if (userObj == null)
+                string performedByName = null;
+                if (userObj != null)
                 {
-                    throw new Exception("Inspection 'by' is missing");
-                }
-                if (string.IsNullOrEmpty(userObj.DigiQuipId))
-                {
-                    string firstName = string.Empty;
-                    string lastName = string.Empty;
-                    CommonHelper.GetFirstAndLastNameFromName(userObj.Name, out firstName, out lastName);
-                    var digiQuipPerson = await FindOrCreatePerson(accessToken, firstName, lastName, userObj.Date_Of_Birth);
-
-                    //link user to org
-                    await LinkPersonToOrganization(accessToken, userObj.DigiQuipId, tenant.DigiQuipId);
-
-                    userObj.DigiQuipId = digiQuipPerson.id;
-                    await _usersRepository.Update(userObj);
+                    performedByName = userObj.Name;
                 }
 
                 //create action
@@ -306,7 +295,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //Create or Update Action
-                var actionModel = await CreateOrUpdateAction(accessToken, domain, userObj.DigiQuipId, tenant.DigiQuipId, equipment.DigiQuipId, inspectionDigiQuip.DigiQuipId, inspection);
+                var actionModel = await CreateOrUpdateAction(accessToken, domain, performedByName, tenant.DigiQuipId, tenant.Name, equipment.DigiQuipId, inspectionDigiQuip.DigiQuipId, inspection);
                 inspectionDigiQuip.DigiQuipId = actionModel.id;
                 await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
 
@@ -395,15 +384,18 @@ namespace Avalia.Urdal.API.Services
             return orgObj;
         }
 
-        private async Task<DigiQuipAction> CreateOrUpdateAction(string accessToken, string tenantDomain, string personId, string orgId, string assetId, string actionId, Inspection inspection)
+        private async Task<DigiQuipAction> CreateOrUpdateAction(string accessToken, string tenantDomain, string performedByPersonName, string orgId, string orgName, string assetId, string actionId, Inspection inspection)
         {
             if (inspection.isFinalized != null && inspection.isFinalized == true)
             {
 
                 DigiQuipActionCreateModel digiQuipAction = new DigiQuipActionCreateModel();
                 digiQuipAction.asset_id = assetId;
-                digiQuipAction.person_id = personId;
+                
                 digiQuipAction.organization_id = orgId;
+                digiQuipAction.performed_by_organization = orgName;
+
+                digiQuipAction.performed_by_person = performedByPersonName;
 
                 if (inspection.Date != null)
                 {
@@ -415,18 +407,17 @@ namespace Avalia.Urdal.API.Services
                 digiQuipAction.action_subtype = "yearly_inspection";
                 digiQuipAction.status = inspection.Status;
 
-                if (inspection.Status == BLL.Models.Constants.INSPECTION_STATUS_APPROVED)
+                digiQuipAction.status_ok = true;
+                digiQuipAction.status_finalized = true;
+
+                if (inspection.Status == Constants.INSPECTION_STATUS_APPROVED || inspection.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
                 {
-                    digiQuipAction.status_ok = true;
                     digiQuipAction.status_use_ok = true;
-                    digiQuipAction.status_finalized = true;
                 }
 
                 if (inspection.Status == Constants.INSPECTION_STATUS_NOT_APPROVED)
                 {
-                    digiQuipAction.status_ok = false;
                     digiQuipAction.status_use_ok = false;
-                    digiQuipAction.status_finalized = true;
                 }
 
                 if (inspection.NextInspection != null)
@@ -434,7 +425,7 @@ namespace Avalia.Urdal.API.Services
                     digiQuipAction.status_valid_through = inspection.NextInspection.Value.ToString("yyyy-MM-dd");
                 }
 
-                digiQuipAction.source_system = "Digitool";
+                digiQuipAction.source_system = _digiQuipAppSettings.Source;
 
                 digiQuipAction.source_reference = $"{tenantDomain}_{inspection.ControlNumber}";
 
@@ -470,7 +461,7 @@ namespace Avalia.Urdal.API.Services
             {
                 action_id = actionId,
                 document_id = docModel.id,
-                source_system = "Digitool",
+                source_system = _digiQuipAppSettings.Source,
                 source_reference = $"{tenantDomain}_{inspectionControlNumber}_{inspectionHistoryId}"
             };
 
@@ -504,7 +495,7 @@ namespace Avalia.Urdal.API.Services
             {
                 action_id = actionId,
                 document_id = docModel.id,
-                source_system = "Digitool",
+                source_system = _digiQuipAppSettings.Source,
                 source_reference = $"{tenantDomain}_{inspectionControlNumber}_{inspectionHistoryId}"
             };
 

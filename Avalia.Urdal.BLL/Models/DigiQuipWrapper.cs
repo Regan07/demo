@@ -75,6 +75,8 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string person_id { get; set; }
         public string organization_id { get; set; }
+        public string performed_by_person { get; set; }
+        public string performed_by_organization { get; set; }
         public string asset_id { get; set; }
         public string performed_at { get; set; }
         public string reference { get; set; }
