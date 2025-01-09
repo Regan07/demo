@@ -406,6 +406,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
                     obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
+                    obj.ShowWarningForOverview = checklistObj.ShowWarningForOverview;
+                    obj.OrderOverviewProducts = checklistObj.OrderOverviewProducts;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();

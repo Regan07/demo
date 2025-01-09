@@ -942,7 +942,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                var totalValues = await _invoicePdfServices.CalculateTotalValues(invoice, invoiceItems.ToList());
+                var totalValues = _invoicePdfServices.CalculateTotalValues(invoice, invoiceItems.ToList());
 
                 Dictionary<string, object> parameters = new Dictionary<string, object>();
                 parameters.Add(nameof(Invoice.Completion_Type).ToLower(), invoiceCompletionType);

@@ -2297,7 +2297,7 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
-        #region Equipment_Dimension
+        #region Equipment
         public async Task MakeSureEquipmentExtraDimension(Equipment equipment)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
@@ -2306,7 +2306,6 @@ namespace Avalia.Urdal.API.Services
                 await _powerOfficeServices.MakSureCustomDimensionExists(equipment);
             }
         }
-
         #endregion
 
         #region Invoice

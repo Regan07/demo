@@ -14,5 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<VismaBusinessBatch> SyncInvoiceBatch(Invoice invoice, Customer newCustomerSyncedToVisma = null);
         Task<List<VismaBusinessVoucherTypes>> GetVoucherTypes();
         Task<List<VismaBusinessCurrency>> GetCurrencies();
+        Task<List<VismaBusinessOrgUnitModel>> GetAllOrgUnit7Values();
+        Task Sync_EquipmentSerialNumberOn_Orgnum7(string number, string name, bool doVismaLiveCheck = true);
     }
 }

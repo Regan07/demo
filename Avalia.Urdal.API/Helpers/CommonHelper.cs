@@ -1330,7 +1330,7 @@ namespace Avalia.Urdal.API.Helpers
             </html>";
         }
 
-        public static bool IsHtmlValid (string htmlContent)
+        public static bool IsHtmlValid(string htmlContent)
         {
             try
             {

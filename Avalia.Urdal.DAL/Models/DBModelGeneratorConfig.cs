@@ -2367,6 +2367,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual long? ShopifyFulFillmentOrderId { get; set; }
         public virtual long? ShopifyFulfillmentOrderLineItemId { get; set; }
+        public virtual int? OrderChecklistId { get; set; }
+
     }
 
     /// <summary>
@@ -2515,6 +2517,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AttachDataSheet { get; set; }
         public virtual string GeneratedCode { get; set; }
         public virtual long? ShopifyId { get; set; }
+        public virtual int? OrderChecklistId { get; set; }
     }
 
     /// <summary>
@@ -3183,6 +3186,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeviationId { get; set; }
         public virtual bool? ParentOrderChecklistDocumentsCopied { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual bool? ShowWarningForOverview { get; set; }
+        public virtual string OrderOverviewProducts { get; set; }
     }
 
     /// <summary>
@@ -3395,6 +3400,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SaleAccountId { get; set; }
         public virtual bool? AttachDataSheet { get; set; }
         public virtual string GeneratedCode { get; set; }
+        public virtual string CheckListFormId { get; set; }
+        public virtual string CheckListRowId { get; set; }
+        public virtual int? OfferChecklistId { get; set; }
 
     }
 
@@ -3549,6 +3557,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ZoneValue { get; set; }
         public virtual int? Unit_Id { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual string CheckListFormId { get; set; }
+        public virtual string CheckListRowId { get; set; }
+        public virtual int? OfferChecklistId { get; set; }
+        public virtual string ProductNumber { get; set; }
     }
 
     /// <summary>
@@ -4795,6 +4807,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HermeticallySealed { get; set; }
         public virtual int? EquipmentAreaId{ get; set; }
         public virtual int? ServiceContractId { get; set; }
+        public virtual string VismaBusinessOrg7Id { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -8561,5 +8575,26 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? WorkTypeId { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DBAuditLog table.
+    /// </summary>
+    [Table("DBAuditLog", Schema = "dbo")]
+    public partial class DBAuditLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual DateTime DateOn { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string PropertyName { get; set; }
+        public virtual string OldValue { get; set; }
+        public virtual string NewValue { get; set; }
+        public virtual string OldValueName { get; set; }
+        public virtual string NewValueName { get; set; }
+
     }
 }
