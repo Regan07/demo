@@ -46,15 +46,23 @@ namespace Avalia.Urdal.DAL.ViewModels
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Incl_Vat { get; set; }
 
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_DG { get; set; }
+
         public int? Total { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }
 
         public string ProjectName { get; set; }
         public int ProjectNumber { get; set; }
         public int? UpcomoingTaskId { get; set; }
+        public int? Total_UninvoicedRows_Count { get; set; }
         public DateTime? UpcomoingTaskDueDate { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
+        public int? BookingId { get; set; }
+        public int? CustomerBookingId { get; set; }
+        public int? LatestBookingStatus { get; set; }
+        public int? BookingSentConfirmation { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel
@@ -69,6 +77,35 @@ namespace Avalia.Urdal.DAL.ViewModels
         public virtual int? Number { get; set; }
         public virtual string Name { get; set; }
         public virtual int? Status { get; set; }
+
+    }
+
+    public class UserActiveOrderPaginationModel
+    {
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual int? Category_Id { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual int? Responsible_Id { get; set; }
+        public virtual string Description { get; set; }
+        // public virtual DateTime? Updated_On { get; set; }
+        // public virtual int? Updated_By { get; set; }
+        // public virtual string SharePoint_Id { get; set; }
+        // public virtual string SharePoint_Link { get; set; }
+        // public virtual string Tasks_Performed { get; set; }
+        public virtual string Heading { get; set; }
+        public virtual int? ProjectLead_Id { get; set; }
+        public string CustomerName { get; set; }
+        public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
+        public bool OrderHasIncompleteChecklists { get; set; }
+        public virtual string StartAt { get; set; }
+        public virtual string EndAt { get; set; }
 
     }
 }

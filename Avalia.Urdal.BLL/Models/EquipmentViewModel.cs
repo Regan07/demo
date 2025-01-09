@@ -15,6 +15,35 @@ namespace Avalia.Urdal.BLL.Models
         public string Fabricate_Name { get; set; }
     }
 
+    public class CreateOrderFromEquipmentsModel
+    {
+        public List<int> EquipmentIds { get; set; }
+        public bool? IncludeProducts { get; set; }
+        public int? OrderTypeId { get; set; }
+        public bool? CreateInspection { get; set; }
+        public bool? CreateOneOrderPerCustomer { get; set; }
+        public DateTime? OrderStartDate { get; set; }
+
+        // inspection
+        public int? ControlTypeId { get; set; }
+        public int? ResponsibleId { get; set; }
+        public int? InspectionBy { get; set; }
+        public int? OrderId { get; set; }
+        public DateTime? InspectionDate { get; set; }
+        public string Description { get; set; }
+        public bool? SetOrderDateFromInspectionDue { get; set; }
+        public bool? SetInspectionDateFromInspectionDue { get; set; }
+    }
+
+    public class EquipmentInspectionDetailPaginationViewModel
+    {
+        public int? InspectionTypeId { get; set; }
+        public string InspectionTypeName { get; set; }
+        public string Status { get; set; }
+        public DateTime? CalculatedLastVisitDate { get; set; }
+        public DateTime? CalculatedNextVisitDate { get; set; }
+    }
+
     public class EquipmentSearchByBarCodeModel
     {
         public string Term { get; set; }
@@ -30,6 +59,9 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? HLS { get; set; }
+
+        public Dictionary<string, string> DetailVales { get; set; }
+        public Dictionary<string, EquipmentInspectionDetail> InspectionTypes { get; set; }
     }
 
 
@@ -37,18 +69,17 @@ namespace Avalia.Urdal.BLL.Models
     {
         public Building Building { get; set; }
         public User UpdatedByUser { get; set; }
-        public DateTime? Next_Visit { get; set; }
-        public DateTime? Last_Visit { get; set; }
         public bool IsDailyChecklistCreated { get; set; }
+        public bool UserCanCreateInspection { get; set; }
         public int? CurrentUserDailyChecklistId { get; set; }
         public int? CurrentUserDailyChecklistStatus { get; set; }
-        public string EquipmentInspectionStatus { get; set; }
-
-        public int EquipmentInspectionId { get; set; }
         public string Model_Name { get; set; }
         public string Fabricate_Name { get; set; }
         public string CustomerEmail { get; set; }
         public string CustomerName { get; set; }
+        //
+        public IEnumerable<EquipmentInspectionDetailViewModel> InspectionDetails { get; set; }
+        public int DefaultControlTypeId { get; set; }
     }
 
     public class EquipmentSosTrackingResponse : DTO_EquipmentSosTrackingSimplifiedModel
@@ -71,8 +102,16 @@ namespace Avalia.Urdal.BLL.Models
 
 
 
-    public class EquipmentViewForRental : Equipment
+    public class EquipmentViewForRental
     {
+        public virtual int Id { get; set; }
+        public virtual int? Fabricate_Id { get; set; }
+        public virtual string Number { get; set; }
+        public virtual int? Model_Id { get; set; }
+        public virtual string Serial_Number { get; set; }
+        public virtual string Machine { get; set; }
+        public virtual int? Pnr { get; set; }
+        public virtual string Location { get; set; }
         public string Title { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -116,5 +155,23 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> ids { get; set; }
         public string Body { get; set; }
         public List<string> Phone_Numbers { get; set; }
+        public int? SmsTemplateId { get; set; }
+    }
+
+    public class EquipmentDetailSelectOption
+    {
+        public string value { get; set; }
+        public string label { get; set; }
+    }
+
+    public class EquipmentDetailForCreateInspection
+    {
+        public int Id { get; set; }
+        public string Number { get; set; }
+        public string Serial_Number { get; set; }
+        public string Machine { get; set; }
+        public int? Checklist_Id { get; set; }
+        public bool ChecklistIdExists { get; set; }
+        public bool ControlTypeExists { get; set; }
     }
 }

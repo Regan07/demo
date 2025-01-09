@@ -1,19 +1,22 @@
-﻿ALTER PROCEDURE [dbo].[P_PaginateInspections]
+﻿ CREATE OR ALTER PROCEDURE [dbo].[P_PaginateInspections]
     -- Add the parameters for the stored procedure here  
     @offset int,  
     @limit int,  
     @search varchar(255),  
     @sortcolumn varchar(50),
     @order int,
-	@status varchar(50),
+	@status varchar(2000),
 	@equipmentId int,
 	@nextInspectionDateFrom datetime,
 	@nextInspectionDateTill datetime,
 	@inspectionDateFrom datetime,
 	@inspectionDateTill datetime,
 	@customerId int,
+	@orderDepartmentIds varchar(255),
 	@orderId int,
-	@withoutOrderOnly int
+	@withoutOrderOnly int,
+	@inspectedBy int,
+	@typeId int
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -34,30 +37,52 @@ BEGIN
 			Inspection.NextInspection,
 			Inspection.TimeInterval,
 			Inspection.[Status],
+			Inspection.[TypeId],
 			Inspection.CreatedBy,
 			Inspection.ModifiedBy,
 			Inspection.CreatedAt,
 			Inspection.ModifiedAt,
+			Inspection.LastMailSent,
+			Equipment.Number as Equipment_Number,
+			Equipment.Serial_Number as Equipment_Serial_Number,
 			Equipment.Machine as Equipment_Name,
 			EquipmentFabricate.Name as EquipmentFabricate_Name,
 			EquipmentModel.Name as EquipmentModel_Name,
 			[User].Name as InspectedBy_Name,
 			[Order].Name as OrderName,
+			[Order].DepartmentId as Order_DepartmentId,
+			[Department].Name as Order_DepartmentName,
 			[Order].Number as OrderNumber,
-			Customer.Name as Customer_Name
+			Customer.Name as Customer_Name,
+			[InspectionControlType].Name as TypeName
 			FROM [Inspection]
 		LEFT JOIN Equipment ON Equipment.Id = Inspection.EquipmentId
 		LEFT JOIN EquipmentFabricate ON EquipmentFabricate.Id = Equipment.Fabricate_Id
 		LEFT JOIN EquipmentModel ON EquipmentModel.Id = Equipment.Model_Id
 		LEFT JOIN [User] ON [User].Id = Inspection.InspectedBy
 		LEFT JOIN [Order] ON [Order].Id = Inspection.OrderId
+		LEFT JOIN [Department] ON [Department].Id = [Order].[DepartmentId]
 		LEFT JOIN [Customer] ON Customer.Id = Inspection.CustomerId
+		LEFT JOIN [InspectionControlType] ON InspectionControlType.Id = Inspection.TypeId
+
 		WHERE 
 		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
 		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
 		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
+		AND (@typeId = 0 OR @typeId = [Inspection].TypeId)
+		AND (@inspectedBy = 0 OR @inspectedBy = [Inspection].InspectedBy)
+		AND (@orderDepartmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@orderDepartmentIds))))
+		
     )  
-    SELECT  
+	Select 
+		Results2.*,
+		MailSentHistory.SentOn As LastMailSentAt,
+		MailSentHistory.SentBy As LastMailSentBy,
+		MailSentHistory.MailStatus As LastMailSentStatus,
+		MailSentHistory.Smtp2GoMessage As LastMailSentSmtp2GoMessage,
+		LastMailSentBy.Initial As LastMailSentByInitial
+		from
+    (SELECT  
         Id,  
         [Name],
 		[Date],
@@ -70,21 +95,28 @@ BEGIN
 		NextInspection,
 		TimeInterval,
 		[Status],
+		[TypeId],
 		CreatedBy,
 		ModifiedBy,
 		CreatedAt,
 		ModifiedAt,
+		LastMailSent,
 		Equipment_Name,
+		Equipment_Number,
+		Equipment_Serial_Number,
 		InspectedBy_Name,
 		Customer_Name,
 		EquipmentFabricate_Name,
 		EquipmentModel_Name,
 		OrderName,
 		OrderNumber,
+		Order_DepartmentName,
+		Order_DepartmentId,
+		TypeName,
 		count(Id) over() as Total
     FROM Records  
     WHERE 
-	 (@status = '' OR (@status = Records.Status))
+	 (@status = '' OR (Records.Status IN (SELECT value FROM OPENJSON(@status))))
 	AND (@withoutOrderOnly = 0 OR (Records.OrderId Is NUll Or Records.OrderId = 0))
 	AND (Records.NextInspection >= @nextInspectionDateFrom OR @nextInspectionDateFrom IS NULL)
 	AND (Records.NextInspection <= @nextInspectionDateTill OR @nextInspectionDateTill IS NULL)
@@ -97,6 +129,8 @@ BEGIN
 		[ControlNumber] LIKE '%'+@search+'%'
         OR [Name] LIKE '%'+@search+'%'
         OR Equipment_Name LIKE '%'+@search+'%'
+        OR Equipment_Number LIKE '%'+@search+'%'
+        OR Equipment_Serial_Number LIKE '%'+@search+'%'
         OR InspectedBy_Name LIKE '%'+@search+'%'
         OR [Date] LIKE '%'+@search+'%'
         OR TimeInterval LIKE '%'+@search+'%'
@@ -118,6 +152,12 @@ BEGIN
     CASE WHEN @sortcolumn = 'nextinspection' AND @order = 1 THEN NextInspection END DESC,
 	CASE WHEN @sortcolumn = 'timeinterval' AND @order = 0 THEN TimeInterval END ASC,
     CASE WHEN @sortcolumn = 'timeinterval' AND @order = 1 THEN TimeInterval END DESC,
+	CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 0 THEN Order_DepartmentName END ASC,
+    CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 1 THEN Order_DepartmentName END DESC,
+	CASE WHEN @sortcolumn = 'equipment_number' AND @order = 0 THEN Equipment_Number END ASC,
+    CASE WHEN @sortcolumn = 'equipment_number' AND @order = 1 THEN Equipment_Number END DESC,
+	CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 0 THEN Equipment_Serial_Number END ASC,
+    CASE WHEN @sortcolumn = 'equipment_serial_number' AND @order = 1 THEN Equipment_Serial_Number END DESC,
 	CASE WHEN @sortcolumn = 'equipment_name' AND @order = 0 THEN Equipment_Name END ASC,
     CASE WHEN @sortcolumn = 'equipment_name' AND @order = 1 THEN Equipment_Name END DESC,
 	CASE WHEN @sortcolumn = 'customer_name' AND @order = 0 THEN Customer_Name END ASC,
@@ -129,9 +169,21 @@ BEGIN
 	CASE WHEN @sortcolumn = 'order_number' AND @order = 0 THEN OrderNumber END ASC,
     CASE WHEN @sortcolumn = 'order_number' AND @order = 1 THEN OrderNumber END DESC,
 	CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 0 THEN InspectedBy_Name END ASC,
-    CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 1 THEN InspectedBy_Name END DESC
+    CASE WHEN @sortcolumn = 'inspectedby_name' AND @order = 1 THEN InspectedBy_Name END DESC,
+	CASE WHEN @sortcolumn = 'typename' AND @order = 0 THEN InspectedBy_Name END ASC,
+    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN InspectedBy_Name END DESC
     offset @offset rows  
-    FETCH NEXT @limit rows only  
+    FETCH NEXT @limit rows only) As Results2
+
+	LEFT JOIN (
+			SELECT RecordId, MAX(Id) AS MaxId
+			FROM MailSentHistory
+			WHERE ModuleId = 20
+			GROUP BY RecordId
+	) AS LastMailSentActivity ON Results2.Id = LastMailSentActivity.RecordId
+	LEFT JOIN MailSentHistory ON LastMailSentActivity.MaxId = MailSentHistory.Id
+
+	LEFT JOIN [User] As LastMailSentBy ON LastMailSentBy.Id = MailSentHistory.SentBy
 
 
 	EXEC sp_recompile P_PaginateInspections

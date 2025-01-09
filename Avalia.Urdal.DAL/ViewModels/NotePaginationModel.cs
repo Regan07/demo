@@ -28,6 +28,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string AppointmentEmployeeName { get; set; }
         public string EquipmentNumber { get; set; }
         public string EquipmentName { get; set; }
+        public string TaskName { get; set; }
+
 
     }
 }

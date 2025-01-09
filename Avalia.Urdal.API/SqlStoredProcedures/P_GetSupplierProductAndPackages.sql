@@ -50,8 +50,8 @@ BEGIN
         Product.Name LIKE '%'+@search_term+'%'  Or Product.Number LIKE '%'+@search_term+'%'
     )
 	AND
-	ProductSupplier.SupplierId = @supplierid
+	ProductSupplier.SupplierId = @supplierid AND ProductSupplier.Active = 1
 	AND 
-	Product.StockItem = 1
+	Product.StockItem = 1 AND Product.IsActive = 1
 
 END

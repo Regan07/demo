@@ -63,7 +63,13 @@ namespace Avalia.Urdal.BLL.Models
         public ShareFileItemProperties Properties { get; set; }
         public NtfsFileAttributes? FileAttributes { get; set; }
         public string PermissionKey { get; set; }
+        //
         public bool? ShowInCustomerPortal { get; set; }
         public bool? ShowInPublic { get; set; }
+        public bool? IsAutoAddToInvoice { get; set; }
+        public bool? IsAutoAddToOffer { get; set; }
+
+        public virtual bool? ShopifyProductImage_IsMainThumbnail { get; set; }
+        public virtual bool? ShopifyProductImage_SyncToShopify { get; set; }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
@@ -7,5 +8,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IVismaLakksServices
     {
         Task<VismaLakksOrder> SyncOrder(Order order);
+
+        Task<bool> SyncOrderLines(Order order);
+
+        Task<VismaContactSyncStatus> SyncContacts(List<Contact> contacts);
     }
 }

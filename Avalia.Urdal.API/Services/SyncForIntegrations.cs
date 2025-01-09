@@ -4,13 +4,13 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
-using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -29,6 +29,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ICordelServices _cordelServices;
         private readonly IVismaLakksServices _vismaLakksServices;
         private readonly IVismaEAccountingServices _vismaEAccountingServices;
+        private readonly IShopifyCustomerServices _shopifyCustomerServices;
+        private readonly IShopifyProductServices _shopifyProductServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -45,6 +47,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<InvoiceActivity> _invoiceActivityRepository;
+        private readonly IDBRepository<CustomerPriority> _customerPriorityRepository;
         private readonly ILoggerManager _logger;
 
         public SyncForIntegrations(
@@ -61,6 +65,8 @@ namespace Avalia.Urdal.API.Services
             ICordelServices cordelServices,
             IVismaLakksServices vismaLakksServices,
             IVismaEAccountingServices vismaEAccountingServices,
+            IShopifyCustomerServices shopifyCustomerServices,
+            IShopifyProductServices shopifyProductServices,
 
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
@@ -77,6 +83,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Hour> hoursRepository,
             IDBRepository<ProductGroup> productGroupRepository,
             IDBRepository<Department> departmentRepository,
+            IDBRepository<InvoiceActivity> invoiceActivityRepository,
+            IDBRepository<CustomerPriority> customerPriorityRepository,
             ILoggerManager logger)
         {
 
@@ -95,6 +103,8 @@ namespace Avalia.Urdal.API.Services
             _cordelServices = cordelServices;
             _vismaLakksServices = vismaLakksServices;
             _vismaEAccountingServices = vismaEAccountingServices;
+            _shopifyCustomerServices = shopifyCustomerServices;
+            _shopifyProductServices = shopifyProductServices;
 
             _systemConfigRepository = systemConfigRepository;
             _customersRepository = customersRepository;
@@ -110,6 +120,8 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _productGroupRepository = productGroupRepository;
             _departmentRepository = departmentRepository;
+            _invoiceActivityRepository = invoiceActivityRepository;
+            _customerPriorityRepository = customerPriorityRepository;
             _logger = logger;
         }
 
@@ -174,6 +186,17 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Customer> On_CustomerCreate(Customer customer)
         {
+            //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
+            if (customer.Priority != null)
+            {
+                var customerPriority = await _customerPriorityRepository.GetById((int)customer.Priority);
+                if(customerPriority != null && customerPriority.Dont_Sync_To_Erp != null && (bool)customerPriority.Dont_Sync_To_Erp)
+                {
+                    //if this flag is true, then dont sync the customer
+                    return customer;
+                }
+            }
+
             Dictionary<string, string> errorMessages = new Dictionary<string, string>();
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
@@ -377,6 +400,19 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError(ex.ToString());
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        await _shopifyCustomerServices.SyncCustomer(customer);
+                    }
+                    catch (Exception ex)
+                    {
+                        errorMessages.Add(Integrations.SHOPIFY, ex.Message);
+                        _logger.LogError(ex.ToString());
+                    }
+                }
             }
             if (errorMessages.Count > 0)
             {
@@ -388,14 +424,30 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Customer> On_CustomerUpdate(Customer customer)
         {
-            bool updateNeeded = false;
-            Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
-            if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
+            //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
+            if (customer.Priority != null)
             {
-                integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
+                var customerPriority = await _customerPriorityRepository.GetById((int)customer.Priority);
+                if (customerPriority != null && customerPriority.Dont_Sync_To_Erp != null && (bool)customerPriority.Dont_Sync_To_Erp)
+                {
+                    //if this flag is true, then dont sync the customer
+                    return customer;
+                }
             }
 
+            bool updateNeeded = false;
+
             var _enabledIntegrations = await GetEnabledIntegrations();
+
+            Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
+            if (!_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
+                {
+                    integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
+                }
+            }
+
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -408,9 +460,13 @@ namespace Avalia.Urdal.API.Services
                             customer.Tripletex_Id = customerObj.id.ToString();
                             customer.Tripletex_Url = customerObj.url;
                             updateNeeded = true;
-                            if (!string.IsNullOrEmpty(customer.Tripletex_Id))
+                        }
+                        if (!string.IsNullOrEmpty(customer.Tripletex_Id))
+                        {
+                            if (integrationErrors.ContainsKey(Integrations.TRIPLETEX))
                             {
-                                if (integrationErrors.ContainsKey(Integrations.TRIPLETEX)) integrationErrors.Remove(Integrations.TRIPLETEX);
+                                integrationErrors.Remove(Integrations.TRIPLETEX);
+                                updateNeeded = true;
                             }
                         }
                     }
@@ -437,10 +493,18 @@ namespace Avalia.Urdal.API.Services
                         if (customerObj != null && !string.IsNullOrEmpty(customerObj.Id) && string.IsNullOrEmpty(customer.External_Id))
                         {
                             customer.External_Id = customerObj.Id;
-                            updateNeeded = true;
-                            if (!string.IsNullOrEmpty(customer.External_Id))
+                            if (customerObj.Code != null)
                             {
-                                if (integrationErrors.ContainsKey(Integrations.POWEROFFICE)) integrationErrors.Remove(Integrations.POWEROFFICE);
+                                customer.Custom_Number = (int)customerObj.Code;
+                            }
+                            updateNeeded = true;
+                        }
+                        if (!string.IsNullOrEmpty(customer.External_Id))
+                        {
+                            if (integrationErrors.ContainsKey(Integrations.POWEROFFICE))
+                            {
+                                integrationErrors.Remove(Integrations.POWEROFFICE);
+                                updateNeeded = true;
                             }
                         }
                     }
@@ -468,9 +532,13 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.UniMicro_Id = newContactObj.ID;
                             updateNeeded = true;
-                            if (customer.UniMicro_Id > 0)
+                        }
+                        if (customer.UniMicro_Id > 0)
+                        {
+                            if (integrationErrors.ContainsKey(Integrations.UNIMICRO))
                             {
-                                if (integrationErrors.ContainsKey(Integrations.UNIMICRO)) integrationErrors.Remove(Integrations.UNIMICRO);
+                                integrationErrors.Remove(Integrations.UNIMICRO);
+                                updateNeeded = true;
                             }
                         }
                     }
@@ -527,10 +595,19 @@ namespace Avalia.Urdal.API.Services
                         if (customer.Duett_Id == null && newContactObj != null && newContactObj.id > 0)
                         {
                             customer.Duett_Id = newContactObj.id;
-                            updateNeeded = true;
-                            if (customer.Duett_Id > 0)
+                            Int32 duettCustomerNumber = 0;
+                            if (Int32.TryParse(newContactObj.customerNumber, NumberStyles.Any, CultureInfo.InvariantCulture, out duettCustomerNumber))
                             {
-                                if (integrationErrors.ContainsKey(Integrations.DUETT)) integrationErrors.Remove(Integrations.DUETT);
+                                customer.Custom_Number = duettCustomerNumber;
+                            }
+                            updateNeeded = true;
+                        }
+                        if (customer.Duett_Id > 0)
+                        {
+                            if (integrationErrors.ContainsKey(Integrations.DUETT))
+                            {
+                                integrationErrors.Remove(Integrations.DUETT);
+                                updateNeeded = true;
                             }
                         }
                     }
@@ -725,6 +802,19 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError(ex.ToString());
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        await _shopifyCustomerServices.SyncCustomer(customer);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Since they are handled inside!
+                        _logger.LogError(ex.ToString());
+                    }
+                }
             }
             if (updateNeeded)
             {
@@ -737,6 +827,17 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress)
         {
+            //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
+            if (customer.Priority != null)
+            {
+                var customerPriority = await _customerPriorityRepository.GetById((int)customer.Priority);
+                if (customerPriority != null && customerPriority.Dont_Sync_To_Erp != null && (bool)customerPriority.Dont_Sync_To_Erp)
+                {
+                    //if this flag is true, then dont sync the customer
+                    return customerAddress;
+                }
+            }
+
             Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
             if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
             {
@@ -879,6 +980,27 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError(ex.ToString());
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        await _shopifyCustomerServices.SyncCustomerAddress(customerAddress);
+                    }
+                    catch (Exception ex)
+                    {
+                        //updateNeeded = true;
+                        //if (integrationErrors.ContainsKey(Integrations.TWENTY_FOUR_SEVEN))
+                        //{
+                        //    integrationErrors[Integrations.TWENTY_FOUR_SEVEN] = ex.Message;
+                        //}
+                        //else
+                        //{
+                        //    integrationErrors.Add(Integrations.TWENTY_FOUR_SEVEN, ex.Message);
+                        //}
+                        _logger.LogError(ex.ToString());
+                    }
+                }
             }
             if (updateNeeded)
             {
@@ -890,6 +1012,18 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress)
         {
+            //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
+            var customer = await _customersRepository.GetById(customerAddress.Customer_Id);
+            if (customer != null && customer.Priority != null)
+            {
+                var customerPriority = await _customerPriorityRepository.GetById((int)customer.Priority);
+                if (customerPriority != null && customerPriority.Dont_Sync_To_Erp != null && (bool)customerPriority.Dont_Sync_To_Erp)
+                {
+                    //if this flag is true, then dont sync the customer
+                    return customerAddress;
+                }
+            }
+
             var _enabledIntegrations = await GetEnabledIntegrations();
             var customerObj = await _customersRepository.GetSingle(x => x.Id == customerAddress.Customer_Id);
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -922,11 +1056,26 @@ namespace Avalia.Urdal.API.Services
                     var newAddressObj = await _duettServices.SyncCustomer(customerObj);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                    await _shopifyCustomerServices.DeleteCustomerAddress(customerAddress);
+            }
             return customerAddress;
         }
 
         public async Task<Customer> On_CustomerDelete(Customer customer)
         {
+            //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
+            if (customer.Priority != null)
+            {
+                var customerPriority = await _customerPriorityRepository.GetById((int)customer.Priority);
+                if (customerPriority != null && customerPriority.Dont_Sync_To_Erp != null && (bool)customerPriority.Dont_Sync_To_Erp)
+                {
+                    //if this flag is true, then dont sync the customer
+                    return customer;
+                }
+            }
+
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
@@ -981,15 +1130,42 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (customer.ShopifyId != null)
+                {
+                    await _shopifyCustomerServices.DeleteCustomer(customer);
+                }
+            }
+
             return customer;
         }
 
         public async Task<List<Customer>> On_CustomerDelete(List<Customer> customers)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
+
+            List<Customer> deletableCustomers = new List<DAL.Models.Customer>();
+            foreach (var item in customers)
+            {
+                bool dontAdd = false;
+                if(item.Priority != null)
+                {
+                    var customerPriority = await _customerPriorityRepository.GetById((int)item.Priority);
+                    if(customerPriority != null && customerPriority.Dont_Sync_To_Erp != null && (bool)customerPriority.Dont_Sync_To_Erp)
+                    {
+                        dontAdd = true;
+                    }
+                    if(!dontAdd)
+                    {
+                        deletableCustomers.Add(item);
+                    }
+                }
+            }
+
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                foreach (var customer in customers)
+                foreach (var customer in deletableCustomers)
                 {
                     await _tripletexServices.DeleteCustomer(customer);
                 }
@@ -997,18 +1173,18 @@ namespace Avalia.Urdal.API.Services
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {
-                await _powerOfficeServices.DeleteCustomers(customers);
+                await _powerOfficeServices.DeleteCustomers(deletableCustomers);
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                foreach (var customer in customers)
+                foreach (var customer in deletableCustomers)
                 {
                     await _uniMicroServices.DeleteCustomer(customer);
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
-                foreach (var customer in customers)
+                foreach (var customer in deletableCustomers)
                 {
                     _duettServices.DeleteCustomer(customer);
                 }
@@ -1016,12 +1192,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
             {
-                await _twentyFourSevenServices.DeleteCustomer(customers);
+                await _twentyFourSevenServices.DeleteCustomer(deletableCustomers);
             }
 
             if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
             {
-                foreach (var customer in customers)
+                foreach (var customer in deletableCustomers)
                 {
                     if (customer.Shopbox_Id != null)
                     {
@@ -1032,7 +1208,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.OPENCART))
             {
-                foreach (var customer in customers)
+                foreach (var customer in deletableCustomers)
                 {
                     if (customer.Opencart_Id != null)
                     {
@@ -1048,7 +1224,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
             {
-                foreach (var customer in customers)
+                foreach (var customer in deletableCustomers)
                 {
                     if (!string.IsNullOrEmpty(customer.VismaBusiness_Id) && Guid.Empty.ToString() != customer.VismaBusiness_Id)
                     {
@@ -1176,6 +1352,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Contact> On_ContactCreate(Contact contact)
         {
+            //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
+            var customer = await _customersRepository.GetById(contact.Customer_Id);
+            if (customer != null && customer.Priority != null)
+            {
+                var customerPriority = await _customerPriorityRepository.GetById((int)customer.Priority);
+                if (customerPriority != null && customerPriority.Dont_Sync_To_Erp != null && (bool)customerPriority.Dont_Sync_To_Erp)
+                {
+                    //if this flag is true, then dont sync the customer
+                    return contact;
+                }
+            }
+
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
@@ -1214,6 +1402,15 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            //{
+            //    var contactObj = await _vismaLakksServices.SyncContact(contact);
+            //    if (contactObj != null && contactObj.AssociateNo > 0)
+            //    {
+            //        contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
+            //    }
+            //}
+
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
                 var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
@@ -1222,11 +1419,27 @@ namespace Avalia.Urdal.API.Services
                     var newContactObj = await _duettServices.SyncCustomer(customerObj);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyCustomerServices.SyncContact(contact);
+            }
             return contact;
         }
 
         public async Task<Contact> On_ContactUpdate(Contact contact)
         {
+            //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
+            var customer = await _customersRepository.GetById(contact.Customer_Id);
+            if (customer != null && customer.Priority != null)
+            {
+                var customerPriority = await _customerPriorityRepository.GetById((int)customer.Priority);
+                if (customerPriority != null && customerPriority.Dont_Sync_To_Erp != null && (bool)customerPriority.Dont_Sync_To_Erp)
+                {
+                    //if this flag is true, then dont sync the customer
+                    return contact;
+                }
+            }
+
             var _enabledIntegrations = await GetEnabledIntegrations();
             bool updateNeeded = false;
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -1266,25 +1479,54 @@ namespace Avalia.Urdal.API.Services
                     contact.Fiken_Id = contactId;
                 }
             }
+
+            //if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            //{
+            //    var contactObj = await _vismaLakksServices.SyncContact(contact);
+            //    if (contactObj != null && contactObj.AssociateNo > 0)
+            //    {
+            //        updateNeeded = true;
+            //        contact.VismaBusiness_Id = contactObj.AssociateNo.ToString();
+            //    }
+            //}
+
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
                 var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
                 var newContactObj = await _duettServices.SyncCustomer(customerObj);
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyCustomerServices.SyncContact(contact);
+            }
+
             if (updateNeeded)
             {
                 contact = await _contactsRepository.Update(contact);
             }
+
             return contact;
         }
 
         public async Task<Contact> On_ContactDelete(Contact contact)
         {
+            //#23364 - if the "Dont sync to ERP" flag is true, then dont sync it to any ERP
+            var customer = await _customersRepository.GetById(contact.Customer_Id);
+            if (customer != null && customer.Priority != null)
+            {
+                var customerPriority = await _customerPriorityRepository.GetById((int)customer.Priority);
+                if (customerPriority != null && customerPriority.Dont_Sync_To_Erp != null && (bool)customerPriority.Dont_Sync_To_Erp)
+                {
+                    //if this flag is true, then dont sync the customer
+                    return contact;
+                }
+            }
+
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-
+                await _tripletexServices.DeleteContact(contact);
             }
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
@@ -1306,6 +1548,17 @@ namespace Avalia.Urdal.API.Services
                 {
                     var contactObj = await _duettServices.SyncCustomer(customerObj);
                 }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                // there is no endpoint provided in the documentation link
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyCustomerServices.DeleteContact(contact);
+                await _shopifyCustomerServices.SyncContactAddressRelations(contact.Customer_Id);
             }
             return contact;
         }
@@ -1421,6 +1674,11 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyProductServices.AddOrUpdateProduct(product);
+            }
+
             return product;
         }
 
@@ -1478,7 +1736,11 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
                 var duettProduct = await _duettServices.SyncProduct(product);
-                //updateNeeded = true;
+                if (duettProduct != null && duettProduct.id > 0 && (product.Duett_Id == null || product.Duett_Id == 0))
+                {
+                    product.Duett_Id = duettProduct.id;
+                    product = await _productsRepository.Update(product);
+                }
             }
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
@@ -1529,6 +1791,11 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyProductServices.AddOrUpdateProduct(product);
+            }
+
 
             return product;
         }
@@ -1572,6 +1839,14 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
                 {
                     await _vismaEAccountingServices.DeleteProduct(product);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (product.ShopifyId != null && product.ShopifyId != 0)
+                {
+                    await _shopifyProductServices.DeleteProduct(product.ShopifyId ?? 0);
                 }
             }
 
@@ -1877,12 +2152,18 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
                 // Make sure that we can write to the live, then enable this!
-                //var vismaOrder = await _vismaLakksServices.SyncOrder(order);
-                //if (vismaOrder != null && vismaOrder.OrderNo > 0)
-                //{
-                //    order.VismaBusiness_Id = vismaOrder.OrderNo;
-                //    await _ordersRepository.Update(order);
-                //}
+                var vismaOrder = await _vismaLakksServices.SyncOrder(order);
+                if (vismaOrder != null && vismaOrder.OrderNo > 0)
+                {
+                    order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
+                    order = await _ordersRepository.Update(order);
+
+                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                    {
+                        // sync order lines
+                        await _vismaLakksServices.SyncOrderLines(order);
+                    }
+                }
             }
 
             return order;
@@ -1933,12 +2214,18 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
                 // Make sure that we can write to the live, then enable this!
-                //var vismaOrder = await _vismaLakksServices.SyncOrder(order);
-                //if (vismaOrder != null && vismaOrder.OrderNo > 0)
-                //{
-                //    order.VismaBusiness_Id = vismaOrder.OrderNo;
-                //    await _ordersRepository.Update(order);
-                //}
+                var vismaOrder = await _vismaLakksServices.SyncOrder(order);
+                if (vismaOrder != null && vismaOrder.OrderNo > 0)
+                {
+                    order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
+                    await _ordersRepository.Update(order);
+
+                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                    {
+                        // sync order lines
+                        await _vismaLakksServices.SyncOrderLines(order);
+                    }
+                }
             }
 
             return order;
@@ -2010,7 +2297,7 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
-        #region Equipment_Dimension
+        #region Equipment
         public async Task MakeSureEquipmentExtraDimension(Equipment equipment)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
@@ -2019,7 +2306,6 @@ namespace Avalia.Urdal.API.Services
                 await _powerOfficeServices.MakSureCustomDimensionExists(equipment);
             }
         }
-
         #endregion
 
         #region Invoice
@@ -2057,201 +2343,225 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> SyncInvoice(Invoice invoice)
         {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
+            string alreadySyncedMessage = "The invoice is already synced to ERP";
+            string actionNotAllowedErrorMessage = "Action not allowed! Invoices found that are not in sync with Accounting system. They need to be synced first.";
+            try
             {
-                var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id && (x.Parent_Row == null || x.Parent_Row == 0));
-                if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+                var _enabledIntegrations = await GetEnabledIntegrations();
+                if (invoice.Status == Constants.INVOICE_STATUS_COMPLETED)
                 {
-                    if (!string.IsNullOrEmpty(invoice.Tripletex_Id))
+                    var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id && (x.Parent_Row == null || x.Parent_Row == 0));
+                    if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
                     {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex. They need to be synced first.");
-                    }
-                    //sync to tripletex
-                    invoice = await _tripletexServices.SyncInvoice(invoice, invoiceItems);
-                }
-
-                if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
-                {
-                    if (!string.IsNullOrEmpty(invoice.External_Id))
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.External_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
-                    }
-                    invoice = await _powerOfficeServices.SyncInvoice(invoice, invoiceItems);
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
-                {
-                    if (invoice.UniMicro_Id != 0)
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.UniMicro_Id == 0);
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
-                    }
-                    var invoiceObj = await _uniMicroServices.SyncInvoice(invoice, invoiceItems);
-                    if (invoiceObj != null)
-                    {
-                        invoice.UniMicro_Id = invoiceObj.ID;
-                        invoice.Number = invoiceObj.InvoiceNumber;
-                        await _invoicesRepository.Update(invoice);
-                    }
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.FIKEN))
-                {
-                    if (!string.IsNullOrEmpty(invoice.Fiken_Id))
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Fiken_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Fiken. They need to be synced first.");
-                    }
-                    string invoiceId = await _fikenServices.SyncInvoice(invoice, invoiceItems);
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
-                {
-                    if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Visma Business. They need to be synced first.");
-                    }
-
-                    Customer customerObj = null;
-                    if (invoice.CustomerData != null)
-                    {
-                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
-                        if (orderCustomerObj != null && string.IsNullOrEmpty(orderCustomerObj.VismaBusiness_Id))
+                        if (!string.IsNullOrEmpty(invoice.Tripletex_Id))
                         {
-                            // Sync the customer first! since we use customernumber as voucher Debit account number.
-                            orderCustomerObj = await _vismaBusinessServices.SyncCustomer(orderCustomerObj);
-                            customerObj = await _customersRepository.Update(orderCustomerObj);
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        //sync to tripletex
+                        invoice = await _tripletexServices.SyncInvoice(invoice, invoiceItems);
+                    }
+
+                    if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
+                    {
+                        if (!string.IsNullOrEmpty(invoice.External_Id))
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.External_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        invoice = await _powerOfficeServices.SyncInvoice(invoice, invoiceItems);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+                    {
+                        if (invoice.UniMicro_Id != 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.UniMicro_Id == 0);
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoiceObj = await _uniMicroServices.SyncInvoice(invoice, invoiceItems);
+                        if (invoiceObj != null)
+                        {
+                            invoice.UniMicro_Id = invoiceObj.ID;
+                            invoice.Number = invoiceObj.InvoiceNumber;
+                            await _invoicesRepository.Update(invoice);
                         }
                     }
-                    await _vismaBusinessServices.SyncInvoiceBatch(invoice, customerObj);
-                }
 
-                if (_enabledIntegrations.Contains(Integrations.VISMA))
-                {
-                    invoice = await _vismaServices.Export(invoice, invoiceItems);
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
-                {
-                    if (invoice.TwentyFour7Id != null && invoice.TwentyFour7Id != 0)
+                    if (_enabledIntegrations.Contains(Integrations.FIKEN))
                     {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with 24Seven. They need to be synced first.");
-                    }
-                    invoice = await _twentyFourSevenServices.SyncInvoice(invoice, invoiceItems);
-                }
-
-                if (_enabledIntegrations.Contains(Integrations.DUETT))
-                {
-                    if (invoice.Duett_Voucher_Id != null && invoice.Duett_Voucher_Id != 0)
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with Duett. They need to be synced first.");
-                    }
-                    var overAllVoucher = await _duettServices.SyncVoucher(invoice);
-                    if (overAllVoucher.Count > 0)
-                    {
-                        var validVoucherListItem = overAllVoucher[0].voucherList.Find(x => !string.IsNullOrEmpty(x.customerNumber));
-                        if (validVoucherListItem != null)
+                        if (!string.IsNullOrEmpty(invoice.Fiken_Id))
                         {
-                            invoice.Duett_Voucher_Id = validVoucherListItem.id;
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Fiken_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        string invoiceId = await _fikenServices.SyncInvoice(invoice, invoiceItems);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
+                    {
+                        if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+
+                        Customer customerObj = null;
+                        if (invoice.CustomerData != null)
+                        {
+                            var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                            if (orderCustomerObj != null && string.IsNullOrEmpty(orderCustomerObj.VismaBusiness_Id))
+                            {
+                                // Sync the customer first! since we use customernumber as voucher Debit account number.
+                                orderCustomerObj = await _vismaBusinessServices.SyncCustomer(orderCustomerObj);
+                                customerObj = await _customersRepository.Update(orderCustomerObj);
+                            }
+                        }
+                        await _vismaBusinessServices.SyncInvoiceBatch(invoice, customerObj);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.VISMA))
+                    {
+                        invoice = await _vismaServices.Export(invoice, invoiceItems);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
+                    {
+                        if (invoice.TwentyFour7Id != null && invoice.TwentyFour7Id != 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        invoice = await _twentyFourSevenServices.SyncInvoice(invoice, invoiceItems);
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.DUETT))
+                    {
+                        if (invoice.Duett_Voucher_Id != null && invoice.Duett_Voucher_Id != 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var overAllVoucher = await _duettServices.SyncVoucher(invoice);
+                        if (overAllVoucher.Count > 0)
+                        {
+                            var validVoucherListItem = overAllVoucher[0].voucherList.Find(x => !string.IsNullOrEmpty(x.customerNumber));
+                            if (validVoucherListItem != null)
+                            {
+                                invoice.Duett_Voucher_Id = validVoucherListItem.id;
+                                await _invoicesRepository.Update(invoice);
+                            }
+                        }
+                    }
+
+                    if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+                    {
+                        if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+                        var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
+                        if (invoicesCount > 0)
+                        {
+                            throw new Exception(actionNotAllowedErrorMessage);
+                        }
+
+                        var invoiceObj = await _vismaEAccountingServices.SyncInvoice(invoice, invoiceItems);
+                        if (invoiceObj != null)
+                        {
+                            invoice.VismaBusiness_Id = invoiceObj.Id;
+                            invoice.Number = invoiceObj.InvoiceNumber;
                             await _invoicesRepository.Update(invoice);
                         }
                     }
                 }
 
-                if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
-                {
-                    if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
-                    {
-                        throw new Exception("The invoice is already synced to ERP");
-                    }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
-                    if (invoicesCount > 0)
-                    {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
-                    }
-
-                    var invoiceObj = await _vismaEAccountingServices.SyncInvoice(invoice, invoiceItems);
-                    if (invoiceObj != null)
-                    {
-                        invoice.VismaBusiness_Id = invoiceObj.Id;
-                        invoice.Number = invoiceObj.InvoiceNumber;
-                        await _invoicesRepository.Update(invoice);
-                    }
-                }
+                return invoice;
             }
+            catch(Exception ex)
+            {
+                string errorMessage = ex.Message;
+                if(errorMessage != alreadySyncedMessage && errorMessage != actionNotAllowedErrorMessage)
+                {
+                    invoice.ErrorMessage = errorMessage;
+                    await _invoicesRepository.Update(invoice);
 
-            return invoice;
+                    //add it to history as well
+                    InvoiceActivity invoiceActivity = new InvoiceActivity();
+                    invoiceActivity.Invoice_Id = invoice.Id;
+                    invoiceActivity.Type = Constants.INVOICE_ERROR;
+                    invoiceActivity.Subject = "Error";
+                    invoiceActivity.Date_On = DateTime.Now;
+                    invoiceActivity.ErrorMessage = errorMessage;
+                    await _invoiceActivityRepository.Add(invoiceActivity);
+                }
+                throw;
+            }
         }
 
-        public async Task<bool> NotSyncedInvoiceExists()
+        public async Task<DTO_InvoiceSimpliedModelWithErrorMessage> NotSyncedInvoiceExists()
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Tripletex_Id));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Tripletex_Id));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.External_Id));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.External_Id));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && x.UniMicro_Id == 0);
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && x.UniMicro_Id == 0);
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
             if (_enabledIntegrations.Contains(Integrations.FIKEN))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Fiken_Id));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Fiken_Id));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
@@ -2261,31 +2571,31 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.VismaBusiness_Id));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.VismaBusiness_Id));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
-                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
-                if (invoicesCount > 0)
+                var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimpliedModelWithErrorMessage>(x => x.Number != null && x.Number > 0 && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
+                if (invoices.Any())
                 {
-                    return true;
+                    return invoices.FirstOrDefault();
                 }
             }
-            return false;
+            return null;
         }
 
 

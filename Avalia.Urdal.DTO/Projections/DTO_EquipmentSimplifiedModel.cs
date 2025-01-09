@@ -16,7 +16,6 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_EquipmentSimplifiedModelWithMachine: DTO_EquipmentSimplifiedModel
     {
-        public virtual string Machine { get; set; }
     }
 
     public class DTO_EquipmentSimplifiedModelWithPnr : DTO_EquipmentSimplifiedModel
@@ -24,12 +23,20 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Pnr { get; set; }
     }
 
-    public class DTO_EquipmentSimplifiedModelWithBarcode : DTO_EquipmentSimplifiedModel
+    public class DTO_EquipmentSimplifiedModelWithBarcodeAndMachine : DTO_EquipmentSimplifiedModel
     {
+        public virtual string Machine { get; set; }
+
         public virtual string Barcode { get; set; }
     }
 
-    public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId : DTO_EquipmentSimplifiedModelWithBarcode
+    public class DTO_EquipmentSimplifiedModelForOverAllReport : DTO_EquipmentSimplifiedModelWithBarcodeAndMachine
+    {
+        public virtual int? Customer_Id { get; set; }
+        public virtual int? Building_Id { get; set; }
+    }
+
+    public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId : DTO_EquipmentSimplifiedModelWithBarcodeAndMachine
     {
         public virtual int? Fabricate_Id { get; set; }
         public virtual int? Model_Id { get; set; }
@@ -37,7 +44,6 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_EquipmentSimplifiedModelWithMachineAndSharePointId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId
     {
-        public virtual string Machine { get; set; }
         public virtual string SharePoint_Id { get; set; }
     }
 
@@ -56,12 +62,15 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int? Building_Id { get; set; }
     }
+    public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerIdWithAreaId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId
+    {
+        public virtual int? EquipmentAreaId { get; set; }
+    }
 
     public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId
     {
         public virtual int? Customer_Id { get; set; }
     }
-
     public class DTO_EquipmentSosTrackingSimplifiedModel
     {
         public virtual int Id { get; set; }

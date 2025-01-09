@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services
     public class DashboardServices : IDashboardServices
     {
         private readonly IAuthServices _authServices;
+        private readonly ITurnOverReportServices _turnOverReportServices;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
@@ -35,6 +36,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<MailTemplate> _mailTemplateRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
+
+        private readonly IDBRepository<Currency> _exchangeRatesRepository;
+        private readonly IDBRepository<CurrencyList> _currenciesRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
+
         public DashboardServices(
             IAuthServices authServices,
             IDBRepository<Customer> customersRepository,
@@ -50,7 +56,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> usersRepository,
             IDBRepository<MailTemplate> mailTemplateRepository,
             IDBRepository<Equipment> equipmentRepository,
-            IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository)
+            IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
+            IDBRepository<Currency> exchangeRatesRepository,
+            IDBRepository<CurrencyList> currenciesRepository,
+            IDBRepository<InvoiceItem> invoiceItemRepository,
+            ITurnOverReportServices turnOverReportServices)
         {
             _authServices = authServices;
             _customersRepository = customersRepository;
@@ -67,6 +77,12 @@ namespace Avalia.Urdal.API.Services
             _mailTemplateRepository = mailTemplateRepository;
             _equipmentRepository = equipmentRepository;
             _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
+
+            _exchangeRatesRepository = exchangeRatesRepository;
+            _currenciesRepository = currenciesRepository;
+            _invoiceItemRepository = invoiceItemRepository;
+
+            _turnOverReportServices = turnOverReportServices;
         }
 
         public async Task<DashboardWrapper> GetDashboard()
@@ -74,6 +90,25 @@ namespace Avalia.Urdal.API.Services
             DashboardWrapper dashboardWrapper = new DashboardWrapper();
             dashboardWrapper.TurnOverThisMonth = await getThisMonthTurnOver();
             return dashboardWrapper;
+        }
+
+        public async Task<DashboardTopCustomer> GetDashboardForTopCustomers()
+        {
+            DashboardTopCustomer dashboardWrapper = new DashboardTopCustomer();
+            dashboardWrapper.TopCustomers = await getTopCustomers();
+            return dashboardWrapper;
+        }
+
+        public async Task<DashboardStoreVsWeb> GetDashboardForStoreVsWeb()
+        {
+            DashboardStoreVsWeb dashboardWrapper = new DashboardStoreVsWeb();
+            dashboardWrapper.Orders = await getStoreSalesOrder();
+            return dashboardWrapper;
+        }
+
+        public async Task<List<TurnOverReportPerYearForDashboard>> GetDashboardForTurnOverReportForCurrentMonth()
+        {
+            return await _turnOverReportServices.GetOverallTurnoverResult(true, null);
         }
 
         private async Task<List<DashboardChartResult>> getThisMonthTurnOver()
@@ -173,10 +208,10 @@ namespace Avalia.Urdal.API.Services
                                 dashboardWidgetObj.Value = await CalculateRentaledOutPercentageForEquipment();
                                 break;
                         }
-                        dashboardWidgets.Add(dashboardWidgetObj);
-
                     }
                 }
+
+                dashboardWidgets.Add(dashboardWidgetObj);
             }
 
             return dashboardWidgets;
@@ -1146,6 +1181,101 @@ namespace Avalia.Urdal.API.Services
                     result.Add(recordsByMailTemplates);
                 }
             }
+            return result;
+        }
+
+        // FROM NOSO!
+        private async Task<List<DashboardChartResult>> getTopCustomers()
+        {
+            List<DashboardChartResult> chartResults = new List<DashboardChartResult>();
+            var invoicesList = await _invoicesRepository.GetMultiple(x => x.Customer_Id != null
+            && x.Invoice_Date != null
+            && x.Invoice_Date.Value.Year == DateTime.Now.Year
+            && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+
+            var invoices = invoicesList.OrderByDescending(x => x.Grand_Total).ToList();
+
+            var invoiceIds = invoices.Select(x => x.Id).Distinct().ToList();
+            if (!invoiceIds.Any()) invoiceIds = new List<int>();
+            var invoiceItems = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
+            var allInvoiceItems = invoiceItems.ToList();
+
+            var customerIds = invoices.Select(x => x.Customer_Id).Distinct().ToList();
+            if (!customerIds.Any()) customerIds = new List<int?>();
+            var allCustomers = await _customersRepository.GetMultiple(x => customerIds.Contains(x.Id));
+            var customers = allCustomers.ToList();
+
+            var groupedByCustomerList = invoices.GroupBy(x => x.Customer_Id).ToList();
+            foreach (var groupedByCustomer in groupedByCustomerList)
+            {
+                var customerObj = customers.FirstOrDefault(x => x.Id == groupedByCustomer.Key);
+                if (customerObj != null)
+                {
+                    var constructedInvoices = await _turnOverReportServices.ConstructInvoiceModel(groupedByCustomer.ToList(), allInvoiceItems, new List<CustomerIndustry>(), new List<CustomerPriority>());
+                    var overallResultForInvoices = _turnOverReportServices.ConstructTurnOverReportModelForReports(constructedInvoices);
+                    DashboardChartResult result = new DashboardChartResult();
+                    result.Name = customerObj.Name;
+                    result.Value = overallResultForInvoices.TotalTurnover;
+                    chartResults.Add(result);
+                }
+            }
+            return chartResults.OrderByDescending(x => x.Value).Take(10).ToList();
+        }
+
+        private async Task<List<DashboardOrderStoreResult>> getStoreSalesOrder()
+        {
+            List<DashboardOrderStoreResult> chartResults = new List<DashboardOrderStoreResult>();
+            var firstMonthObj = DateTime.Now.AddMonths(-2);
+            var firstMonth = await getThisMonthTurnOverBySaleWebOrders(firstMonthObj.Month);
+            chartResults.Add(firstMonth);
+
+            var secondMonthObj = DateTime.Now.AddMonths(-1);
+            var secondMonth = await getThisMonthTurnOverBySaleWebOrders(secondMonthObj.Month);
+            chartResults.Add(secondMonth);
+
+            var thirdMonthObj = DateTime.Now.AddMonths(0);
+            var thirdMonth = await getThisMonthTurnOverBySaleWebOrders(thirdMonthObj.Month);
+            chartResults.Add(thirdMonth);
+
+            return chartResults;
+        }
+
+        private async Task<DashboardOrderStoreResult> getThisMonthTurnOverBySaleWebOrders(int month)
+        {
+            var invoiceList = await _invoicesRepository.GetMultiple(x => x.Invoice_Date != null
+            && x.Invoice_Date.Value.Year == DateTime.Now.Year
+            && x.Invoice_Date.Value.Month == month
+            && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+
+            var invoices = invoiceList.ToList();
+
+            var orderIds = invoices.Select(x => x.Order_Id).Distinct().ToList();
+            if (!orderIds.Any()) orderIds = new List<int>();
+            var ordersList = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithStoreSales>(x => orderIds.Contains(x.Id));
+
+            var invoiceIds = invoices.Select(x => x.Id).Distinct().ToList();
+            if (!invoiceIds.Any()) invoiceIds = new List<int>();
+            var invoiceItems = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
+            var allInvoiceItems = invoiceItems.ToList();
+
+            DashboardOrderStoreResult result = new DashboardOrderStoreResult();
+            var culture = CultureInfo.CreateSpecificCulture("no-nb");
+            result.Name = culture.DateTimeFormat.GetAbbreviatedMonthName(month);
+
+            var storeOrders = ordersList.Where(x => x.StoreSales == true).Select(x => x.Id).ToList();
+            var webOrders = ordersList.Where(x => x.StoreSales != true).Select(x => x.Id).ToList();
+
+            var storeInvoices = invoices.Where(x => storeOrders.Contains(x.Order_Id)).ToList();
+
+            var storeConstructedInvoices = await _turnOverReportServices.ConstructInvoiceModel(storeInvoices, allInvoiceItems, new List<CustomerIndustry>(), new List<CustomerPriority>());
+            var overallResultForStoreInvoices = _turnOverReportServices.ConstructTurnOverReportModelForReports(storeConstructedInvoices);
+            result.Store = overallResultForStoreInvoices.TotalTurnover;
+
+            var webInvoices = invoices.Where(x => webOrders.Contains(x.Order_Id)).ToList();
+            var webConstructedInvoices = await _turnOverReportServices.ConstructInvoiceModel(webInvoices, allInvoiceItems, new List<CustomerIndustry>(), new List<CustomerPriority>());
+            var overallResultForWebInvoices = _turnOverReportServices.ConstructTurnOverReportModelForReports(webConstructedInvoices);
+            result.Web = overallResultForWebInvoices.TotalTurnover;
+
             return result;
         }
     }

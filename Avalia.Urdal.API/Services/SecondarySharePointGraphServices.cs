@@ -14,6 +14,8 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Globalization;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.DAL.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -31,6 +33,8 @@ namespace Avalia.Urdal.API.Services
             _graphAPIConfiguration = graphAPIConfiguration;
         }
 
+        
+
         public async Task<SharePointSiteModel> GetSiteId(string accessToken, string baseUrl, string siteUrl)
         {
             if (baseUrl.Contains("//"))
@@ -40,6 +44,12 @@ namespace Avalia.Urdal.API.Services
 
             string url = string.Format(_graphAPIConfiguration.GraphUrlToGetSite, baseUrl, siteUrl);
             string response = await MakeGETRequest(url, accessToken);
+            _logger.LogInfo("accesstoken:" + accessToken);
+            _logger.LogInfo("baseurl:" + baseUrl);
+            _logger.LogInfo("siteUrl: " + siteUrl);
+            _logger.LogInfo("url:" + url);
+            _logger.LogInfo("getsite response:" + response);
+
             return JsonConvert.DeserializeObject<SharePointSiteModel>(response);
         }
 
@@ -182,6 +192,210 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return listsResult;
+        }
+        public async Task<List<SharePointDocument>> UploadFile(string accessToken, SharePointSetting sharePointSetting, string parent_id, List<string> filePaths,
+            Dictionary<string, object> properties)//incomplete
+        {
+            var _graphClient = getClient(accessToken);
+            List<SharePointDocument> sharePointDocuments = new List<SharePointDocument>();
+            if (properties == null)
+            {
+                properties = new Dictionary<string, object>();
+            }
+            List<string> uploadedDocNames = new List<string>();
+            foreach (var filePath in filePaths)
+            {
+                if (uploadedDocNames != null && uploadedDocNames.Count > 0)
+                {
+                    string fileExtension = Path.GetExtension(filePath);
+                    properties = makeSureUniqueNameInProperties(uploadedDocNames, properties, fileExtension);
+                }
+
+                DriveItem item = null;
+                long length = new System.IO.FileInfo(filePath).Length;
+                if (length < 4 * 1024)
+                {
+                    //this is a small size file
+                    item = await uploadSmallFile(accessToken, sharePointSetting, parent_id, filePath);
+                }
+                else
+                {
+                    //this is a big size file
+                    item = await uploadBigFile(accessToken, sharePointSetting, parent_id, filePath);
+                }
+
+                if (item == null)
+                {
+                    throw new Exception("Unable to upload! Something went wrong.");
+                }
+
+                var fieldValueSet = new FieldValueSet
+                {
+                    AdditionalData = properties
+                };
+
+                SharePointDocument sharePointDocument = new SharePointDocument();
+                sharePointDocument.Id = item.Id;
+                sharePointDocument.Mimetype = item.File.MimeType;
+                sharePointDocument.Name = item.Name;
+                sharePointDocument.Path = item.WebUrl;
+                sharePointDocument.WebUrl = item.WebUrl;
+                //sharePointDocument.Properties = item.
+                sharePointDocuments.Add(sharePointDocument);
+                try
+                {
+                    string docGuid = getItemGuid(item);
+                    var docUpdated = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
+                    if (docUpdated != null && docUpdated.AdditionalData != null
+                        && docUpdated.AdditionalData.ContainsKey(_field_Name)
+                        && docUpdated.AdditionalData[_field_Name] != null)
+                    {
+                        uploadedDocNames.Add(docUpdated.AdditionalData[_field_Name].ToString());
+                    }
+                }
+                catch
+                {
+                    //handling the issue for same name issue
+                }
+
+
+            }
+            return sharePointDocuments;
+        }
+
+        private Dictionary<string, object> makeSureUniqueNameInProperties(List<string> trackedNames, Dictionary<string, object> properties, string ext)
+        {
+            if (properties.ContainsKey(_field_Name) && properties[_field_Name] != null)
+            {
+                var value = properties[_field_Name].ToString();
+                if (!string.IsNullOrEmpty(value))
+                {
+                    value = getUniqueFileName(trackedNames, value, ext, 0);
+                    properties[_field_Name] = value;
+                }
+            }
+            return properties;
+        }
+
+        private string getUniqueFileName(List<string> availableNames, string fileName, string ext, int count)
+        {
+            string existingObj = availableNames.FirstOrDefault(x => x.Equals(fileName + ext));
+
+            if (existingObj != null)
+            {
+                count++;
+                string newName = Path.GetFileNameWithoutExtension(existingObj);
+                if (newName.Contains($"({count - 1})"))
+                {
+                    newName = newName.Replace($"({count - 1})", $"({count})") + Path.GetExtension(fileName);
+                }
+                else
+                {
+                    newName = $"{newName} ({count}){Path.GetExtension(fileName)}";
+                }
+                fileName = getUniqueFileName(availableNames, newName, ext, count);
+            }
+            return fileName;
+        }
+
+        private string getItemGuid(DriveItem item)
+        {
+            return CommonHelper.ExtractTextBetweenTwoString(item.ETag, "{", "}");
+        }
+
+        private async Task<DriveItem> uploadSmallFile(string accessToken, SharePointSetting sharePointSetting, string parent_id, string filePath)
+        {
+            var _graphClient = getClient(accessToken);
+            using (var fileStream = System.IO.File.OpenRead(filePath))
+            {
+                var item = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[parent_id]
+                                .ItemWithPath(Path.GetFileName(filePath)).Content.Request()
+                                .PutAsync<DriveItem>(fileStream);
+                return item;
+            }
+        }
+
+        private async Task<DriveItem> uploadBigFile(string accessToken, SharePointSetting sharePointSetting, string parent_id, string filePath)
+        {
+            var _graphClient = getClient(accessToken);
+            using (var fileStream = System.IO.File.OpenRead(filePath))
+            {
+                // Use properties to specify the conflict behavior
+                // in this case, replace
+                var uploadProps = new DriveItemUploadableProperties
+                {
+                    ODataType = null,
+                    AdditionalData = new Dictionary<string, object>
+                    {
+                        { "@microsoft.graph.conflictBehavior", "rename" }
+                    }
+                };
+
+                // Create the upload session
+                // itemPath does not need to be a path to an existing item
+                var uploadSession = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[parent_id]
+                                .ItemWithPath(Path.GetFileName(filePath))
+                    .CreateUploadSession(uploadProps)
+                    .Request()
+                    .PostAsync();
+
+                // Max slice size must be a multiple of 320 KiB
+                int maxSliceSize = 320 * 1024;
+                var fileUploadTask = new LargeFileUploadTask<DriveItem>(uploadSession, fileStream, maxSliceSize);
+
+                // Create a callback that is invoked after each slice is uploaded
+                //IProgress<long> progress = new Progress<long>(prog =>
+                //{
+                //    Console.WriteLine($"Uploaded {prog} bytes of {fileStream.Length} bytes");
+                //});
+
+                try
+                {
+                    // Upload the file
+                    var uploadResult = await fileUploadTask.UploadAsync();
+
+                    if (uploadResult.UploadSucceeded)
+                    {
+                        // Console.WriteLine($"Upload complete, item ID: {uploadResult.ItemResponse.Id}");
+                        return uploadResult.ItemResponse;
+                    }
+                    else
+                    {
+                        Console.WriteLine("Upload failed");
+                    }
+                }
+                catch (ServiceException ex)
+                {
+                    Console.WriteLine($"Error uploading: {ex.ToString()}");
+                }
+            }
+            return null;
+        }
+
+        public async Task<string> DownloadFile(string id, string accessToken, SharePointSetting sharePointSetting, string downloadDir = null, string fileNamePrefix = null)
+        {
+            var _graphClient = getClient(accessToken);
+            var item = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Request().GetAsync();
+            var itemContent = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Content.Request().GetAsync();
+            if (item == null) return null;
+            if (string.IsNullOrEmpty(downloadDir))
+            {
+                downloadDir = CommonHelper.GetTempFolderPath();
+            }
+            if (!System.IO.Directory.Exists(downloadDir))
+            {
+                System.IO.Directory.CreateDirectory(downloadDir);
+            }
+            var fileName = string.IsNullOrEmpty(fileNamePrefix) ? item.Name : $"{fileNamePrefix}{item.Name}";
+            string dskFilePath = Path.Combine(downloadDir, fileName);
+            using (FileStream Local_stream = System.IO.File.Open(dskFilePath, FileMode.Create, FileAccess.ReadWrite))
+            {
+                var Sp_Stream = itemContent;
+                //open the file stream and write the file 
+                Sp_Stream.CopyTo(Local_stream);
+            }
+
+            return dskFilePath;
         }
 
         public async Task<List<SharePointItem>> GetFolderItems(string id, string accessToken, SharePointSetting sharePointSetting)

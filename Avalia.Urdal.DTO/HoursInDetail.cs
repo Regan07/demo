@@ -10,6 +10,8 @@ namespace Avalia.Urdal.DTO
         public string Type { get; set; }
         public int? StartDateWeekNr { get; set; }
         public int? Order_Id { get; set; }
+        public int? OrderTypeId { get; set; }
+        public DateTime? OrderDate { get; set; }
         public int? AbsenceType_Id { get; set; }
         public int? Work_Id { get; set; }
         public int? User_Id { get; set; }
@@ -44,9 +46,11 @@ namespace Avalia.Urdal.DTO
         public bool? IsOvertime { get; set; }
         public string EmployeeName { get; set; }
         public string Employee_Number { get; set; }
-        public string Employee_DepartmentIds { get; set; }
+        public string Employee_DepartmentId { get; set; }
         public string Employee_Department_Name { get; set; }
+        public string Employee_Department_Number { get; set; }
         public string AbsenceTypeName { get; set; }
+        public string AbsenceType_Ext_Salary_Code { get; set; }
         public string State_Name { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -63,5 +67,9 @@ namespace Avalia.Urdal.DTO
         public int? CreatedBy { get; set; }
         public int? Updated_By { get; set; }
         public string HourAdditions { get; set; }
+
+        public string Order_Department_Name { get; set; }
+        public string Order_Department_Number { get; set;}
+        public string Employee_FieldOfExpertise_Name { get; set; }
     }
 }

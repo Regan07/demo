@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[ListConfiguration] ([VisibleColumns], [Module]) VALUES (N'["name","status","bookingstart","bookingend","allowbookinguntil","autocreateorders","ordertype","zipstart","zipend","streets","assignees","assigneesqty","equipmentqty","notificationtime"]', N'booking_list')
+GO

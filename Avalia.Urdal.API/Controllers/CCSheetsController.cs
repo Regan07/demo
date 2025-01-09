@@ -173,13 +173,13 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var productGroupIds = model.ProductGroupIds;
-                if (productGroupIds != null && productGroupIds.Count > 0 && !string.IsNullOrEmpty(obj.ProductGroupIds))
+                if (productGroupIds != null && productGroupIds.Any() && !string.IsNullOrEmpty(obj.ProductGroupIds))
                 {
                     var groupIds = JsonConvert.DeserializeObject<List<int>>(obj.ProductGroupIds);
                     var unUsedGroups = productGroupIds.Where(x => groupIds.Contains(x)).ToList();
                     return unUsedGroups.Count > 0;
                 }
-                else if (model.LocationIds != null && model.LocationIds.Count > 0 && !string.IsNullOrEmpty(obj.LocationIds))
+                else if (model.LocationIds != null && model.LocationIds.Any() && !string.IsNullOrEmpty(obj.LocationIds))
                 {
                     var locationIdsValue = model.LocationIds;
                     var locationIds = JsonConvert.DeserializeObject<List<int>>(obj.LocationIds);
@@ -401,7 +401,14 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(saveAdjustmentOrderModel.CCSheetId);
             if (obj != null)
             {
+                var orderExistsAlready = await _orderManipulations.GetSingle(x => x.CCSheet_Id != null && x.CCSheet_Id == obj.Id);
+                if (orderExistsAlready != null)
+                {
+                    throw new Exception("Adjustment order is already created for this CCSheet!");
+                }
+
                 saveAdjustmentOrderModel.Order.Number = await GetOrderNumber();
+                saveAdjustmentOrderModel.Order.CCSheet_Id = obj.Id;
                 var orderObj = await _orderManipulations.Add(saveAdjustmentOrderModel.Order);
                 if (orderObj != null)
                 {
@@ -504,7 +511,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 // Warehouse filter
                 var Warehouses = string.Empty;
-                if (paginationRequest.Warehouses != null && paginationRequest.Warehouses.Count > 0)
+                if (paginationRequest.Warehouses != null && paginationRequest.Warehouses.Any())
                 {
                     Warehouses = JsonConvert.SerializeObject(paginationRequest.Warehouses);
                 } else
@@ -516,7 +523,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 // Status filter
                 var Statuses = string.Empty;
-                if (paginationRequest.Statuses != null && paginationRequest.Statuses.Count > 0)
+                if (paginationRequest.Statuses != null && paginationRequest.Statuses.Any())
                 {
                     Statuses = JsonConvert.SerializeObject(paginationRequest.Statuses);
                 }
@@ -609,7 +616,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                if (numbersList.Count > 0)
+                if (numbersList.Any())
                 {
                     numStarts = numbersList.Max();
                     numStarts = numStarts + 1;

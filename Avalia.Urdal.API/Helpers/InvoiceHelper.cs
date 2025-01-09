@@ -7,6 +7,72 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class InvoiceHelper
     {
+
+        public static CommonSettingDataForInvoiceDetails GetCommonSettingDataForInvoiceDetails(CommonSetting commonSetting, string locale)
+        {
+            if(string.IsNullOrEmpty(locale))
+            {
+                locale = "No";
+            }
+            CommonSettingDataForInvoiceDetails commonSettingDataForInvoiceDetails = new CommonSettingDataForInvoiceDetails();
+            if(commonSetting != null)
+            {
+                commonSettingDataForInvoiceDetails.Financial_Institution_Branch = commonSetting.Financial_Institution_Branch;
+                commonSettingDataForInvoiceDetails.Financial_Payment_Identifier = commonSetting.Financial_Payment_Identifier;
+                commonSettingDataForInvoiceDetails.Financial_Payment_Identifier_International = commonSetting.Financial_Payment_Identifier_International;
+                commonSettingDataForInvoiceDetails.Swift = commonSetting.Swift;
+                if(locale.ToLower() != "no")
+                {
+                    if(!string.IsNullOrEmpty(commonSetting.Financial_Institution_Branch_English) && !string.IsNullOrWhiteSpace(commonSetting.Financial_Institution_Branch_English))
+                    {
+                        commonSettingDataForInvoiceDetails.Financial_Institution_Branch = commonSetting.Financial_Institution_Branch_English;
+                    }
+                    if(!string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_English) && !string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier_English))
+                    {
+                        commonSettingDataForInvoiceDetails.Financial_Payment_Identifier = commonSetting.Financial_Payment_Identifier_English;
+                    }
+                    if(!string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_International_English) && !string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier_International_English))
+                    {
+                        commonSettingDataForInvoiceDetails.Financial_Payment_Identifier_International = commonSetting.Financial_Payment_Identifier_International_English;
+                    }
+                    if(!string.IsNullOrEmpty(commonSetting.Swift_English) && !string.IsNullOrWhiteSpace(commonSetting.Swift_English))
+                    {
+                        commonSettingDataForInvoiceDetails.Swift = commonSetting.Swift_English;
+                    }
+                }
+            }
+            return commonSettingDataForInvoiceDetails;
+        }
+
+        public static void ValidateCommonSettingDataForInvoiceDetails(CommonSetting commonSetting, string locale)
+        {
+            if (string.IsNullOrEmpty(locale))
+            {
+                locale = "No";
+            }
+            if (commonSetting != null)
+            {
+                if(locale.ToLower() == "no")
+                {
+                    if (string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier) || string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier))
+                    {
+                        throw new Exception("Account number is missing in the 'Norwegian' invoice setting");
+                    }
+                }
+                else
+                {
+                    if (string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_English) || string.IsNullOrWhiteSpace(commonSetting.Financial_Payment_Identifier_English))
+                    {
+                        throw new Exception("Account number is missing in the 'English' invoice setting");
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("CommonSetting is missing.");
+            }
+        }
+
         public static string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo, SystemConfiguration systemConfiguration)
         {
             if (string.IsNullOrEmpty(invoiceNumber))
@@ -40,6 +106,23 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return createKid_CustomerNum5_InvoiceNum5_CheckDigit_11Digits(invoiceNumber, customerAccNo);
                 }
+                else if(systemConfiguration.KidNumberTemplate == Constants.KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR)
+                {
+                    return create_KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR(invoiceNumber, customerAccNo);
+                }
+                else if(systemConfiguration.KidNumberTemplate == Constants.KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR)
+                {
+                    return create10KIDNumberWithFixedNumberAsSuffix(invoiceNumber, customerAccNo);
+                }
+                else if(systemConfiguration.KidNumberTemplate == Constants.KID_16DIGIT_7CUSTOMERNR_8INVOICEDIGITS_CHECKDIGIT)
+                {
+                    return createKid_CustomerNum7_InvoiceNum8_CheckDigit_16Digits(invoiceNumber, customerAccNo);
+                }
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_NOSO)
+                {
+                    string customerKidGeneration = $"0{systemConfiguration.CustomerNumberForKidNumberGeneration.ToString()}"; // Added 0, because 'CustomerNumberForKidNumberGeneration' stores only int!
+                    return createInvoiceKIDNumberForNOSOTemplate(invoiceNumber, customerKidGeneration);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
@@ -57,6 +140,21 @@ namespace Avalia.Urdal.API.Helpers
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
         }
+
+        private static string create10KIDNumberWithFixedNumberAsSuffix(string invoiceNumber, string customerAccNo)//(KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR)ex: inv num: 1012122, KID: 0101212215
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            int invoiceNumberLength = 8;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumberLength, '0');
+            invoiceNumber = invoiceNumber + "1";//as informed by Kent on #23240
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
+
 
         private static string create6DigitsKidNumber(string invoiceNumber)
         {
@@ -174,6 +272,38 @@ namespace Avalia.Urdal.API.Helpers
             return invoiceNumber;
         }
 
+
+        private static string createKid_CustomerNum7_InvoiceNum8_CheckDigit_16Digits(string invoiceNumber, string customerAccNo)//sample : 0010836000179676
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            if (customerAccNo == null)
+            {
+                customerAccNo = string.Empty;
+            }
+
+            int customerAccLength = 7;
+            customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
+            if (customerAccNo.Length > customerAccLength)
+            {
+                customerAccNo = customerAccNo.Substring(0, customerAccLength);
+            }
+            int invoiceNumLength = 8;
+
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
+            if (invoiceNumber.Length > invoiceNumLength)
+            {
+                invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
+            }
+            invoiceNumber = $"{customerAccNo}{invoiceNumber}";//as informed by Kent in #23903
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
+
+
         private static string createKid_CustomerNum5_InvoiceNum5_CheckDigit_11Digits(string invoiceNumber, string customerAccNo)
         {
             if (string.IsNullOrEmpty(invoiceNumber))
@@ -202,6 +332,53 @@ namespace Avalia.Urdal.API.Helpers
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
+        }
+
+        private static string create_KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR(string invoiceNumber, string customerAccNo)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            if (customerAccNo == null)
+            {
+                customerAccNo = string.Empty;
+            }
+
+            int customerAccLength = 5;
+            customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
+            if (customerAccNo.Length > customerAccLength)
+            {
+                customerAccNo = customerAccNo.Substring(0, customerAccLength);
+            }
+
+            int invoiceNumLength = 5;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
+            if (invoiceNumber.Length > invoiceNumLength)
+            {
+                invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
+            }
+            invoiceNumber = $"{customerAccNo}00{invoiceNumber}000";//as informed by Kent in #23093
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
+
+        private static string createInvoiceKIDNumberForNOSOTemplate(string invoiceNumber, string customerNumberForKid)
+        {
+            int[][] sumTable = { new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9},
+                                 new int[] { 0, 2, 4, 6, 8, 1, 3, 5, 7, 9 }
+                               };
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            invoiceNumber = invoiceNumber.PadLeft(8, '0');
+            string kidNumber = $"9{customerNumberForKid}{invoiceNumber}00";
+
+            var value = checkKidDigit(kidNumber);
+            kidNumber = kidNumber + value;
+            return kidNumber;
         }
 
         private static int checkKidDigit(string _serialNumber)

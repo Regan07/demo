@@ -71,9 +71,18 @@ namespace Avalia.Urdal.API.Controllers
                         returnItemWithStocks.ReturnProduction_Id = item.ReturnProduction_Id;
                         returnItemWithStocks.Section = item.Section;
                         returnItemWithStocks.WarehouseId = item.WarehouseId;
-                        returnItemWithStocks.ProductInStocks = productsStock.Where(x => x.ProductId == item.Product_Id && x.OnStock > 0).ToList();
 
                         var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+
+                        if (productObj != null && productObj.StockItem == true)
+                        {
+                            returnItemWithStocks.ProductInStocks = productsStock.Where(x => x.ProductId == item.Product_Id && x.OnStock > 0).ToList();
+                        }
+                        else
+                        {
+                            returnItemWithStocks.ProductInStocks = new List<DTO.Production.ProductStockModel>();
+                        }
+
                         if (productObj != null && productObj.UnitId != null)
                         {
                             var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
@@ -100,9 +109,17 @@ namespace Avalia.Urdal.API.Controllers
                         returnItemWithStocks.ReturnProduction_Id = item.ReturnProduction_Id;
                         returnItemWithStocks.Section = item.Section;
                         returnItemWithStocks.WarehouseId = item.WarehouseId;
-                        returnItemWithStocks.ProductInStocks = productsStock.Where(x => x.ProductId == item.Product_Id && x.OnStock > 0).ToList();
 
                         var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+
+                        if (productObj != null && productObj.StockItem == true)
+                        {
+                            returnItemWithStocks.ProductInStocks = productsStock.Where(x => x.ProductId == item.Product_Id && x.OnStock > 0).ToList();
+                        } else
+                        {
+                            returnItemWithStocks.ProductInStocks = new List<DTO.Production.ProductStockModel>();
+                        }
+
                         if (productObj != null && productObj.UnitId != null)
                         {
                             var unitObj = allUnits.FirstOrDefault(x => x.Id == productObj.UnitId);

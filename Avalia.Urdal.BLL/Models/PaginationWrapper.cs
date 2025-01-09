@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using Newtonsoft.Json;
 using Avalia.Urdal.Extensions;
 using Microsoft.Graph;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -23,12 +25,31 @@ namespace Avalia.Urdal.BLL.Models
         public string search { get; set; }
     }
 
+    public class ContactPaginationRequest : PaginationRequest
+    {
+        public string SyncStatus { get; set; }
+    }
+
     public class BuildingPaginationRequest : PaginationRequest
     {
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
+    }
+
+    public class SmsSentTrackPaginationRequest : PaginationRequest
+    {
+        public DateTime? SentOnFrom { get; set; }
+        public DateTime? SentOnTo { get; set; }
+        public List<int> ModuleIds { get; set; }
+    }
+
+    public class MailSentHistoryPaginationRequest : PaginationRequest
+    {
+        public DateTime? SentOnFrom { get; set; }
+        public DateTime? SentOnTo { get; set; }
+        public List<int> ModuleIds { get; set; }
     }
 
     public class ProjectPaginationRequest : PaginationRequest
@@ -44,7 +65,7 @@ namespace Avalia.Urdal.BLL.Models
         public int CustomerId { get; set; }
         public int? EquipmentId { get; set; }
         public List<int> ResponsibleId { get; set; }
-        public int ProjectLeadId { get; set; }
+        public List<int> ProjectLeadIds { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
         public int? ProjectAddress_Id { get; set; }
@@ -54,13 +75,21 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> Status { get; set; }
         public List<int> Standard { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
-        public bool OnlyMyOrders { get; set; }
-        public bool OnlyUnAssignedOrders { get; set; }
         public bool HavingSupplierInvoicesOnly { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
         public List<int> Ids { get; set; }
         public bool? FromPwa { get; internal set; }
+        public List<int> LatestBookingStatus { get; set; }
+        public int? BookingSentConfirmation { get; set; }
+        public int? ServiceContractId { get; set; }
+
+        //
+        public string OrderListType { get; set; }
+        public bool? UserCanSeeUnAssigned { get; set; }
+        public bool? UserCanSeeOthersOrder { get; set; }
+        // public bool OnlyMyOrders { get; set; }
+        // public bool OnlyUnAssignedOrders { get; set; }
     }
 
     public class ProductPaginationRequest : PaginationRequest
@@ -101,6 +130,9 @@ namespace Avalia.Urdal.BLL.Models
 
         // For excel export
         public List<RecordIdAndModuleId> ChecklistsSelected { get; set; }
+        // public int? ControlTypeId { get; set; }
+        public List<int> ControlTypeIds { get; set; }
+        public List<InspectionSettingFilter> InspectionFilters { get; set; }
         public string Locale { get; set; }
     }
     public class RecordIdAndModuleId
@@ -133,9 +165,11 @@ namespace Avalia.Urdal.BLL.Models
     public class EquipmentPaginationRequest : PaginationRequest
     {
         public int? Customer_Id { get; set; }
+        public int? Customer_CustomFieldId { get; set; }
         public List<int> Customer_Ids_For_CP { get; set; }//for customer portal
         public int? FabricateId { get; set; }
         public List<int> FabricateIds { get; set; }
+        public List<int> Responsible_Ids { get; set; }
         public int? ModelId { get; set; }
         public List<int> ModelIds { get; set; }
         public int? OrderEquipmentStatusId { get; set; }
@@ -143,6 +177,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> TypeIds { get; set; }
         public int? Order_Id { get; set; }
         public int? Offer_Id { get; set; }
+        public int? CustomerPriorityId { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
         public DateTime? LastVisitFromDate { get; set; }
@@ -150,6 +185,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? Building_Id { get; set; }
         public int? Category_Id { get; set; }
         public bool? ServiceAgreement { get; set; }
+        public bool? HasNoDefaultChecklistOnly { get; set; }
         public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
@@ -157,11 +193,40 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? Followup_To { get; set; }
         public string DistrictSearchTerm { get; set; }
         public bool AvailableForRental { get; set; }
+        public int? EquipmentAreaId { get; set; }
+        public int? ServiceContractId { get; set; }
         public int? Status { get; set; } // 1 : active, 0 : in active, -1 : all
         public List<int> Ids { get; set; }
         public List<string> InspectionStatuses { get; set; }
         public List<int> OwnStatusIds { get; set; }
+        public List<EquipmentDetailFilter> DetailFilters { get; set; }
+        public List<int> LatestBookingStatus { get; set; }
+        public List<InspectionSettingFilter> InspectionFilters { get; set; }
     }
+
+    public class EquipmentDetailFilter
+    {
+        public int? EquipmentDetailId { get; set; }
+        public string EquipmentDetailText { get; set; }
+        public decimal? EquipmentDetailNumericValueFrom { get; set; }
+        public decimal? EquipmentDetailNumericValueTill { get; set; }
+        public string EquipmentDetailOptionValue { get; set; }
+    }
+
+    public class InspectionSettingFilter
+    {
+        public int? InspectionControlTypeId { get; set; }
+        public DateTime? NextVisitFrom { get; set; }
+        public DateTime? NextVisitTo { get; set; }
+        public DateTime? LastVisitFrom { get; set; }
+        public DateTime? LastVisitTo { get; set; }
+        public List<string> InspectionStatus { get; set; }
+
+        // followings used for apis
+        public bool? IsFilterApplied { get; set; }
+        public List<int> FilteredEquipmentIds { get; set; }
+    }
+
     public class ToDoPaginationRequest : PaginationRequest
     {
 
@@ -171,6 +236,7 @@ namespace Avalia.Urdal.BLL.Models
         public int CustomerId { get; set; }
         public int? LeadId { get; set; }
         public int TypeId { get; set; }
+        public int? ServiceContractId { get; set; }
         public DateTime? CreatedOnFrom { get; set; }
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
@@ -202,8 +268,9 @@ namespace Avalia.Urdal.BLL.Models
     public class CustomerPaginationRequest : PaginationRequest
     {
         public List<int> ContactTypes { get; set; } // -1 - All, 1 - Enterprice customer, 2 - Supplier, 3- Private customer
-        public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public int? Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
         public List<int> ResponsibleIds { get; set; }
+        public List<int> Ids { get; set; }
         public int CustomerPriority { get; set; }
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }
@@ -214,7 +281,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? ShowRecordsByResponsibleFor { get; set; }
         public bool ShowAvailable { get; set; }
         public bool ShowOnlyAvailable { get; set; }
-        public int CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public int? CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public bool GlobalSearchCustomerName { get; set; }
 
     }
 
@@ -248,11 +316,14 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? DueDateFrom { get; set; }
         public DateTime? DueDateTill { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? TotalExVatFrom { get; set; }
+        //[JsonConverter(typeof(NumericConverter<decimal?>))]
+        public string TotalExVatFrom { get; set; }
 
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal? TotalExVatTo { get; set; }
+       // [JsonConverter(typeof(NumericConverter<decimal?>))]
+        public string TotalExVatTo { get; set; }
+        public int? Completion_Type { get; set; }
+        public string MailStatus { get; set; }
+        public List<int> SalesAccountIds { get; set; }
     }
 
 
@@ -270,6 +341,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? TypeId { get; set; }
         public DateTime? ExpiresFrom { get; set; }
         public DateTime? ExpiresTo { get; set; }
+        public int? ProgressId { get; set; }
     }
 
     public class ChemicalListPaginationRequest : PaginationRequest
@@ -387,14 +459,18 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> EmployeeIds { get; set; }
         public List<int> AppointmentIds { get; set; }
         public List<int> EquipmentIds { get; set; }
+        public List<int> TaskIds { get; set; }
     }
 
     public class InspectionSearchRequest : PaginationRequest
     {
         public int? EquipmentId { get; set; }
         public int? OrderId { get; set; }
-        public string Status { get; set; }
+        // public string Status { get; set; }
         public int? CustomerId { get; set; }
+        public int? InspectedBy { get; set; }
+        public List<int> OrderDepartmentIds { get; set; }
+        public List<string> Status { get; set; }
         public bool? WithoutOrderOnly { get; set; }
 
         public DateTime? InspectionDate_From { get; set; }
@@ -402,6 +478,12 @@ namespace Avalia.Urdal.BLL.Models
 
         public DateTime? NextInspectionDate_From { get; set; }
         public DateTime? NextInspectionDate_Till { get; set; }
+        public int? TypeId { get; set; }
 
+    }
+
+    public class BookingPaginationRequest : PaginationRequest
+    {
+        public int? CustomersAcceptedCount { get; set; }
     }
 }

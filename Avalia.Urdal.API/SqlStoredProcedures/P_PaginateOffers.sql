@@ -11,7 +11,8 @@
 	@status varchar(MAX),
 	@createdOnFrom datetime,
 	@projectLeadIds varchar(max),
-	@createdOnTill datetime
+	@createdOnTill datetime,
+	@servicecontractid int
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -46,7 +47,11 @@ BEGIN
 
 
 	-- QUERY TO RETURN RECORDS
-	SET @SqlQuery = 'select * from (
+	SET @SqlQuery = 'select Results_3.*,
+				offerHistory.UpdatedOn As OfferSentAt,
+				offerHistory2.Type As FollowupSentType,
+				offerHistory2.UpdatedOn As FollowupSent
+			from (
 			select *, 
 				ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum,
 				count(Id) over() as Total
@@ -78,8 +83,8 @@ BEGIN
 						( Select TOP (1) Building.Address, Building.Short_Name FROM Building Where Building.Id 
 								IN (Select OfferBuilding.Building_Id FROM OfferBuilding Where OfferBuilding.Offer_Id = [Offer].Id) FOR JSON AUTO
 							) AS Buildings,
-						(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id) AS Total_Ex_Vat,
-						(SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id) AS Total_Incl_Vat
+						(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Ex_Vat,
+						(SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Incl_Vat
 						FROM [Offer]  
 						LEFT JOIN [dbo].[Customer] CP ON CP.Id = Customer_Id  
 						LEFT JOIN [dbo].[Lead] LD ON LD.Id = LeadId  
@@ -92,6 +97,7 @@ BEGIN
 						(@customerid = 0 OR @customerid = [Offer].Customer_Id) -- customer filter
 						AND (@leadId = 0 OR @leadId = [Offer].LeadId) -- lead filter
 						AND (@typeId = 0 OR @typeId = [Offer].Type) -- type filter
+						AND (@servicecontractid = 0 OR @servicecontractid = [Offer].ServiceContractId) -- service contract filter
 						AND (@status = '''' OR ([Offer].Status IN (SELECT value FROM OPENJSON(@status))))
 						AND (@projectLeadIds = '''' OR ([Offer].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectLeadIds))))
 						AND (@createdOnFrom IS NULL OR [Offer].Created_On >= @createdOnFrom)
@@ -99,10 +105,18 @@ BEGIN
 						' +  + '
 					)) as Results_2
 					' + @CommonSearchQuery +') as Results_3
-					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)';
+					LEFT JOIN (
+						SELECT OfferId, UpdatedOn FROM (SELECT OfferId, UpdatedOn, ROW_NUMBER() OVER (PARTITION BY OfferId ORDER BY UpdatedOn DESC) AS rn FROM OfferHistory WHERE IsFollowUp IS NULL) AS RankedMail WHERE rn = 1
+					) AS offerHistory ON offerHistory.OfferId = Results_3.Id
+					LEFT JOIN (
+						SELECT OfferId, UpdatedOn, Type FROM (SELECT OfferId, UpdatedOn, Type, ROW_NUMBER() OVER (PARTITION BY OfferId ORDER BY UpdatedOn DESC) AS rn FROM OfferHistory WHERE IsFollowUp = 1 ) AS RankedMail WHERE rn = 1
+					) AS offerHistory2 ON offerHistory2.OfferId = Results_3.Id
+					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+					ORDER BY RowNum
+					';
 
- EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max)',
-                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @status, @createdOnFrom, @createdOnTill, @projectLeadIds
+ EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @servicecontractid int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max)',
+                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @servicecontractid, @status, @createdOnFrom, @createdOnTill, @projectLeadIds
 
 EXEC sp_recompile P_PaginateOffers
 

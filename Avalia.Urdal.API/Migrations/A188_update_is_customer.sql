@@ -1,0 +1,1 @@
+﻿Update Customer Set IsCustomer = 1 where  (Customer.IsCustomer is null OR Customer.IsCustomer = 0) AND (Customer.IsPrivateCustomer is null OR Customer.IsPrivateCustomer = 0) AND (Customer.IsSupplier is null OR Customer.IsSupplier = 0)

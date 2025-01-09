@@ -25,6 +25,8 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public string UserName { get; set; }
         public int Customer_Id { get; set; }
+        public int? Equipment_CustomerId { get; set; }
+        public string Equipment_CustomerName { get; set; }
         public int Equipment_Id { get; set; }
         public string Equipment_Machine { get; set; }
         public string Equipment_Serial_Number { get; set; }
@@ -45,6 +47,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? ReportStartDate { get; set; }
         public DateTime? ReportEndDate { get; set; }
         
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? PricePerRental { get; set; }
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? RentalDays { get; set; }
 
@@ -80,6 +85,32 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string PowerOfficeDepartment_Code { get; set; }
         public int? Order_PowerOfficeDepartmentCodeId { get; set; }
 
+    }
+
+    public class OrderOverviewProvisionReportResult
+    {
+        public int ItemId { get; set; }
+        public int OrderId { get; set; }
+        public string OrderName { get; set; }
+        public string OrderNumber { get; set; }
+        public int OrderDepartmentId { get; set; }
+        public string OrderDepartment { get; set; }
+        public DateTime Created_On { get; set; }
+        public int InvoiceId { get; set; }
+        public string InvoiceNumber { get; set; }
+        public int EmployeeId { get; set; }
+        public string EmployeeName { get; set; }
+        public string EmployeeDepartment { get; set; }
+        public int ProductId { get; set; }
+        public string ProductName { get; set; }
+        public string ProductNumber { get; set; }
+        public int Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Net_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? EmployeeKickback { get; set; }
     }
     public class EquipmentKickbackReportRequest
     {

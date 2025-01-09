@@ -74,37 +74,41 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_customer/{customer_id}")]
-        public async Task<IEnumerable<Building>> GetByCustomer(
+        public async Task<CustomerBuildingsListRepsonseModel> GetByCustomer(
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
             int customer_id)
         {
-            var buildings = await customerBuildingRepo.GetSingle(x => x.Customer_Id == customer_id);
             var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == customer_id);
-            var buildingsFromMul = customerBuildings.ToList();
+
             var buildingIds = customerBuildings.Select(x => x.Building_Id);
-            var result = await _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id));
-            result = result.OrderBy(x => x.Short_Name);
-            return result;
+            var buildings = await _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id));
+            buildings = buildings.OrderBy(x => x.Short_Name);
+
+            var results = new CustomerBuildingsListRepsonseModel();
+
+            results.Buildings = buildings.ToList();
+            results.DefaultCustomerBuilding = customerBuildings.FirstOrDefault(x => x.IsMainBuilding == true);
+
+            return results;
         }
 
 
         [HttpGet]
         [Route("get_unrelated_by_customer/{customer_id}")]
-        public async Task<IEnumerable<Building>> GetUnrelatedByCustomer(
-            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
-            int customer_id)
+        public async Task<IEnumerable<Building>> GetUnrelatedByCustomer(int customer_id)
         {
-            var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == customer_id);
+            var customerBuildings = await _customerBuildingsRepository.GetMultiple(x => x.Customer_Id == customer_id);
             var buildingIds = customerBuildings.Select(x => x.Building_Id);
             var result = await _dBRepository.GetMultiple(x => !buildingIds.Contains(x.Id));
-            return result.OrderBy(x => x.Short_Name).ToList();
+            result = result.OrderBy(x => x.Short_Name).ToList();
+
+            return result;
         }
 
         [HttpGet]
         [Route("get_unrelated_by_offer/{offer_id}")]
         public async Task<IEnumerable<Building>> GetUnrelated(
             [FromServices] IDBRepository<OfferBuilding> offerBuildingsRepo,
-            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
             [FromServices] IDBRepository<Offer> offersRepo,
             int offer_id, bool show_all = false)
         {
@@ -120,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (!show_all && offerObj.Customer_Id != 0)
                 {
-                    var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == offerObj.Customer_Id);
+                    var customerBuildings = await _customerBuildingsRepository.GetMultiple(x => x.Customer_Id == offerObj.Customer_Id);
                     var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
                     buildings = await _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id));
                 }
@@ -330,7 +334,7 @@ namespace Avalia.Urdal.API.Controllers
            )
         {
             IEnumerable<Building> buildings = new List<Building>();
-            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
                 buildings = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
             }
@@ -347,7 +351,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> ImportExcel([FromServices] IBuildingServices importExportServices)
         {
             var files = Request.Form.Files;
-            if (files != null && files.Count > 0)
+            if (files != null && files.Any())
             {
                 for (int i = 0; i < files.Count; i++)
                 {

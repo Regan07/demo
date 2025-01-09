@@ -31,13 +31,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<GrossMargin> _grossMarginRepository;
         private readonly IProductServices _productServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
 
         public ProductSuppliersController(IDBRepository<ProductSupplier> dBRepository,
             IDBRepository<WarehouseOrder> orderRepository,
             IDBRepository<WarehouseOrderItem> orderItemsRepository,
             IDBRepository<Product> productRepository,
             IDBRepository<GrossMargin> grossMarginRepository,
-            IProductServices productServices)
+            IProductServices productServices,
+            ISyncForIntegrations syncForIntegrations)
         {
             _dBRepository = dBRepository;
             _orderRepository = orderRepository;
@@ -45,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
             _productRepository = productRepository;
             _grossMarginRepository = grossMarginRepository;
             _productServices = productServices;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -137,14 +140,22 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ProductSupplier>> Post(ProductSupplier obj)
         {
-            bool isExists = await checkIfSupplierExists(obj);
-            if (isExists) throw new Exception("Supplier already exists!!!");
-            else
+            if(obj.SupplierId != 0)
             {
-                var newObj = await _dBRepository.Add(obj);
-                await UpdateMainSupplierItem(newObj);
-                return newObj;
+                bool isExists = await checkIfSupplierExists(obj);
+                if (isExists) throw new Exception("Supplier already exists!!!");
+                else
+                {
+                    obj.Active = true;
+                    var newObj = await _dBRepository.Add(obj);
+                    await UpdateMainSupplierItem(newObj);
+
+                    await syncToTripletex(newObj.ProductId ?? 0, null);
+
+                    return newObj;
+                }
             }
+            return null;
         }
 
         [HttpPut("{id}")]
@@ -155,6 +166,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
                 await UpdateMainSupplierItem(newObj);
+
+                if(!newObj.IsMain)//don't call this if this is main supplier, since the integration sync would have got called in above line itself
+                {
+                    await syncToTripletex(newObj.ProductId ?? 0, null);
+                }
+
+
                 return newObj;
             }
             else
@@ -236,6 +254,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     await _dBRepository.Add(supplierObj);
 
+                    await syncToTripletex(supplierObj.ProductId ?? 0, null);
                 }
                 return true;
             }
@@ -298,6 +317,23 @@ namespace Avalia.Urdal.API.Controllers
             return supplierList.Count() > 0;
         }
 
+        private async Task syncToTripletex(int productId, Product product)
+        {
+            if(product == null)
+            {
+                product = await _productRepository.GetById(productId);
+            }
+            if(product != null)
+            {
+                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.TRIPLETEX))
+                {
+                    //sync to integration once
+                    await _syncForIntegrations.On_ProductUpdate(product);
+                }
+            }
+        }
+
         private async Task UpdateMainSupplierItem(ProductSupplier obj)
         {
             if (obj.IsMain)
@@ -317,18 +353,26 @@ namespace Avalia.Urdal.API.Controllers
                     }
                    
                     getProduct.CostPrice = obj.RealCostNOK;
-                    var salesPrice = obj.RealCostNOK;
+                    decimal? salesPrice = 0;
+                    if (getProduct.SalesPrice != 0)
+                    {
+                        salesPrice = obj.RealCostNOK;
+                    }
 
                     if (getProduct.GrosMargin != null && getProduct.GrosMargin > 0)
                     {
                         salesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);
                     }
-                    
+
                     
                     var vatValue = getProduct.VATId;
                     getProduct.SalesPrice = salesPrice;
                     getProduct.SalesPriceIncVat = (getProduct.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                    getProduct.Supplier_Id = obj.SupplierId;
                     getProduct = await _productRepository.Update(getProduct);
+
+                    //sync to integration once
+                    await syncToTripletex(getProduct.Id, getProduct);
 
                     //need to update the price history
                     await _productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct, null);

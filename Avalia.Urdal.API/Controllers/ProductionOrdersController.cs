@@ -159,9 +159,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_win_number/{productId}/{hasWinAlready}")]
-        public async Task<ActionResult<string>> GetWinNumberAsync([FromServices] IProductionOrderServices _productionOrderServices, int productId, bool hasWinAlready)
+        public async Task<ActionResult<string>> GetWinNumberAsync([FromServices] IProductionOrderServices _productionOrderServices, int productId, bool hasWinAlready, string batchFormat)
         {
-            return await _productionOrderServices.GetWINNumber(productId, hasWinAlready);
+            return await _productionOrderServices.GetWINNumber(productId, hasWinAlready, batchFormat);
         }
 
         [HttpGet]
@@ -573,7 +573,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
             orderPaginationResult.items = await dBProcedureRepository.P_PaginateProductionWorkList(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? orderPaginationResult.items.FirstOrDefault().Total : 0;
 
             return orderPaginationResult;
         }

@@ -5,23 +5,159 @@ using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Spire.Doc.Interface;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
     public class InspectionServices : IInspectionServices
     {
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
+        private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailRepository;
+        private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
+        private readonly IDBRepository<UserSignature> _userSignatureRepo;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<DrainFill> _drainFillRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<UserSignature> _userSignatureRepository;
+        private readonly IAzureBlobServices _azureBlobServices;
+
+        private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IChecklistApiServices _checklistApiServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly int _userId = -1;
         public InspectionServices(
-            IDocumentManagementServices documentManagementServices
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<CheckList> checklistRepository,
+            IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository,
+            IDBRepository<InspectionControlType> inspectionControlTypeRepository,
+            IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+            IDBRepository<UserSignature> userSignatureRepo,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<DrainFill> drainFillRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<UserSignature> userSignatureRepository,
+
+            IAzureBlobServices azureBlobServices,
+            IAuthServices authServices,
+            IChecklistApiServices checklistApiServices,
+            IModuleFolderServices sharePointFolderServices,
+            IDocumentManagementServices documentManagementServices,
+            IDBProcedureRepository dBProcedureRepository,
+            IOrderOverviewServices orderOverviewServices
             )
         {
+            _userId = authServices.GetUserId();
+            _orderEquipmentRepository = orderEquipmentRepository;
+            _inspectionChecklistRepository = inspectionChecklistRepository;
+            _equipmentRepository = equipmentRepository;
+            _checklistRepository = checklistRepository;
+            _userSignatureRepo = userSignatureRepo;
+            _inspectionControlTypeRepository = inspectionControlTypeRepository;
+            _equipmentInspectionDetailRepository = equipmentInspectionDetailRepository;
+            _orderRepository = orderRepository;
+            _drainFillRepository = drainFillRepository;
+            _orderHourPricingRepository = orderHourPricingRepository;
+            _usersRepository = usersRepository;
+            _userSignatureRepository = userSignatureRepository;
+
+            _azureBlobServices = azureBlobServices;
+
+            _sharePointFolderServices = sharePointFolderServices;
+            _inspectionRepository = inspectionRepository;
+            _checklistApiServices = checklistApiServices;
             _documentManagementServices = documentManagementServices;
+            _dBProcedureRepository = dBProcedureRepository;
+
+            _orderOverviewServices = orderOverviewServices;
         }
+
+        public DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest)
+        {
+            int start = paginationRequest.page;
+            if (paginationRequest.rowsPerPage < 0) paginationRequest.rowsPerPage = Int32.MaxValue;
+            int length = paginationRequest.rowsPerPage;
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+            string searchTerm = string.Empty;
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", paginationRequest.rowsPerPage);
+
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", paginationRequest.descending);
+
+            var status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
+            {
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
+            }
+            parameters.Add("@status", status);
+            // parameters.Add("@status", paginationRequest.Status ?? string.Empty);
+            
+
+            parameters.Add("@withoutOrderOnly", paginationRequest.WithoutOrderOnly == true ? 1 : 0);
+
+            parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
+            parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
+            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+            parameters.Add("@inspectedBy", paginationRequest.InspectedBy ?? 0);
+
+
+            var orderDepartmentIds = string.Empty;
+            if (paginationRequest.OrderDepartmentIds != null && paginationRequest.OrderDepartmentIds.Any())
+            {
+                orderDepartmentIds = JsonConvert.SerializeObject(paginationRequest.OrderDepartmentIds);
+            }
+            parameters.Add("@orderDepartmentIds", orderDepartmentIds);
+
+            parameters.Add("@inspectionDateFrom", paginationRequest.InspectionDate_From);
+            parameters.Add("@inspectionDateTill", paginationRequest.InspectionDate_Till);
+
+            parameters.Add("@nextInspectionDateFrom", paginationRequest.NextInspectionDate_From);
+            parameters.Add("@nextInspectionDateTill", paginationRequest.NextInspectionDate_Till);
+
+            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+
+            return parameters;
+        }
+
+        public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
+        {
+            var allInspectionDetails = await _dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentId);
+            
+            return allInspectionDetails;
+        }
+
         public async Task<SharePointIdAndAzurePath> UploadInspectionHistoryPdfToDMS(Inspection inspection, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -38,24 +174,559 @@ namespace Avalia.Urdal.API.Services
                     string respectiveinspectionPath = await _documentManagementServices.FindOrCreateFolder(inspection.SharePoint_Id, inspection.AzureSharePath, Constants.INSPECTION_HISTORY);
                     if (!string.IsNullOrEmpty(respectiveinspectionPath))
                     {
-                        string newPdfPath = Path.Combine(tempDir, $"{Path.GetFileNameWithoutExtension(pdfPath)}-{DateTime.Now.ToString("dd.MM.yyyy HH.mm.ss")}.pdf");
-
-                        if (File.Exists(newPdfPath))
-                        {
-                            File.Delete(newPdfPath);
-                        }
-
-                        File.Copy(pdfPath, newPdfPath, true);
-
-                        if (File.Exists(newPdfPath))
-                        {
-                            var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, newPdfPath, null);
-                            return result;
-                        }
+                        var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, pdfPath, null);
+                        return result;
                     }
                 }
             }
             return null;
+        }
+
+
+        public async Task<List<Inspection>> CreateInspectionsFromEquipment(CreateOrderFromEquipmentsModel model)
+        {
+            var createdInspections = new List<Inspection>();
+            if (model != null && model.EquipmentIds != null && model.EquipmentIds.Any())
+            {
+                var allEquipments = await _equipmentRepository.GetMultiple(x => model.EquipmentIds.Contains(x.Id));
+                var allEquipmentInspectionDetails = await _equipmentInspectionDetailRepository.GetMultiple(x => model.EquipmentIds.Contains(x.EquipmentId) && x.ControlTypeId == model.ControlTypeId);
+
+                foreach (var equipment in allEquipments)
+                {
+                    var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
+                    if (equipmentInspectionDetail != null)
+                    {
+                        var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, model.OrderId ?? 0, model.InspectionDate, model.InspectionBy);
+                        if (inspection != null) createdInspections.Add(inspection);
+                    }
+                }
+            }
+
+            return createdInspections;
+        }
+
+        public async Task UpdateOrderEquipmentRelation(Inspection newObj, bool isDelete = false)
+        {
+            // #23456:
+            var orderEquipment = await _orderEquipmentRepository.GetSingle(x => x.Inspection_Id == newObj.Id);
+            if (orderEquipment != null)
+            {
+                if (isDelete)
+                {
+                    await _orderEquipmentRepository.Delete(orderEquipment);
+                }
+                else
+                {
+                    if (newObj.OrderId != null && newObj.OrderId > 0)
+                    {
+                        orderEquipment.Order_Id = newObj.OrderId ?? 0;
+                        orderEquipment = await _orderEquipmentRepository.Update(orderEquipment);
+                    }
+                    else
+                    {
+                        await _orderEquipmentRepository.Delete(orderEquipment);
+                    }
+                }
+            }
+            else
+            {
+                if (newObj.EquipmentId != null && newObj.EquipmentId > 0 && newObj.OrderId != null && newObj.OrderId > 0)
+                {
+                    if (orderEquipment == null)
+                    {
+                        orderEquipment = new OrderEquipment()
+                        {
+                            Order_Id = newObj.OrderId ?? 0,
+                            Equipment_Id = newObj.EquipmentId ?? 0,
+                            Inspection_Id = newObj.Id
+                        };
+                        await _orderEquipmentRepository.Add(orderEquipment);
+                    }
+                }
+            }
+        }
+
+        public async Task<List<Inspection>> CreateInspectionsFromOrder(List<Order> orders, int controltype_id, DateTime? inspectionDate, int? inspectionBy)
+        {
+            var createdInspections = new List<Inspection>();
+            if (orders != null && orders.Any())
+            {
+                var orderIds = orders.Select(x => x.Id).ToList();
+
+                var orderEquipments = await _orderEquipmentRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+
+                var equipmentIds = orderEquipments.Select(x => x.Equipment_Id);
+
+                var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+                var allEquipmentInspectionDetails = await _equipmentInspectionDetailRepository.GetMultiple(x => equipmentIds.Contains(x.EquipmentId) && x.ControlTypeId == controltype_id);
+
+                foreach (var order in orders)
+                {
+                    var orderEquipment = orderEquipments.FirstOrDefault(x => x.Order_Id == order.Id);
+
+                    if (orderEquipment != null)
+                    {
+                        var equipment = equipments.FirstOrDefault(x => x.Id == orderEquipment.Equipment_Id);
+                        if (equipment != null)
+                        {
+                            var equipmentInspectionDetail = allEquipmentInspectionDetails.FirstOrDefault(x => x.EquipmentId == equipment.Id);
+                            if (equipmentInspectionDetail != null)
+                            {
+                                var inspection = await createInspectionUsingEquipment(equipment, equipmentInspectionDetail, order.Id, inspectionDate, inspectionBy);
+                                if (inspection != null) createdInspections.Add(inspection);
+                            }
+                        }
+                    }
+                }
+            }
+
+            return createdInspections;
+        }
+
+        private async Task<Inspection> createInspectionUsingEquipment(Equipment equipment, EquipmentInspectionDetail inspectionDetail, int orderId, DateTime? inspectionDate, int? inspectionBy)
+        {
+            if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
+            {
+                var inspection = new Inspection
+                {
+                    EquipmentId = equipment.Id,
+                    Date = DateTime.Now,
+                    ChecklistTemplateId = inspectionDetail != null ? inspectionDetail.ChecklistId : 0,
+                    CustomerId = equipment.Customer_Id,
+                    Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED,
+                    TypeId = inspectionDetail != null ? inspectionDetail.ControlTypeId : 0
+                };
+
+                if (inspectionDate != null)
+                {
+                    inspection.Date = inspectionDate;
+                }
+
+                var inspectionTypeObj = await _inspectionControlTypeRepository.GetById(inspection.TypeId ?? 0);
+
+                inspection.NextInspection = await CalculateNextInspectionDate(equipment, inspectionTypeObj, inspection.Date.Value);
+
+                // var userId = _authServices.GetUserId();
+
+                inspection.CreatedBy = _userId;
+                inspection.CreatedAt = DateTime.Now;
+                inspection.ModifiedBy = inspection.CreatedBy;
+                inspection.ModifiedAt = DateTime.Now;
+                inspection.InspectedBy = _userId;
+
+                if (inspectionBy != null && inspectionBy > 0)
+                {
+                    inspection.InspectedBy = inspectionBy;
+                }
+
+                inspection.OrderId = orderId;
+
+                var userSignatureObj = await _userSignatureRepo.GetSingle(x => x.UserId == inspection.InspectedBy);
+                if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+                {
+                    if (string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                    {
+                        userSignatureObj = await SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                    }
+
+                    inspection.InspectorSignature = userSignatureObj.SignatureUrl ?? userSignatureObj.Signature;
+                }
+
+                if (string.IsNullOrEmpty(inspection.ControlNumber)) inspection.ControlNumber = await _dBProcedureRepository.GetNextInspectionNumber();
+
+                // sync to sharepoint
+                inspection = await _sharePointFolderServices.SyncInspectionFolder(inspection);
+
+                inspection = await _inspectionRepository.Add(inspection);
+
+                // create checklist if selected
+                if (inspectionDetail != null && inspectionDetail.ChecklistId != null && inspectionDetail.ChecklistId > 0)
+                {
+                    await CreateDefaultChecklists(inspection, inspectionDetail.ChecklistId ?? 0);
+                }
+
+                return inspection;
+            }
+
+            return null;
+            
+        }
+
+        public async Task CreateDefaultChecklists(Inspection inspection, int checklistTemplateId)
+        {
+            if (inspection != null && checklistTemplateId > 0)
+            {
+
+                var inspectionChecklistForm = await _checklistRepository.GetById(checklistTemplateId);
+                if (inspectionChecklistForm != null)
+                {
+                    //
+                    string controlNumber = string.Empty;
+                    string checklistFormName = string.Empty;
+                    string userInitial = string.Empty;
+
+                    var userObj = await _usersRepository.GetById(_userId);
+                    if (userObj != null && !string.IsNullOrEmpty(userObj.Initial))
+                    {
+                        userInitial = userObj.Initial;
+                    }
+                
+                    controlNumber = inspection.ControlNumber;
+                    checklistFormName = inspectionChecklistForm?.Name;
+
+                    string checklistName = inspectionChecklistForm?.Name;
+
+                    var nameProps = new List<string>() { controlNumber, userInitial, checklistFormName };
+                    var name = string.Join("-", nameProps.Where(x => !string.IsNullOrEmpty(x)));
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        checklistName = name;
+                    }
+
+                    //
+                    var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
+                    checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
+                    {
+                        Form_Id = inspectionChecklistForm.Form_Id,
+                        Data = "{}"
+                    });
+                    try
+                    {
+                        var savedChecklists = await _checklistApiServices.CreateChecklists<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
+
+                        if (savedChecklists != null && savedChecklists.Any())
+                        {
+                            var checklist = savedChecklists[0];
+                            InspectionChecklist inspectionChecklistObj = new InspectionChecklist()
+                            {
+                                Form_Id = checklist.Form_Id,
+                                Name = checklistName,
+                                NameEdited = true,
+                                Checklist_Id = checklist._id,
+                                Checklist_Template_Id = inspectionChecklistForm.Id,
+                                IncludeFillAndDrain = inspectionChecklistForm.IncludeFillAndDrain,
+                                Inspection_Id = inspection.Id,
+                                Created_On = DateTime.Now,
+                                Created_By = _userId,
+                                Updated_On = DateTime.Now,
+                                Updated_By = _userId
+                            };
+                            await _inspectionChecklistRepository.Add(inspectionChecklistObj);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        var exception = ex.ToString();
+                    }
+                }
+            }
+        }
+
+        public async Task<DateTime> CalculateNextInspectionDate(Equipment equipment, InspectionControlType inspectionControlType, DateTime inspectionDate)
+        {
+            int serviceInterval = inspectionControlType.Interval ?? 0;
+
+
+            var equipmentInspectionDetail = await _equipmentInspectionDetailRepository.GetSingle(x => x.EquipmentId == equipment.Id && x.ControlTypeId == inspectionControlType.Id);
+
+            if(equipmentInspectionDetail != null)
+            {
+                serviceInterval = equipmentInspectionDetail.ServiceInterval ?? 0;
+            }
+
+            //first calculate the next inspection from current selected inspection date and service interval, so this can be returned if in case last due does not exists
+            DateTime nextInspectionDate = inspectionDate.AddMonths(serviceInterval);
+            //check if currenty inspection type is "Yearly" and has last due date
+            if (inspectionControlType.ControlType == Constants.INSPECTION_CONTROL_TYPE_YEARLY && equipmentInspectionDetail != null && equipmentInspectionDetail.CalculatedNextVisitDate != null)
+            {
+                var lastDueDate = equipmentInspectionDetail.CalculatedNextVisitDate.Value.Date;
+
+                //now overwrite the nextinspectiondate with same date and month as lastDueDate, but with current inspection date's year
+
+                int yearForCalculation = inspectionDate.Year;
+
+                if(yearForCalculation < lastDueDate.Year)
+                {
+                    yearForCalculation = lastDueDate.Year;
+                }
+
+                nextInspectionDate = new DateTime(yearForCalculation, lastDueDate.Month, lastDueDate.Day);
+
+                var numberOfMonthsGap = CommonHelper.GetNumberOfMonths(inspectionDate, nextInspectionDate);
+
+                if(numberOfMonthsGap < 2)
+                {
+                    nextInspectionDate = nextInspectionDate.AddMonths(serviceInterval);
+                }
+            }
+
+            bool setEndDateAsMonthEnd = inspectionControlType != null ? inspectionControlType.SetDueDateToEndOfMonth == true : true;
+
+            if (setEndDateAsMonthEnd)//check if the date has to set to last date of the month and do it
+            {
+                nextInspectionDate = new DateTime(nextInspectionDate.Year, nextInspectionDate.Month, DateTime.DaysInMonth(nextInspectionDate.Year, nextInspectionDate.Month));
+            }
+
+
+            return nextInspectionDate;
+        }
+
+        public async Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist)
+        {
+            if (inspectionObj != null && inspectionChecklist != null && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
+            {
+                var userObj = await _usersRepository.GetById(inspectionChecklist.Updated_By);
+                if (userObj == null)
+                {
+                    userObj = new User();
+                }
+
+                var orderObj = await _orderRepository.GetById(inspectionObj.OrderId ?? 0);
+                if (orderObj != null)
+                {
+                    var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
+                    if (equipmentObj != null)
+                    {
+                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == inspectionChecklist.Id);
+                        if (drainFillObjs != null && drainFillObjs.Any())
+                        {
+                            foreach (var drainFillObj in drainFillObjs)
+                            {
+                                if (drainFillObj != null && orderObj.Id != 0)
+                                {
+                                    // Drain and fill!
+                                    var drainFillObjForQty = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                    decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+
+                                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderObj.Id);
+                                    await _orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task<bool> InspectionHasMachineServiceChecklists(int id)
+        {
+            var existingObj = await _inspectionRepository.GetById(id);
+            if (existingObj != null)
+            {
+                // check if inspection has any machineservice checklist
+                var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
+                if (inspectionChecklists != null && inspectionChecklists.Any())
+                {
+                    var inspectionChecklistIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).Distinct().ToList();
+                    if (inspectionChecklistIds == null) inspectionChecklistIds = new List<int>();
+
+                    var checklists = await _checklistRepository.GetMultipleWithProjection<DTO_ChecklistSimplifiedModel>(x => inspectionChecklistIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
+                    return checklists.Any();
+                }
+            }
+            return false;
+        }
+        public bool IsInspectionFilterApplied(List<InspectionSettingFilter> inspectionSettingFilters)
+        {
+            bool filterApplied = false;
+            if (inspectionSettingFilters != null && inspectionSettingFilters.Any())
+            {
+                foreach (var filter in inspectionSettingFilters)
+                {
+                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
+                    {
+                        filterApplied = true;
+                    }
+
+                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+                    {
+                        filterApplied = true;
+                    }
+
+                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
+                    {
+                        filterApplied = true;
+                    }
+                }
+            }
+
+            return filterApplied;
+        }
+
+        public async Task<List<InspectionPaginationModel>> FilterInspecitons(List<InspectionSettingFilter> filters)
+        {
+            bool controlTypeFilterApplied = false;
+            var result = new List<InspectionPaginationModel>();
+            var filteredInspections = new Dictionary<int, IEnumerable<InspectionPaginationModel>>();
+            var filteredInspectionIds = new Dictionary<int, IEnumerable<int>>();
+
+            foreach (var filter in filters)
+            {
+                if ((filter.NextVisitFrom != null || filter.NextVisitTo != null)
+                    || (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+                    || (filter.InspectionStatus != null && filter.InspectionStatus.Any()))
+                {
+                    controlTypeFilterApplied = true;
+                    filter.IsFilterApplied = true;
+                }
+
+                if (filter.IsFilterApplied == true)
+                {
+                    var InspectionSearchRequest = new InspectionSearchRequest()
+                    {
+                        TypeId = filter.InspectionControlTypeId,
+                        Status = filter.InspectionStatus,
+                        InspectionDate_From = filter.LastVisitFrom,
+                        InspectionDate_Till = filter.LastVisitTo,
+                        NextInspectionDate_From = filter.NextVisitFrom,
+                        NextInspectionDate_Till = filter.NextVisitTo,
+                        page = 1,
+                        rowsPerPage = -1
+                    };
+                    var parameters = GetPaginationParams(InspectionSearchRequest);
+                    var inspecitons = await _dBProcedureRepository.PaginateInspections(parameters);
+
+                    filteredInspections.Add(filter.InspectionControlTypeId ?? 0, inspecitons);
+
+                    filteredInspectionIds.Add(filter.InspectionControlTypeId ?? 0, inspecitons.Select(x => x.Id));
+                }
+            }
+
+            if (controlTypeFilterApplied)
+            {
+                // Find intersection of all filtered inspection IDs
+                var intersectedIds = filteredInspectionIds.Values
+                    .Aggregate((current, next) => current.Intersect(next));
+
+                // Fetch inspections for the intersected IDs
+                result = filteredInspections
+                    .SelectMany(kv => kv.Value)
+                    .Where(inspection => intersectedIds.Contains(inspection.Id))
+                    .ToList();
+
+                return result;
+
+                //return equipmentInspectionDetails;
+            }
+
+            return result;
+        }
+
+        public async Task<List<EquipmentInspectionDetailViewModel>> FilterInspecitonDetails(List<InspectionSettingFilter> filters, int equipmentId)
+        {
+
+            var allInspectionDetails = await ReadEquipmentInspectionDetails(equipmentId);
+
+            bool controlTypeFilterApplied = false;
+
+            var filteredEquipments = new Dictionary<int, List<int>>();
+            var equipmentInspectionDetails = new List<EquipmentInspectionDetailViewModel>();
+            foreach (var filter in filters)
+            {
+                var controlTypeRecords = allInspectionDetails.Where(x => x.ControlTypeId == filter.InspectionControlTypeId);
+                if (controlTypeRecords != null && controlTypeRecords.Any())
+                {
+                    if (filter.NextVisitFrom != null || filter.NextVisitTo != null)
+                    {
+                        controlTypeFilterApplied = true;
+                        filter.IsFilterApplied = true;
+                        if (filter.NextVisitFrom != null)
+                        {
+                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
+                                            && x.CalculatedNextVisitDate.Value.Date >= filter.NextVisitFrom.Value.Date);
+                        }
+                        if (filter.NextVisitTo != null)
+                        {
+                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedNextVisitDate != null
+                                            && x.CalculatedNextVisitDate.Value.Date <= filter.NextVisitTo.Value.Date);
+                        }
+                    }
+
+                    if (filter.LastVisitFrom != null || filter.LastVisitTo != null)
+                    {
+                        controlTypeFilterApplied = true;
+                        filter.IsFilterApplied = true;
+                        if (filter.LastVisitFrom != null)
+                        {
+                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
+                                            && x.CalculatedLastVisitDate.Value.Date >= filter.LastVisitFrom.Value.Date);
+                        }
+                        if (filter.LastVisitTo != null)
+                        {
+                            controlTypeRecords = controlTypeRecords.Where(x => x.CalculatedLastVisitDate != null
+                                            && x.CalculatedLastVisitDate.Value.Date <= filter.LastVisitTo.Value.Date);
+                        }
+                    }
+
+                    if (filter.InspectionStatus != null && filter.InspectionStatus.Any())
+                    {
+                        controlTypeFilterApplied = true;
+                        filter.IsFilterApplied = true;
+                        controlTypeRecords = controlTypeRecords.Where(x => !string.IsNullOrEmpty(x.Status) && filter.InspectionStatus.Contains(x.Status));
+                    }
+
+                    if (filter.IsFilterApplied == true && controlTypeRecords != null && controlTypeRecords.Any())
+                    {
+                        // filter.FilteredEquipmentIds = new List<int>() { };
+                        equipmentInspectionDetails.AddRange(controlTypeRecords);
+                        // equipmentIds.AddRange(controlTypeRecords.Select(x => x.EquipmentId));
+                    }
+                }
+            }
+
+            if (controlTypeFilterApplied)
+            {
+                return equipmentInspectionDetails;
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        public async Task<UserSignature> SyncUserSignature(int userId, string signature)
+        {
+            var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == userId);
+
+            string signatureUrl = null;
+
+            if (!string.IsNullOrEmpty(signature) && !string.IsNullOrWhiteSpace(signature))
+            {
+                string storagePath = CommonHelper.GetTempFolderPath();
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                string newFileName = Guid.NewGuid() + ".png";
+                string fileTempPath = Path.Combine(storagePath, newFileName);
+
+                var base64Data = signature.Contains("base64,") ? signature.Substring(signature.IndexOf("base64,") + 7) : signature;
+                byte[] bytes = Convert.FromBase64String(base64Data);
+
+                await System.IO.File.WriteAllBytesAsync(fileTempPath, bytes);
+                if (ModuleImagesHelper.CheckImageIsNotCorrupted(fileTempPath))
+                {
+                    signatureUrl = await _azureBlobServices.UploadFile(fileTempPath);
+                }
+            }
+
+            if (userSignature != null)
+            {
+                userSignature.Signature = signature;
+                userSignature.SignatureUrl = signatureUrl;
+                userSignature = await _userSignatureRepository.Update(userSignature);
+            }
+            else
+            {
+                if (!string.IsNullOrEmpty(signature))
+                {
+                    userSignature = new UserSignature() { UserId = userId, Signature = signature, SignatureUrl = signatureUrl };
+
+                    userSignature = await _userSignatureRepository.Add(userSignature);
+                }
+            }
+
+            return userSignature;
         }
     }
 }

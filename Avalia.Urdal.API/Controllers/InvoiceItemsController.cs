@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DTO;
+using System;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -22,18 +23,30 @@ namespace Avalia.Urdal.API.Controllers
     public class InvoiceItemsController : ControllerBase
     {
         private readonly IDBRepository<InvoiceItem> _dBRepository;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IInvoiceServices _invoiceServices;
+        private readonly IOrderOverviewServices _overviewServices;
+        private readonly IOrderProductServices _orderProductServices;
         public InvoiceItemsController(IDBRepository<InvoiceItem> dBRepository,
             IDBRepository<Hour> hoursRepository,
+            IDBRepository<Invoice> invoiceRepository,
             IDBRepository<OrderProduct> orderProductRepository,
-            IDBRepository<OrderOverview> orderOverviewRepository)
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IInvoiceServices invoiceServices,
+            IOrderOverviewServices overviewServices,
+            IOrderProductServices orderProductServices)
         {
             _dBRepository = dBRepository;
             _hoursRepository = hoursRepository;
             _orderProductRepository = orderProductRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _invoiceServices = invoiceServices;
+            _invoiceRepository = invoiceRepository;
+            _overviewServices = overviewServices;
+            _orderProductServices = orderProductServices;
         }
 
         [HttpGet]
@@ -91,69 +104,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save_for_creditnote/{id}")]
-        public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSaveForCredit(
-            [FromServices] IDBRepository<Invoice> invoicesRepository,
-            [FromServices] ISyncForIntegrations syncForIntegrations,
-            int id, InvoiceItemBulkSave items)
+        public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSaveForCredit(int id, InvoiceItemBulkSave items)
         {
-            InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
-            List<InvoiceItem> result = new List<InvoiceItem>();
-            if (items != null && items.Items != null)
-            {
-                var invoiceObj = await invoicesRepository.GetById(id);
-                if (invoiceObj == null)
-                {
-                    return NotFound();
-                }
-                var allInvoiceItems = items.Items;
-                var parentRecords = allInvoiceItems.Where(x => x.Is_Parent_Row != null && (bool)x.Is_Parent_Row).ToList();
-                foreach (var item in parentRecords)
-                {
-                    int itemId = item.Id;
-                    var newInvoiceItem = item;
-                    newInvoiceItem.Invoice_Id = id;
-                    newInvoiceItem.Id = 0;
-                    newInvoiceItem = await _dBRepository.Add(newInvoiceItem);
-                    result.Add(newInvoiceItem);
-
-                    if (newInvoiceItem != null)
-                    {
-                        var childRecords = allInvoiceItems.Where(x => x.Parent_Row != null && x.Parent_Row == itemId);
-                        if (childRecords != null)
-                        {
-                            foreach (var childRecord in childRecords)
-                            {
-                                var newChildInvoiceItem = childRecord;
-                                newChildInvoiceItem.Invoice_Id = id;
-                                newChildInvoiceItem.Id = 0;
-                                newChildInvoiceItem.Parent_Row = newInvoiceItem.Id;
-                                newChildInvoiceItem = await _dBRepository.Add(newChildInvoiceItem);
-                                result.Add(newChildInvoiceItem);
-                            }
-                        }
-                    }
-                }
-                var otherRecords = allInvoiceItems.Where(x => (x.Is_Parent_Row == null || !(bool)x.Is_Parent_Row)
-                                                && (x.Parent_Row == null || x.Parent_Row == 0));
-
-                if (otherRecords != null)
-                {
-                    foreach (var item in otherRecords)
-                    {
-                        item.Invoice_Id = id;
-                        item.Id = 0;
-                        var newInvoiceItemObj = await _dBRepository.Add(item);
-                        result.Add(newInvoiceItemObj);
-                    }
-                }
-
-                //sync to tripletex
-                //sync to tripletex
-                invoiceObj = await syncForIntegrations.SyncInvoice(invoiceObj);
-                response.Invoice = invoiceObj;
-            }
-            response.InvoiceItems = result;
-            return response;
+            return await _invoiceServices.BulkSaveForCreditNote(id, items);
         }
 
         [HttpPut("{id}")]
@@ -302,7 +255,5 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
-
     }
 }

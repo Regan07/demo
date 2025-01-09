@@ -22,6 +22,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool IsChecklistCreated { get; set; }
         public string Order_Project_Lead_Name { get; set; }
         public string Type_Name { get; set; }
+        public DateTime? InspectionDate { get; set; }
+        public int? CustomerPriorityId { get; set; }
+        public string CustomerPriorityName { get; set; }
         public string Customer_District_Address { get; set; }
 
         public int? EquipmentStatusId { get; set; }
@@ -42,9 +45,31 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? OffersCount { get; set; }
         public DateTime? LastNoteAddedAt { get; set; }
         public string Status_Name { get; set; } // EquipmentOwnStatus
+        public string EquipmentOwnStatus_Color { get; set; } // EquipmentOwnStatus
+        public string EquipmentDetail { get; set; }
+        public string InspectionTypes { get; set; }
         public DateTime? LastSmsSent { get; set; }
         public DateTime? LastMailSent { get; set; }
+        public string Responsible_Name { get; set; }
+        public int? BookingId { get; set; }
+        public int? CustomerBookingId { get; set; }
+        public int? LatestBookingStatus { get; set; }
+        public string EquipmentAreaName { get; set; }
+        public string ServiceContractNumber { get; set; }
+        public string ServiceContractName { get; set; }
+
         //
         // public int Total { get; set; }
+    }
+
+    public class EquipmentDetailFilteredResponseModel
+    {
+        public int EquipmentId { get; set; }
+        public int EquipmentDetailId { get; set; }
+        public string InputType { get; set; }
+        public string EquipmentDetailText { get; set; }
+        public decimal? EquipmentDetailNumericValue { get; set; }
+        public string EquipmentDetailOptionValue { get; set; }
+        public bool IsFilterSucceed { get; set; }
     }
 }

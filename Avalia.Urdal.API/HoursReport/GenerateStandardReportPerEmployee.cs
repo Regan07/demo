@@ -4,6 +4,7 @@ using Avalia.Urdal.DAL.Models;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
+using RtfPipe.Tokens;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -16,6 +17,246 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
     public class GenerateStandardReportPerEmployee
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
+
+        public async Task<string> GenerateForPerDepartmentPivot(List<HourReportsByEmployeeDepartmentPivot> records, string fileName, string reportLogoUrl, IEnumerable<Department> allDepartmentsEnum)
+        {
+            var allDepartments = allDepartmentsEnum.Where(x => x.IsActive != null && (bool)x.IsActive).OrderBy(x => x.Name).ToList();
+
+            if(allDepartments != null)
+            {
+                allDepartments.Add(new Department { Name = "(Not Set)" });
+                allDepartments = allDepartments.OrderBy(x => x.Name).ToList();
+            }
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                //if (!string.IsNullOrEmpty(reportLogoUrl))
+                //{
+                //    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                //    if (File.Exists(imagePath))
+                //    {
+                //        var fileInfo = new FileInfo(imagePath);
+                //        Image img = Image.FromFile(imagePath);
+
+                //        decimal height = 100;
+                //        decimal width = (img.Width / img.Height) * height;
+                //        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                //        pic.AdjustPositionAndSize();
+                //        pic.SetPosition(1, 1);
+                //        pic.SetSize((int)width, (int)height);
+                //        row = 5;
+                //    }
+                //}
+
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Year";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"B{row}"].Value = "Month";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"C{row}"].Value = "Employee Department";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"D{row}"].Value = "Employee Name";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"E{row}"].Value = "Ext_Salary_Code";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"F{row}"].Value = "Worktype";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+
+                int excelColumnIndex = 6;
+
+                foreach (var item in allDepartments)
+                {
+                    excelColumnIndex++;
+                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = item.Name;
+                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                }
+
+                foreach (var item in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Year;
+                    worksheet.Cells[$"A{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"B{row}"].Value = item.Month;
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"C{row}"].Value = item.Employee_Department_Name;
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"D{row}"].Value = item.EmployeeName;
+                    worksheet.Cells[$"D{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"E{row}"].Value = item.WorkType_Ext_Salary_Code;
+                    worksheet.Cells[$"E{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"F{row}"].Value = item.WorkTypeName;
+                    worksheet.Cells[$"F{row}"].AutoFitColumns();
+
+                    excelColumnIndex = 6;
+                    if(item.OrderDepartmentPivots != null && item.OrderDepartmentPivots.Count > 0)
+                    {
+                        foreach (var department in allDepartments)
+                        {
+                            excelColumnIndex++;
+                            var currentDepartmentRecords = item.OrderDepartmentPivots.Where(x => !string.IsNullOrEmpty(x.DepartmentName) && x.DepartmentName == department.Name);
+                            if(currentDepartmentRecords.Any())
+                            {
+                                var sumOfCurrentDepartment = currentDepartmentRecords.Sum(x => x.Amount);
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = sumOfCurrentDepartment;
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].AutoFitColumns();
+                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            }
+                        }
+                    }
+                }
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        public async Task<string> GenerateForPerDepartment(List<HourReportsByEmployeeDepartment> records, string fileName, string reportLogoUrl)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                //if (!string.IsNullOrEmpty(reportLogoUrl))
+                //{
+                //    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                //    if (File.Exists(imagePath))
+                //    {
+                //        var fileInfo = new FileInfo(imagePath);
+                //        Image img = Image.FromFile(imagePath);
+
+                //        decimal height = 100;
+                //        decimal width = (img.Width / img.Height) * height;
+                //        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                //        pic.AdjustPositionAndSize();
+                //        pic.SetPosition(1, 1);
+                //        pic.SetSize((int)width, (int)height);
+                //        row = 5;
+                //    }
+                //}
+
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Year";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"B{row}"].Value = "Month";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"C{row}"].Value = "Employee Department";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"D{row}"].Value = "Employee No";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"E{row}"].Value = "Employee Name";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"F{row}"].Value = "Ext_Salary_Code";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"G{row}"].Value = "Worktype";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"H{row}"].Value = "Comment";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"I{row}"].Value = "Qty";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"J{row}"].Value = "Rate";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"K{row}"].Value = "OrderNumber";
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"L{row}"].Value = "DepNumber";
+                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+
+                worksheet.Cells[$"M{row}"].Value = "DepName";
+                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+
+                foreach (var item in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Year;
+                    worksheet.Cells[$"A{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"B{row}"].Value = item.Month;
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"C{row}"].Value = item.Employee_Department_Name;
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"D{row}"].Value = item.Employee_Number;
+                    worksheet.Cells[$"D{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"E{row}"].Value = item.EmployeeName;
+                    worksheet.Cells[$"E{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"F{row}"].Value = item.WorkType_Ext_Salary_Code;
+                    worksheet.Cells[$"F{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"G{row}"].Value = item.WorkTypeName;
+                    worksheet.Cells[$"G{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"H{row}"].Value = item.Comments;
+                    worksheet.Cells[$"H{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"I{row}"].Value = item.Amount;
+                    worksheet.Cells[$"I{row}"].AutoFitColumns();
+                    worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
+
+                    worksheet.Cells[$"J{row}"].Value = null;
+                    worksheet.Cells[$"J{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"K{row}"].Value = item.Order_Number;
+                    worksheet.Cells[$"K{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"L{row}"].Value = item.Order_Department_Number;
+                    worksheet.Cells[$"L{row}"].AutoFitColumns();
+
+                    worksheet.Cells[$"M{row}"].Value = item.Order_Department_Name;
+                    worksheet.Cells[$"M{row}"].AutoFitColumns();
+
+                }
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
 
         public async Task<string> GenerateWithOnlySumForTripletex(List<HourReportsByEmployeeForTripletexExport> records, string fileName, string reportLogoUrl)
         {
@@ -95,7 +336,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     worksheet.Cells[$"D{row}"].Value = item.WorkType_Ext_Salary_Code;
                     worksheet.Cells[$"D{row}"].AutoFitColumns();
 
-                    worksheet.Cells[$"E{row}"].Value = item.Comments;
+                    worksheet.Cells[$"E{row}"].Value = item.WorkType_Name;
                     worksheet.Cells[$"E{row}"].AutoFitColumns();
 
                     worksheet.Cells[$"F{row}"].Value = item.Amount;
@@ -314,12 +555,14 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 }
 
                 var created_at_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateCreated", lang, translations);
+                var updated_at_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateUpdated", lang, translations);
                 var start_date_transText = TranslationHelper.GetTextByTranslationKey("message.timer.dateOfWork", lang, translations);
                 var startdateweeknr_transText = TranslationHelper.GetTextByTranslationKey("message.common.week", lang, translations);
 
                 var employee_number_transText = TranslationHelper.GetTextByTranslationKey("message.unimicro.employeeNumber", lang, translations);
                 var employeename_transText = TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, translations);
                 var employee_department_name_transText = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                var employee_fieldofexpertise_name_transText = TranslationHelper.GetTextByTranslationKey("message.common.fieldOfExpertise", lang, translations);
 
                 var worktypename_transText = TranslationHelper.GetTextByTranslationKey("message.timer.workType", lang, translations);
                 var worktype_ext_salary_code_transText = TranslationHelper.GetTextByTranslationKey("message.worktype.extSalaryCode", lang, translations);
@@ -377,11 +620,17 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                 case "employee_department_name":
                                     title = employee_department_name_transText;
                                     break;
+                                case "employee_fieldofexpertise_name":
+                                    title = employee_fieldofexpertise_name_transText;
+                                    break;
                                 case "start_date":
                                     title = start_date_transText;
                                     break;
                                 case "created_at":
                                     title = created_at_transText;
+                                    break;
+                                case "updated_at":
+                                    title = updated_at_transText;
                                     break;
                                 case "startdateweeknr":
                                     title = startdateweeknr_transText;
@@ -443,6 +692,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                     case "employee_department_name":
                                         value = string.IsNullOrEmpty(hour.Employee_Department_Name) ? string.Empty : hour.Employee_Department_Name;
                                         break;
+                                    case "employee_fieldofexpertise_name":
+                                        value = hour.Employee_FieldOfExpertise_Name;
+                                        break;
                                     case "employeename":
                                         value = string.IsNullOrEmpty(hour.EmployeeName) ? string.Empty : hour.EmployeeName; // string.IsNullOrEmpty(item.CustomerName) ? string.Empty : item.CustomerName;
                                         break;
@@ -454,6 +706,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                         break;
                                     case "created_at":
                                         value = hour.Created_At != null ? Convert.ToDateTime(hour.Created_At).ToString("dd.MM.yyyy") : string.Empty;
+                                        break;
+                                    case "updated_at":
+                                        value = hour.Updated_At != null ? Convert.ToDateTime(hour.Updated_At).ToString("dd.MM.yyyy") : string.Empty;
                                         break;
                                     case "startdateweeknr":
                                         value = hour.StartDateWeekNr;

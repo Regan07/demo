@@ -1,9 +1,12 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using HtmlAgilityPack;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -23,12 +26,41 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_module/{module}")]
-        public async Task<ActionResult<ListConfiguration>> Get(string module)
+        public async Task<ActionResult<ListConfiguration>> Get(string module, int userId)
         {
-            var obj = await _dbRepository.GetSingle(x => x.Module == module);
-            if (obj != null)
+            var objs = await _dbRepository.GetMultiple(x => x.Module == module);
+            if (objs != null && objs.Any())
             {
-                return obj;
+                if (userId > 0)
+                {
+                    var obj = objs.FirstOrDefault(x => x.UserId == userId);
+                    if (obj == null)
+                    {
+                        var defaultConfig = objs.FirstOrDefault(x => x.UserId == -1);
+                        if (defaultConfig != null)
+                        {
+                            obj = CommonHelper.Clone(defaultConfig);
+                            obj.UserId = userId;
+                            obj.Id = 0;
+                            obj = await _dbRepository.Add(obj);
+                        } else
+                        {
+                            return NotFound();
+                        }
+                    }
+                    return obj;
+
+                } else
+                {
+                    var defaultConfig = objs.FirstOrDefault();
+                    if (defaultConfig != null)
+                    {
+                        return defaultConfig;
+                    } else
+                    {
+                        return NotFound();
+                    }
+                }
             }
             else
             {

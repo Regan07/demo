@@ -32,13 +32,17 @@ namespace Avalia.Urdal.API.Services
             var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
             if (defaultMailContent != null)
             {
-                body = await ReplacePlaceHoldersValues(defaultMailContent.Content, obj.Module, obj.RecordId);
                 string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
+                body = defaultMailContent.Content;
+                if (obj.Action == "order_service_report_with_checklists")
+                {
+                    body += "<a href='{mailPath}'>Klikk for å laste ned fil</a>";
+                }
                 if (body.Contains(footerPlaceholder))
                 {
                     body = body.Replace(footerPlaceholder, standardFooterContent);
                 }
-
+                body = await ReplacePlaceHoldersValues(body, obj.Module, obj.RecordId, obj.UserId);
             }
             return body;
         }
@@ -64,12 +68,18 @@ namespace Avalia.Urdal.API.Services
             return body;
         }
 
-        public async Task<string> ReplacePlaceHoldersValues (string body, int module, int recordId)
+        public async Task<string> ReplacePlaceHoldersValues (string body, int module, int recordId, int userId = 0)
         {
             if (string.IsNullOrEmpty(body)) body = " ";
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             if (moduleFields != null && moduleFields.Any())
             {
+                var footerFields = _moduleFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.FOOTER);
+                if (footerFields != null && footerFields.Any())
+                {
+                    moduleFields.AddRange(footerFields);
+                }
+
                 /*Replace placeholders by values for modules*/
                 Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();
                 switch (module)
@@ -78,7 +88,7 @@ namespace Avalia.Urdal.API.Services
                         moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(14, recordId, new Dictionary<string, string>()); // 14 Warehouse supplier order
                         break;
                     default:
-                        moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
+                        moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>(), 0, 0, userId);
                         break;
                 }
                 foreach (var moduleField in moduleFields)

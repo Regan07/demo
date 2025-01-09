@@ -140,25 +140,38 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_gastype_products")]
         public async Task<IEnumerable<ProductWithDefaultWarehouseAndLocationId>> GetGasTypeProducts(
-            /*[FromServices] IDBRepository<ProductType> productTypesRepository*/
             [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             [FromServices] IMapper mapper
             )
         {
-            /* var productTypes = await productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
-            var typeIds = productTypes.Select(x => x.Id).ToList(); */
             var products = await _dBRepository.GetMultiple(x => x.Type == Constants.PRODUCT_TYPE_GAS);
-            var productsList = mapper.Map<List<ProductWithDefaultWarehouseAndLocationId>>(products);
-            foreach (var product in productsList)
+            if (products == null)
             {
-                var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product.Id);
-                if (defaultWarehouse != null)
-                {
-                    product.DefaultWarehouseId = defaultWarehouse.WarehouseId;
-                    product.DefaultLocationId = defaultWarehouse.LocationId;
-                }
+                products = new List<ProductWithDefaultWarehouseAndLocationId>();
             }
-            return productsList;
+            var productIds = products.Select(x => x.Id).ToList();
+
+            // Get saleunit products!
+            var saleProductWithUnits = await _unitMatrixRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0) && x.IsSaleUnit == true);
+            if (saleProductWithUnits.Any())
+            {
+                var saleProductIds = saleProductWithUnits.Select(x => x.ProductId).ToList();
+
+                products = products.Where(x => saleProductIds.Contains(x.Id)).ToList();
+
+                var productsList = mapper.Map<List<ProductWithDefaultWarehouseAndLocationId>>(products);
+                foreach (var product in productsList)
+                {
+                    var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product.Id);
+                    if (defaultWarehouse != null)
+                    {
+                        product.DefaultWarehouseId = defaultWarehouse.WarehouseId;
+                        product.DefaultLocationId = defaultWarehouse.LocationId;
+                    }
+                }
+                return productsList;
+            }
+            return new List<ProductWithDefaultWarehouseAndLocationId>();
         }
 
         [HttpPost]
@@ -313,6 +326,9 @@ namespace Avalia.Urdal.API.Controllers
                 [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
                                         Product obj)
         {
+            //make sure the product creation is not allowed for "visma_lakks"
+            await canCreateEditProduct();
+
             if (obj != null)
             {
                 obj.CreatedAt = DateTime.Now;
@@ -323,7 +339,7 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ProductCreate(newObj);
-           
+
             return newObj;
         }
 
@@ -333,6 +349,9 @@ namespace Avalia.Urdal.API.Controllers
             // [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
+
+            await canCreateEditProduct();
+
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
@@ -480,6 +499,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                await canCreateEditProduct();
+
                 bool canDelete = await canDeleteProduct(obj);
 
                 await _syncForIntegrations.On_ProductDelete(obj);
@@ -504,6 +525,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var item in products)
                     {
+                        await canCreateEditProduct();
                         await canDeleteProduct(item);
                     }
 
@@ -548,6 +570,20 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@term", term);
             if (limit <= 0) limit = 50;
             parameters.Add("@limit", limit);
+
+            if (orderid > 0)
+            {
+                parameters.Add("@orderId", orderid);
+            }
+            else if (offerid > 0)
+            {
+                parameters.Add("@offerId", offerid);
+            }
+            else
+            {
+                parameters.Add("@orderId", string.Empty);
+                parameters.Add("@offerId", string.Empty);
+            }
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
             if (excludeopenstructure)
@@ -599,6 +635,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@supplierId", supplierId);
             parameters.Add("@term", term);
             parameters.Add("@productId", product_id);
+
+            if (orderid > 0)
+            {
+                parameters.Add("@orderId", orderid);
+            }
+            else if (offerid > 0)
+            {
+                parameters.Add("@offerId", offerid);
+            }
+            else
+            {
+                parameters.Add("@orderId", string.Empty);
+                parameters.Add("@offerId", string.Empty);
+            }
+
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
             productSearchModels = await dBProcedureRepository.SearchForProductBySupplier(parameters);
             if (excludeopenstructure)
@@ -891,11 +942,11 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         if (type == 1)
                         {
-                            productServices.ImportProducts(fullPath); // Products import
+                            await productServices.ImportProducts(fullPath); // Products import
                         }
                         else if (type == 2)
                         {
-                            productServices.ImportProductSuppliers(fullPath); // Suppliers import
+                            await productServices.ImportProductSuppliers(fullPath); // Suppliers import
                         }
                         else if (type == 3)
                         {
@@ -958,45 +1009,110 @@ namespace Avalia.Urdal.API.Controllers
             return productEarningAndDiscount;
         }
 
+        private string printerSize51_26Content()
+        {
+            string cmd = @"^XA
+                        ^CI28^CF0,25
+                        ^FO30,30,2^TBN,450,85^LS12^BCN,40,N,N^FD{barcode}^FS
+                        ^CF0,28
+                        ^FO28,80^TBN,400,85^LS12^FD{number}^FS
+                        ^CF0,25
+                        ^FO30,115^TBN,380,85^LS12^FD{name}^FS
+                        ^CF0,45 
+                        ^FO0,160
+                        ^FB390,1,0,R,0
+                        ^FD{price}^FS
+                        ^XZ";
+            return cmd;
+        }
+
+        private string printerSize57_32Content()
+        {
+            string cmd = @"^XA
+                        ^CI28^CF0,25
+                        ^FO30,30,2^TBN,450,85^LS12^BCN,55,N,N^FD{barcode}^FS
+                        ^CF0,25
+                        ^FO28,95^TBN,400,85^LS12^FD{number}^FS
+                        ^CF0,25
+                        ^FO30,125^TBN,400,85^LS12^FD{name}^FS
+                        ^CF0,50 
+                        ^FO20,205
+                        ^FB430,1,0,R,0
+                        ^FD{price}^FS
+                        ^XZ";
+            return cmd;
+        }
+
+        private string printerSize106_32Content()
+        {
+            string cmd = @"^XA
+                        ^CI28^CF0,25
+                        ^FO30,30,2^TBN,450,85^LS12^BCN,55,N,N^FD{barcode}^FS
+                        ^CF0,35
+                        ^FO28,95^TBN,750,85^LS12^FD{number}^FS
+                        ^CF0,30
+                        ^FO30,140^TBN,750,85^LS12^FD{name}^FS
+                        ^CF0,65 
+                        ^FO400,180
+                        ^FB430,1,0,R,0
+                        ^FD{price}^FS
+                        ^XZ";
+            return cmd;
+        }
+
         [HttpPost]
         [Route("generate_label_pdf")]
-        public async Task<ActionResult<string>> GenerateLabelPdf(
-            [FromServices] IConfiguration configuration,
-            ProductPrintLabelModel model)
+        public async Task<ActionResult<string>> GenerateLabelPdf(ProductPrintLabelModel model)
         {
             if (model != null && model.ids != null && model.ids.Count > 0)
             {
                 var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
-                string cmds = "^XA";
-                cmds += "^CI28^CF0,25";
-                cmds += "^FO25,30,2^TBN,450,85^LS12^BCN,80,N,N^FD{barcode}^FS";
-                cmds += "^CF0,40";
-                cmds += "^FO23,120^TBN,450,85^LS12^FD{number}^FS";
-                cmds += "^CF0,32";
-                cmds += "^FO23,160^TBN,450,85^LS12^FD{name}^FS";
-                cmds += "^XZ";
-                if (model.width > 2.24409)
+
+                string content = string.Empty;
+                int descriptionSize = 50;
+                int numberSize = 30;
+
+                switch (model.size)
                 {
-                    cmds = "^XA";
-                    cmds += "^CI28^CF0,25";
-                    cmds += "^FO25,30,2^TBN,450,85^LS12^BCN,80,N,N^FD{barcode}^FS";
-                    cmds += "^CF0,43";
-                    cmds += "^FO23,120^TBN,450,85^LS12^FD{number}^FS";
-                    cmds += "^CF0,35";
-                    cmds += "^FO23,160^TBN,450,85^LS12^FD{name}^FS";
-                    cmds += "^XZ";
+                    case PrinterSize.Small:
+                        content = printerSize51_26Content();
+                        descriptionSize = 50;
+                        numberSize = 30;
+                        break;
+                    case PrinterSize.Medium:
+                        content = printerSize57_32Content();
+                        descriptionSize = 85;
+                        numberSize = 32;
+                        break;
+                    case PrinterSize.Large:
+                        content = printerSize106_32Content();
+                        descriptionSize = 90;
+                        numberSize = 35;
+                        break;
+                    default:
+                        break;
                 }
                 StringBuilder pdfText = new StringBuilder();
                 foreach (var item in products)
                 {
-                    string currentRecord = cmds;
+                    string currentRecord = content;
+                    
                     var name = item.Name;
+                    int lengthOfString = name.Length;
+                    name = lengthOfString > descriptionSize ? name.Substring(0, descriptionSize) : name;
+
+                    var numberValue = item.Number;
+                    int lengthOfNumber = numberValue.Length;
+                    numberValue = lengthOfNumber > numberSize ? numberValue.Substring(0, numberSize) : numberValue;
+
+                    string salePrice = CommonHelper.FormatNumberToNorwegianFormat(item.SalesPrice ?? 0);
+
                     currentRecord = currentRecord.Replace("{name}", name);
                     currentRecord = currentRecord.Replace("{barcode}", item.Number);
-                    currentRecord = currentRecord.Replace("{number}", item.Number);
+                    currentRecord = currentRecord.Replace("{number}", numberValue);
+                    currentRecord = currentRecord.Replace("{price}", salePrice);
                     pdfText.AppendLine(currentRecord);
                 }
-                //  pdfText.Append("^XZ");
 
                 var tempPath = CommonHelper.GetTempFolderPath();
                 string rootPath = tempPath + $"pdf_files/";
@@ -1084,6 +1200,119 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("read_workflow_and_productionorders")]
+        public async Task<ActionResult<List<WorkflowAndProductionOrdersInfo>>> ReadWorkflowAndProductionOrders(
+                                        [FromServices] IDBRepository<ProductionOrderItem> productionOrderItemRepo,
+                                        [FromServices] IDBRepository<ProductionOrderItemHistory> productionOrderItemHistoryRepo,
+                                        [FromServices] IDBRepository<ProductionOrder> productionOrderRepo,
+                                        [FromServices] IDBRepository<ProductWorkFlow> productionWorkflowRepo,
+                                        [FromServices] IDBRepository<Order> orderRepo,
+                                        [FromServices] IDBRepository<ProductUnit> productUntiRepo,
+                                        [FromServices] IDBRepository<ProductionProduct> productionProductRepo,
+                                        [FromBody] ProductWithProdcutionOrders_FilterModel model)
+        {
+            var results = new List<WorkflowAndProductionOrdersInfo>();
+            var allProductionProducts = await productionProductRepo.GetAllWithProjection<DTO_ProductionProductSimplifiedModel>(); // x => productIds.Contains(x.Product_Id) 
+
+            if (model != null && model.Workflow_Ids != null && model.Workflow_Ids.Any())
+            {
+                allProductionProducts = allProductionProducts.Where(x => model.Workflow_Ids.Contains(x.Workflow_Id ?? 0));
+            }
+
+            if (allProductionProducts != null && allProductionProducts.Any())
+            {
+                var productionProductOrderIds = allProductionProducts.Select(x => x.Order_Id).Distinct().ToList();
+                
+                var allProductionOrders = await productionOrderRepo.GetMultipleWithProjection<DTO_ProductionOrderSimplifiedModelWithResponsibleAndParticipant>(x => productionProductOrderIds.Contains(x.Id));
+                var allProductionOrderItems = await productionOrderItemRepo.GetAllWithProjection<DTO_ProductionOrderItemSimplifiedModelAndStatus>();
+
+                IEnumerable<DTO_OrderSimplifiedModelWithName> saleOrders = null;
+                if (allProductionOrders != null && allProductionOrders.Any())
+                {
+                    var saleOrderIds = allProductionOrders.Select(x => x.SaleOrderId ?? 0).Where(x => x > 0).ToList();
+                    if (saleOrderIds != null && saleOrderIds.Any())
+                    {
+                        saleOrders = await orderRepo.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithName>(x => saleOrderIds.Contains(x.Id));
+                    }
+                }
+
+                // var allUnits = await productUntiRepo.GetAll();
+                var allWorkflows = await productionWorkflowRepo.GetAll();
+
+                var productIds = allProductionProducts.Select(x => x.Product_Id).Distinct().ToList();
+                var allProducts = await _dBRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameNumberAndWorkflow>(x => productIds.Contains(x.Id));
+                
+                foreach (var worklow in allWorkflows)
+                {
+                    var result = new WorkflowAndProductionOrdersInfo()
+                    {
+                        Workflow_Id = worklow.Id,
+                        WorkFlow_Name = worklow.Name,
+                        ProductionOrders = new List<ProductionOrderWithSaleOrder>()
+                    };
+
+                    var sameWorkflowProductionProducts = allProductionProducts.Where(x => x.Workflow_Id == worklow.Id);
+                    if (sameWorkflowProductionProducts != null && sameWorkflowProductionProducts.Any())
+                    {
+                        //
+                        var sameWolkflowProductionOrderIds = sameWorkflowProductionProducts.Select(x => x.Order_Id).Distinct().ToList();
+                        var sameWolkflowProductionOrders = allProductionOrders.Where(x => sameWolkflowProductionOrderIds.Contains(x.Id)).ToList();
+                        //
+                        var sameWolkflowProductionProductIds = sameWorkflowProductionProducts.Select(x => x.Id).Distinct().ToList();
+                        var sameWolkflowProductionOrderItems = allProductionOrderItems.Where(x => sameWolkflowProductionProductIds.Contains(x.ProductionItemId ?? 0)).ToList();
+
+                        foreach (var productionOrder in sameWolkflowProductionOrders)
+                        {
+                            var productionOrderForResult = new ProductionOrderWithSaleOrder() 
+                            {
+                                Id = productionOrder.Id,
+                                Number = productionOrder.Number,
+                                SaleOrderId = productionOrder.SaleOrderId,
+                                ResponsibleId = productionOrder.ResponsibleId,
+                                Participants = productionOrder.Participants
+                            };
+                            if (productionOrder.SaleOrderId != null && productionOrder.SaleOrderId > 0)
+                            {
+                                var saleOrder = saleOrders.FirstOrDefault(x => x.Id == productionOrder.SaleOrderId);
+                                if (saleOrder != null)
+                                {
+                                    //
+                                    productionOrderForResult.SaleOrder_Number = saleOrder.Number;
+                                    productionOrderForResult.SaleOrder_Name = saleOrder.Name;
+                                    productionOrderForResult.SaleOrderId = saleOrder.Id;
+                                }
+                            }
+
+                            var productionProducts = sameWorkflowProductionProducts.Where(x => x.Order_Id == productionOrder.Id);
+                            var productionOrderItems = sameWolkflowProductionOrderItems.Where(x => x.Order_Id == productionOrder.Id);
+
+                            productionOrderForResult.Total_Products = productionProducts.Count();
+                            productionOrderForResult.Total_Completed_Products = 0;
+
+                            foreach (var prodctionProdcut in productionProducts) 
+                            {
+                                var orderItems = productionOrderItems.Where(x => x.ProductionItemId == prodctionProdcut.Id);
+                                
+                                var startedProducts = new List<ProductionItemSimplifiedWithWorkFlowId>();
+                                var notStartedProducts = new List<ProductionItemSimplifiedWithWorkFlowId>();
+
+                                if (orderItems != null && orderItems.Any())
+                                {
+                                    productionOrderForResult.Total_Completed_Products += orderItems.Where(x => x.Production_State == Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED).Count();
+                                }
+                            }
+
+                            result.ProductionOrders.Add(productionOrderForResult);
+                        }
+                    }
+
+                    results.Add(result);
+                }
+            }
+            return results;
+        }
+
+        /*[HttpPost]
         [Route("get_products_with_production_orders")]
         public async Task<ActionResult<List<ProductWithProdcutionOrders>>> GetProductsWithProductionOrders(
                                         [FromServices] IDBRepository<ProductionOrderItem> productionOrderItemRepo,
@@ -1100,7 +1329,7 @@ namespace Avalia.Urdal.API.Controllers
             var productsHavingWorkflows = await _dBRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameNumberAndWorkflow>(x => x.Workflow_Id != null && x.Workflow_Id > 0);
 
 
-            if (model !=  null)
+            if (model != null)
             {
                 if (model.Workflow_Ids != null && model.Workflow_Ids.Any())
                 {
@@ -1116,9 +1345,9 @@ namespace Avalia.Urdal.API.Controllers
                 var productWorkflows = await productionWorkflowRepo.GetMultiple(x => productWorkflowIds.Contains(x.Id));
 
                 var productIds = productsHavingWorkflows.Select(x => x.Id).ToList();
-                
+
                 var allProductionProducts = await productionProductRepo.GetMultipleWithProjection<DTO_ProductionProductSimplifiedModel>(x => productIds.Contains(x.Product_Id));
-                var productionOrderItems = await productionOrderItemRepo.GetMultipleWithProjection<DTO_ProductionOrderItemSimplifiedModelWithQtyAndInProdctionAndStatus>(x => productIds.Contains(x.Product_Id));
+                var productionOrderItems = await productionOrderItemRepo.GetMultipleWithProjection<DTO_ProductionOrderItemSimplifiedModelAndStatus>(x => productIds.Contains(x.Product_Id));
                 var productOrderItemHistories = await productionOrderItemHistoryRepo.GetMultipleWithProjection<DTO_ProductionOrderItemHistorySimplifiedModelWithUserIdAndDate>(x => productIds.Contains(x.Product_Id));
 
 
@@ -1136,7 +1365,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (productionOrdersEnum != null && productionOrdersEnum.Any())
                     {
                         productionOrders = productionOrdersEnum.ToList();
-                        
+
                         var saleOrderIds = productionOrders.Select(x => x.SaleOrderId ?? 0).Where(x => x > 0).ToList();
                         if (saleOrderIds != null && saleOrderIds.Any())
                         {
@@ -1158,7 +1387,7 @@ namespace Avalia.Urdal.API.Controllers
                     //
                     var workFlowObj = productWorkflows.FirstOrDefault(x => x.Id == product.Workflow_Id);
                     productViewModel.WorkFlow_Name = workFlowObj?.Name;
-                    
+
                     //
                     var unitObj = allUnits.FirstOrDefault(x => x.Id == product.UnitId);
                     productViewModel.Unit_Name = unitObj?.Name;
@@ -1180,21 +1409,22 @@ namespace Avalia.Urdal.API.Controllers
                                 foreach (var productionOrder in sameProductionOrders)
                                 {
                                     var productionOrderWithSaleOrderInfo = JsonConvert.DeserializeObject<ProductionOrderWithSaleOrder>(JsonConvert.SerializeObject(productionOrder));
-                                    
+
 
                                     var prodctionProdcuts = productionProducts.Where(x => x.Order_Id == productionOrder.Id);
-                                    
+
                                     productionOrderWithSaleOrderInfo.Started_Products = new List<ProductionItemSimplifiedWithWorkFlowId>();
                                     productionOrderWithSaleOrderInfo.Not_Started_Products = new List<ProductionItemSimplifiedWithWorkFlowId>();
-                                    
+
                                     foreach (var prodctionProdcut in prodctionProdcuts)
                                     {
                                         // started products
-                                        var prodctionProdcutViewModel = new ProductionItemSimplifiedWithWorkFlowId() {
+                                        var prodctionProdcutViewModel = new ProductionItemSimplifiedWithWorkFlowId()
+                                        {
                                             Id = prodctionProdcut.Id,
                                             Quantity = prodctionProdcut.Quantity,
                                             Product_Id = prodctionProdcut.Product_Id,
-                                            Items = new List<ProductionOrderItemViewModel>()
+                                            Items = new List<DTO_ProductionOrderItemSimplifiedModelAndStatus>()
                                         };
 
                                         var actualProductObj = productsHavingWorkflows.First(x => x.Id == prodctionProdcut.Product_Id);
@@ -1209,15 +1439,15 @@ namespace Avalia.Urdal.API.Controllers
                                         {
                                             foreach (var orderItem in orderItems)
                                             {
-                                                var startedRowItem = new ProductionOrderItemViewModel
+                                                var startedRowItem = new DTO_ProductionOrderItemSimplifiedModelAndStatus
                                                 {
-                                                    Status = orderItem.Status,
-                                                    In_Production = orderItem.In_Production,
-                                                    Produced = orderItem.Produced,
+                                                    // Status = orderItem.Status,
+                                                    // In_Production = orderItem.In_Production,
+                                                    // Produced = orderItem.Produced,
                                                     Id = orderItem.Id,
-                                                    Production_State = orderItem.Production_State,
-                                                    Date_On = orderItem.Date_On,
-                                                    User_Id = orderItem.User_Id
+                                                    Production_State = orderItem.Production_State
+                                                    // Date_On = orderItem.Date_On,
+                                                    // User_Id = orderItem.User_Id
                                                 };
 
                                                 // last history for an row
@@ -1247,8 +1477,8 @@ namespace Avalia.Urdal.API.Controllers
                                         {
                                             productionOrderWithSaleOrderInfo.SaleOrder_Number = saleOrderObj.Number;
                                             productionOrderWithSaleOrderInfo.SaleOrder_Name = saleOrderObj.Name;
-                                            productionOrderWithSaleOrderInfo.SaleOrder_Participant = saleOrderObj.Participant_Status;
-                                            productionOrderWithSaleOrderInfo.SaleOrder_Responsible = saleOrderObj.Responsible_Status;
+                                            // productionOrderWithSaleOrderInfo.SaleOrder_Participant = saleOrderObj.Participant_Status;
+                                            // productionOrderWithSaleOrderInfo.SaleOrder_Responsible = saleOrderObj.Responsible_Status;
                                         }
                                     }
 
@@ -1263,7 +1493,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return result;
-        }
+        }*/
 
         [HttpGet]
         [Route("get_workflow_states/{id}")]
@@ -1304,6 +1534,17 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Product is in use!");
             }
 
+            return true;
+        }
+
+        private async Task<bool> canCreateEditProduct()
+        {
+            //13.11.2024 - dont this since the windows service syncing is failing
+            //var _enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            //if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            //{
+            //    throw new Exception("Product create/edit is not allowed!");
+            //}
             return true;
         }
 

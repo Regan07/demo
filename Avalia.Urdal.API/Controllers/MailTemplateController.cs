@@ -207,23 +207,26 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     string placeholder = "{" + placeholderField.Name + "}";
                     string placeholderValue = string.Empty;
-                    switch (placeholderField.Name)
+                    if (currentUserObj != null)
                     {
-                        case "name":
-                            placeholderValue = currentUserObj.Name;
-                            break;
-                        case "username":
-                            placeholderValue = currentUserObj.UserName;
-                            break;
-                        case "email":
-                            placeholderValue = currentUserObj.Email;
-                            break;
-                        case "mobile":
-                            placeholderValue = currentUserObj.Mobile;
-                            break;
-                        default:
-                            placeholderValue = string.Empty;
-                            break;
+                        switch (placeholderField.Name)
+                        {
+                            case "name":
+                                placeholderValue = currentUserObj.Name;
+                                break;
+                            case "username":
+                                placeholderValue = currentUserObj.UserName;
+                                break;
+                            case "email":
+                                placeholderValue = currentUserObj.Email;
+                                break;
+                            case "mobile":
+                                placeholderValue = currentUserObj.Mobile;
+                                break;
+                            default:
+                                placeholderValue = string.Empty;
+                                break;
+                        }
                     }
 
                     foreach(MailTemplate mailTemplate in mailTemplates)

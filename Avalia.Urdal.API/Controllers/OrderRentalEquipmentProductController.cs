@@ -386,7 +386,7 @@ namespace Avalia.Urdal.API.Controllers
                             orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
                             orderProduct = await _orderProductRepository.Add(orderProduct);
-                            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
+                            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct }, null);
                         }
                     }
                 }
@@ -441,9 +441,7 @@ namespace Avalia.Urdal.API.Controllers
 
             int id, [FromBody] OrderRentalEquipmentProduct obj)
         {
-            var newObj = await updateOrderRentalEquipmentProduct(obj);
-
-            await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
+            var newObj = await updateOrderRentalEquipmentProduct(obj);           
 
             if (newObj == null)
             {
@@ -452,6 +450,8 @@ namespace Avalia.Urdal.API.Controllers
 
             if (newObj != null)
             {
+                await _orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(newObj.RentalId);
+                
                 //if this has orderoverview and update it
                 var orderProducts = await _orderProductRepository.GetMultiple(x => x.EquipmentRentalProductId != null
                                                     && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));

@@ -63,32 +63,38 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<CustomerBuildingViewModel> result = new List<CustomerBuildingViewModel>();
             var objs = await _dBRepository.GetMultiple(x => x.Building_Id == id);
-            var customers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-            var contacts = await contactRepo.GetAll();
-            foreach (var obj in objs)
+            if (objs != null && objs.Any())
             {
-                CustomerBuildingViewModel model = new CustomerBuildingViewModel();
-                model.Id = obj.Id;
-                model.Building_Id = obj.Building_Id;
-                model.IsMainContact = obj.IsMainContact;
-                model.Customer_Id = obj.Customer_Id;
-                model.Contacts = obj.Contacts;
-                model.Contacts_List = new List<Contact>();
-                var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
-                if (customerObj != null)
+                var customerIds = objs.Select(x => x.Customer_Id).ToList();
+                var customers = await customerRepo.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithNameAndCustomNumber>(x => customerIds.Contains(x.Id));
+                
+                var contacts = await contactRepo.GetAll();
+                foreach (var obj in objs)
                 {
-                    model.Customer_Name = customerObj.Name;
-                }
-                if (!string.IsNullOrEmpty(model.Contacts))
-                {
-                    var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
-                    if (ids != null && ids.Count > 0)
+                    CustomerBuildingViewModel model = new CustomerBuildingViewModel();
+                    model.Id = obj.Id;
+                    model.Building_Id = obj.Building_Id;
+                    model.IsMainContact = obj.IsMainContact;
+                    model.Customer_Id = obj.Customer_Id;
+                    model.Contacts = obj.Contacts;
+                    model.Contacts_List = new List<Contact>();
+                    var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                    if (customerObj != null)
                     {
-                        var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x => x.FirstName).ToList();
-                        model.Contacts_List = contactsList;
+                        model.Customer_Name = customerObj.Name;
+                        model.Customer_CustomNumber = customerObj.Custom_Number;
                     }
+                    if (!string.IsNullOrEmpty(model.Contacts))
+                    {
+                        var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
+                        if (ids != null && ids.Any())
+                        {
+                            var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x => x.FirstName).ToList();
+                            model.Contacts_List = contactsList;
+                        }
+                    }
+                    result.Add(model);
                 }
-                result.Add(model);
             }
             return result;
         }
@@ -114,6 +120,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (customerObj != null)
                     {
                         model.Customer_Name = customerObj.Name;
+                        model.Customer_CustomNumber = customerObj.Custom_Number;
                     }
                     result.Add(model);
                 }
@@ -271,6 +278,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
         [HttpPost]
         [Route("set_as_main_customer/{building_Id}/{id}")]
         public async Task<ActionResult<ResultBase>> SetAsMainCustomer(int building_Id, int id)//Building id
@@ -278,16 +286,18 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 var existingRecords = await _dBRepository.GetMultiple(x => x.Building_Id == building_Id);
+                
+
                 foreach (var item in existingRecords)
                 {
                     if (item.Id == id)
                     {
                         item.IsMainContact = true;
-                    }
-                    else
+                    } else
                     {
                         item.IsMainContact = false;
                     }
+                    
                     await _dBRepository.Update(item);
                 }
                 return new ResultBase { status = true, errorCode = 0, errorMessage = "saved" };
@@ -297,6 +307,39 @@ namespace Avalia.Urdal.API.Controllers
                 return new ResultBase { status = false, errorCode = 1, errorMessage = ex.Message };
             }
         }
+
+
+        [HttpPost]
+        [Route("set_as_main_building/{customer_id}/{building_id}")]
+        public async Task<ActionResult<ResultBase>> SetAsMainBuilding(int customer_id, int building_id)//Building id
+        {
+            try
+            {
+                var existingRecords = await _dBRepository.GetMultiple(x => x.Customer_Id == customer_id);
+
+                var updatedRecord = existingRecords.FirstOrDefault(x => x.Building_Id == building_id);
+
+                foreach (var item in existingRecords)
+                {
+                    if (item.Building_Id == building_id)
+                    {
+                        item.IsMainBuilding = updatedRecord != null ? (updatedRecord.IsMainBuilding == true ? false : true) : true;
+                    }
+                    else
+                    {
+                        item.IsMainBuilding = false;
+                    }
+
+                    await _dBRepository.Update(item);
+                }
+                return new ResultBase { status = true, errorCode = 0, errorMessage = "saved" };
+            }
+            catch (Exception ex)
+            {
+                return new ResultBase { status = false, errorCode = 1, errorMessage = ex.Message };
+            }
+        }
+
         private async Task addBuildingHistory(int buildingId, IEnumerable<CustomerBuilding> buildings)
         {
             var existingObjsEnumList = await _buildingHistoryRepository.GetMultiple(x => x.Building_Id == buildingId);

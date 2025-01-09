@@ -24,6 +24,10 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using static Avalia.Urdal.BLL.Models.ShopboxWrapper;
+using Avalia.Urdal.DAL.AdminModels;
+using Azure.Core;
+using System.Net.Http;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -39,11 +43,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<CustomerBuilding> _buildingsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICustomerService _customerServiceRepository;
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
+        private readonly IDBRepository<DBAuditLog> _dbAuditLogRepo;
 
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -51,11 +57,13 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CustomerBuilding> buildingsRepository,
             IDBRepository<CustomerHistory> customerHistoryRepository,
             IDBRepository<Equipment> equipmentsRepository,
+            IDBRepository<ProductSupplier> productSupplierRepository,
             ISyncForIntegrations syncForIntegrations,
             ILoggerManager loggerManager,
             IModuleFolderServices moduleFolderServices,
             ICustomerService customerServiceRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<DBAuditLog> dbAuditLogRepo)
         {
             _customerAddressRepository = customerAddressRepository;
             _loggerManager = loggerManager;
@@ -63,11 +71,13 @@ namespace Avalia.Urdal.API.Controllers
             _ordersRepository = ordersRepository;
             _buildingsRepository = buildingsRepository;
             _equipmentsRepository = equipmentsRepository;
+            _productSupplierRepository = productSupplierRepository;
             _syncForIntegrations = syncForIntegrations;
             _customerServiceRepository = customerServiceRepository;
             _customerHistoryRepository = customerHistoryRepository;
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
+            _dbAuditLogRepo = dbAuditLogRepo;
         }
 
 
@@ -271,7 +281,7 @@ namespace Avalia.Urdal.API.Controllers
                     var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
                     if (contacts != null && contacts.Any())
                     {
-                        foreach(var contact in contacts)
+                        foreach (var contact in contacts)
                         {
                             if (!string.IsNullOrEmpty(contact.MobilePhone))
                             {
@@ -302,7 +312,21 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var alUsers = await _usersRepo.GetAll();
                 List<CustomerHistoryWrapper> leadHistories = new List<CustomerHistoryWrapper>();
-                var lists = await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id);
+                var lists = (await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id)).ToList();
+                var orderDbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == "Customer" && x.RecordId == id);
+                if (orderDbAuditLog != null && orderDbAuditLog.Any())
+                {
+                    foreach (var auditLog in orderDbAuditLog)
+                    {
+                        CustomerHistory customerHistory = new CustomerHistory();
+                        customerHistory.Id = auditLog.Id;
+                        customerHistory.CustomerId = auditLog.RecordId;
+                        customerHistory.CreatedOn = auditLog.DateOn;
+                        customerHistory.CreatedBy = auditLog.UserId;
+                        customerHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{(!string.IsNullOrEmpty(auditLog.OldValueName) ? auditLog.OldValueName : "--")}</b>   to   <b>{(!string.IsNullOrEmpty(auditLog.NewValueName) ? auditLog.NewValueName : "--")}</b>";
+                        lists.Add(customerHistory);
+                    }
+                }
                 if (lists != null)
                 {
                     foreach (var obj in lists)
@@ -340,53 +364,35 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Customer>> Post(
             [FromServices] ICustomerService customerServices,
-            Customer obj)
+            [FromBody] Customer obj, bool createBuiliding = false)
         {
-            var customerObj = await customerServices.CreateAsync(obj);
+
+            if (obj.IsPrivateCustomer != null && obj.IsPrivateCustomer == true)
+            {
+                //set those hidden fields to empty, so to avoid issues
+                obj.Invoice_Email = null;
+                obj.OrganizationNumber = null;
+                obj.Agreement_Number = null;
+                obj.Website = null;
+            }
+
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations != null && enabledIntegrations.Contains(Integrations.POWEROFFICE) && obj.IsSupplier.GetValueOrDefault() && obj.IsCustomer.GetValueOrDefault())
+            {
+                var sObj = CommonHelper.Clone(obj);
+                sObj.IsSupplier = true;
+                sObj.IsCustomer = false;
+
+                var supplierObj = await customerServices.CreateAsync(sObj, false, createBuiliding);
+                await AddCustomerHistory(supplierObj.Id, Constants.CUSTOMER_CREATED);
+
+                obj.IsSupplier = false;
+                obj.IsCustomer = true;
+            }
+
+            var customerObj = await customerServices.CreateAsync(obj, false, createBuiliding);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
-        }
-
-        [HttpPost]
-        [Route("bulksave_for_1881lookup")]
-        public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
-            [FromServices] ICustomerService customerServices,
-            [FromServices] ISyncForIntegrations syncForIntegrations,
-            [FromBody] List<CustomerWithAddress> contactWithAddresses,
-            [FromServices] ILeadService leadService
-            )
-        {
-            List<CustomerWithAddress> result = new List<CustomerWithAddress>();
-            if (contactWithAddresses != null && contactWithAddresses.Count > 0)
-            {
-                foreach (var item in contactWithAddresses)
-                {
-                    bool isCustomerExists = await leadService.IsCustomerNameExists(0, item.Customer.Name);
-                    if (isCustomerExists) throw new Exception($"{item.Customer.Name} already exists!");
-
-                    var customerObj = await customerServices.CreateAsync(item.Customer);
-
-                    CustomerWithAddress contactWithAddress = new CustomerWithAddress
-                    {
-                        Customer = customerObj,
-                        CustomerAddresses = new List<CustomerAddress>()
-                    };
-                    if (item.CustomerAddresses != null && item.CustomerAddresses.Any())
-                    {
-                        foreach (var address in item.CustomerAddresses)
-                        {
-                            address.Customer_Id = customerObj.Id;
-                            var newAddress = await _customerAddressRepository.Add(address);
-                            // sync customer address to integrations
-                            await syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
-                            contactWithAddress.CustomerAddresses.Add(newAddress);
-                        }
-                    }
-
-                    result.Add(contactWithAddress);
-                }
-            }
-            return result;
         }
 
 
@@ -394,6 +400,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Customer>> Put(
             [FromServices] ICustomerService customerServices,
+            [FromServices] IDBRepository<Contact> contactRepo,
             [FromBody] Dictionary<string, object> parameters, int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -402,6 +409,38 @@ namespace Avalia.Urdal.API.Controllers
                 bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
+                if (obj.IsPrivateCustomer == true)
+                {
+                    
+                    var currentContactDetails = await contactRepo.GetMultiple(x => (x.FirstName + " " + x.LastName) == obj.Name);
+                    if (currentContactDetails != null && currentContactDetails.Any())
+                    {
+                        foreach (var contactDetail in currentContactDetails)
+                        {
+                            var nameParts = newObj.Name.Split(' ');
+                            contactDetail.FirstName = nameParts[0];
+                            contactDetail.LastName = string.Join(" ", nameParts.Skip(1));
+                            contactDetail.MobilePhone = newObj.Phone;
+                            contactDetail.Phone_Dialcode = newObj.Phone_Dialcode;
+                            contactDetail.Email = newObj.Email;
+                            var newContactObj = await contactRepo.Update(contactDetail);
+                        }
+                    }
+                }
+
+                var currentCustomerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == obj.Id && x.IsDefault == true);
+                if (currentCustomerAddress != null)
+                {
+                    if (currentCustomerAddress.IsDefault == true)
+                    {
+                        currentCustomerAddress.Address1 = obj.Address;
+                        currentCustomerAddress.PostCode = obj.PostCode;
+                        currentCustomerAddress.City = obj.City;
+                        currentCustomerAddress.Country = obj.Country;
+                        var newAddress = await _customerAddressRepository.Update(currentCustomerAddress);
+                    }
+                }
+
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
                 {
                     newObj.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
@@ -409,6 +448,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 newObj.UpdatedAt = DateTime.Now;
                 newObj.UpdatedBy = _authServices.GetUserId();
+
+                if (newObj.IsPrivateCustomer != null && newObj.IsPrivateCustomer == true)
+                {
+                    //set those hidden fields to empty, so to avoid issues
+                    newObj.Invoice_Email = null;
+                    newObj.OrganizationNumber = null;
+                    newObj.Agreement_Number = null;
+                    newObj.Website = null;
+                }
 
                 newObj = await _dBRepository.Update(newObj);
 
@@ -426,7 +474,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
 
-                if(newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
+                if (newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
                 {
                     //if the setting is changed then copy the discount and margin from setting and update
                     await customerServices.ClearCustomerEarningAndMarginAndCopyFromGlobal(newObj);
@@ -440,6 +488,46 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("check_organization_exists")]
+        public async Task<ActionResult<PeppolLookupMatch>> CheckOrganizationExists(string orgNumber)
+        {
+            var httpClient = new HttpClient();
+            var requestUri = new Uri($"https://directory.peppol.eu/search/1.0/json?q={orgNumber}");
+
+            var response = await httpClient.GetAsync(requestUri);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var result = await response.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(result))
+                {
+                    var responseObj = JsonConvert.DeserializeObject<PeppolLookupModel>(result);
+                    if (responseObj != null && responseObj.matches != null && responseObj.matches.Any())
+                    {
+                        foreach (var matchobj in responseObj.matches)
+                        {
+                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
+                            {
+                                if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
+                                {
+                                    var match = responseObj.matches.FirstOrDefault(x => !string.IsNullOrEmpty(x.participantID?.value) &&
+                                                x.participantID.value.Contains(':') &&
+                                                x.participantID.value.Split(':').Length == 2 &&
+                                                x.participantID.value.Split(':')[1] == orgNumber);
+
+                                    return match;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return null;
+
         }
 
         [HttpPost]
@@ -498,6 +586,8 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
 
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "name";
+
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
             parameters.Add("@search", searchTerm);
@@ -514,7 +604,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerTypes", customerTypes);
 
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
-            parameters.Add("@status", paginationRequest.Status);
+            parameters.Add("@status", paginationRequest.Status ?? -1);
 
             parameters.Add("@meetingstatusid", paginationRequest.MeetingStatusId ?? 0);
             parameters.Add("@meetingtypeid", paginationRequest.MeetingTypeId ?? 0);
@@ -540,7 +630,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
             parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
             parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
-            parameters.Add("@customerClub", paginationRequest.CustomerClub);
+            parameters.Add("@customerClub", paginationRequest.CustomerClub ?? -1);
+            parameters.Add("@globalsearchcustomername", (bool)paginationRequest.GlobalSearchCustomerName);
 
             parameters.Add("@userId", _authServices.GetUserId());
             return parameters;
@@ -630,9 +721,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<string>> Export([FromServices] ICustomerService customerServices, MultipleIntIds ids)
+        public async Task<ActionResult<string>> Export(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] ICustomerService customerServices,
+            CustomerPaginationRequest paginationRequest)
         {
-            string filePath = await customerServices.ExportCustomers(ids.ids);
+
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
+            //
+            var parameters = constructPaginationParams(paginationRequest);
+            var list = await dBProcedureRepository.PaginateCustomers(parameters);
+            var lang = _authServices.GetSystemLang();
+
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Any())
+            {
+                list = list.Where(x => paginationRequest.Ids.Contains(x.Id));
+            }
+
+            string filePath = await customerServices.ExportCustomers(list, lang);
             return Path.GetFileName(filePath);
         }
 
@@ -743,6 +851,84 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("copy_prices_from_another_customer/{dest_customer_id}/{source_customer_id}")]
+        public async Task<ActionResult<Customer>> CopyPricesFromAnotherCustomer(
+            [FromServices] IDBRepository<CustomerFixedPricing> customerFixedPricingRepo,
+            [FromServices] IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepo,
+            int dest_customer_id, int source_customer_id)
+        {
+            var destCustomer = await _dBRepository.GetById(dest_customer_id);
+            var sourceCustomer = await _dBRepository.GetById(source_customer_id);
+
+            bool updateCustomer = false;
+
+            var fixedPrices = await customerFixedPricingRepo.GetMultiple(x => x.CustomerId == source_customer_id);
+            if (fixedPrices.Any())
+            {
+                var destCustomerFixedPrices = await customerFixedPricingRepo.GetMultiple(x => x.CustomerId == dest_customer_id);
+                if (destCustomerFixedPrices.Any())
+                {
+                    //remove the old records
+                    foreach (var item in destCustomerFixedPrices)
+                    {
+                        await customerFixedPricingRepo.Delete(item);
+                    }
+                }
+
+                //copy from source to dest
+                foreach (var item in fixedPrices)
+                {
+                    var clonedObj = CommonHelper.Clone(item);
+                    clonedObj.Id = 0;
+                    clonedObj.CustomerId = dest_customer_id;
+                    await customerFixedPricingRepo.Add(clonedObj);
+                }
+
+                // update order
+                if (destCustomer != null && sourceCustomer != null)
+                {
+                    destCustomer.HasFixedPrice = sourceCustomer.HasFixedPrice;
+                    updateCustomer = true;
+                }
+            }
+
+            var discountAndEarnings = await customerEarningAndDiscountRepo.GetMultiple(x => x.CustomerId == source_customer_id);
+            if (discountAndEarnings.Any())
+            {
+                var destCustomerEarningAndDiscounts = await customerEarningAndDiscountRepo.GetMultiple(x => x.CustomerId == dest_customer_id);
+                if (destCustomerEarningAndDiscounts.Any())
+                {
+                    //remove the old records
+                    foreach (var item in destCustomerEarningAndDiscounts)
+                    {
+                        await customerEarningAndDiscountRepo.Delete(item);
+                    }
+                }
+
+                //copy from source to dest
+                foreach (var item in discountAndEarnings)
+                {
+                    var clonedObj = CommonHelper.Clone(item);
+                    clonedObj.Id = 0;
+                    clonedObj.CustomerId = dest_customer_id;
+                    await customerEarningAndDiscountRepo.Add(clonedObj);
+                }
+
+                // update order
+                if (destCustomer != null && sourceCustomer != null)
+                {
+                    destCustomer.IsHourlyBased = sourceCustomer.IsHourlyBased;
+                    updateCustomer = true;
+                }
+            }
+            if (updateCustomer)
+            {
+                await _dBRepository.Update(destCustomer);
+            }
+            return destCustomer;
+        }
+
         private async Task<bool> canDeleteCustomer(Customer customer)
         {
             /* Can be replaced with this SP query 
@@ -770,6 +956,12 @@ namespace Avalia.Urdal.API.Controllers
 
             var equipments = await _equipmentsRepository.GetSingle(x => x.Customer_Id == customer.Id);
             if (equipments != null)
+            {
+                return false;
+            }
+
+            var productSupplier = await _productSupplierRepository.GetSingle(x => x.SupplierId == customer.Id);
+            if (productSupplier != null)
             {
                 return false;
             }

@@ -2,16 +2,16 @@
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
-    @search NVARCHAR(255),
+	@search NVARCHAR(255),
     @sortcolumn NVARCHAR(MAX),
     @sortOrder NVARCHAR(MAX),
     @customerid int,
     @responsibleid  NVARCHAR(max),
-	@projectleadid int,
 	@departmentIds NVARCHAR(max),
-	--@ProjectLeadDepartmentIds NVARCHAR(max),
-    @typeIds NVARCHAR(max),
     @standardIds NVARCHAR(max),
+	--@ProjectLeadDepartmentIds NVARCHAR(max),
+	@projectleadids NVARCHAR(max),
+    @typeIds NVARCHAR(max),
     @projectIds NVARCHAR(max),
 	@status NVARCHAR(MAX),
 	@fromdate NVARCHAR(50),
@@ -21,10 +21,16 @@
 	@zipto int,
 	@ids NVARCHAR(MAX),
 	@user_id int,
-	@myOrderOnly int,
 	@projectaddressid int,
-	@unAssignedOrderOnly int,
-	@havingSupplierInvoicesOnly int
+	@servicecontractid int,
+
+	@orderlistType NVARCHAR(50),
+	@canSeeOthersOrder int,
+	@canSeeUnAssigned int,
+	
+	@havingSupplierInvoicesOnly int,
+	@bookingsentconfirmation int,
+	@latestbookingstatus varchar(MAX)
 AS
 BEGIN
 
@@ -36,7 +42,7 @@ BEGIN
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
 	CREATE TABLE #CurrentUserOrdersWithResponsibleInfo (OrderId INT, [Status] int, UserId int, UserState int);
 	
-	IF (@myOrderOnly = 1 and @user_id > 0)
+	IF (@orderlistType = 'my_order' and @user_id > 0)
 	BEGIN
 		
 		--
@@ -93,8 +99,10 @@ BEGIN
 					AND (@status = '''' OR ([Order].Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
 					AND ([Order].PcKasse_Id is null or [Order].PcKasse_Id = 0)
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
+					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
-					AND (@projectleadid = 0 OR @projectleadid = [Order].ProjectLead_Id) -- ProjectLead filter
+					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
+					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 					AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
 					--AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
 					--			INTERSECT 
@@ -103,13 +111,6 @@ BEGIN
 					AND (@standardIds = '''' OR ([Order].Standard_Id IN (SELECT value FROM OPENJSON(@standardIds)))) -- standard filter
                     AND (@projectIds = '''' OR ([Order].Project_Id IN (SELECT value FROM OPENJSON(@projectIds)))) -- project filter
 					AND ((@fromdate = ''1950-01-01 00:00:00'' AND @tilldate = ''9999-01-01 00:00:00'') OR ([Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102))) -- date filter
-					-- 20233 my order should return only ongoing (stateId: 2) orders
-					AND (@myOrderOnly = 0 
-							OR (@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
-							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2)
-							)
-					--  to_be_assigned status id : 1
-					AND (@unAssignedOrderOnly = 0 OR [Order].Status = 1)
 					AND
 					(
 						[Order].Number LIKE ''%''+@search+''%''
@@ -137,13 +138,27 @@ BEGIN
 
 	SET @CommonSearchQuery_2 = N'
 				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '',''))) OR  (ParticipantCount > 0))
+				AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
+				AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
+				AND (
+					@orderlistType != ''all''
+					OR  (@orderlistType = ''all''
+						AND (((Status = 1 AND @canSeeUnAssigned = 1) OR Status != 1)
+							OR ((IsMyOrder = 0 AND @canSeeOthersOrder = 1) OR IsMyOrder != 0)))
+					)
+				AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 	'
 
-	SET @SqlQuery = N'SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
+	SET @SqlQuery = N'
+			SELECT OrderRecords_3.*,
+			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
+				IN (Select TOP 1 OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = OrderRecords_3.Id) FOR JSON AUTO
+			) AS Buildings
+			FROM (SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
             [Order].Id,
             [Order].Number,
             [Order].Name,
-			CustomerId,
+			[Order].CustomerId,
 			[Customer].Name AS CustomerName,
             [Order].StartDate,
 			[Order].EndDate,
@@ -157,12 +172,24 @@ BEGIN
             [Order].Status,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
+			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
+							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
 			(select TOP(1) * FROM SplitString(@responsibleid, '','') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '',''))) AS ParticipantCount,
-            IIF(@responsibleid = '''', 0, [Order].Responsible_Id) AS ResponsibleFilter
+            IIF(@responsibleid = '''', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+			Booking.Id As BookingId,
+			LastCustomerBooking.Id As CustomerBookingId,
+			IIF(Booking.Id is not null and LastCustomerBooking.Id is not null, (
+				Case
+					When LastCustomerBooking.Accepted is null Then 1
+					When LastCustomerBooking.Accepted = 1 Then 2
+					When LastCustomerBooking.Accepted = 0 Then 3
+					When LastCustomerBooking.Accepted = 2 Then 4
+				End
+			), 0) As LatestBookingStatus
 			
             FROM [Order]
 				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
-				LEFT JOIN [dbo].[Customer] ON [Customer].Id = CustomerId
+				LEFT JOIN [dbo].[Customer] ON [Customer].Id = [Order].CustomerId
 				LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
 				LEFT JOIN OrderStatusList ON OrderStatusList.Status = [Order].Status
 				LEFT JOIN [dbo].CustomerAddress As ProjectAddress ON ProjectAddress.Id = [Order].ProjectAddressId
@@ -171,19 +198,39 @@ BEGIN
 				LEFT JOIN [dbo].Project ON Project.Id = [Order].Project_Id
 				LEFT JOIN #CurrentUserOrdersWithResponsibleInfo as ResponsibleStatus ON ResponsibleStatus.OrderId = [Order].Id
 				LEFT JOIN #CurrentUserOrdersWithParticipantInfo as CurrentUserParticipantStatus ON CurrentUserParticipantStatus.OrderId = [Order].Id
+				LEFT JOIN CustomerBooking as LastCustomerBooking ON LastCustomerBooking.Id = (
+					Select TOP(1) [CustomerBooking].Id 
+					FROM [CustomerBooking]
+					JOIN [Booking] ON [Booking].Id = [CustomerBooking].MainBookingId
+					WHERE [CustomerBooking].RecordId = [Order].Id
+						AND [Booking].ModuleId = 1 -- 1 = Order
+						AND [Booking].BookingStatus = 1 -- 1 = Open
+						AND (CAST([Booking].BookingEnd AS DATETIME) + CAST([Booking].WorkHoursEnd AS DATETIME)) > GETDATE()
+					ORDER BY [CustomerBooking].Id DESC
+				)
+				LEFT JOIN Booking ON Booking.Id = LastCustomerBooking.MainBookingId
+				LEFT JOIN OrderHistory as OrderHistoryConfirmation ON OrderHistoryConfirmation.Id = (
+					SELECT TOP(1) [OrderHistory].Id
+					FROM  [OrderHistory]
+					WHERE Comments = ''SentConfirmation''
+						AND [OrderHistory].OrderId = [Order].Id
+				)
 				'+ @CommonSearchQuery_1 + N'
 			
 			) AS OrderRecords --just adding some content here
 			WHERE '+ @CommonSearchQuery_2 + N') AS OrderRecords_2
-			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)) AS OrderRecords_3
 			'
 
 	EXEC sp_executesql @SqlQuery, 
-        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadid int, @departmentIds NVARCHAR(max), @typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
-		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, @myOrderOnly int, @projectaddressid int, @unAssignedOrderOnly int, @havingSupplierInvoicesOnly int',
-        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid,
-		@projectleadid, @departmentIds, @typeIds, @projectIds, @status, @standardIds,
-		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, @myOrderOnly, @projectaddressid, @unAssignedOrderOnly, @havingSupplierInvoicesOnly;
+        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @departmentIds NVARCHAR(max), 
+		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
+		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
+		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @bookingsentconfirmation int, @latestbookingstatus varchar(MAX)',
+        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds,
+		@typeIds, @projectIds, @status, @standardIds,
+		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, 
+		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @bookingsentconfirmation, @latestbookingstatus;
 	
 
 	EXEC sp_recompile P_PaginateOrdersForPWA

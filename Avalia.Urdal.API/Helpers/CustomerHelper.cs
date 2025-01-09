@@ -17,14 +17,39 @@ namespace Avalia.Urdal.API.Helpers
                 numStarts = 12000;
             }
 
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no")
             {
                 numStarts = 16000;
+            }
+
+            if(tenantDomain == "powermec_no")
+            {
+                numStarts = 31000;
+            }
+
+            if(tenantDomain == "urdklima_no")
+            {
+                numStarts = 10000;
+            }
+
+            if(tenantDomain == "ave_no")
+            {
+                numStarts = 10000;
             }
 
             if(tenantDomain == "tpn_as")
             {
                 numStarts = 50000;
+            }
+
+            if(tenantDomain == "utstyrsleverandoren_no")
+            {
+                numStarts = 10001;
+            }
+
+            if(tenantDomain == "rsservice_no")
+            {
+                numStarts = 9999;
             }
 
             int maxNumber = 0;

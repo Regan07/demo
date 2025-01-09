@@ -16,6 +16,15 @@ namespace Avalia.Urdal.BLL.Models
         public string Locale { get; set; }
         public bool isAttachmentFromChecklistApi { get; set; }
         public bool? Send_Invoice_Link_With_Tracking { get; set; }
+        //
+        public int? ModuleId { get; set; }
+        public int? Type { get; set; }
+        public int? RecordId { get; set; }
+        public bool? CompressToZip { get; set; }
+
+        // HTml model
+        public string Content { get; set; }
+        public int? ReportType { get; set; } // service, orderconfirmation
     }
 
     public class OrderPriceRequestShare : ShareAttachment
@@ -31,5 +40,16 @@ namespace Avalia.Urdal.BLL.Models
     {
         public bool? RememberRecepients { get; set; }
         public string DefaultMailTemplateAction { get; set; }
+    }
+    public class ShareInspectionChecklistAttachment : ShareAttachment
+    {
+        public List<int> Inspection_Ids { get; set; }
+    }
+
+    public class ShareCertificate : ShareAttachment
+    {
+        public bool Include_Documents { get; set; }
+
+        public bool Share_To_Defined_Customers { get; set; }
     }
 }

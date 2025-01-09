@@ -21,6 +21,8 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int UserId { get; set; }
         public string EmployeeName { get; set; }
+        public string Department_Name { get; set; }
+        public string Employee_FieldofExpertise_Name { get; set; }
         public DateTime DateRun { get; set; }
         public DateTime FromDate { get; set; }
         public DateTime TillDate { get; set; }

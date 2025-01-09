@@ -10,12 +10,17 @@ using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.IO;
+using Microsoft.Extensions.Configuration;
+using System.IO.Compression;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -26,12 +31,27 @@ namespace Avalia.Urdal.API.Controllers
     public class InspectionChecklistsController : ControllerBase
     {
         private readonly IDBRepository<InspectionChecklist> _dBRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
         private readonly ILoggerManager _logger;
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
         public InspectionChecklistsController(IDBRepository<InspectionChecklist> dBRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IConfiguration configuration,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
+            IAuthServices authServices,
+            IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<DefaultMailContent> defaultMailContentRepository)
         {
             _dBRepository = dBRepository;
             _logger = logger;
+            _configuration = configuration;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
+            _authServices = authServices;
+            _inspectionRepository = inspectionRepository;
+            _defaultMailContentRepository = defaultMailContentRepository;
         }
 
         [HttpGet]
@@ -84,6 +104,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By;
+                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
                 if (userobj != null)
                 {
@@ -157,17 +178,50 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<InspectionChecklist>> Post(
-            [FromServices] IAuthServices authServices,
-            InspectionChecklist obj)
+    [FromServices] IAuthServices authServices,
+    [FromServices] IDBRepository<User> userRepo,
+    [FromServices] IDBRepository<Inspection> inspectionRepo,
+    [FromServices] IDBRepository<CheckList> checklistRepo,
+    InspectionChecklist obj)
         {
+            var userId = authServices.GetUserId();
             obj.Created_On = DateTime.Now;
-            obj.Created_By = authServices.GetUserId();
+            obj.Created_By = userId;
             obj.Updated_On = DateTime.Now;
-            obj.Updated_By = authServices.GetUserId();
+            obj.Updated_By = userId;
+
+            //string controlNumber = string.Empty;
+            //string checklistName = string.Empty;
+            //string userInitial = string.Empty;
+
+            //var userObj = await userRepo.GetById(userId);
+            //if (userObj != null && !string.IsNullOrEmpty(userObj.Initial))
+            //{
+            //    userInitial = userObj.Initial;
+            //}
+
+            //var inspectionObj = await inspectionRepo.GetById(obj.Inspection_Id);
+            //if (inspectionObj != null)
+            //{
+            //    controlNumber = inspectionObj.ControlNumber;
+            //    var checklistObj = await checklistRepo.GetById(obj.Checklist_Template_Id);
+            //    if (checklistObj != null)
+            //    {
+            //        checklistName = checklistObj.Name;
+            //    }
+            //}
+            //var nameProps = new List<string>() { controlNumber, userInitial, checklistName };
+            //var name = string.Join("-", nameProps.Where(x => !string.IsNullOrEmpty(x)));
+
+            //if (!string.IsNullOrEmpty(name))
+            //{
+            //    obj.Name = name;
+            //}
+
+            obj.NameEdited = true; // #23456
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
-
         [HttpGet]
         [Route("move_to_inspection/{id}/{inspection_id}")]
         public async Task<ActionResult<bool>> MoveToOrder(int id, int inspection_id)
@@ -187,30 +241,87 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_checklists_ids_for_archive/{inspection_id}")]
-        public async Task<IEnumerable<DTO_InspectionChecklistSimplifiedModel>> GetChecklistsIdsForArchive(int inspection_id,
+        public async Task<IEnumerable<InspectionChecklistView>> GetChecklistsIdsForArchive(int inspection_id,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
         {
+            List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
+
             var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
             foreach (var checklist in inspectionChecklists)
             {
+                var checklistObj = JsonConvert.SerializeObject(checklist);
+
+                var checklistWrapper = JsonConvert.DeserializeObject<InspectionChecklistView>(checklistObj);
+
                 var checklistTemplate = await checklistTemplatesRepository.GetById(checklist.Checklist_Template_Id);
                 if (checklistTemplate != null)
                 {
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                    checklistWrapper.ChecklistHeader = checklistTemplate.ChecklistHeader;
+
+                    checklistWrapper.HeaderId = checklistTemplate.HeaderId;
+                    checklistWrapper.FooterId = checklistTemplate.FooterId;
+                    checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
+                    checklistWrapper.InspectionId = inspection_id;
+                }
+
+                inspectionChecklistViews.Add(checklistWrapper);
+            }
+            return inspectionChecklistViews;
+        }
+        [HttpPost]
+        [Route("get_multiple_checklists_ids_for_archive")]
+        public async Task<IEnumerable<InspectionChecklistView>> GetMultipleChecklistsIdsForArchive(List<int> inspection_ids,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
+        {
+            List<InspectionChecklistView> inspectionChecklistViews = new List<InspectionChecklistView>();
+            foreach (var inspection_id in inspection_ids)
+            {
+
+                var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
+                foreach (var checklist in inspectionChecklists)
+                {
+                    var checklistObj = JsonConvert.SerializeObject(checklist);
+
+                    var checklistWrapper = JsonConvert.DeserializeObject<InspectionChecklistView>(checklistObj);
+
+                    var checklistTemplate = await checklistTemplatesRepository.GetById(checklist.Checklist_Template_Id);
+                    if (checklistTemplate != null)
+                    {
+                        checklistWrapper.ChecklistHeader = checklistTemplate.ChecklistHeader;
+
+                        checklistWrapper.HeaderId = checklistTemplate.HeaderId;
+                        checklistWrapper.FooterId = checklistTemplate.FooterId;
+                        checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                        checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
+                        checklistWrapper.InspectionId = inspection_id;
+                    }
+
+                    inspectionChecklistViews.Add(checklistWrapper);
                 }
             }
-            return inspectionChecklists;
+            return inspectionChecklistViews;
+        }
+
+        [HttpPost]
+        [Route("send_inspection_archive_file_link")]
+        public ActionResult<bool> SendInspectionArchiveFileLink(ShareInspectionChecklistAttachment model,
+            [FromServices] IMailShareHangfireServices inspectionHangfireServices)
+        {
+            Hangfire.BackgroundJob.Enqueue(() => inspectionHangfireServices.DoBulkInspectionChecklistsShare(model, _authServices.GetDbName(), _authServices.GetUserId()));
+
+            return true;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<InspectionChecklist>> Put(
             [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<Inspection> inspectionRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IInspectionServices inspectionServices,
             int id, ChecklistSaveModel<InspectionChecklist> checklistSaveModel)
         {
             var obj = await _dBRepository.GetById(id);
@@ -235,14 +346,21 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (newObj.Status == Constants.CHECKLIST_STATUS_COMPLETED)
                 {
-                    //upload to sharepoint
                     var inspectionObj = await inspectionRepository.GetById(obj.Inspection_Id);
+                    var userObj = await userRepository.GetById(obj.Updated_By);
+                    if (userObj == null)
+                    {
+                        userObj = new User();
+                    }
 
+                    // add to orderoverview
+                    await inspectionServices.AddProductsToOverviewWhenChecklistCompleted(inspectionObj, newObj);
+
+                    //upload to sharepoint
                     if (inspectionObj != null && !string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
                     {
                         string filename = $"{inspectionObj.ControlNumber}-{DateTime.Now.ToString("dd.MM.yyyyHH:mm")}";
 
-                        var userObj = await userRepository.GetById(obj.Updated_By);
                         if (userObj != null)
                         {
                             filename = filename + "-" + userObj.Initial ?? string.Empty;

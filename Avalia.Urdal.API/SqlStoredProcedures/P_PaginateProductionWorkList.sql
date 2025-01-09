@@ -19,6 +19,8 @@ BEGIN
     (
 		SELECT
 			po.[Id],
+			po.Number,
+			po.Order_Date,
 			c.Name AS CustomerName,
 			c.Phone as CustomerPhone,
 			c.Phone_Dialcode as CustomerPhone_DailCode,

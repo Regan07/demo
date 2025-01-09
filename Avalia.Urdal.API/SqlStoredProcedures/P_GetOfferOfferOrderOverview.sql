@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOfferOfferOrderOverview]    
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOfferOfferOrderOverview]    
  -- Add the parameters for the stored procedure here    
  @Offer_Id int    
 AS    
@@ -22,6 +22,7 @@ BEGIN
  OfferOrderOverview.Unit_Id,    
  OfferOrderOverview.Discount,    
  OfferOrderOverview.Vat,    
+ OfferOrderOverview.VatCode,    
  OfferOrderOverview.Sum_Ex_Vat,    
  OfferOrderOverview.Price,    
  OfferOrderOverview.Cost,    
@@ -63,13 +64,24 @@ BEGIN
  Invoice.Number as Invoiced,      
  CreatedUser.Initial as CreatedByInitial,    
  ModifiedUser.Initial as ModifiedByInitial,    
- ProductUnit.Name UnitName    
+ ProductUnit.Name as UnitName,
+ ProductUnit.Translations As UnitTranslations,
+ CurrencyList.Name as CurrencyName,
+ SalesAccount.AccountNumber as SaleAccountNumber,
+ ProjectLead.Name as ProjectLeadName
  FROM OfferOrderOverview     
- LEFT JOIN Invoice ON OfferOrderOverview.Invoice_Id = Invoice.Id    
+ LEFT JOIN Offer ON Offer.Id = OfferOrderOverview.Offer_Id
+ LEFT JOIN Invoice ON OfferOrderOverview.Invoice_Id = Invoice.Id
+ LEFT JOIN CurrencyList ON CurrencyList.Id = Offer.InvoiceCurrencyId
+ LEFT JOIN SalesAccount ON SalesAccount.Id = OfferOrderOverview.SaleAccountId
  LEFT JOIN [User] CreatedUser ON CreatedUser.Id = OfferOrderOverview.Created_By    
  LEFT JOIN [User] ModifiedUser ON ModifiedUser.Id = OfferOrderOverview.Modified_By    
- LEFT JOIN ProductUnit ON OfferOrderOverview.Unit_Id = ProductUnit.Id    
+ LEFT JOIN ProductUnit ON OfferOrderOverview.Unit_Id = ProductUnit.Id
+ LEFT JOIN [User] ProjectLead ON ProjectLead.Id = Offer.ProjectLead_Id
  where OfferOrderOverview.Offer_Id = @Offer_Id  
  AND (OfferOrderOverview.Is_Excluded IS NULL OR OfferOrderOverview.Is_Excluded = 0) -- Include only rows where Is_Excluded is not true
  order by OfferOrderOverview.Order_Index asc    
+
+
+ EXEC sp_recompile P_GetOfferOfferOrderOverview
 END

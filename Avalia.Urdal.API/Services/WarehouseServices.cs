@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBRepository<WarehouseLocationGroup> _warehouseLocationGroupRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
 
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderManipulations;
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
@@ -53,7 +54,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _saleOrdersRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
+        private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IMapper _mapper;
@@ -86,7 +89,9 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<ProductWorkFlow> workFlowManipulations,
              IDBRepository<Product> productRepository,
              IDBRepository<CommonSetting> commonSettingRepository,
+             IDBRepository<Translation> translationRepository,
              IDBRepository<SystemConfiguration> systemConfigRepository,
+             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
              ICurrencyServices currencyServices,
 
              IDBRepository<WarehouseReceivedOrder> receivedOrderManipulations,
@@ -95,6 +100,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<WarehouseAdjustOrder> adjustOrderManipulations,
              IDBRepository<Order> saleOrdersRepository,
              IDBRepository<Invoice> invoiceRepository,
+             IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
 
              IMapper mapper,
              ILoggerManager logger,
@@ -118,6 +124,7 @@ namespace Avalia.Urdal.API.Services
             _purchaseOrdersRepository = purchaseOrdersRepository;
             _customerAddressRepository = customerAddressRepository;
             _productsRepository = productsRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
             _unitMatrixManipulations = unitMatrixManipulations;
             _unitsRepository = unitsRepository;
             _productRepository = productRepository;
@@ -128,9 +135,11 @@ namespace Avalia.Urdal.API.Services
             _adjustOrderManipulations = adjustOrderManipulations;
             _saleOrdersRepository = saleOrdersRepository;
             _workFlowManipulations = workFlowManipulations;
+            _translationRepository = translationRepository;
             _currencyServices = currencyServices;
             _systemConfigRepository = systemConfigRepository;
             _invoiceRepository = invoiceRepository;
+            _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
 
             _configuration = configuration;
             _logger = logger;
@@ -241,6 +250,14 @@ namespace Avalia.Urdal.API.Services
             Contact contactObj = order.SupplierContactId != null && order.SupplierContactId > 0 ? await _contactRepository.GetSingle(x => x.Id == order.SupplierContactId) : null;
             CustomerAddress supplierAddressObj = order.SupplierId > 0 ? await _customerAddressRepository.GetSingle(x => x.Customer_Id == order.SupplierId) : null;
 
+            var systemConfigs = await _systemConfigV2Repository.GetAll();
+
+            var showProductSupplierInfo = systemConfigs.FirstOrDefault(x => x.KeyName.ToLower() == "show_supplier_number_instead_product_number_supplier_pdf")?.Value == "true";
+
+
+            var allTranslations = await _translationRepository.GetAll();
+            var lang = _authServices.GetSystemLang();
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 // add a new worksheet to the empty workbook
@@ -252,36 +269,36 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 var titleCell = worksheet.Cells[$"A{row}:H{row}"];
                 titleCell.Merge = true;
-                titleCell.Value = "Supplier order";
+                titleCell.Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.bestilling", lang, allTranslations);
                 titleCell.Style.Font.Bold = true;
 
                 row++;
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Delivery Address";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.deliveryAddress", lang, allTranslations); // "Delivery Address";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 // 
-                worksheet.Cells[$"E{row}"].Value = "Supplier Order Number";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.supplierOrderNr", lang, allTranslations); // "Supplier Order Number";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = order.Number;
 
                 row++;
                 worksheet.Cells[$"B{row}"].Value = customerObj != null ? customerObj.Name : string.Empty;
                 // 
-                worksheet.Cells[$"E{row}"].Value = "Order Date";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.orderDate", lang, allTranslations); // "Order Date";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = order.OrderDate.ToString("dd.MM.yyyy");
 
                 row++;
                 worksheet.Cells[$"B{row}"].Value = deliveryAddressObj != null ? deliveryAddressObj.Address1 : string.Empty;
                 // 
-                worksheet.Cells[$"E{row}"].Value = "Our Contact";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.ourContact", lang, allTranslations); // "Our Contact";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = ourContactObj != null ? ourContactObj.Name : string.Empty;
 
                 row++;
                 worksheet.Cells[$"B{row}"].Value = deliveryAddressObj != null ? deliveryAddressObj.Address2 : string.Empty;
 
-                worksheet.Cells[$"E{row}"].Value = "Your Contact";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.yourContact", lang, allTranslations); // "Your Contact";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 if (contactObj != null)
                 {
@@ -292,11 +309,11 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 if (deliveryAddressObj != null)
                 {
-                    var addressProps = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City, deliveryAddressObj.Country };
+                    var addressProps = new List<string>() { deliveryAddressObj.PostCode, deliveryAddressObj.City, deliveryAddressObj.Country }.Where(x => !string.IsNullOrEmpty(x));
                     worksheet.Cells[$"B{row}"].Value = string.Join(", ", addressProps);
                 }
 
-                worksheet.Cells[$"E{row}"].Value = "Delivery Date";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.deliveryDate", lang, allTranslations); // "Delivery Date";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = order.Delivery_Date != null ? order.Delivery_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
 
@@ -305,7 +322,7 @@ namespace Avalia.Urdal.API.Services
 
                 //
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Supplier";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.supplier", lang, allTranslations); // "Supplier";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
 
                 row++;
@@ -316,13 +333,13 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 if (supplierAddressObj != null)
                 {
-                    var supplierAddressProps = new List<string>() { supplierAddressObj.PostCode, supplierAddressObj.City, supplierAddressObj.Country };
+                    var supplierAddressProps = new List<string>() { supplierAddressObj.PostCode, supplierAddressObj.City, supplierAddressObj.Country }.Where(x => !string.IsNullOrEmpty(x));
                     worksheet.Cells[$"B{row}"].Value = string.Join(", ", supplierAddressProps);
                 }
 
 
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Comments";
+                worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.comments", lang, allTranslations); // "Comments";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = order.Comments;
 
@@ -332,17 +349,28 @@ namespace Avalia.Urdal.API.Services
 
                 var columns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K" };
 
-                var headers = new List<string>() { "Number", "Product" };
+                var headers = new List<string>() {
+                    TranslationHelper.GetTextByTranslationKey(showProductSupplierInfo ? "message.product.articleNumber" : "message.products.number", lang, allTranslations), //"Number",
+                    TranslationHelper.GetTextByTranslationKey(showProductSupplierInfo ? "message.product.articleName" : "message.products.product", lang, allTranslations), // "Product"
+                };
+
+                headers.Add(TranslationHelper.GetTextByTranslationKey("message.product.unit", lang, allTranslations));
+
                 if (requestModel.IncludeLocation)
                 {
-                    headers.Add("Location Name");
+                    headers.Add(TranslationHelper.GetTextByTranslationKey("message.whOrder.loc", lang, allTranslations));
                 }
 
-                headers.Add("Qty");
+                headers.Add(TranslationHelper.GetTextByTranslationKey("message.products.qtyValue", lang, allTranslations));
 
                 if (requestModel.IncludePrices)
                 {
-                    headers.AddRange(new List<string>() { "Price", "Discount", "Discounted", "Total" });
+                    headers.AddRange(new List<string>() {
+                        TranslationHelper.GetTextByTranslationKey("message.products.price", lang, allTranslations), // "Price",
+                        TranslationHelper.GetTextByTranslationKey("message.whOrder.discount", lang, allTranslations), // "Discount",
+                        TranslationHelper.GetTextByTranslationKey("message.whOrder.discounted", lang, allTranslations), // "Discounted",
+                        TranslationHelper.GetTextByTranslationKey("message.common.total", lang, allTranslations), // "Total" 
+                    });
                 }
 
                 for (int i = 0; i < headers.Count; i++)
@@ -364,66 +392,70 @@ namespace Avalia.Urdal.API.Services
                     orderCurrency = new CurrencyList() { Name = "NOK" };
                 }
                 string currencyName = orderCurrency.Name;
+                var columnIndex = 0;
+
                 for (int i = 0; i < orderItems.Count(); i++)
                 {
                     row++;
-                    for (int j = 0; j < headers.Count; j++)
-                    {
-                        switch (headers[j])
-                        {
-                            case "Number":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].ProductNumber;
-                                break;
-                            case "Product":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = orderItems[i].ProductText;
-                                break;
-                            case "Location Name":
-                                string receivedLocation = string.Empty;
-                                if (orderItems[i].ReceivedLocations.Count > 0)
-                                {
-                                    var receivedLocations = new List<string>();
-                                    foreach (var receivedOrder in orderItems[i].ReceivedLocations)
-                                    {
-                                        receivedLocations.Add($"{receivedOrder.LocationName} ({receivedOrder.ReceivedQty})");
-                                    }
-                                    if (receivedLocations.Count > 0)
-                                    {
-                                        receivedLocation = String.Join(", ", receivedLocations.ToArray());
-                                    }
-                                }
-                                else if (orderItems[i].LocationsView.Count > 0)
-                                {
-                                    var locations = new List<string>();
-                                    foreach (var location in orderItems[i].LocationsView)
-                                    {
-                                        locations.Add($"{location.Name} ({location.StockQty})");
-                                    }
-                                    if (locations.Count > 0)
-                                    {
-                                        receivedLocation = String.Join(", ", locations.ToArray());
-                                    }
-                                }
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = receivedLocation;
-                                break;
-                            case "Qty":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].Qty, true);
-                                break;
-                            case "Price":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].DiscountedPrice, true);
-                                break;
-                            case "Discount":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((double)(orderItems[i].Discount ?? 0), true);
-                                break;
-                            case "Discounted":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((double)(orderItems[i].Discounted ?? 0), true);
-                                break;
-                            case "Total":
-                                worksheet.Cells[$"{columns[j]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].TotalPrice, true);
-                                break;
-                        }
 
+                    columnIndex = 0; 
+                    worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = showProductSupplierInfo ? orderItems[i].SupplierNumber : orderItems[i].ProductNumber;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = showProductSupplierInfo ? orderItems[i].SupplierArticleName : orderItems[i].ProductText;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = orderItems[i].UnitName;
+                    columnIndex++;
+
+                    if (requestModel.IncludeLocation)
+                    {
+                        string receivedLocation = string.Empty;
+                        if (orderItems[i].ReceivedLocations.Count > 0)
+                        {
+                            var receivedLocations = new List<string>();
+                            foreach (var receivedOrder in orderItems[i].ReceivedLocations)
+                            {
+                                receivedLocations.Add($"{receivedOrder.LocationName} ({receivedOrder.ReceivedQty})");
+                            }
+                            if (receivedLocations.Count > 0)
+                            {
+                                receivedLocation = String.Join(", ", receivedLocations.ToArray());
+                            }
+                        }
+                        else if (orderItems[i].LocationsView.Count > 0)
+                        {
+                            var locations = new List<string>();
+                            foreach (var location in orderItems[i].LocationsView)
+                            {
+                                locations.Add($"{location.Name} ({location.StockQty})");
+                            }
+                            if (locations.Count > 0)
+                            {
+                                receivedLocation = String.Join(", ", locations.ToArray());
+                            }
+                        }
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = receivedLocation;
+                        columnIndex++;
                     }
 
+                    worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].Qty, true);
+                    columnIndex++;
+
+                    if (requestModel.IncludePrices)
+                    {
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].DiscountedPrice, true);
+                        columnIndex++;
+
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((double)(orderItems[i].Discount ?? 0), true);
+                        columnIndex++;
+
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((double)(orderItems[i].Discounted ?? 0), true);
+                        columnIndex++;
+
+                        worksheet.Cells[$"{columns[columnIndex]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(orderItems[i].TotalPrice, true);
+                        columnIndex++;
+                    }
 
                     if (!string.IsNullOrEmpty(orderItems[i].Comments))
                     {
@@ -437,12 +469,12 @@ namespace Avalia.Urdal.API.Services
 
                 if (requestModel.IncludePrices)
                 {
-                    var totalColumnStartIndex = requestModel.IncludeLocation ? 6 : 5;
+                    var totalColumnStartIndex = columnIndex - 2;
                     row++;
                     // 
                     //
                     row++;
-                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "Total";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.sumNetPrice", lang, allTranslations); // "Total";
                     var sum = orderItems.Sum(x => x.TotalPrice);
                     var sumVal = Math.Round(sum, 2, MidpointRounding.AwayFromZero);
                     if (sumVal != 0)
@@ -454,7 +486,7 @@ namespace Avalia.Urdal.API.Services
 
                     // tax column
                     row++;
-                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "VAT 25%";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.vatDefault", lang, allTranslations); //  "VAT 25%";
                     decimal percentage = 0.25M;
                     var vatValue = sumVal * percentage; // 25%
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(vatValue, true);
@@ -462,13 +494,13 @@ namespace Avalia.Urdal.API.Services
 
                     // tax column
                     row++;
-                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "Total incl. vat";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.whOrder.totalInclDefaultVat", lang, allTranslations); //   "Total incl. vat";
                     var grandValue = sumVal + vatValue; // 25%
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(grandValue, true);
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = currencyName;
                 }
 
-                for (int i = 1; i < 9; i++)
+                for (int i = 1; i <= columnIndex; i++)
                 {
                     worksheet.Column(i).Width = 15;
                 }
@@ -501,7 +533,12 @@ namespace Avalia.Urdal.API.Services
         {
             List<WarehouseLocation> locations = new List<WarehouseLocation>();
             var getAllWarehouse = await _warehouseManipulations.GetAll();
-            var locationGroups = await _warehouseLocationGroupRepository.GetAll();
+            var locationGroupsEnum = await _warehouseLocationGroupRepository.GetAll();
+            List<WarehouseLocationGroup> locationGroups = new List<WarehouseLocationGroup>();
+            if(locationGroupsEnum != null && locationGroupsEnum.Count() > 0)
+            {
+                locationGroups = locationGroupsEnum.ToList();
+            }
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -541,12 +578,25 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             var value = cells[$"D{row}"].Text;
-                            if (model.WarehouseId != 0)
+                            if (model.WarehouseId != 0 && !string.IsNullOrEmpty(value) && !string.IsNullOrWhiteSpace(value))
                             {
-                                var locationGroup = locationGroups.FirstOrDefault(x => x.Name == value && x.WarehouseId == model.WarehouseId);
+                                value = value.Trim();
+                                var locationGroup = locationGroups.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.Trim() == value && x.WarehouseId == model.WarehouseId);
                                 if (locationGroup != null)
                                 {
                                     model.GroupId = locationGroup.Id;
+                                }
+                                else
+                                {
+                                    locationGroup = new WarehouseLocationGroup();
+                                    locationGroup.Name = value;
+                                    locationGroup.WarehouseId = model.WarehouseId;
+                                    locationGroup.IsActive = true;
+                                    locationGroup = await _warehouseLocationGroupRepository.Add(locationGroup);
+
+                                    model.GroupId = locationGroup.Id;
+
+                                    locationGroups.Add(locationGroup);
                                 }
                             }
                         }
@@ -589,7 +639,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                if (numbersList.Count > 0)
+                if (numbersList.Any())
                 {
                     numStarts = numbersList.Max();
                     numStarts = numStarts + 1;
@@ -1062,6 +1112,7 @@ namespace Avalia.Urdal.API.Services
                     if (productSupplier != null)
                     {
                         orderItemsModel.SupplierNumber = productSupplier.ArticleNumber;
+                        orderItemsModel.SupplierArticleName = productSupplier.ArticleName;
 
                         var currency = allCurrencies.FirstOrDefault(x => x.Id == productSupplier.CurrencyId);
                         if (currency != null)
@@ -1150,6 +1201,18 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 return orderItemsModels;
+            }
+        }
+
+        public async Task<decimal> GetStockByWarehouseAndProduct(int productId, int warehouseId)
+        {
+            if (productId != 0 && warehouseId != 0)
+            {
+                var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == productId && x.WarehouseId == warehouseId);
+                return stocks.Sum(x => x.OnStock);
+            } else
+            {
+                return 0;
             }
         }
 
@@ -1349,6 +1412,12 @@ namespace Avalia.Urdal.API.Services
                 else
                 {
                     orderItemsModel.AdjustOrder = new WarehouseAdjustOrderViewModel();
+                }
+
+                var stockByWarehouse = allStocks.Where(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
+                if (stockByWarehouse != null)
+                {
+                    orderItemsModel.AvailableByWarehouse = stockByWarehouse.Sum(x => x.OnStock);
                 }
 
                 var materials = new List<int>();
@@ -1723,6 +1792,12 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
                             warehouseOrderItem.SaleOrderlineId = item.Id;
                             warehouseOrderItem.IsCreatedFromBackOrder = isFromBackOrder;
+
+                            warehouseOrderItem.CreatedBy = _authServices.GetUserId();
+                            warehouseOrderItem.CreatedOn = DateTime.Now;
+                            warehouseOrderItem.ModifiedBy = _authServices.GetUserId();
+                            warehouseOrderItem.ModifiedOn = DateTime.Now;
+
                             warehouseOrderItem = await _warehouseOrderItemManipulations.Add(warehouseOrderItem);
 
                             //update the orderitem ref in orderline
@@ -1752,7 +1827,7 @@ namespace Avalia.Urdal.API.Services
 
             List<OrderOverview> toBePickedList = new List<OrderOverview>();
 
-            var invoicesInDraft = await _invoiceRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+            var invoicesInDraft = await _invoiceRepository.GetMultiple(x => (x.Type == Constants.INVOICE_TYPE_INVOICE || x.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && x.Status == Constants.INVOICE_STATUS_DRAFT);
             List<int> draftInvoices = new List<int>();
             if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
             {
@@ -1953,6 +2028,111 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients, string actionFor, string toStatus)
+        {
+            WarehouseOrderTracking warehouseOrderTracking = new WarehouseOrderTracking();
+            warehouseOrderTracking.Date_On = DateTime.Now;
+            warehouseOrderTracking.WarehouseOrder_Id = orderId;
+            warehouseOrderTracking.Action = action;
+            warehouseOrderTracking.UserId = _authServices.GetUserId();
+            if (string.IsNullOrEmpty(actionFor))
+            {
+                warehouseOrderTracking.ActionFor = "Updated";
+            }
+            else
+            {
+                warehouseOrderTracking.ActionFor = actionFor;
+            }
+            warehouseOrderTracking.ToStatus = toStatus;
+            if (recipients != null)
+            {
+                warehouseOrderTracking.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+
+            await _warehouseOrderTrackingRepo.Add(warehouseOrderTracking);
+        }
+
+        public string FindOrderStatusTextByValue(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case Constants.ORDER_STATE_DRAFT:
+                        status = "Draft";
+                        break;
+                    case Constants.ORDER_STATE_ORDERED:
+                        status = "Ordered";
+                        break;
+                    case Constants.ORDER_STATE_READY:
+                        status = "Ready";
+                        break;
+                    case Constants.ORDER_STATE_IN_PROGRESS:
+                        status = "In Progress";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                        status = "Partially Received";
+                        break;
+                    case Constants.ORDER_STATE_PICKED:
+                        status = "Picked";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                        status = "Partially Picked";
+                        break;
+                    case Constants.ORDER_STATE_REQUEST:
+                        status = "Request";
+                        break;
+                    case Constants.ORDER_STATE_RECEIVED:
+                        status = "Received";
+                        break;
+                    case Constants.ORDER_STATE_ARCHIVED:
+                        status = "Draft";
+                        break;
+                }
+            }
+            return status;
+        }
+
+        public string FindOrderStatusTranslationByValue(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case Constants.ORDER_STATE_DRAFT:
+                        status = "message.common.draft";
+                        break;
+                    case Constants.ORDER_STATE_ORDERED:
+                        status = "message.common.ordered";
+                        break;
+                    case Constants.ORDER_STATE_READY:
+                        status = "message.common.ready";
+                        break;
+                    case Constants.ORDER_STATE_IN_PROGRESS:
+                        status = "message.common.inProgress";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                        status = "message.common.partiallyReceived";
+                        break;
+                    case Constants.ORDER_STATE_PICKED:
+                        status = "message.common.picked";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                        status = "message.common.partiallyPicked";
+                        break;
+                    case Constants.ORDER_STATE_REQUEST:
+                        status = "message.common.request";
+                        break;
+                    case Constants.ORDER_STATE_RECEIVED:
+                        status = "message.common.received";
+                        break;
+                    case Constants.ORDER_STATE_ARCHIVED:
+                        status = "message.common.draft";
+                        break;
+                }
+            }
+            return status;
+        }
         public async Task<string> GetTypeOfOrderOrProduct(string value)
         {
             if (!string.IsNullOrEmpty(value))

@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
                     string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
                     if (!Directory.Exists(filePath)) Directory.CreateDirectory(filePath);
 
-                    if (documents.Count > 0)
+                    if (documents.Any())
                     {
                         for (int i = 0; i < documents.Count; i++)
                         {

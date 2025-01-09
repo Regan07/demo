@@ -17,6 +17,7 @@ namespace Avalia.Urdal.BLL.Models
         public Customer Customer { get; set; }
         public Contact Contact { get; set; }
         public CustomerAddress CustomerAddress { get; set; }
+        public CustomerAddress ProjectAddress { get; set; }
 
         public Lead Lead { get; set; }
         public LeadContact LeadContact { get; set; }
@@ -24,6 +25,15 @@ namespace Avalia.Urdal.BLL.Models
         public CommonSetting CommonSetting { get; set; }
         public User Our_Reference_User { get; set; }
         public Project Project { get; set; }
+        public User ProjectLeader { get; set; }
+        public string CurrencyName { get; set; }
+        public string ProjectLeadName { get; set; }
+
+        public Customer InvoiceToCustomer { get; set; }
+        public CustomerAddress InvoiceToAddress { get; set; }
+
+        public string DeliveryTermName { get; set; }
+        public string ShipmentMethodName { get; set; }
     }
 
     public class OfferOpenApiModel
@@ -64,5 +74,7 @@ namespace Avalia.Urdal.BLL.Models
         public string Body { get; set; }
         public string HtmlContent { get; set; }
         public bool ForApproval { get; set; }
+        public bool WithInspectionChecklist { get; set;}
+        public List<string> SharepointAttachmentIds { get; set; }
     }
 }

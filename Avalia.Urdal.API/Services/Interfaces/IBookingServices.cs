@@ -1,0 +1,45 @@
+﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.BLL.Models.Production;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Interfaces
+{
+    public interface IBookingServices
+    {
+        Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerByBooking(int id, BookingCustomerFilter filter);
+        Task<bool> DeleteBooking(Booking obj);
+        Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking obj, bool includeAlreadyBooked, string queryFrom, List<string> queryIds);
+        Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action);
+        Task<BookingNotificationView> SmsForBooking(Booking obj, CustomerBooking customerBooking, Customer customer, string action);
+        Task CancelBookingHangfireJob(int id);
+        Task<List<DateTime>> GetAvailableTimeSlots(Booking booking, IEnumerable<CustomerBooking> customerBookings);
+        Task<int> GetGeneratedOrderAssignee(Booking booking, CustomerBooking customerBooking, IDBRepository<CustomerBooking> customerBookingRepository, IDBRepository<Order> orderRepository);
+        Task<bool> CanReceiveNotification(Booking booking, CustomerBooking customerBooking);
+        Task<bool> CanReceiveNotificationBeforeCreate(int CustomerId, int RecordId, int ModuleId, string ZipSart, string ZipEnd, DateTime? BookingStart, DateTime? BookingEnd);
+        Task<BookingAppointmentResponse> Respond(
+            BookingBookAppointmentModel model,
+            IDBRepository<Booking> bookingRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderHistory> orderHistoriesRepository
+        );
+        Task<Order> GenerateOrder(
+            Booking booking,
+            CustomerBooking customerBooking,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderHistory> orderHistoriesRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository
+        );
+        bool CanRespond(CustomerBooking model);
+        bool IsBookingOpen(Booking model);
+        Task<BookingTotalComputationResponse> ComputeBooking(BookingTotalComputationModel obj);
+        Task<string> GenerateCustomersAsXlsx(Booking booking, IEnumerable<BookingCustomerAndModuleModel> records);
+    }
+}   

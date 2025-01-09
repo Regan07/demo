@@ -28,7 +28,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class VismaEAccountingPaginationResult<T>
     {
-        public Meta Meta { get; set; }
+        // public Meta Meta { get; set; }
         public List<T> Data { get; set; }
     }
 

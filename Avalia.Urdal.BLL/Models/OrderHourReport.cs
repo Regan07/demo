@@ -11,6 +11,8 @@ namespace Avalia.Urdal.BLL.Models
         public int OrderId { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
+        public string OrderType{ get; set; }
+        public DateTime? OrderDate{ get; set; }
         public string CustomerName { get; set; }
         public string SharePoint_Id { get; set; }
         public int? Responsible_Id { get; set; }
@@ -46,8 +48,38 @@ namespace Avalia.Urdal.BLL.Models
         public string Employee_Number { get; set; }
         public int Year { get; set; }
         public int Month { get; set; }
+        public string WorkType_Name { get; set; }
         public string WorkType_Ext_Salary_Code { get; set; }
         public string Comments { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    public class HourReportsByEmployeeDepartment : HourReportsByEmployeeForTripletexExport
+    {
+        public string Employee_Department_Name { get; set; }
+        public string Employee_Department_Number { get;set; }
+
+        public string WorkTypeName { get; set; }
+
+        public int? Order_Id { get; set; }
+        public string Order_Number { get; set; }
+        public string Order_Department_Name { get; set; }
+        public string Order_Department_Number { get; set; }
+    }
+
+    public class HourReportsByEmployeeDepartmentPivot : HourReportsByEmployeeForTripletexExport
+    {
+        public string Employee_Department_Name { get; set; }
+        public string Employee_Department_Number { get; set; }
+
+        public string WorkTypeName { get; set; }
+
+        public List<HourReportByEmployeeDepartmentPerPivot> OrderDepartmentPivots { get; set; }
+    }
+
+    public class HourReportByEmployeeDepartmentPerPivot
+    {
+        public string DepartmentName { get; set; }
         public decimal Amount { get; set; }
     }
 
@@ -103,6 +135,13 @@ namespace Avalia.Urdal.BLL.Models
         public int? Status { get; set; }
 
         public string Customer_Name { get; set; }
+        public string Department_Name { get; set; }
+        public string FieldofExpertise_Name { get; set; }
+        public string DepartmentName { get; set; }
+        public string BuildingName { get; set; }
+        public string EquipmentFabricateName { get; set; }
+        public string EquipmentModelName { get; set; }
+        public string EquipmentCategoryName { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
 
@@ -120,6 +159,9 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal MaterialCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal PickedMaterialCost { get; set; }
 
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -163,6 +205,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProjectName { get; set; }
         public int? ProjectNumber { get; set; }
         public int? Project_Id { get; set; }
+        public string Currency {  get; set; }
     }
 
     public class OrderProductRequest

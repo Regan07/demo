@@ -21,12 +21,16 @@ namespace Avalia.Urdal.BLL.Models
         // Appointment filter
         public List<int> CustomerIds { get; set; }
         public List<int> LeadIds { get; set; }
+        public List<int> OrderStatus { get; set; }
     }
 
     public class CalendarView
     {
         public List<ResourcePlanningViewModel> OrdersView { get; set; }
         public List<AppointmentView> AppointmentsView { get; set; }
+        public List<HourView> HoursView { get; set; }
+        public List<TaskView> TaskView { get; set; }
+
     }
 
     public class OccuranceView
@@ -73,6 +77,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Projectlead_Id { get; set; }
         public int Status { get; set; }
         public bool? IsNotPlanned { get; set; }
+        public string OrderStatusColor { get; set; }
     }
 
     public class ResourcePlaningSaveResult
@@ -143,5 +148,25 @@ namespace Avalia.Urdal.BLL.Models
     {
         public IEnumerable<OrderWithRentalEquipments> RentalOrders { get; set; }
         public IEnumerable<EquipmentViewForRental> Equipments { get; set; }
+    }
+
+    public class HourView : Hour
+    {
+        public int OrderNumber { get; set; }
+        public string OrderName { get; set; }
+        public string EmployeeColor { get; set; }
+        public int EmployeeId { get; set; }
+        public string RRule { get; set; }
+        public List<string> Exdate { get; set; }
+        public string Duration { get; set; }
+    }
+    
+    public class TaskView : ToDo
+    {
+        public string EmployeeColor { get; set; }
+        public int EmployeeId { get; set; }
+        public int TaskAssigneeId  { get; set; }
+        public string TaskAssigneeStatus { get; set; }
+        public string RRule { get; set; }
     }
 }

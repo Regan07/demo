@@ -23,6 +23,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Net.Http.Headers;
+using System.Net.Http;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -42,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Permission> _permissionsRepository;
         private readonly IDBRepository<UserSignature> _userSignatureRepository;
         private readonly IUserServices _userServices;
+        private readonly IAzureBlobServices _azureBlobServices;
 
         private readonly List<string> TimerOthersPermissions = new List<string>
         {
@@ -61,7 +65,8 @@ namespace Avalia.Urdal.API.Controllers
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<Permission> permissionsRepository,
             IDBRepository<UserSignature> userSignatureRepository,
-            IUserServices userServices
+            IUserServices userServices,
+            IAzureBlobServices azureBlobServices
             )
         {
             _commonManipulations = commonManipulations;
@@ -74,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             _permissionsRepository = permissionsRepository;
             _userSignatureRepository = userSignatureRepository;
             _userServices = userServices;
+            _azureBlobServices = azureBlobServices;
         }
 
         [HttpGet]
@@ -480,7 +486,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 userObj = await SyncEmployeeFolder(userObj);
 
-
                 List<string> availableTenants = new List<string>();
                 if (!string.IsNullOrEmpty(systemUser.Tenants))
                 {
@@ -499,29 +504,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 return userObj;
             }
-        }
-
-        private async Task<UserSignature> SyncUserSignature(User user, string signature)
-        {
-            var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == user.Id);
-
-            if (userSignature != null)
-            {
-                userSignature.Signature = signature;
-
-                userSignature = await _userSignatureRepository.Update(userSignature);
-
-            } else
-            {
-                if (!string.IsNullOrEmpty(signature))
-                {
-                    userSignature = new UserSignature() { UserId = user.Id, Signature = signature };
-
-                    userSignature = await _userSignatureRepository.Add(userSignature);
-                }
-            }
-
-            return userSignature;
         }
 
         private async Task<User> SyncEmployeeFolder(User userObj)
@@ -556,7 +538,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost("save_signature/{userid}")]
-        public async Task<ActionResult<UserSignature>> SaveSign(int userid, [FromBody] UserSignature model)
+        public async Task<ActionResult<UserSignature>> SaveSign(
+            [FromServices] IInspectionServices inspectionServices,
+            int userid, [FromBody] UserSignature model)
         {
             var obj = await _userServices.GetById(userid);
             if (obj != null)
@@ -564,7 +548,7 @@ namespace Avalia.Urdal.API.Controllers
                 var signature = model.Signature;
                 model.UserId = obj.Id;
 
-                var userSignature = await SyncUserSignature(obj, signature);
+                var userSignature = await inspectionServices.SyncUserSignature(obj.Id, signature);
 
                 return userSignature;
             }
@@ -602,31 +586,6 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
-
-        //private async Task SendPasswordSetLink(User user, string passwordSettingLink)
-        //{
-        //    if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
-        //    {
-        //        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-        //        string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
-        //        string body;
-        //        //Read License template file 
-        //        using (var sr = new StreamReader(templateFile))
-        //        {
-        //            body = sr.ReadToEnd();
-        //        }
-        //        body = body.Replace("{{name}}", $"{user.Name}");
-        //        body = body.Replace("{{username}}", user.UserName);
-        //        string link = passwordSettingLink;
-        //        link = $"{link}?token={user.Password}";
-        //        body = body.Replace("{{link}}", link);
-
-        //        List<string> to = new List<string> { user.Email };
-        //        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Digitool set password", body, null);
-
-        //    }
-        //}
 
         [HttpPost]
         [Route("send_sms")]

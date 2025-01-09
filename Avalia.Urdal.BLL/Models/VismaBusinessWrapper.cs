@@ -138,6 +138,13 @@ namespace Avalia.Urdal.BLL.Models
         public List<VismaBusinessVocher> vouchers { get; set; }
     }
 
+    public class VismaBusinessOrgUnitModel
+    {
+        public string id { get; set; }
+        public string name { get; set; }
+        public int status { get; set; }
+    }
+
     public class VismaBusinessVocher
     {
 

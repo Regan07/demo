@@ -1,0 +1,1 @@
+﻿Update [WebPage] Set Parent_Id = (Select Parent_Id From WebPage  Where Is_Mobile_Page = 1 AND [PAth] = '/chemical_list') Where [PAth] = '/hms_checklist' and Is_Mobile_Page = 1

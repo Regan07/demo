@@ -18,6 +18,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool SetSalePriceFromCostOnCustomer { get; set; }
 
         public string InvoiceToName { get; set; }
+        public int? InvoiceTo_Custom_Number { get; set; }
+
         public string CategoryName { get; set; }
         
         public string TypeName { get; set; }
@@ -29,6 +31,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string TypeAvailableOrderPanels { get; set; }
         
         public string StatusName { get; set; }
+        public string StatusColor { get; set; }
         public bool? Status_RestrictInvoiceCreation { get; set; }
         public bool? Status_IsClosed { get; set; }
 
@@ -45,6 +48,7 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public string EquipmentNumber { get; set; }
         public int? EquipmentPnr { get; set; }
+        public string EquipmentSerialNumber { get; set; }
 
         public string CompletedByName { get; set; }
         public string CompletedByInitial { get; set; }

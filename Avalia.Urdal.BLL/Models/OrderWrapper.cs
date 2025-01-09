@@ -68,6 +68,11 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? Db { get; set; }
     }
 
+    public class CordelOrderSyncDate
+    {
+        public DateTime CordelOrderSyncTillDate { get; set; }
+    }
+
     public class ProductionOrderProductRequest
     {
         public List<int> Products { get; set; }
@@ -81,5 +86,79 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int OrderId { get; set; }
         public string Comments { get; set; }
+    }
+
+    public class OrderOverviewStockWrapper : OrderOverview
+    {
+        public decimal QtyAlias { get; set; }
+    }
+
+    public class OrderOverviewWithPackedModel
+    {
+        public int Id { get; set; }
+        public string Number { get; set; }
+        public string Description { get; set; }
+        public decimal? Qty { get; set; }
+        public decimal? Product_Available { get; set; }
+        public string Product_Type { get; set; }
+        public string ProductUnit_Name { get; set; }
+        public decimal? PackedQty { get; set; }
+        public bool IsPackage { get; set; }
+    }
+
+    public class OrderOverviewModel
+    {
+        public List<PickedProducts> PickedProducts { get; set; }
+        public List<ToPickProducts> ToPickProducts { get; set; }
+    }
+
+    public class PickedProducts : OrderOverview
+    {
+        public string ProductNumber { get; set; }
+        public decimal ProductAvaiable { get; set; }
+        public string ProductType { get; set; }
+        public string UnitName { get; set; }
+        public string LocationName { get; set; }
+        public decimal OrderedQty { get; set; }
+        public decimal? AlreadyPacked { get; set; }
+    }
+
+    public class ToPickProducts : OrderOverview
+    {
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public string ProductType { get; set; }
+        public bool IsBatch { get; set; }
+        public string Barcode { get; set; }
+        public decimal OrderedQty { get; set; }
+        public string UnitName { get; set; }
+        public List<LocationWithQty> Locations { get; set; }
+        public string FirstLocationName { get; set; }
+        public decimal? AlreadyPacked { get; set; }
+    }
+
+    public class LocationWithQty
+    {
+        public int LocationId { get; set; }
+        public int WarehouseId { get; set; }
+        public string LocationName { get; set; }
+        public decimal AvailableQty { get; set; }
+        public List<ReceivedOrderWrapper> Batches { get; set; }
+    }
+
+    public class ProductsViewWithStock
+    {
+        public int ProductId { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public string ProductType { get; set; }
+        public int UnitId { get; set; }
+        public decimal? CostPrice { get; set; }
+        public decimal? SalesPrice { get; set; }
+        public bool IsBatch { get; set; }
+        public string Barcode { get; set; }
+        public decimal OrderedQty { get; set; }
+        public string UnitName { get; set; }
+        public List<LocationWithQty> Locations { get; set; }
     }
 }

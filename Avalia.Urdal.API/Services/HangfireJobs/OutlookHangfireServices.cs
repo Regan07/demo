@@ -228,6 +228,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         recordDeleted = true;
                     }
                 }
+                else if (refObj.ModuleId == (int)ModuleIdConstants.TASK)
+                {
+                    IDBRepository<ToDo> taskRepository = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    var taskObj = await taskRepository.GetById(refObj.RecordId);
+                    if (taskObj != null)
+                    {
+                        await taskRepository.Delete(taskObj);
+                        recordDeleted = true;
+                    }
+                }
 
                 if (recordDeleted)
                 {
@@ -278,14 +288,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                    IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                    IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository = new DBRepository<CalendarMeetingType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-                    CalendarMeetingType defaultMeetingType = await _calendarMeetingTypeRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                    if (defaultMeetingType == null)
-                    {
-                        defaultMeetingType = await _calendarMeetingTypeRepository.GetSingle(x => x.Id != 0);
-                    }
 
 
                     TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
@@ -329,6 +331,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         isNew = true;
                     }
+
+                    IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository = new DBRepository<CalendarMeetingType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                    CalendarMeetingType defaultMeetingType = await _calendarMeetingTypeRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                    if (defaultMeetingType == null)
+                    {
+                        defaultMeetingType = await _calendarMeetingTypeRepository.GetSingle(x => x.Id != 0);
+                    }
+
+                    IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                     if (!isNew)
                     {
@@ -397,6 +409,31 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     await CreateOrUpdateRecurrentEvents(_appointmentRecurrentRepository, sharePointCredential.AccessToken, appointmentObj, outlookEvent, userName, systemConfig);
                                 }
+                            }
+                        }
+                        else if (refObj.ModuleId == (int)ModuleIdConstants.TASK)
+                        {
+                            IDBRepository<ToDo> taskRepository = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<TaskAssignee> taskAssigneeRepository = new DBRepository<TaskAssignee>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            var taskObj = await taskRepository.GetById(refObj.RecordId);
+                            if (taskObj != null)
+                            {
+                                taskObj = await mapEventToTask(taskObj, outlookEvent, systemConfig, users, taskAssigneeRepository);
+                                taskObj.UpdatedDate = DateTime.Now;
+
+                                if (refObj.ICalUId != outlookEvent.ICalUId)
+                                {
+                                    //update the icalUId once 
+                                    refObj.ICalUId = outlookEvent.ICalUId;
+                                    refObj.OutlookEventId = outlookEvent.Id;
+                                    await outlookObjReferecenRepository.Update(refObj);
+
+                                    //set the new icalUId in the appointment as well
+                                    taskObj.ICalUId = outlookEvent.ICalUId;
+                                    taskObj.OutlookEventId = outlookEvent.Id;
+                                }
+
+                                await taskRepository.Update(taskObj);
                             }
                         }
                     }
@@ -540,174 +577,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        //public async Task SyncOrderResourcePlannings(Order order, string dbName)
-        //{
-        //    if (order.StartDate != null)
-        //    {
-        //        IDBRepository<ResourcePlanning> _resourcePlanningRepository = new DBRepository<ResourcePlanning>(_configuration, _backgroundActionsManager, dbName);
-        //        IDBRepository<DAL.Models.User> _usersRepository = new DBRepository<DAL.Models.User>(_configuration, _backgroundActionsManager, dbName);
-        //        IDBRepository<OrderPlan> _orderPlanRepository = new DBRepository<OrderPlan>(_configuration, _backgroundActionsManager, dbName);
-
-        //        var allResourcePlannings = await _resourcePlanningRepository.GetMultiple(x => x.OrderId == order.Id);
-        //        var updatedResourcePlanningIds = new List<int>();
-
-        //        var orderUserIds = await getInvolvedEmployeesIdsFromOrder(order, dbName);
-        //        if (orderUserIds != null && orderUserIds.Any())
-        //        {
-        //            var startDate = order.StartDate;
-        //            var endDate = order.EndDate;
-
-        //            if (endDate == null)
-        //            {
-        //                endDate = startDate;
-        //            }
-
-        //            if (startDate.Value.Date <= endDate.Value.Date)
-        //            {
-
-        //                var users = await _usersRepository.GetMultiple(x => orderUserIds.Contains(x.Id));
-
-        //                if (users != null && users.Any())
-        //                {
-        //                    if (order.OccurOnSpecificDays == true)
-        //                    {
-        //                        var allPlannedDates = await _orderPlanRepository.GetMultiple(x => x.OrderId == order.Id);
-        //                        if (allPlannedDates != null && allPlannedDates.Any())
-        //                        {
-        //                            foreach (var item in allPlannedDates)
-        //                            {
-        //                                var userObj = users.FirstOrDefault(x => x.Id == item.EmployeeId);
-        //                                if (userObj != null)
-        //                                {
-        //                                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.EmployeeId == item.EmployeeId && x.DateOn.Date == item.DateOn.Date);
-        //                                    if (resourcePlanObj != null)
-        //                                    {
-        //                                        resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-        //                                        resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
-
-        //                                        resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
-
-        //                                        updatedResourcePlanningIds.Add(resourcePlanObj.Id);
-
-        //                                    }
-        //                                    else
-        //                                    {
-        //                                        resourcePlanObj = new ResourcePlanning();
-        //                                        resourcePlanObj.DateOn = item.DateOn.Date;
-
-        //                                        resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-        //                                        resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
-
-        //                                        resourcePlanObj.OrderId = order.Id;
-        //                                        resourcePlanObj.EmployeeId = item.EmployeeId ?? 0;
-
-        //                                        resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
-
-        //                                        updatedResourcePlanningIds.Add(resourcePlanObj.Id);
-        //                                    }
-        //                                }
-        //                            }
-        //                        }
-
-        //                    }
-        //                    else
-        //                    {
-        //                        var allDates = CommonHelper.GetAllBetweenDates((DateTime)startDate, (DateTime)endDate);
-        //                        if (allDates != null && allDates.Any())
-        //                        {
-        //                            foreach (var item in allDates)
-        //                            {
-        //                                foreach (var user in users)
-        //                                {
-        //                                    var resourcePlanObj = allResourcePlannings.FirstOrDefault(x => x.OrderId == order.Id && x.EmployeeId == user.Id && x.DateOn.Date == item.Date);
-        //                                    if (resourcePlanObj != null)
-        //                                    {
-        //                                        resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-        //                                        resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
-
-        //                                        resourcePlanObj = await _resourcePlanningRepository.Update(resourcePlanObj);
-
-        //                                        updatedResourcePlanningIds.Add(resourcePlanObj.Id);
-        //                                    }
-        //                                    else
-        //                                    {
-        //                                        resourcePlanObj = new ResourcePlanning();
-        //                                        resourcePlanObj.DateOn = item.Date.Date;
-
-        //                                        resourcePlanObj.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
-        //                                        resourcePlanObj.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
-
-        //                                        resourcePlanObj.OrderId = order.Id;
-        //                                        resourcePlanObj.EmployeeId = user.Id;
-
-        //                                        resourcePlanObj = await _resourcePlanningRepository.Add(resourcePlanObj);
-
-        //                                        updatedResourcePlanningIds.Add(resourcePlanObj.Id);
-        //                                    }
-        //                                }
-        //                            }
-        //                        }
-        //                    }
-        //                }
-        //            }
-        //        }
-
-        //        if (updatedResourcePlanningIds != null && updatedResourcePlanningIds.Any())
-        //        {
-        //            // 
-        //            var unUsedResourcePlanIds = new List<int>();
-        //            foreach (var resourcePlan in allResourcePlannings)
-        //            {
-        //                if (!updatedResourcePlanningIds.Contains(resourcePlan.Id))
-        //                {
-        //                    unUsedResourcePlanIds.Add(resourcePlan.Id);
-        //                }
-        //            }
-        //            if (unUsedResourcePlanIds != null && unUsedResourcePlanIds.Any())
-        //            {
-        //                await _resourcePlanningRepository.DeleteMultiple(x => unUsedResourcePlanIds.Contains(x.Id));
-        //            }
-        //        }
-        //    }
-        //}
-
-        //private async Task<List<int>> getInvolvedEmployeesIdsFromOrder(Order order, string dbName)
-        //{
-        //    var orderUserIds = new List<int>();
-
-        //    IDBRepository<SystemConfiguration> _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, _backgroundActionsManager, dbName);
-        //    var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
-        //    var includeProjectLeaderAlsoInMyOrders = (systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true);
-
-        //    if (!string.IsNullOrEmpty(order.Responsible_Status))
-        //    {
-        //        var responsible = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
-        //        if (responsible != null && responsible.state == 2)  // #20233: 2 - ongoing state
-        //        {
-
-        //        }
-        //        orderUserIds.Add(order.Responsible_Id ?? 0);
-        //    }
-
-        //    if (!string.IsNullOrEmpty(order.Participant_Status))
-        //    {
-        //        var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-        //        if (participants != null && participants.Any())
-        //        {
-        //            var ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid); // #20233: 2 - ongoing state
-        //            orderUserIds.AddRange(ongoingParticipants);
-        //        }
-        //    }
-
-        //    if (includeProjectLeaderAlsoInMyOrders && (order.ProjectLead_Id != null && order.ProjectLead_Id > 0))
-        //    {
-        //        orderUserIds.Add(order.ProjectLead_Id ?? 0);
-        //    }
-
-        //    return orderUserIds;
-        //}
-
-
         private Order mapOrderFromEvent(Order order, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, IEnumerable<DTO_UserSimpliedModelWithUserNameAndOutlookEmail> users)
         {
             if (string.IsNullOrEmpty(order.Name))
@@ -833,6 +702,102 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
             return orderPlan;
+        }
+
+        private async Task<ToDo> mapEventToTask(ToDo task, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, IEnumerable<DTO_UserSimpliedModelWithUserNameAndOutlookEmail> users, IDBRepository<TaskAssignee> taskAssigneeRepository)
+        {
+            task.Title = eventObj.Subject ?? task.Title;
+            if (eventObj.Body != null)
+            {
+                task.Description = eventObj.Body.Content ?? task.Description;
+            }
+
+            bool isAllDay = eventObj.IsAllDay ?? true;
+
+            //if (eventObj.Location != null && !string.IsNullOrEmpty(eventObj.Location.DisplayName))
+            //{
+            //    appointment.MeetingLocation = eventObj.Location.DisplayName;
+            //}
+
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+            if (systemConfig != null)
+            {
+                if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                {
+                    _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                }
+            }
+
+            if (eventObj.Start != null)
+            {
+                DateTime? startDate = CommonHelper.ParseStringToDate(eventObj.Start.DateTime);
+                if (startDate != null)
+                {
+                    var date = TimeZoneInfo.ConvertTimeFromUtc(startDate.Value, _headerTimeZone);
+                    task.Date = date.Date;
+                    task.StartAt = date.ToString("HH:mm");
+                }
+            }
+
+            if (eventObj.End != null)
+            {
+                DateTime? endDate = CommonHelper.ParseStringToDate(eventObj.End.DateTime);
+                if (endDate != null)
+                {
+                    var date = TimeZoneInfo.ConvertTimeFromUtc(endDate.Value, _headerTimeZone);
+                    // task.DueDate = date.Date;
+                    task.EndAt = date.ToString("HH:mm");
+                }
+            }
+
+            //if (isAllDay)
+            //{
+            //    if (task.StartDate != null && task.DueDate != null && task.DueDate.Value.Date > task.StartDate.Value.Date)
+            //    {
+            //        task.DueDate = task.DueDate.Value.AddDays(-1);
+            //    }
+            //}
+
+            //set attendees
+            if (eventObj.Attendees != null && eventObj.Attendees.Any())
+            {
+                List<int> attendees = new List<int>();
+                List<string> externalAttendees = new List<string>();
+
+                var taskAssignees = await taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
+
+                foreach (var attendee in eventObj.Attendees)
+                {
+                    if (attendee.EmailAddress != null && !string.IsNullOrEmpty(attendee.EmailAddress.Address))
+                    {
+                        var email = attendee.EmailAddress.Address.ToLower();
+                        var currentUserObj = users.FirstOrDefault(x => (!string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email)
+                                                                        || (!string.IsNullOrEmpty(x.OutlookEmailAddress) && x.OutlookEmailAddress.ToLower() == email));
+
+                        var newAssignees = new List<TaskAssignee>();
+                        if (currentUserObj != null)
+                        {
+                            var taskAsignee = taskAssignees.FirstOrDefault(x => x.UserId == currentUserObj.Id);
+                            if (taskAsignee == null)
+                            {
+                                taskAsignee = new TaskAssignee()
+                                {
+                                    TaskId = task.Id,
+                                    UserId = currentUserObj.Id
+                                };
+                                newAssignees.Add(taskAsignee);
+                            }
+                        }
+
+                        if (newAssignees != null && newAssignees.Any())
+                        {
+                            await taskAssigneeRepository.AddMultiple(newAssignees);
+                        }
+                    }
+                }
+            }
+
+            return task;
         }
 
         private Appointment mapEventToAppointment(Tenant tenant, Appointment appointment, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, string currentUserName,

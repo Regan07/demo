@@ -13,6 +13,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.ReportServices
 {
@@ -24,8 +25,12 @@ namespace Avalia.Urdal.API.ReportServices
         private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<AbsenceType> _absenceTypesRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<FieldOfExpertise> _fieldOfExpertiseRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
 
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
 
         public UserStatusReportServices(IDBProcedureRepository dBProcedureRepository,
             IDBRepository<Holiday> holidaysRepository,
@@ -33,7 +38,11 @@ namespace Avalia.Urdal.API.ReportServices
             IDBRepository<OrderOverview> orderOverviewsRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<AbsenceType> absenceTypesRepository,
-            IConfiguration configuration)
+            IDBRepository<Department> departmentRepository,
+            IDBRepository<FieldOfExpertise> fieldOfExpertiseRepository,
+            IDBRepository<Translation> translationRepository,
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _holidaysRepository = holidaysRepository;
@@ -41,7 +50,26 @@ namespace Avalia.Urdal.API.ReportServices
             _orderOverviewsRepository = orderOverviewsRepository;
             _workTypesRepository = workTypesRepository;
             _absenceTypesRepository = absenceTypesRepository;
+            _departmentRepository = departmentRepository;
+            _translationRepository = translationRepository;
+            _fieldOfExpertiseRepository = fieldOfExpertiseRepository;
             _configuration = configuration;
+            _authServices = authServices;
+        }
+
+        private FieldOfExpertise getCurrentUserFieldOfExpertiseId(DTO_UserSimplifiedModelWithDepartment userObj, IEnumerable<Department> departments, IEnumerable<FieldOfExpertise> fieldOfExpertises)
+        {
+            FieldOfExpertise userFieldOfExpertise = null;
+            if (userObj != null && userObj.Employee_DepartmentId != null && userObj.Employee_DepartmentId > 0)
+            {
+                var departmentObj = departments.FirstOrDefault(x => x.Id == (userObj.Employee_DepartmentId ?? 0));
+                if (departmentObj != null && departmentObj.FieldOfExpertiseId != null && departmentObj.FieldOfExpertiseId > 0)
+                {
+                    userFieldOfExpertise = fieldOfExpertises.FirstOrDefault(x => x.Id == (departmentObj.FieldOfExpertiseId ?? 0));
+                }
+            }
+
+            return userFieldOfExpertise;
         }
 
         public async Task<IEnumerable<EmployeeStatusReportResult>> GetReport(EmployeeStatusReportFilter filter)
@@ -83,14 +111,22 @@ namespace Avalia.Urdal.API.ReportServices
             var rates = await _orderOverviewsRepository.GetMultiple(x => x.Product_Id != null && x.Is_Rate != null && (bool)x.Is_Rate
                                             && x.Created_On >= filter.StartDate && x.Created_On <= filter.TillDate);
 
-            var users = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var users = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithDepartment>();
             if (filter.Employees != null && filter.Employees.Count > 0)
             {
                 users = users.Where(x => filter.Employees.Contains(x.Id)).ToList();
             }
 
+
+            var allDepartments = await _departmentRepository.GetAll();
+            var allFieldOfExpetise = await _fieldOfExpertiseRepository.GetAll();
+
+
             foreach (var user in users)
             {
+
+                var userFieldOfExpertise = getCurrentUserFieldOfExpertiseId(user, allDepartments, allFieldOfExpetise);
+
                 var employeeHours = hours.Where(x => x.User_Id == user.Id).ToList();
                 EmployeeStatusReportResult employeeStatus = new EmployeeStatusReportResult();
                 employeeStatus.DateRun = DateTime.Now;
@@ -99,6 +135,21 @@ namespace Avalia.Urdal.API.ReportServices
                 employeeStatus.TotalWorkingDays = totalWorkingDays;
                 employeeStatus.UserId = user.Id;
                 employeeStatus.EmployeeName = user.Name;
+
+                if (user.Employee_DepartmentId != null && user.Employee_DepartmentId > 0)
+                {
+                    var department = allDepartments.FirstOrDefault(x => x.Id == user.Employee_DepartmentId);
+                    if (department != null)
+                    {
+                        employeeStatus.Department_Name = department.Name;
+                    }
+                }
+
+                if (userFieldOfExpertise != null)
+                {
+                    employeeStatus.Employee_FieldofExpertise_Name = userFieldOfExpertise.Name;
+                }
+
                 decimal normalWorkingHours = _configuration.GetValue<decimal>("NormalWorkingHours");
                 employeeStatus.TotalWorkingHours = totalWorkingDays * normalWorkingHours;
 
@@ -108,7 +159,7 @@ namespace Avalia.Urdal.API.ReportServices
                 employeeStatus.TimeOffs = new List<EmployeeStatusReportPerEntry>();
                 employeeStatus.Rates = new List<EmployeeStatusReportPerEntry>();
 
-                if (employeeHours != null && employeeHours.Count > 0)
+                if (employeeHours != null && employeeHours.Any())
                 {
                     {
                         var workingHours = employeeHours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING && x.Work_Id != null && !nonBillableWorkTypesIds.Contains((int)x.Work_Id))
@@ -217,22 +268,35 @@ namespace Avalia.Urdal.API.ReportServices
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
+                var lang = _authServices.GetSystemLang();
+                var allTranslations = await _translationRepository.GetAll();
+
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
                 foreach (var record in records)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = "Ansatt";
+                    worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.employee", lang, allTranslations); // "Ansatt";
                     worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                     worksheet.Cells[$"B{row}"].Value = record.EmployeeName;
                     worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
 
+
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = "Dato";
+                    worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, allTranslations);
+                    worksheet.Cells[$"B{row}"].Value = record.Department_Name;
+
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.fieldOfExpertise", lang, allTranslations);
+                    worksheet.Cells[$"B{row}"].Value = record.Employee_FieldofExpertise_Name;
+
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.date", lang, allTranslations); // "Dato";
                     worksheet.Cells[$"B{row}"].Value = record.DateRun.ToString("dd.MM.yyyy");
+
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = "Periode";
+                    worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.employee.period", lang, allTranslations); // "Periode";
                     worksheet.Cells[$"B{row}"].Value = $"{record.FromDate.ToString("dd.MM.yyyy")}-{record.TillDate.ToString("dd.MM.yyyy")}";
                     row++;
                     worksheet.Cells[$"A{row}"].Value = "Antall arbeidsdager";
@@ -242,13 +306,13 @@ namespace Avalia.Urdal.API.ReportServices
                     worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(record.TotalWorkingHours);
 
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = "Nummer";
+                    worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, allTranslations); // "Nummer";
                     worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"B{row}"].Value = "Navn";
+                    worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.props.name", lang, allTranslations); // "Navn";
                     worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"C{row}"].Value = "Timer";
+                    worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.layout.timer", lang, allTranslations); // "Timer";
                     worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"D{row}"].Value = "Faktura";
+                    worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoice", lang, allTranslations); // "Faktura";
                     worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
 
                     if (record.TotalWorkingHours == 0)

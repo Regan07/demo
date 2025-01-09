@@ -35,10 +35,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<AbsenceType> _absenceTypeRepo;
+        private readonly IDBRepository<MonthLock> _monthLockRepo;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Permission> _permissionsRepository;
         private readonly ICommonSettingService _commonSettingService;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<Department> _departmentRepository;
 
 
         private readonly List<string> TimerOthersPermissions = new List<string>
@@ -56,19 +59,25 @@ namespace Avalia.Urdal.API.Controllers
              IAuthServices authServices, IDBRepository<AbsenceType> absenceTypeRepo,
              IDBRepository<User> usersRepository,
              IDBRepository<Permission> permissionsRepository,
+             IDBRepository<MonthLock> monthLockRepo,
              ISyncForIntegrations syncForIntegrations,
-             ICommonSettingService commonSettingService)
+             ICommonSettingService commonSettingService,
+             IDBRepository<OrderOverview> orderOverviewRepository, 
+             IDBRepository<Department> departmentRepository)
         {
             _dBRepository = commonManipulations;
             _dBProcedureManipulations = dBProcedureManipulations;
             _authServices = authServices;
             _systemConfigRepository = systemConfigRepository;
             _absenceTypeRepo = absenceTypeRepo;
+            _monthLockRepo = monthLockRepo;
             _usersRepository = usersRepository;
             _permissionsRepository = permissionsRepository;
             _holidaysRepository = holidaysRepository;
             _commonSettingService = commonSettingService;
             _syncForIntegrations = syncForIntegrations;
+            _orderOverviewRepository = orderOverviewRepository;
+            _departmentRepository = departmentRepository;
         }
 
         [HttpGet]
@@ -407,6 +416,14 @@ namespace Avalia.Urdal.API.Controllers
             return hours;
         }
 
+        [HttpGet]
+        [Route("locked_months/{userId}")]
+        public async Task<ActionResult<List<MonthLock>>> IsMonthLocked(int userId)
+        {
+            var monthlocks = await _monthLockRepo.GetMultiple(x => x.User_Id == userId);
+            return monthlocks.ToList();
+        }
+
         [HttpPost]
         [Route("export")]
         public async Task<ActionResult<string>> Export([FromServices] IHoursService hoursService, HoursFilter filter)
@@ -476,7 +493,6 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Hour>> Post(
-            [FromServices] IDBRepository<Order> orderRepo,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] ITimeAndLeaveServices timeAndLeaveServices,
             Hour obj)
@@ -519,6 +535,8 @@ namespace Avalia.Urdal.API.Controllers
                 obj.IsAddedToOverview = true;
             }
 
+            obj.FieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
             var newObj = await _dBRepository.Add(obj);
 
             //notify hr responsible if is a leave
@@ -536,6 +554,23 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return newObj;
+        }
+
+        private async Task<int> getCurrentUserFieldOfExpertiseId()
+        {
+            int userFieldOfExpertiseId = 0;
+            var userId = _authServices != null ? _authServices.GetUserId() : -1;
+            var userObj = await _usersRepository.GetById(userId);
+            if (userObj != null && userObj.Employee_DepartmentId != null && userObj.Employee_DepartmentId > 0)
+            {
+                var departmentObj = await _departmentRepository.GetById(userObj.Employee_DepartmentId ?? 0);
+                if (departmentObj != null)
+                {
+                    userFieldOfExpertiseId = departmentObj.FieldOfExpertiseId ?? 0;
+                }
+            }
+
+            return userFieldOfExpertiseId;
         }
 
         [HttpPut("{id}")]
@@ -601,10 +636,16 @@ namespace Avalia.Urdal.API.Controllers
                     // if the hours are approved, sync it to tripletex!
                     await _syncForIntegrations.SyncTheApprovedHour(new List<Hour>() { newObj });
                 }
-                else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
+                else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED)
                 {
-                    // if the hour is not approved, delete it from tripletex!
-                    await _syncForIntegrations.RemoveTheHourEntry(new List<Hour>() { newObj });
+                    if(!string.IsNullOrEmpty(newObj.Tripletex_Id))
+                    {
+                        // if the hour is not approved, delete it from tripletex!
+                        await _syncForIntegrations.RemoveTheHourEntry(new List<Hour>() { newObj });
+                    }
+
+                    //check if hour entry was already added to orderoverview, if yes, then delete it
+                    await deleteRespectiveOrderOverviewRecord(newObj);
                 }
                 return newObj;
             }
@@ -694,6 +735,8 @@ namespace Avalia.Urdal.API.Controllers
             var userId = _authServices.GetUserId();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
 
+            var fieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
+
             foreach (var hour in hours)
             {
                 var obj = CommonHelper.Clone(hour);
@@ -734,6 +777,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.State = Constants.HOUR_STATE_APPROVED;
                 }
 
+                obj.FieldOfExpertiseId = fieldOfExpertiseId;
                 var newObj = await _dBRepository.Add(obj);
 
                 //notify hr responsible if is a leave
@@ -749,10 +793,16 @@ namespace Avalia.Urdal.API.Controllers
                     // if the hours are approved, sync it to tripletex!
                     await _syncForIntegrations.SyncTheApprovedHour(new List<Hour>() { newObj });
                 } 
-                else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
+                else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED)
                 {
-                    // if the hour is not approved, delete it from tripletex!
-                    await _syncForIntegrations.RemoveTheHourEntry(new List<Hour>() { newObj });
+                    if(!string.IsNullOrEmpty(newObj.Tripletex_Id))
+                    {
+                        // if the hour is not approved, delete it from tripletex!
+                        await _syncForIntegrations.RemoveTheHourEntry(new List<Hour>() { newObj });
+                    }
+
+                    //check if hour entry was already added to orderoverview, if yes, then delete it
+                    await deleteRespectiveOrderOverviewRecord(newObj);
                 }
 
                 result.Add(newObj);
@@ -838,9 +888,15 @@ namespace Avalia.Urdal.API.Controllers
                         
                         approvedHoursToSyncOnTripletex.Add(newObj);
                     }
-                    else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED && !string.IsNullOrEmpty(newObj.Tripletex_Id))
+                    else if (newObj.State == Constants.HOUR_STATE_NOT_APPROVED)
                     {
-                        removeHoursFromTripletex.Add(newObj);
+                        if(!string.IsNullOrEmpty(newObj.Tripletex_Id))
+                        {
+                            removeHoursFromTripletex.Add(newObj);
+                        }
+
+                        //check if hour entry was already added to orderoverview, if yes, then delete it
+                        await deleteRespectiveOrderOverviewRecord(newObj);
                     }
                 }
 
@@ -875,7 +931,6 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(
-            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -884,11 +939,7 @@ namespace Avalia.Urdal.API.Controllers
                 // RemoveAbsenceHours(obj);
                 await _dBRepository.Delete(obj);
                 //delete overview entry
-                var overviewObj = await orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
-                if (overviewObj != null)
-                {
-                    await orderOverviewRepository.Delete(overviewObj);
-                }
+                await deleteRespectiveOrderOverviewRecord(obj);
 
                 return true;
             }
@@ -901,7 +952,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(
-            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
@@ -911,17 +961,27 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     await _dBRepository.Delete(obj);
                     //delete overview entry
-                    var overviewObj = await orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
-                    if (overviewObj != null)
-                    {
-                        await orderOverviewRepository.Delete(overviewObj);
-                    }
+                    await deleteRespectiveOrderOverviewRecord(obj);
                 }
                 return true;
             }
             else
             {
                 return NotFound();
+            }
+        }
+
+        private async Task deleteRespectiveOrderOverviewRecord(Hour obj)
+        {
+            //delete overview entry
+            var overviewObj = await _orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && x.Entry_Id == obj.Id);
+            if (overviewObj != null)
+            {
+                if(overviewObj.Invoice_Id != null && overviewObj.Invoice_Id != 0)
+                {
+                    throw new Exception("Cannot perform the action! The respective orderline is invoiced!");
+                }
+                await _orderOverviewRepository.Delete(overviewObj);
             }
         }
 

@@ -93,6 +93,15 @@ namespace Avalia.Urdal.BLL
             CreateMap<EquipmentRefrigerantDetail, EquipmentRefrigerantDetailViewModel>();
             CreateMap<UnitMatrix, UnitMatrixViewModel>();
             CreateMap<OrderOverviewViewModel, OrderOverviewViewModelForRentalApprovalPage>();
+            CreateMap<CommonSetting, CommonSettingForInvoiceRendering>();
+            CreateMap<TripletexSupplierProduct, TripletexSupplierProductWithReSaleProduct>();
+            CreateMap<Hour, HourView>();
+            CreateMap<InvoicePaginationModel, InvoiceReportModelPerInvoiceRow>();
+            CreateMap<ToDo, TaskView>();
+            CreateMap<InvoiceItem, InvoiceItemForNordea>();
+            CreateMap<WarehouseReceivedOrder, WarehouseReceivedOrderWrapperForCost>();
+            CreateMap<OrderOverview, ToPickProducts>();
+            CreateMap<OrderOverview, PickedProducts>();
         }
     }
 }

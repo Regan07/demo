@@ -29,18 +29,21 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferOrderOverview> _offerOrderRepository;
         private readonly IDBRepository<Offer> _offersRepository;
         private readonly IAuthServices _authServices;
+        private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<Currency> _currencyRepository;
         public OfferOrderOverviewController(IOfferOrderOverviewService offerOverviewServices,
             IDBRepository<OfferOrderOverview> offerOrderRepository,
             IDBRepository<Offer> offersRepository,
             IAuthServices authServices,
-            IDBRepository<Currency> currencyRepository)
+            IDBRepository<Currency> currencyRepository,
+            ILoggerManager loggerManager)
         {
             _offerOverviewServices = offerOverviewServices;
             _offerOrderRepository = offerOrderRepository;
             _authServices = authServices;
             _offersRepository = offersRepository;
             _currencyRepository = currencyRepository;
+            _loggerManager = loggerManager;
         }
 
         [HttpPost]
@@ -66,6 +69,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), tenantProvider.GetConnectionStringId(), query));
             return result;
+        }
+
+        [HttpPut]
+        [Route("update_package_contents_as_comments/{materialId}/{count}")]
+        public async Task<ActionResult<bool>> UpdatePackageCommentsFromContents(int materialId, int count)
+        {
+            return await _offerOverviewServices.UpdateCommentFromPackageContents(materialId, count);
         }
 
         [HttpPut("{id}")]
@@ -95,6 +105,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<OfferOrderOverview>> Post(OfferOrderOverview obj)
         {
+            var offerObj = await _offersRepository.GetById(obj.Offer_Id);
+
             int userId = _authServices.GetUserId();
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
@@ -103,13 +115,21 @@ namespace Avalia.Urdal.API.Controllers
             obj.Order_Index = Int32.MaxValue;
             var newObj = await _offerOrderRepository.Add(obj);
 
+            if (offerObj != null && offerObj.IsFixedPriceOffer == true)
+            {
+                var result = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == obj.Offer_Id);
+
+                await _offerOverviewServices.AddAllRowsToFixedPriceRow(result.ToList());
+            }
+
             return newObj;
         }
 
         [HttpPost]
         [Route("bulk_save/{order_id}")]
         public async Task<ActionResult<List<OfferOrderOverview>>> BulkSave(int order_id,
-            [FromBody] List<OfferOrderOverview> items)
+            [FromBody] List<OfferOrderOverview> items,
+            bool fromPWA = false)
         {
             int userId = _authServices.GetUserId();
             List<OfferOrderOverview> result = new List<OfferOrderOverview>();
@@ -118,10 +138,32 @@ namespace Avalia.Urdal.API.Controllers
             if (items != null && items.Count > 0)
             {
                 int orderIndex = 0;
-                foreach (var item in items)
+                foreach (var orderviewItem in items)
                 {
-                    orderIndex++;
-                    item.Order_Index = orderIndex;
+                    //validate for already updated
+                    var existingMaterialsForValidation = existingItems;
+                    foreach (var offerMaterialObj in items)
+                    {
+                        if (offerMaterialObj.Id != 0)
+                        {
+                            var existingObj = existingMaterialsForValidation.FirstOrDefault(x => x.Id == offerMaterialObj.Id);
+                            if (existingObj != null && existingObj.Modified_On != null && offerMaterialObj.Modified_On != null
+                                && CommonHelper.TrimMilliseconds(existingObj.Modified_On.Value) > CommonHelper.TrimMilliseconds(offerMaterialObj.Modified_On.Value))
+                            {
+                                //_loggerManager.LogError("From UI Date => " + offerMaterialObj.Modified_On.Value);
+                                //_loggerManager.LogError("Existing Date => " + existingObj.Modified_On.Value);
+                                //throw new Exception("Cannot update! Found latest data in DB.");
+                            }
+                        }
+                    }
+
+                    var item = CommonHelper.Clone(orderviewItem);
+
+                    if (!fromPWA)
+                    {
+                        orderIndex++;
+                        item.Order_Index = orderIndex;
+                    }
 
                     item.Offer_Id = order_id;
                     if (item.Id == 0)
@@ -130,8 +172,10 @@ namespace Avalia.Urdal.API.Controllers
                         item.Created_On = DateTime.Now;
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
+
+                        item = _offerOverviewServices.DoAllSummingForOrderOverview(item);
+
                         var newObj = await _offerOrderRepository.Add(item);
-                        result.Add(newObj);
                     }
                     else
                     {
@@ -145,16 +189,47 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
+                        
+                        item = _offerOverviewServices.DoAllSummingForOrderOverview(item);
+
                         var newObj = await _offerOrderRepository.Update(item);
-                        result.Add(newObj);
+
+                        if (fromPWA)
+                        {
+                            if (item.IsPackage == true)
+                            {
+                                await _offerOverviewServices.UpdateDataOnChildrenAndNestedChildren(offerObj, item);
+                            }
+                            else
+                            {
+                                await _offerOverviewServices.UpdateCalculationOnRelatedParentData(offerObj, item);
+                            }
+                        }
+
                     }
                 }
+                var updatedItems = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == order_id);
+                result = updatedItems.ToList();
                 if (offerObj != null && offerObj.IsFixedPriceOffer == true)
                 {
                     await _offerOverviewServices.AddAllRowsToFixedPriceRow(result);
                 }
             }
             return result;
+        }
+
+        [HttpPost]
+        [Route("set_saleprice_for_fixedprice/{offerId}")]
+        public async Task CalculateSalePriceForFixedPriceRow(int offerId)
+        {
+            var allOrderOverviews = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == offerId);
+
+            var fixedPriceRow = allOrderOverviews.FirstOrDefault(x => x.IsFixedPriceRow == true);
+
+            if (fixedPriceRow != null)
+            {
+                await _offerOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
+            }
         }
 
         [HttpPost]
@@ -290,6 +365,69 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.VismaBusiness_Id = null;
             orderOverViewClone.Order_Index = null;
             return orderOverViewClone;
+        }
+
+        [HttpPost]
+        [Route("get_vat_and_saletype_for_new_orderproduct/{offer_id}/{product_id}")]
+        public async Task<ActionResult<VatAndCustomerSaleType>> GetVatValueForNewOrderProduct(
+            [FromServices] IDBRepository<Product> productRepository,
+            [FromServices] IDBRepository<ProductTax> productTaxRepository,
+            [FromServices] IDBRepository<Customer> _customersRepository,
+            [FromServices] IDBRepository<CustomerSaleType> _customerSaleTypesRepository,
+            int offer_id, int product_id)
+        {
+            decimal vat = 0;
+            var defaultVat = await productTaxRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            var productObj = await productRepository.GetById(product_id);
+            if (productObj != null)
+            {
+                if (productObj.VATId != null)
+                {
+                    vat = (decimal)productObj.VATId;
+                }
+                else
+                {
+                    vat = 25;
+                }
+            }
+            else
+            {
+                if (defaultVat != null)
+                {
+                    vat = defaultVat.Percentage;
+                }
+                else
+                {
+                    vat = 25;
+                }
+            }
+            var offerObj = await _offersRepository.GetById(offer_id);
+            CustomerSaleType customerSaleTypeObj = null;
+
+            if (offerObj != null && offerObj.Customer_Id != null && offerObj.Customer_Id > 0)
+            {
+                var customerObj = await _customersRepository.GetById((int)offerObj.Customer_Id);
+                if (customerObj != null && customerObj.SaleTypeId != null && customerObj.SaleTypeId > 0)
+                {
+                    customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                }
+            }
+            if (customerSaleTypeObj != null)
+            {
+                if (customerSaleTypeObj.DefaultVatValue != null)
+                {
+                    vat = customerSaleTypeObj.DefaultVatValue ?? 0;
+                }
+            }
+
+            if (customerSaleTypeObj == null)
+            {
+                customerSaleTypeObj = new CustomerSaleType();
+            }
+            VatAndCustomerSaleType vatAndCustomerSaleType = new VatAndCustomerSaleType();
+            vatAndCustomerSaleType.Vat = vat;
+            vatAndCustomerSaleType.CustomerSaleType = customerSaleTypeObj;
+            return vatAndCustomerSaleType;
         }
 
         [HttpPost]

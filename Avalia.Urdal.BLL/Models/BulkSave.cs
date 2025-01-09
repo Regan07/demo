@@ -17,6 +17,7 @@ namespace Avalia.Urdal.BLL.Models
     public class InvoiceItemBulkSave
     {
         public List<InvoiceItem> Items { get; set; }
+        public bool DoStockReverse { get; set; }
     }
 
     public class BulkSaveInvoiceChecklist

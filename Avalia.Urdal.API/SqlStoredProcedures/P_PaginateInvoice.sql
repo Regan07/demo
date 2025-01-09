@@ -19,7 +19,9 @@
 	@dueDateFrom datetime,
 	@dueDateTill datetime,
 	@totalExVatFrom decimal,
-	@totalExVatTo decimal
+	@totalExVatTo decimal,
+	@completionType int,
+	@mailStatus varchar(255)
 
 AS  
 BEGIN  
@@ -43,6 +45,7 @@ BEGIN
 								OR [Order].Parent_Invoice_Id IN (SELECT Id FROM Invoice WHERE Order_Id = @orderId)
 								))
 		AND (@projectId = 0 OR [Order].Project_Id = @projectId)
+		AND (@completionType = 0 OR [Invoice].Completion_Type = @completionType)
 		AND (@customerId  = 0 OR (Invoice.OrderCustomer_Id = @customerId OR Invoice.Customer_Id = @customerId))
 		AND (@projectleadid = 0 OR @projectleadid = [Order].ProjectLead_Id) -- ProjectLead filter
 		AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
@@ -55,10 +58,23 @@ BEGIN
 		AND (Invoice.Invoice_Date <= @invoiceDateTill OR @invoiceDateTill IS NULL)
 		AND (Invoice.Due_Date >= @dueDateFrom OR @dueDateFrom IS NULL)
 		AND (Invoice.Due_Date <= @dueDateTill OR @dueDateTill IS NULL)
-		AND ((@totalExVatFrom > 0 AND @totalExVatTo > 0 AND (Invoice.Total_Sum >= @totalExVatFrom AND Invoice.Total_Sum <= @totalExVatTo))
-				OR (@totalExVatFrom > 0 AND @totalExVatTo = 0 AND Invoice.Total_Sum >= @totalExVatFrom)
-				OR (@totalExVatTo > 0 AND @totalExVatFrom = 0 AND Invoice.Total_Sum <= @totalExVatTo)
-				OR (@totalExVatTo = 0 AND @totalExVatFrom = 0))
+		AND (
+				-- Case when both @totalExVatFrom and @totalExVatTo are provided (including 0)
+				(@totalExVatFrom IS NOT NULL AND @totalExVatTo IS NOT NULL
+					AND Invoice.Total_Sum >= @totalExVatFrom 
+					AND Invoice.Total_Sum <= @totalExVatTo)
+
+				-- Case when only @totalExVatFrom is provided (including 0) and @totalExVatTo is NULL
+				OR (@totalExVatFrom IS NOT NULL AND @totalExVatTo IS NULL
+					AND Invoice.Total_Sum >= @totalExVatFrom)
+
+				-- Case when only @totalExVatTo is provided (including 0) and @totalExVatFrom is NULL
+				OR (@totalExVatTo IS NOT NULL AND @totalExVatFrom IS NULL
+					AND Invoice.Total_Sum <= @totalExVatTo)
+
+				-- Case when both are NULL, no filter is applied
+				OR (@totalExVatFrom IS NULL AND @totalExVatTo IS NULL)
+			)
         AND ((Invoice.Number LIKE ''%'' + @search + ''%'')
 				OR (Invoice.CustomerName LIKE ''%'' + @search + ''%'')
 				OR (Invoice.OrderCustomerName LIKE ''%'' + @search + ''%''))
@@ -69,6 +85,7 @@ BEGIN
 	  Select 
 		CustomersWithRowNumbers_3.*,
 		MailSentHistory.Smtp2GoMessage As Smtp2GoMessage,
+		MailSentHistory.MailStatusUpdatedAt As MailStatusUpdatedAt,
 		MailSentHistory.MailStatus As MailStatus
 		from
 	(
@@ -83,12 +100,18 @@ BEGIN
 		[Order].Name As Order_Name,
 		[Order].Project_Id As Order_Project_Id,
 		[Order].Number As Order_Number,
+		[Order].Type_Id As Order_Type_Id,
+		[OrderType].Name As Order_Type_Name,
 		ProjectLead.Name AS ProjectLead_Name,
 		[Order].DepartmentId AS Order_Department_Id,
+		[Order].Responsible_Id AS Order_Responsible_Id,
+		[Department].Name As Order_Department_Name,
 		--ProjectLead.DepartmentIds AS ProjectLead_DepartmentIds,
 		CurrentInvoiceActivity.MailId As MailId
 		FROM Invoice
 		LEFT JOIN [Order]  ON [Order].Id = Invoice.Order_Id
+		LEFT JOIN [OrderType]  ON [OrderType].Id = [Order].Type_Id
+		LEFT JOIN [Department] On [Department].Id = [Order].DepartmentId
 		LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = [Order].ProjectLead_Id
 		LEFT JOIN (
 			SELECT Invoice_Id, MAX(Id) AS MaxId
@@ -100,14 +123,15 @@ BEGIN
     ) AS CustomersWithRowNumbers) AS CustomersWithRowNumbers_2
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)) AS CustomersWithRowNumbers_3
 	LEFT JOIN MailSentHistory ON MailSentHistory.MailId = CustomersWithRowNumbers_3.MailId
+	WHERE (@mailStatus = '''' OR (MailSentHistory.MailStatus = @mailStatus))
     '
 
     EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @status varchar(255), @orderId int, @customerId int, @parentInvoiceId int,
 									@projectId int, @projectleadid int, @departmentIds NVARCHAR(max), @orderCustomerIds varchar(max), @invoiceToIds varchar(max), 
-									@invoiceDateFrom datetime, @invoiceDateTill datetime, @dueDateFrom datetime, @dueDateTill datetime, @totalExVatFrom decimal, @totalExVatTo decimal',
+									@invoiceDateFrom datetime, @invoiceDateTill datetime, @dueDateFrom datetime, @dueDateTill datetime, @totalExVatFrom decimal, @totalExVatTo decimal, @completionType int, @mailStatus varchar(255)',
                                     @offset, @limit, @search, @SortColumn, @sortOrder, @status, @orderId, @customerId, @parentInvoiceId, 
 									@projectId, @projectleadid, @departmentIds, @orderCustomerIds, @invoiceToIds, 
-									@invoiceDateFrom, @invoiceDateTill, @dueDateFrom, @dueDateTill, @totalExVatFrom, @totalExVatTo
+									@invoiceDateFrom, @invoiceDateTill, @dueDateFrom, @dueDateTill, @totalExVatFrom, @totalExVatTo, @completionType, @mailStatus
 
 
     EXEC sp_recompile P_PaginateInvoice

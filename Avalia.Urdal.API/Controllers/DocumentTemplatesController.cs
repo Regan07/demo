@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
                 name = Request.Form["name"];
             }
 
-            if (files != null && files.Count > 0)
+            if (files != null && files.Any())
             {
                 var file = files[0];
                 string storagePath = CommonHelper.GetTempFolderPath();
@@ -185,14 +185,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_template_variables")]
-        public async Task<ActionResult<TemplateVariablesView>> GetTemplateVariables(
-            [FromServices] IAuthServices authServices,
-            [FromServices] IWebHostEnvironment hostingEnvironment,
-            int module)
+        public async Task<ActionResult<TemplateVariablesView>> GetTemplateVariables(int module)
         {
-            TemplateVariablesView templateVariablesView = new TemplateVariablesView();
+            TemplateVariablesView templateVariablesView = new TemplateVariablesView()
+            {
+                SharePointFields = new List<SharePointField>(),
+                ModuleFields = new List<SharePointField>()
+            };
             // int userId = authServices.GetUserId();
-            templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
+            try
+            {
+                templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
+            } catch
+            {
+                // No permission to read sharepoint fields
+            }
             templateVariablesView.ModuleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             return templateVariablesView;
         }
@@ -212,7 +219,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<ModuleWithFieldsList>> GetPlaceholderFieldsByModules(
             List<int> moduleIds)
         {
-            if (moduleIds != null && moduleIds.Count > 0)
+            if (moduleIds != null && moduleIds.Any())
             {
                 List<ModuleWithFieldsList> moduleWithFields = new List<ModuleWithFieldsList>();
                 foreach (int module in moduleIds)
@@ -222,6 +229,7 @@ namespace Avalia.Urdal.API.Controllers
                     moduleWithField.Fields = _moduleFolderServices.GetModuleFieldsByModule(module);
                     moduleWithFields.Add(moduleWithField);
                 }
+
                 return moduleWithFields;
             }
             else

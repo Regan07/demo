@@ -22,6 +22,8 @@ using System.IO;
 using Microsoft.AspNetCore.Hosting;
 using HtmlAgilityPack;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DTO;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -46,11 +48,29 @@ namespace Avalia.Urdal.API.Controllers
             _hostingEnvironment = hostingEnvironment;
         }
 
+        [HttpGet("tenant_translations/{domain}/{secret}")]
+        public async Task<ActionResult<List<DAL.Models.Translation>>> Get(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            string domain, string secret)
+        {
+            if (secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<DAL.Models.Translation> translationsRepo = new DBRepository<DAL.Models.Translation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var result = await translationsRepo.GetAll();
+            return result.OrderBy(x => x.SectionKey).ToList();
+        }
+
         [HttpPost]
         [Route("get_equipment_info")]
         public async Task<ActionResult<OpenApiEquipmentResponseModel>> GetEquipmentInfo(
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             OpenApiEquipmentRequestModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
@@ -72,6 +92,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (equipment != null)
                 {
                     IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    
                     IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, _connectionStringProvider, tenant);
                     
                     DynamicParameters parameters = new DynamicParameters();
@@ -83,85 +104,52 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
 
-                        result.CalculatedLastVisitDate = result.CalculatedLastVisitDate == null ? result.LastService : result.CalculatedLastVisitDate;
-                        if (result.CalculatedNextVisitDate == null && result.CalculatedLastVisitDate != null)
-                        {
-                            result.CalculatedNextVisitDate = result.CalculatedLastVisitDate.Value.AddMonths(result.ServiceInterval ?? 0);
-                        }
+                        IDBRepository<InspectionControlType> inspectionControlTypeRepository = new DBRepository<InspectionControlType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository = new DBRepository<EquipmentInspectionDetail>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                        result.Next_Visit = result.CalculatedNextVisitDate;
-                        result.Last_Visit = result.CalculatedLastVisitDate;
-
+                        // COMMNENTED THIS SINCE IT IS ASKED TO REMOVE HERE: #23100
                         // checklist is approved flag logics
-                        IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                        var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == result.Id && x.Is_Approved == true);
-                        if (equipmentChecklists != null && equipmentChecklists.Any())
+                        //IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        //var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == result.Id && x.Is_Approved == true);
+                        //if (equipmentChecklists != null && equipmentChecklists.Any())
+                        //{
+                        //    var equipmentChecklistsTemplateIds = equipmentChecklists.Select(x => x.Checklist_Template_Id ?? 0).ToList().Distinct();
+                        //    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        //    var checklistObj = checklistRepository.GetSingle(x => equipmentChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
+                        //    if (checklistObj != null)
+                        //    {
+                        //        result.Is_Approved = true;
+                        //    }
+                        //}
+
+                        IDBRepository<EquipmentDetail> equipmentDetailRepo = new DBRepository<EquipmentDetail>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<EquipmentDetailType> equipmentDetailTypeRepo = new DBRepository<EquipmentDetailType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                        result.Details = await equipmentDetailRepo.GetAll();
+                        result.DetailTypes = await equipmentDetailTypeRepo.GetMultiple(x => x.EquipmentId == equipmentObj.Id);
+
+                        //
+                        result.InspectionDetails = await dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentObj.Id);
+
+                        //
+                        IDBRepository<RelatedEquipmentParts> relatedEquipmentPartsRepo = new DBRepository<RelatedEquipmentParts>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        result.RelatedParts = await relatedEquipmentPartsRepo.GetMultiple(x => x.EquipmentId == equipmentObj.Id);
+
+                        if (equipmentObj != null && equipmentObj.Type_Id != null && equipmentObj.Type_Id > 0)
                         {
-                            var equipmentChecklistsTemplateIds = equipmentChecklists.Select(x => x.Checklist_Template_Id ?? 0).ToList().Distinct();
-                            IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                            var checklistObj = checklistRepository.GetSingle(x => equipmentChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
-                            if (checklistObj != null)
-                            {
-                                result.Is_Approved = true;
-                            }
+                            IDBRepository<RelatedEquipmentType> relatedEquipmentTypesRepo = new DBRepository<RelatedEquipmentType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                            var equipmenttypeid = equipmentObj.Type_Id ?? 0;
+
+                            var allRelatedTypes = await relatedEquipmentTypesRepo.GetAll();
+
+                            result.RelatedTypes = allRelatedTypes.Where(record => record.EquipmentType != null &&
+                                             record.EquipmentType.Trim('[', ']')
+                                                           .Split(',')
+                                                           .Select(s => s.Trim())
+                                                           .Select(int.Parse)
+                                                           .Contains(equipmenttypeid));
                         }
-
-
-                        // If Inspection By Order
-                        if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
-                        {
-                            // Check if Equipment next inspection date is in past days, then set status to overdue
-                            if (result.CalculatedNextVisitDate != null && result.CalculatedNextVisitDate < DateTime.Today)
-                            {
-                                result.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
-                                result.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
-                            }
-
-                            // Get Equipment inspection status
-                            var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == equipmentObj.Id && x.Date != null);
-                            if (allInspections != null && allInspections.Any())
-                            {
-
-                                if (result.Is_Approved != true && result.EquipmentInspectionId > 0)
-                                {
-                                    // check with inspections checklists
-                                    IDBRepository<InspectionChecklist> inspectionChecklistRepository = new DBRepository<InspectionChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                    var inspectionChecklists = await inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == result.EquipmentInspectionId && x.Is_Approved == true); 
-                                    if (inspectionChecklists != null && inspectionChecklists.Any())
-                                    {
-                                        var inspectionChecklistsTemplateIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).ToList().Distinct();
-                                        IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                                        var checklistObj = checklistRepository.GetSingle(x => inspectionChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
-                                        if (checklistObj != null)
-                                        {
-                                            result.Is_Approved = true;
-                                        }
-                                    }
-                                }
-
-                                // now this will returned from the proc
-                                //var inspectionForStatus = new Inspection();
-
-                                //var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == "not_approved");
-                                //if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
-                                //else
-                                //{
-                                //    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == "not_controlled");
-                                //    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
-                                //    else // Find last completed inspection status and set, it can be either approved or repaired_approved
-                                //    {
-                                //        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                //        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
-                                //    }
-                                //}
-                                //if (inspectionForStatus != null)
-                                //{
-                                //    result.EquipmentInspectionStatus = inspectionForStatus.Status;
-                                //    result.EquipmentInspectionId = inspectionForStatus.Id;
-                                //}
-                            }
-                        }
-
                     }
                 }
             }
@@ -173,6 +161,52 @@ namespace Avalia.Urdal.API.Controllers
                 result.Equipment_As_Machine = systemConfig.Equipment_As_Machine;
             }
             result.NotUsingSharePoint = tenant.NotUsingSharePoint;
+
+            result.HasDocuments = false;
+            
+            try
+            {
+                //
+                if (result.NotUsingSharePoint == true)
+                {
+                    // azure
+                    result.HasDocuments = true;
+                }
+                else
+                {
+                    // sharepoint
+                    IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+                    if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.AccessToken) && !string.IsNullOrEmpty(result.SharePoint_Id))
+                    {
+                        var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                        var items = await secondarySharePointGraphServices.GetFolderItems(result.SharePoint_Id, accessToken, sharePointSetting);
+                        if (items != null && items.Any())
+                        {
+                            var sharepointIds = items.Select(x => x.Id).ToList();
+                            IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
+                            var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
+                            items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
+
+                            if (items != null && items.Any())
+                            {
+                                result.HasDocuments = true;
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+
+            }
+            IDBRepository<CommonSetting> commonSettingRepo= new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var commonSetting = await commonSettingRepo.GetSingle(x => x.Id != 0);
+            result.InspectionCompanyName = commonSetting.CaseBusiness;
+            result.InspectionCompanyLogo = systemConfig.Certification_Logo;
+
             return result;
         }
 
@@ -231,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
 
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
@@ -306,7 +340,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
 
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
@@ -365,7 +399,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("sharepoint_get_subfolder_items/{id}")]
-        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems([FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             string id, OpenApiAuthorizationModel model)
@@ -439,20 +474,73 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("azure_get_folder_items/{equipment_id}")]
-        public ActionResult<AzureItemsAndCurrentPath> GetFolderItems(
-            int id, OpenApiAuthorizationModel model)
+        [Route("get_azurestoragesetting")]
+        public async Task<ActionResult<AzureStorageSetting>> Get(
+            [FromServices] IConfiguration configuration,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            OpenApiAuthorizationModel model
+            )
         {
-            // int module_id = (int)ModuleIdConstants.EQUIPMENT;
+
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<AzureStorageSetting> azureStorageSettingRepo = new DBRepository<AzureStorageSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var azureStorageSetting = await azureStorageSettingRepo.GetSingle(x => x.Id != 0);
+
+            return azureStorageSetting;
+        }
+
+        [HttpPost]
+        [Route("azure_get_folder_items")]
+        public async Task<ActionResult<AzureItemsAndCurrentPath>> GetFolderItems(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration _configuration,
+            [FromServices] IMapper _mapper,
+            string current_folder_path, OpenApiAuthorizationModel model)
+        {
+
+            if (model.Secret != _configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            int module_id = (int)ModuleIdConstants.EQUIPMENT;
             //if (string.IsNullOrEmpty(current_folder_path))
             //{
-            //    //  current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
+            //   current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
             //}
-
+            ISecondaryAzureStorageServices secondaryAzureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             AzureItemsAndCurrentPath result = new AzureItemsAndCurrentPath();
-            // result.CurrentPath = current_folder_path;
-            //result.Items = await _azureStorageServices.GetItems(current_folder_path);
+            result.CurrentPath = current_folder_path;
+            var items = await secondaryAzureStorageServices.GetItems(tenant.Domain, current_folder_path);
+
+            result.Items = items.Where(x => x.ShowInPublic == true).ToList();
+
             return result;
+        }
+
+        [HttpPost]
+        [Route("azure_download")]
+        public async Task<ActionResult<string>> Download(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration _configuration,
+            [FromServices] IMapper _mapper,
+            string current_folder_path, string file_name, OpenApiAuthorizationModel model)//file id
+        {
+            if (model.Secret != _configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            int module_id = (int)ModuleIdConstants.EQUIPMENT;
+
+            ISecondaryAzureStorageServices secondaryAzureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            string filePath = await secondaryAzureStorageServices.DownloadFile(tenant.Domain, current_folder_path, file_name);
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]

@@ -19,15 +19,10 @@ namespace Avalia.Urdal.API.Services
     public class AzureFolderServices : IAzureFolderServices
     {
         private readonly IAzureStorageServices _azureStorageServices;
-        private readonly IAuthServices _authServices;
         private readonly ISharePointFolderNames _sharePointFolderNames;
         private readonly IDBRepository<AzureStorageSetting> _azureSettingRepository;
         private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
-        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
-        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
-        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
         private readonly IDBRepository<Order> _ordersRepository;
@@ -44,23 +39,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
-        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IMapper _mapper;
-
-        private int userId = 0;
 
         public AzureFolderServices(
             IAzureStorageServices azureStorageServices,
-            IAuthServices authServices,
             ISharePointFolderNames sharePointFolderNames,
             IDBRepository<AzureStorageSetting> azureSettingRepository,
             IDBRepository<Customer> customerRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<InternalEquipment> internalEquipmentRepository,
-            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
-            IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Equipment> equipmentRepo,
@@ -76,22 +64,17 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
-            IAdminDBRepository<Tenant> tenantsRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
             IMapper mapper
             )
         {
             _azureStorageServices = azureStorageServices;
-            _authServices = authServices;
             _sharePointFolderNames = sharePointFolderNames;
             _azureSettingRepository = azureSettingRepository;
 
             _customerRepository = customerRepository;
-            _customerAddressRepository = customerAddressRepository;
             _internalEquipmentRepository = internalEquipmentRepository;
-            _contactRepository = contactRepository;
             _equipmentModelRepository = equipmentModelRepository;
-            _equipmentFabricateRepository = equipmentFabricateRepository;
-            _orderEquipmentRepository = orderEquipmentRepository;
             _buildingsRepository = buildingsRepository;
             _ordersRepository = ordersRepository;
             _equipmentRepo = equipmentRepo;
@@ -107,10 +90,8 @@ namespace Avalia.Urdal.API.Services
             _warehouseOrderRepository = warehouseOrderRepository;
             _inspectionRepository = inspectionRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
-            _tenantsRepository = tenantsRepository;
+            _serviceContractRepository = serviceContractRepository;
             _mapper = mapper;
-
-            userId = _authServices.GetUserId();
         }
 
         public async Task<string> GetRecordsFolderPath(int module, int recordId)
@@ -284,6 +265,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncInspectionFolder(obj);
                             await _inspectionRepository.Update(obj);
+                            folderId = obj.AzureSharePath;
                         }
                     }
                     break;
@@ -294,6 +276,17 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncLeadFolder(obj);
                             await _leadRepository.Update(obj);
+                            folderId = obj.AzureSharePath;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.SERVICECONTRACT:
+                    {
+                        var obj = await _serviceContractRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncServiceContractFolder(obj);
+                            await _serviceContractRepository.Update(obj);
                             folderId = obj.AzureSharePath;
                         }
                     }
@@ -668,6 +661,22 @@ namespace Avalia.Urdal.API.Services
             string name = ModuleFolderNamingHelper.GetBuildingFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.FacilityAddressFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
+            return obj;
+        }
+
+        public async Task<ServiceContract> SyncServiceContractFolder(ServiceContract obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetServiceContractFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ServiceContractFolder, name, oldName);
             obj.AzureSharePath = sPFolder.Path;
             return obj;
         }

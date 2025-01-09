@@ -15,6 +15,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Xml.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using System.Reflection.Metadata.Ecma335;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -58,12 +59,55 @@ namespace Avalia.Urdal.API.Controllers
             var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
-                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                if (offerObj.IsUserActionSubmitted == true)
                 {
                     return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
             }
             return Ok();
+        }
+
+        [HttpPost]
+        [Route("verify_order_token")]
+        public async Task<ActionResult> VerifyOrderToken(OfferOpenApiModel model)
+        {
+            var tenant = await getTenant(model);
+            if (tenant == null)
+            {
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);//invalid token
+            }
+
+            var tenantObj = await getTenantByDbName(tenant.DbName);
+
+            IDBRepository<Order> ordersRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            var offerObj = await ordersRepository.GetById(tenant.OfferId);
+            if (offerObj != null)
+            {
+                if (offerObj.IsUserActionSubmitted == true)
+                {
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+                }
+            }
+            return Ok();
+        }
+
+        [HttpPost]
+        [Route("get_content_template")]
+        public async Task<ActionResult<OfferMailStatusTemplate>> GetOfferStatusTemplate(OfferOpenApiModel model)
+        {
+            var tenant = await getTenant(model);
+            if (tenant != null)
+            {
+                var tenantObj = await getTenantByDbName(tenant.DbName);
+
+                IDBRepository<OfferMailStatusTemplate> offersTemplateRepository = new DBRepository<OfferMailStatusTemplate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                var offerTemplateObj = await offersTemplateRepository.GetSingle(x => x.Id != 0);
+                if (offerTemplateObj != null)
+                {
+                    return offerTemplateObj;
+                }
+            }
+            return null;
         }
 
         private async Task<Tenant> getTenantByDbName(string dbName)
@@ -86,19 +130,34 @@ namespace Avalia.Urdal.API.Controllers
             var tenantObj = await getTenantByDbName(tenant.DbName);
 
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<OfferStatusList> offerStatusListRepository = new DBRepository<OfferStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
             var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null
                 && new List<int>() { Constants.OFFER_STATE_ACCEPTED, Constants.OFFER_STATE_DECLINED, Constants.OFFER_STATE_CONTACT_ME }.Contains(status))
             {
-                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                if (offerObj.IsUserActionSubmitted == true)
                 {
                     return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+                }
+
+                int oldOfferStatus = offerObj.Status ?? 0;
+                int newOfferStatus = status;
+                if (oldOfferStatus != newOfferStatus)
+                {
+                    offerObj.StatusUpdatedOn = DateTime.Now;
                 }
 
                 offerObj.Status = status;
                 if (offerObj.Status == Constants.OFFER_STATE_DECLINED) offerObj.DeclinedComments = model.DeclinedComments;
                 offerObj.IsUserActionSubmitted = true;
                 await offersRepository.Update(offerObj);
+
+                var offerStatus = await offerStatusListRepository.GetSingle(x => x.Id == offerObj.Status);
+                if (offerStatus != null)
+                {
+                    offerObj.Probability = offerStatus.Probability;
+                    await offersRepository.Update(offerObj);
+                }
 
                 //add history
                 IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
@@ -116,6 +175,95 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return Ok();
+        }
+
+        [HttpPost]
+        [Route("set_order_status/{status}")]
+        public async Task<ActionResult> SetAsOrderAccepted(OfferOpenApiModel model, int status)
+        {
+            var tenant = await getTenant(model);
+            if (tenant == null)
+            {
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+            }
+
+            var tenantObj = await getTenantByDbName(tenant.DbName);
+
+            IDBRepository<Order> offersRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            var offerObj = await offersRepository.GetById(tenant.OfferId);
+            if (offerObj != null
+                && new List<int>() { Constants.CUSTOMER_OFFER_STATUS_ACCEPTED, Constants.CUSTOMER_OFFER_STATUS_DECLINED, Constants.CUSTOMER_OFFER_STATUS_CONTACT_ME }.Contains(status))
+            {
+                if (offerObj.IsUserActionSubmitted == true)
+                {
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+                }
+
+                int oldOfferStatus = offerObj.Status ?? 0;
+                int newOfferStatus = status;
+                if (oldOfferStatus != newOfferStatus)
+                {
+                    offerObj.StatusUpdatedOn = DateTime.Now;
+                }
+
+                offerObj.Status = status;
+                if (offerObj.Status == Constants.CUSTOMER_OFFER_STATUS_DECLINED) offerObj.DeclinedComments = model.DeclinedComments;
+                offerObj.IsUserActionSubmitted = true;
+                await offersRepository.Update(offerObj);
+
+                //add history
+                IDBRepository<OrderHistory> orderHistoryRepository = new DBRepository<OrderHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                await addOrderHistory(orderHistoryRepository, offerObj);
+
+                //notify the offer creater on acceptance
+                if (offerObj.Created_By != null)
+                {
+                    await notifyCreatorOfTheOrder(tenantObj, offerObj);
+                }
+            }
+            else
+            {
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+            }
+
+            return Ok();
+        }
+
+        private async Task notifyCreatorOfTheOrder(Tenant tenant, Order offer)
+        {
+            IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var userObj = await usersRepository.GetById(offer.Created_By ?? 0);
+            if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+            {
+                string status = string.Empty;
+                if (offer.Status == Constants.OFFER_STATE_DECLINED)
+                {
+                    status = "Avslått";
+                }
+                else if (offer.Status == Constants.OFFER_STATE_ACCEPTED)
+                {
+                    status = "Akseptert";
+                }
+                else if (offer.Status == Constants.OFFER_STATE_CONTACT_ME)
+                {
+                    status = "Kontakt meg";
+                }
+                string offerNumber = string.Empty;
+                if (offer.Number != null)
+                {
+                    offerNumber = $"Tilbud: {offer.Number} - {status}";
+                }
+                string webUrl = _configuration["WebUrl"];
+                string offerUrl = $"{webUrl}offers/{offer.Id}/detail";
+                string body = $"Hei {userObj.Name}, <br><br> tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLower()}.";
+                body = MailTemplatesHelper.GetInfoShareMailTemplate(body);
+
+                var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
+            }
         }
 
         private async Task notifyCreatorOfTheOffer(Tenant tenant, Offer offer)
@@ -151,7 +299,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
-                MailSender.SendMailAsync(_smtpConfiguration, smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
+                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
             }
         }
 
@@ -174,6 +322,28 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return null;
+        }
+
+        private async Task addOrderHistory(IDBRepository<OrderHistory> orderHistoryRepository, Order obj, string comments = null, string receipents = null)
+        {
+            OrderHistory orderHistory = new OrderHistory();
+            orderHistory.OrderId = obj.Id;
+            orderHistory.Status = obj.Status;
+            orderHistory.UpdatedOn = DateTime.Now;
+            if (!string.IsNullOrEmpty(receipents))
+            {
+                orderHistory.Recipients = receipents;
+            }
+
+            if (!string.IsNullOrEmpty(comments))
+            {
+                orderHistory.Comments = comments;
+            }
+            else
+            {
+                orderHistory.Comments = "Updated";
+            }
+            await orderHistoryRepository.Add(orderHistory);
         }
 
         private async Task addHistory(

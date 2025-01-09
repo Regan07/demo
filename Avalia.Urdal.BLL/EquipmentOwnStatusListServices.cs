@@ -185,15 +185,31 @@ namespace Avalia.Urdal.BLL
 
         private async Task UpdateDefaultListItem(EquipmentOwnStatusList obj)
         {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
+            //
+            if (obj.IsDefault == true)
             {
-                var allRecords = await _dBRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allRecords = await _dBRepository.GetMultiple(x => x.IsDefault == true);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsDefault).ToLower(), false);
+                        await _dBRepository.Update(item, param);
+                    }
+                }
+            }
+
+            // 
+            if (obj.AutoSetWhenDueDateIsPassed == true)
+            {
+                var allRecords = await _dBRepository.GetMultiple(x => x.AutoSetWhenDueDateIsPassed == true);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.AutoSetWhenDueDateIsPassed).ToLower(), false);
                         await _dBRepository.Update(item, param);
                     }
                 }

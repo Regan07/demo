@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -35,7 +36,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncOrderProducts(int orderId, List<OrderOverview> items);
 
         Task<Invoice> SyncInvoice(Invoice invoice);
-        Task<bool> NotSyncedInvoiceExists();
+        Task<DTO_InvoiceSimpliedModelWithErrorMessage> NotSyncedInvoiceExists();
 
 
         Task<int> GetLastInvoiceNumberFromERP();

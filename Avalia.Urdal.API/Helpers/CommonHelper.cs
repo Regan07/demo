@@ -22,6 +22,45 @@ namespace Avalia.Urdal.API.Helpers
     public static class CommonHelper
     {
 
+        public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
+        {
+            var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
+
+            if (!string.IsNullOrEmpty(phoneNumber) && match.Success)
+            {
+                return new GlobalPhoneNumberModel
+                {
+                    DialCode = "+" + match.Groups[1].Value, // Prepend '+' to the country code
+                    PhoneNumber = match.Groups[2].Value.Replace(" ", "") // Remove spaces from the phone number
+                };
+            }
+
+            return null;
+        }
+
+        public static string RgbaToHex(string rgba)
+        {
+            // Remove "rgba(" and ")" from the input string
+            string trimmed = rgba.Replace("rgba(", "").Replace(")", "");
+
+            // Split the string by comma
+            string[] parts = trimmed.Split(',');
+
+            // Parse the RGBA values
+            int red = int.Parse(parts[0].Trim());
+            int green = int.Parse(parts[1].Trim());
+            int blue = int.Parse(parts[2].Trim());
+            double alpha = double.Parse(parts[3].Trim());
+
+            // Convert RGBA to Hex
+            int alphaHex = (int)Math.Round(alpha * 255);
+
+            // Convert RGBA to Hex
+            string hex = $"#{red:X2}{green:X2}{blue:X2}{alphaHex:X2}";
+
+            return hex;
+        }
+
         public static string ToHashHmac(string key, string message)
         {
             Encoding encoding = Encoding.UTF8;
@@ -55,6 +94,10 @@ namespace Avalia.Urdal.API.Helpers
             return unixTime;
         }
 
+        public static DateTime TrimMilliseconds(DateTime dt)
+        {
+            return new DateTime(dt.Year, dt.Month, dt.Day, dt.Hour, dt.Minute, dt.Second, 0, dt.Kind);
+        }
 
         public static int GetIso8601WeekOfYear(DateTime time)
         {
@@ -103,21 +146,29 @@ namespace Avalia.Urdal.API.Helpers
 
         public static int GetNumberOfMonths(DateTime startDate, DateTime endDate)
         {
+            // Calculate the difference in months between the two dates.
             int monthsBetween = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
 
-            //if the enddate is the last date of the month, add 1 to it, so the that month will be calculated
-            var lastDateOfTheMonth = new DateTime(endDate.Year, endDate.Month, 1).AddMonths(1).AddDays(-1);
-            if (lastDateOfTheMonth == endDate)
-            {
-                endDate = endDate.AddDays(1);
-            }
+            // Check if the endDate is the last day of the month.
+            var lastDayOfEndMonth = new DateTime(endDate.Year, endDate.Month, 1).AddMonths(1).AddDays(-1);
 
-            if (endDate.Day < startDate.Day)
+            // If the endDate is the last day of the month, count it as a full month.
+            bool isEndDateLastDayOfMonth = endDate == lastDayOfEndMonth;
+
+            // If the endDate is not the last day and endDate's day is less than startDate's day, subtract one month.
+            if (!isEndDateLastDayOfMonth && endDate.Day < startDate.Day)
             {
                 monthsBetween--;
             }
 
             return monthsBetween;
+        }
+
+        public static decimal CalculateAmountInclVat(decimal amount, decimal vatPercentage)
+        {
+            if (amount == 0) return 0;
+            if (vatPercentage == 0) return amount;
+            return amount * (1 + (vatPercentage / 100));
         }
 
         public static int GetNumberOfWeeks(DateTime startDate, DateTime endDate)
@@ -571,7 +622,7 @@ namespace Avalia.Urdal.API.Helpers
             
         }
 
-        public static string GenerateCode()
+        public static string GenerateCode(int length = 7)
         {
             string alphabets = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
             string small_alphabets = "abcdefghijklmnopqrstuvwxyz";
@@ -579,7 +630,6 @@ namespace Avalia.Urdal.API.Helpers
 
             string characters = numbers;
             characters += alphabets + small_alphabets + numbers;
-            int length = 7;
             string otp = string.Empty;
             for (int i = 0; i < length; i++)
             {
@@ -719,7 +769,7 @@ namespace Avalia.Urdal.API.Helpers
             return columnName;
         }
 
-        public static bool IsValidEmail(string email)
+        public static bool IsValidEmailAddress(string email)
         {
             try
             {
@@ -730,6 +780,18 @@ namespace Avalia.Urdal.API.Helpers
             {
                 return false;
             }
+        }
+
+        public static bool IsValidEmail(string email)
+        {
+            // Regular expression for a basic email address
+            string emailPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+
+            // Regular expression for "Name <email_address>"
+            string nameAndEmailPattern = @"^[^<>]+<[^@\s]+@[^@\s]+\.[^@\s]+>$";
+
+            // Check if the input matches either the basic email or the "Name <email_address>" format
+            return Regex.IsMatch(email, emailPattern) || Regex.IsMatch(email, nameAndEmailPattern);
         }
 
         public static Dictionary<string, TValue> ToDictionary<TValue>(object obj)
@@ -1257,7 +1319,7 @@ namespace Avalia.Urdal.API.Helpers
             // Use a verbatim string literal for conciseness
             return $@"
             <!DOCTYPE html>
-            <html lang=""en"">
+            <html>
             <head>
                 <meta charset=""UTF-8"">
                 <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
@@ -1268,7 +1330,7 @@ namespace Avalia.Urdal.API.Helpers
             </html>";
         }
 
-        public static bool IsHtmlValid (string htmlContent)
+        public static bool IsHtmlValid(string htmlContent)
         {
             try
             {
@@ -1288,6 +1350,52 @@ namespace Avalia.Urdal.API.Helpers
             var dateFormatted = date.ToString(format, provider);
 
             return dateFormatted;
+        }
+
+        public static decimal Truncate(decimal d, byte decimals)
+        {
+            decimal r = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
+            if (d > 0 && r > d)
+            {
+                return r - new decimal(1, 0, 0, false, decimals);
+            }
+            else if (d < 0 && r < d)
+            {
+                return r + new decimal(1, 0, 0, false, decimals);
+            }
+            return r;
+        }
+        public static string EscapeSemicolonForInvoiceFactoring(string val, int length)
+        {
+            if (!string.IsNullOrEmpty(val))
+            {
+                if (val.Contains(";"))
+                {
+                    val = val.Replace(";", " ");
+                }
+                if (length > 0)
+                {
+                    return LimitString(val, length);
+                }
+                else
+                {
+                    return val;
+                }
+            }
+            else
+            {
+                return string.Empty;
+
+            }
+        }
+
+        public static string LimitString(string val, int length)
+        {
+            if (!string.IsNullOrEmpty(val) && val.Length > length)
+            {
+                return val.Substring(0, length);
+            }
+            return val;
         }
 
     }

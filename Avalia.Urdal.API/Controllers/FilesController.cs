@@ -13,6 +13,13 @@ using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
 using System.Web;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Interfaces;
+using System.IO.Compression;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -24,14 +31,23 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly ILoggerManager _logger;
+        private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<Inspection> _inspectionRepo;
 
         public FileController(IConfiguration configuration,
             IChecklistApiConfiguration checklistApiConfiguration,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IDBRepository<DefaultMailContent> defaultMailContentManipulations,
+            IAuthServices authServices,
+            IDBRepository<Inspection> inspectionRepo)
         {
             _configuration = configuration;
             _checklistApiConfiguration = checklistApiConfiguration;
             _logger = logger;
+            _defaultMailContentManipulations = defaultMailContentManipulations;
+            _authServices = authServices;
+            _inspectionRepo = inspectionRepo;
 
             CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null);
         }
@@ -57,6 +73,32 @@ namespace Avalia.Urdal.API.Controllers
             return File(memory, mimeType, Path.GetFileName(filePath));
         }
 
+        [HttpGet]
+        [Route("download_from_tempstore")]
+        public async Task<IActionResult> DownloadFromTempStore(string domain, string fileName)//file name
+        {
+            //copy the file into temp storage
+            string tempFolderBasePath = $"TempStore/{domain}/";
+            var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
+
+            string filePath = Path.Combine(tempFolderPath, fileName);
+
+            if (!System.IO.File.Exists(filePath))
+            {
+                return Content("File not exists!");
+            }
+
+            var memory = new MemoryStream();
+            using (var stream = new FileStream(filePath, FileMode.Open))
+            {
+                await stream.CopyToAsync(memory);
+            }
+            memory.Position = 0;
+            string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+            return File(memory, mimeType, Path.GetFileName(filePath));
+        }
+
+
         [HttpPost]
         [Route("generate_pdf")]
         public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent)
@@ -67,8 +109,14 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("share")]
-        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+        public async Task<ActionResult<bool>> Share(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailHistoryTrackingServices mailHistorTrackingServices,
             [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IDefaultMailContentServices _defaultMailContentServices,
+            [FromServices] IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepo,
             ShareAttachment share)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -103,11 +151,96 @@ namespace Avalia.Urdal.API.Controllers
             {
                 fromUser = _smtpConfiguration.From;
             }
+            var inspectionObj = await _inspectionRepo.GetSingle(x => x.Id == share.RecordId);
+            if (inspectionObj != null)
+            {
+                inspectionObj.LastMailSent = DateTime.Now;
+                await _inspectionRepo.Update(inspectionObj);
+            }
 
-            var result = MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            return result;
+            if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
+            {
+                var userId = authServices.GetUserId();
+
+                body = await _defaultMailContentServices.ReplacePlaceHoldersValues(body, share.ModuleId ?? 0, share.RecordId ?? 0, userId);
+
+                var _attachmentFiles = await moduleAttachmentFileRepo.GetMultiple(x => x.Record_Id == share.RecordId && x.Module_Id == share.ModuleId);
+                if (_attachmentFiles != null && _attachmentFiles.Any())
+                {
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    foreach (var item in _attachmentFiles)
+                    {
+                        if (!string.IsNullOrEmpty(item.FilePath))
+                        {
+                            var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+
+                            var moduleAttachmentfilePath = await documentManagementServices.DownloadFile(item.FilePath, item.FilePath, downloadDir);
+                            if (System.IO.File.Exists(filePath))
+                            {
+                                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(moduleAttachmentfilePath), PhysicalPath = moduleAttachmentfilePath };
+                                attachments.Add(spAttachment);
+                            }
+                        }
+                    }
+                }
+            }
+
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+
+            if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
+            {
+                //log the mail sent history
+                await mailHistorTrackingServices.LogTracking(share.ModuleId ?? 0, share.RecordId ?? 0, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, mailId, 0);
+            }
+            return true;
         }
 
+        private string CreateZipFile(string zipPath, List<ArchiveFile> fileList)
+        {
+            byte[] result;
+
+            using (var packageStream = new MemoryStream())
+            {
+                using (var archive = new ZipArchive(packageStream, ZipArchiveMode.Create, true))
+                {
+                    foreach (var virtualFile in fileList)
+                    {
+                        //Create a zip entry for each attachment
+                        var zipFile = archive.CreateEntry(virtualFile.Name + "." + virtualFile.Extension);
+                        using (var sourceFileStream = new MemoryStream(virtualFile.FileBytes))
+                        using (var zipEntryStream = zipFile.Open())
+                        {
+                            sourceFileStream.CopyTo(zipEntryStream);
+                        }
+                    }
+                }
+                result = packageStream.ToArray();
+            }
+            System.IO.File.WriteAllBytes(zipPath, result);
+            return zipPath;
+        }
+
+        public static string GetInspectionChecklistFolderPath(string domain, string webRootPath, string fileName)
+        {
+            string mainPath = Path.Combine(webRootPath, domain, "ArchievedMailAttachments");
+
+            if (!Directory.Exists(mainPath))
+            {
+                Directory.CreateDirectory(mainPath);
+            }
+
+            string path = Path.Combine(mainPath, fileName);
+            return path;
+        }
+        private ArchiveFile getArchiveFile(string filePath)
+        {
+            return new ArchiveFile
+            {
+                Name = Path.GetFileNameWithoutExtension(filePath),
+                Extension = Path.GetExtension(filePath).Replace(".", ""),
+                FileBytes = System.IO.File.ReadAllBytes(filePath)
+            };
+        }
         private string GeneratePdfReport(HtmlContentModel contentModel)
         {
             string tempDir = CommonHelper.GetTempFolderPath();

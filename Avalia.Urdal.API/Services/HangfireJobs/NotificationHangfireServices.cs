@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
@@ -14,6 +15,7 @@ using Avalia.Urdal.DTO.Projections;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Spire.Doc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,12 +34,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         public NotificationHangfireServices(IConfiguration configuration,
                                             IConnectionStringProvider connectionStringProvider,
                                             IDBBackgroundActionsManager backgroundActionsManager,
-                                            ISmtpConfiguration smtpConfiguration)
+                                            ISmtpConfiguration smtpConfiguration,
+                                            ILoggerManager loggerManager)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _smtpConfiguration = smtpConfiguration;
+            _loggerManager = loggerManager;
         }
 
         public async Task CreateJobToExpertiseExpiredReminder(string dbName, int id)
@@ -67,7 +71,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         bool expiredInToday = expertiseObj.Notification.Value.Date == DateTime.Now.Date;
 
-                        DateTime reminderDate = expiredInToday ? DateTime.Now.AddMinutes(2) : expertiseObj.Notification.Value.Date; 
+                        DateTime reminderDate = expiredInToday ? DateTime.Now.AddMinutes(2) : expertiseObj.Notification.Value.Date;
 
                         expertiseObj.ExpertiseExpiredReminderJobId = Hangfire.BackgroundJob.Schedule(() => SendExpertiseExpiredReminder(dbName, id), reminderDate);
                     }
@@ -99,6 +103,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
 
                 IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                IDBRepository<TaskAssignee> taskAssingee = new DBRepository<TaskAssignee>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
 
                 var toDoObj = await toDoRepo.GetById(id);
 
@@ -111,8 +117,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         toDoObj.ToDoReminderJobId = null;
                     }
 
+                    var taskAssingees = await taskAssingee.GetMultiple(x => x.TaskId == id);
+
                     if (toDoObj.DueDate != null && toDoObj.DueDate.Value.Date >= DateTime.Now.Date
-                        && toDoObj.AssignedTo != null && toDoObj.AssignedTo > 0
+                        && taskAssingees != null && taskAssingees.Count() > 0
                         && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0
                         && toDoObj.SendNotificationAtDeadline == true) // #22050
                     {
@@ -175,107 +183,107 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         [AutomaticRetry(Attempts = 0)]
         public async Task SendExpertiseExpiredReminder(string dbName, int id)
         {
-            try
+            var tenantObj = await getTenantByDbName(dbName);
+            if (tenantObj == null)
             {
-                var tenantObj = await getTenantByDbName(dbName);
-                if (tenantObj == null)
+                return;
+            }
+
+            IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
+            var expertiseObj = await expertiseRepo.GetById(id);
+
+            if (expertiseObj != null && expertiseObj.Notification != null)
+            {
+                var to = new List<string>();
+                var cc = new List<string>();
+
+                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
+                var allUsers = await userRepo.GetAllWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>();
+                if (expertiseObj.UserId > 0)
                 {
-                    return;
-                }
-
-                IDBRepository<Expertise> expertiseRepo = new DBRepository<Expertise>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-
-                var expertiseObj = await expertiseRepo.GetById(id);
-
-                if (expertiseObj != null && expertiseObj.Notification != null)
-                {
-                    var to = new List<string>();
-                    var cc = new List<string>();
-
-                    IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                    
-                    var allUsers = await userRepo.GetAllWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>();
-                    if (expertiseObj.UserId > 0)
+                    var userObj = allUsers.FirstOrDefault(x => x.Id == expertiseObj.UserId);
+                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                     {
-                        var userObj = allUsers.FirstOrDefault(x => x.Id == expertiseObj.UserId);
-                        if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
-                        {
-                            to.Add(userObj.Email);
-                        }
-                    }
-                    if (!string.IsNullOrEmpty(expertiseObj.NotifyTo))
-                    {
-                        try
-                        {
-                            var notifyTo = JsonConvert.DeserializeObject<List<int>>(expertiseObj.NotifyTo);
-                            if (notifyTo != null && notifyTo.Any())
-                            {
-                                cc = allUsers.Where(x => notifyTo.Contains(x.Id) && !string.IsNullOrEmpty(x.Email)).Select(x => x.Email).Where(x => !string.IsNullOrEmpty(x)).ToList();
-                            }
-                        }
-                        catch
-                        {
-
-                        }
-                    }
-
-                    if (to.Any())
-                    {
-                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                        INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
-                        var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-
-                        //get email body
-
-                        string expertiseTitle = string.IsNullOrEmpty(expertiseObj.Title) ? "N/A" : expertiseObj.Title;
-
-                        string webUrl = $"{_configuration["WebUrl"]}expertise/actions/{expertiseObj.Id}";
-                        string expertiseUrl = $"<a href='{webUrl}'>{expertiseTitle}</a>";
-
-                        string expertiseExpiresDate = expertiseObj.Expires != null ? expertiseObj.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
-
-                        var templateContent = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
-
-                        string body = templateContent.EmailTemplate.Replace("{Title}", expertiseUrl).Replace("{ExpireDate}", expertiseExpiresDate);
-                        string subject = "Expertise expires reminder for " + expertiseObj.Title;
-
-                        MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, cc, null, subject, body, null);
+                        to.Add(userObj.Email);
                     }
                 }
-            } 
-            catch (Exception ex)
-            {
-                _loggerManager.LogError($"NotificationHangfireServices: SendExpertiseExpiredReminder() - db : {dbName}, {ex.ToString()}");
+                if (!string.IsNullOrEmpty(expertiseObj.NotifyTo))
+                {
+                    try
+                    {
+                        var notifyTo = JsonConvert.DeserializeObject<List<int>>(expertiseObj.NotifyTo);
+                        if (notifyTo != null && notifyTo.Any())
+                        {
+                            cc = allUsers.Where(x => notifyTo.Contains(x.Id) && !string.IsNullOrEmpty(x.Email)).Select(x => x.Email).Where(x => !string.IsNullOrEmpty(x)).ToList();
+                        }
+                    }
+                    catch
+                    {
+
+                    }
+                }
+
+                if (to.Any())
+                {
+                    ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                    INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
+                    var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                    //get email body
+
+                    string expertiseTitle = string.IsNullOrEmpty(expertiseObj.Title) ? "N/A" : expertiseObj.Title;
+
+                    string webUrl = $"{_configuration["WebUrl"]}expertise/actions/{expertiseObj.Id}";
+                    string expertiseUrl = $"<a href='{webUrl}'>{expertiseTitle}</a>";
+
+                    string expertiseExpiresDate = expertiseObj.Expires != null ? expertiseObj.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                    var templateContent = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
+
+                    string body = templateContent.EmailTemplate.Replace("{Title}", expertiseUrl).Replace("{ExpireDate}", expertiseExpiresDate);
+                    string subject = "Expertise expires reminder for " + expertiseObj.Title;
+
+                    var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, cc, null, subject, body, null);
+
+                    IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
+
+                    //log the mail sent history
+                    await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EXPERTISE, expertiseObj.Id, smtpConfiguration.From, to, null, null, subject, body, mailId, 0);
+                }
             }
         }
-        
+
         [AutomaticRetry(Attempts = 0)]
         public async Task SendToDoNotificationMail(string dbName, int id)
         {
-            try
+            var tenantObj = await getTenantByDbName(dbName);
+            if (tenantObj == null)
             {
-                var tenantObj = await getTenantByDbName(dbName);
-                if (tenantObj == null)
+                return;
+            }
+
+            IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<TaskAssignee> taskAssingee = new DBRepository<TaskAssignee>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
+            var toDoObj = await toDoRepo.GetById(id);
+            var taskAssingees = await taskAssingee.GetMultiple(x => x.TaskId == id);
+
+            if (toDoObj != null
+                && taskAssingees != null && taskAssingees.Count() > 0
+                && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0)
+            {
+
+                IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                var statusObj = await toDoStatusRepo.GetById(toDoObj.TaskStatusId ?? 0);
+
+                if (statusObj != null && statusObj.IsIncludeDueNotification == true && statusObj.IsOpen == true)
                 {
-                    return;
-                }
-
-                IDBRepository<ToDo> toDoRepo = new DBRepository<ToDo>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                var toDoObj = await toDoRepo.GetById(id);
-
-                if (toDoObj != null 
-                    && toDoObj.AssignedTo != null && toDoObj.AssignedTo > 0 
-                    && toDoObj.TaskStatusId != null && toDoObj.TaskStatusId > 0)
-                {
-                
-                    IDBRepository<ToDoStatusType> toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                    var statusObj = await toDoStatusRepo.GetById(toDoObj.TaskStatusId ?? 0);
-
-                    if (statusObj != null && statusObj.IsIncludeDueNotification == true && statusObj.IsOpen == true)
+                    foreach (var assignee in taskAssingees)
                     {
-                    
                         IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                        var userObj = await userRepo.GetById(toDoObj.AssignedTo ?? 0);
+                        var userObj = await userRepo.GetById(assignee.UserId);
 
                         if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                         {
@@ -291,111 +299,109 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             string taskLink = $"<a href='{taskUrl}'>{toDoObj.Title}</a>";
 
                             string mailBody = mailTemplateContent.EmailTemplate.Replace("{Task}", taskLink).Replace("{Name}", userObj.Name);
-                    
+
                             if (toDoObj.DueDate != null)
                             {
                                 mailBody = mailBody.Replace("{DueDate}", toDoObj.DueDate.Value.Date.ToString("dd.MM.yyyy"));
                             }
 
-                            var to = new List<string>() { userObj.Email };
 
-                            MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, null, null, $"Task #{toDoObj.Title} - Due Date Reminder", mailBody, null);
+                            // : MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, null, null, $"Task #{toDoObj.Title} - Due Date Reminder", mailBody, null);
+
+                            var to = new List<string>() { userObj.Email };
+                            var subject = $"Task #{toDoObj.Title} - Due Date Reminder";
+
+                            var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, null, null, subject, mailBody, null);
+
+                            IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
+
+                            //log the mail sent history
+                            await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, toDoObj.Id, smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, mailBody, mailId, 0);
                         }
                     }
                 }
-            } 
-            catch (Exception ex)
-            {
-                _loggerManager.LogError($"NotificationHangfireServices: SendToDoNotificationMail() - db : {dbName}, {ex.ToString()}");
             }
         }
-        
+
         [AutomaticRetry(Attempts = 0)]
         public async Task SendBankGuaranteeNotificationMail(string dbName, int id)
         {
-            try
+            var tenantObj = await getTenantByDbName(dbName);
+            if (tenantObj == null)
             {
-                var tenantObj = await getTenantByDbName(dbName);
-                if (tenantObj == null)
+                return;
+            }
+
+            IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+            IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
+            var orderObj = await orderRepo.GetById(id);
+
+            if (orderObj != null)
+            {
+                ResultBase _emailResult = new ResultBase();
+                string toEmailAddress = string.Empty;
+                List<string> to = new List<string>();
+
+                if (orderObj.ProjectLead_Id != null && orderObj.ProjectLead_Id > 0)
                 {
-                    return;
+                    var projectLeadObj = await userRepo.GetById(orderObj.ProjectLead_Id ?? 0);
+                    if (projectLeadObj != null && !string.IsNullOrEmpty(projectLeadObj.Email))
+                    {
+                        to.Add(projectLeadObj.Email);
+                    }
                 }
 
-                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-
-                var orderObj = await orderRepo.GetById(id);
-
-                if (orderObj != null)
+                if (orderObj.Responsible_Id != null && orderObj.Responsible_Id > 0)
                 {
-                    ResultBase _emailResult = new ResultBase();
-                    string toEmailAddress = string.Empty;
-                    List<string> to = new List<string>();
-                    
-                    if (orderObj.ProjectLead_Id != null && orderObj.ProjectLead_Id > 0)
+                    var responsibleObj = await userRepo.GetById(orderObj.Responsible_Id ?? 0);
+                    if (responsibleObj != null && !string.IsNullOrEmpty(responsibleObj.Email) && responsibleObj.BankGuaranteeNotify == true)
                     {
-                        var projectLeadObj = await userRepo.GetById(orderObj.ProjectLead_Id ?? 0);
-                        if (projectLeadObj != null && !string.IsNullOrEmpty(projectLeadObj.Email))
-                        {
-                            to.Add(projectLeadObj.Email);
-                        }
-                    }
-
-                    if (orderObj.Responsible_Id != null && orderObj.Responsible_Id > 0)
-                    {
-                        var responsibleObj = await userRepo.GetById(orderObj.Responsible_Id ?? 0);
-                        if (responsibleObj != null && !string.IsNullOrEmpty(responsibleObj.Email) && responsibleObj.BankGuaranteeNotify == true)
-                        {
-                            to.Add(responsibleObj.Email);
-                        }
-                    }
-
-
-
-                    var orderParticipants = new List<int>();
-                    if (!string.IsNullOrEmpty(orderObj.Participant))
-                    {
-                        try
-                        {
-                            orderParticipants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
-                        }
-                        catch
-                        {
-                            orderParticipants = new List<int>();
-                        }
-
-                        if (orderParticipants.Any())
-                        {
-                            var participantUsers = await userRepo.GetMultiple(x => orderParticipants.Contains(x.Id) && x.BankGuaranteeNotify == true);
-
-                            if (participantUsers != null && participantUsers.Any())
-                            {
-                                var participantMails = participantUsers.Select(x => x.Email).Where(x => !string.IsNullOrEmpty(x));
-                                to.AddRange(participantMails);
-                            }
-                        }
-                    }
-                   
-
-                    if (to.Any())
-                    {
-                        ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                        INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
-                        var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-
-                        string orderNumber = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
-
-                        var _messageBody = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Bank_Guarantee);
-
-                        string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", orderNumber);
-                        _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
-
+                        to.Add(responsibleObj.Email);
                     }
                 }
-            } 
-            catch (Exception ex)
-            {
-                _loggerManager.LogError($"NotificationHangfireServices: SendBankGuaranteeNotificationMail() - db : {dbName}, {ex.ToString()}");
+
+
+
+                var orderParticipants = new List<int>();
+                if (!string.IsNullOrEmpty(orderObj.Participant))
+                {
+                    try
+                    {
+                        orderParticipants = JsonConvert.DeserializeObject<List<int>>(orderObj.Participant);
+                    }
+                    catch
+                    {
+                        orderParticipants = new List<int>();
+                    }
+
+                    if (orderParticipants.Any())
+                    {
+                        var participantUsers = await userRepo.GetMultiple(x => orderParticipants.Contains(x.Id) && x.BankGuaranteeNotify == true);
+
+                        if (participantUsers != null && participantUsers.Any())
+                        {
+                            var participantMails = participantUsers.Select(x => x.Email).Where(x => !string.IsNullOrEmpty(x));
+                            to.AddRange(participantMails);
+                        }
+                    }
+                }
+
+
+                if (to.Any())
+                {
+                    ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                    INotificationTypesService notificationTemplateService = new NotificationTypesService(_configuration, _connectionStringProvider, tenantObj);
+                    var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                    string orderNumber = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
+
+                    var _messageBody = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Bank_Guarantee);
+
+                    //string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", orderNumber);
+                    //_emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
+
+                }
             }
         }
     }

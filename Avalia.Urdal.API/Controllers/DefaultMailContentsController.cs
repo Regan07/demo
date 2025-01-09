@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> BulkUpdate(List<DefaultMailContent> defaultMailContents)
         {
             var updated = false;
-            if (defaultMailContents != null && defaultMailContents.Count > 0)
+            if (defaultMailContents != null && defaultMailContents.Any())
             {
                 foreach (var obj in defaultMailContents)
                 {
@@ -144,6 +144,8 @@ namespace Avalia.Urdal.API.Controllers
                 var result = JsonConvert.DeserializeObject<DefaultMailContentViewModel>(JsonConvert.SerializeObject(obj));
 
                 result.PlaceHoldersReplacedContent = await _defaultMailContentServices.GetBodyContent(model);
+
+                result.PlaceHoldersReplacedSubject = await _defaultMailContentServices.GetMailSubjectContent(model);
 
                 return result;
             }

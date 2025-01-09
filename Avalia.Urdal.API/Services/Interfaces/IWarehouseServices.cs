@@ -22,5 +22,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> GetTypeOfOrderOrProduct(string value);
         Task<List<WarehouseWithLocations>> GetMyWarehousesWithLocations();
         Task<List<StockPickReport>> GenerateReportToBePickedFromBackOrder(StockPickFilter filter, bool isMail);
+        Task<decimal> GetStockByWarehouseAndProduct(int productId, int warehouseId);
+        Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients, string actionFor, string toStatus);
+        string FindOrderStatusTextByValue(string status);
+        string FindOrderStatusTranslationByValue(string status);
     }
 }

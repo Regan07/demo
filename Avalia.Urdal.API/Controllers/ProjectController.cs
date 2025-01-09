@@ -185,7 +185,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Project>> Post(Project obj,
+        public async Task<ActionResult<Project>> Post(
+            [FromBody] Project obj,
+            [FromServices] IOrderServices orderServices,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigRepo,
             [FromServices] IDBRepository<Customer> customerRepository)
         {
@@ -227,8 +229,35 @@ namespace Avalia.Urdal.API.Controllers
             cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id ?? 0);
             //clone fixed pricing
             cloneFixedPricingFromCustomerIntoProject(newObj.Id, newObj.Customer_Id ?? 0);
+            
+            if (newObj.WillCreateOrder == true)
+            {
+                var orderObj = await orderServices.CreateOrderFromProject(newObj);
+                newObj.OrderId = orderObj.Id;
+
+                newObj = await _dBRepository.Update(obj);
+            }
 
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("create_orders_from_all_projects")]
+        public async Task<ActionResult<bool>> CreateOrdersFromAllProjects(
+            [FromServices] IOrderServices orderServices, [FromBody] List<int> specific_project_ids)
+        {
+            var allProjects = await _dBRepository.GetAll();
+
+            if(specific_project_ids != null && specific_project_ids.Count > 0)
+            {
+                allProjects = allProjects.Where(x => specific_project_ids.Contains(x.Id));
+            }
+
+            foreach (var item in allProjects)
+            {
+                await orderServices.CreateOrderFromProject(item);
+            }
+            return true;
         }
 
         private async void cloneEarningAndDiscountsFromCustomer(int projectId, int customerId)
@@ -446,17 +475,17 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpGet]
-        [Route("get_user_active_projects/{user_id}")]
-        public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            int user_id
-            )
-        {
-            DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@user_id", user_id);
-            return await dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
-        }
+        //[HttpGet]
+        //[Route("get_user_active_projects/{user_id}")]
+        //public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
+        //    [FromServices] IDBProcedureRepository dBProcedureRepository,
+        //    int user_id
+        //    )
+        //{
+        //    DynamicParameters parameters = new DynamicParameters();
+        //    parameters.Add("@user_id", user_id);
+        //    return await dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
+        //}
 
         [HttpPost]
         [Route("generate_report")]

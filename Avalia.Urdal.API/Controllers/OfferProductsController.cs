@@ -21,6 +21,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Hosting;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -44,7 +46,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<Warehouse> _warehousesRepository;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly IDBRepository<SalesAccount> _salesAccountRepo;
+        private readonly IDBRepository<CostAccount> _costAccountRepo;
+        private readonly IDBRepository<ProductUnit> _productUnitRepo;
         private readonly ICurrencyServices _currencyServices;
+        private readonly IOfferOrderOverviewService _offerOverviewServices;
 
         public OfferProductsController(IDBRepository<OfferProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -60,7 +68,13 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
-            ICurrencyServices currencyServices)
+            IDBRepository<Warehouse> warehousesRepository,
+            IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            IDBRepository<SalesAccount> salesAccountRepo,
+            IDBRepository<CostAccount> costAccountRepo,
+            IDBRepository<ProductUnit> productUnitRepo,
+            ICurrencyServices currencyServices,
+            IOfferOrderOverviewService offerOverviewServices)
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
@@ -76,7 +90,15 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _currencyRepository = currencyRepository;
             _currencyListRepository = currencyListRepository;
+
+            _warehousesRepository = warehousesRepository;
+            _warehouseLocationRepository = warehouseLocationRepository;
+            _salesAccountRepo = salesAccountRepo;
+            _costAccountRepo = costAccountRepo;
+            _productUnitRepo = productUnitRepo;
+
             _currencyServices = currencyServices;
+            _offerOverviewServices = offerOverviewServices;
         }
 
         [HttpGet]
@@ -172,9 +194,48 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public async Task<ActionResult<bool>> BulkUpdate(
-            [FromServices] IOfferOrderOverviewService offerOverviewServices,
-            int id, [FromBody] List<OfferProduct> list, bool fromVismaLakksSync)
+        public async Task<ActionResult<bool>> BulkUpdate(int id, [FromBody] List<OfferProduct> list, bool fromVismaLakksSync)
+        {
+           return await bulkAddProductsToOrderOverview(id, list, fromVismaLakksSync);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_lines_from_excel/{offerId}")]
+        public async Task<ActionResult<ImportLineStatusModel>> ImportExcel(int offerId)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        return await importOrderLines(offerId, fullPath);
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("Import file is missing!");
+            }
+            return null;
+        }
+
+        private async Task<bool> bulkAddProductsToOrderOverview(int id, List<OfferProduct> list, bool fromVismaLakksSync)
         {
             List<string> productIds = new List<string>();
             if (list != null)
@@ -204,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                await offerOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+                await _offerOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
             }
             return true;
         }
@@ -284,6 +345,86 @@ namespace Avalia.Urdal.API.Controllers
         {
             var results = await GetProductUsagePerEmployeeReportResult(filter);
             return Path.GetFileName(GenerateExcelForProductUsage(results));
+        }
+
+        [HttpGet("download_overview_template/{locale}")]
+        public async Task<ActionResult<string>> DownloadMaterialTemplate([FromServices] IWebHostEnvironment _hostingEnvironment,
+            [FromServices] IDBRepository<Translation> translationsRepo,
+            string locale)
+        {
+            locale = char.ToUpper(locale[0]) + locale.Substring(1).ToLower();
+
+            string filePath = _hostingEnvironment.WebRootPath + "\\OrderMaterial\\OfferOverview_Materials_Import_Template.xlsx";
+            if (System.IO.File.Exists(filePath))
+            {
+                string tempPath = Path.GetTempPath();
+                string tempFilePath = Path.Combine(tempPath, Path.GetFileName(filePath));
+
+                System.IO.File.Copy(filePath, tempFilePath, overwrite: true);
+
+                FileInfo file = new FileInfo(tempFilePath);
+                using (ExcelPackage package = new ExcelPackage(file))
+                {
+                    var result = await translationsRepo.GetAll();
+                    var workSheet = package.Workbook.Worksheets[0];
+
+                    var numberObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "product");
+                    workSheet.Cells["A1"].Value = numberObj != null ? GetLocalizedName(numberObj, locale) : nameof(Product.Number);
+                    workSheet.Cells["A1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["A1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+
+                    var descriptionObj = result.FirstOrDefault(x => x.SectionKey == "customer" && x.Key == "description");
+                    workSheet.Cells["B1"].Value = descriptionObj != null ? GetLocalizedName(descriptionObj, locale) : nameof(Product.Description);
+                    workSheet.Cells["B1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["B1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+
+                    var qtyObj = result.FirstOrDefault(x => x.SectionKey == "invoice" && x.Key == "qty");
+                    workSheet.Cells["C1"].Value = qtyObj != null ? GetLocalizedName(qtyObj, locale) : nameof(OrderOverview.Qty);
+                    workSheet.Cells["C1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["C1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+
+                    var unitObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "unit");
+                    workSheet.Cells["D1"].Value = unitObj != null ? GetLocalizedName(unitObj, locale) : nameof(Product.UnitId);
+
+                    var costObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "costPrice");
+                    workSheet.Cells["E1"].Value = costObj != null ? GetLocalizedName(costObj, locale) : nameof(Product.CostPrice);
+                    workSheet.Cells["E1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["E1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+
+                    var saleObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "salesPrice");
+                    workSheet.Cells["F1"].Value = saleObj != null ? GetLocalizedName(saleObj, locale) : nameof(Product.SalesPrice);
+                    workSheet.Cells["F1"].Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
+                    workSheet.Cells["F1"].Style.Fill.BackgroundColor.SetColor(System.Drawing.ColorTranslator.FromHtml("#ec4d4d"));
+
+                    var discountObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "discount");
+                    workSheet.Cells["G1"].Value = discountObj != null ? GetLocalizedName(discountObj, locale) : nameof(OrderOverview.Discount);
+
+                    var vatObj = result.FirstOrDefault(x => x.SectionKey == "products" && x.Key == "vat");
+                    workSheet.Cells["H1"].Value = vatObj != null ? GetLocalizedName(vatObj, locale) : nameof(OrderOverview.Vat);
+
+                    var zoneObj = result.FirstOrDefault(x => x.SectionKey == "orderOverview" && x.Key == "zone");
+                    workSheet.Cells["I1"].Value = zoneObj != null ? GetLocalizedName(zoneObj, locale) : nameof(OrderOverview.ZoneValue);
+
+                    package.Save();
+                }
+
+                return Path.GetFileName(tempFilePath);
+            }
+            else
+            {
+                throw new Exception("No template found!. Please contact support");
+            }
+        }
+
+        private string GetLocalizedName(Translation translation, string locale)
+        {
+            string propertyName = $"{locale}_Value";
+            var property = translation.GetType().GetProperty(propertyName);
+            return property != null ? property.GetValue(translation)?.ToString() : null;
         }
 
         [HttpPost]
@@ -875,13 +1016,17 @@ namespace Avalia.Urdal.API.Controllers
             {
                 // Convert the prices into currency exchange rate!!!
                 decimal activeExchangeRate = 1;
-                var currencies = listOfCurrencies.Where(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
-                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                if (currencyExchangeRate != null)
+                if (offerObj != null && offerObj.InvoiceCurrencyId != null && offerObj.InvoiceCurrencyId > 0)
                 {
-                    activeExchangeRate = currencyExchangeRate.ExchangeRate;
+                    var currencies = listOfCurrencies.Where(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
+                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (currencyExchangeRate != null)
+                    {
+                        activeExchangeRate = currencyExchangeRate.ExchangeRate;
+                    }
                 }
+
                 if (nokCurrency != null)
                 {
                     decimal nokExchangeRate = 1;
@@ -904,5 +1049,199 @@ namespace Avalia.Urdal.API.Controllers
             }
             return item;
         }
+
+        #region ImportOrderLines
+        private async Task<ImportLineStatusModel> importOrderLines(int offerId, string filePath)
+        {
+            ImportLineStatusModel importLines = new ImportLineStatusModel();
+
+            var results = await ExtractDataFromXlsx(offerId, filePath);
+            if (results != null)
+            {
+                if (results.Exceptions != null && results.Exceptions.Any())
+                {
+                    importLines.IsSuccess = false;
+                    importLines.Exceptions = results.Exceptions;
+                    return importLines; // don't proceed to import!
+                }
+
+                try
+                {
+                    if (results.Products != null && results.Products.Any())
+                    {
+                        importLines.IsSuccess = true;
+                        await bulkAddProductsToOrderOverview(offerId, results.Products, false);
+                    }
+                    else
+                    {
+                        importLines.IsSuccess = false;
+                        importLines.GlobalException = "No products found to be imported!";
+                    }
+                }
+                catch (Exception ex)
+                {
+                    importLines.IsSuccess = false;
+                    importLines.GlobalException = ex.Message;
+                }
+            }
+            else
+            {
+                importLines.IsSuccess = false;
+                importLines.GlobalException = "Failed to extract data from the Excel file!";
+            }
+
+            return importLines;
+        }
+
+        private async Task<ImportOfferLinesModel> ExtractDataFromXlsx(int orderId, string filePath)
+        {
+            ImportOfferLinesModel importLinesModel = new ImportOfferLinesModel();
+
+            List<OfferProduct> models = new List<OfferProduct>();
+            List<ImportLinesException> exceptions = new List<ImportLinesException>();
+
+            var allWarehouses = await _warehousesRepository.GetAll();
+            var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModelWithWarehouseId>();
+            var allSaleAccounts = await _salesAccountRepo.GetAll();
+            var allCostAccounts = await _costAccountRepo.GetAll();
+            var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithIsPackage>();
+            var allProductUnits = await _productUnitRepo.GetAllWithProjection<DTO_ProductUnitSimplifiedModel>();
+
+            var orderObj = await _offerRepository.GetById(orderId);
+
+            if (orderObj != null)
+            {
+                FileInfo file = new FileInfo(filePath);
+                using (ExcelPackage package = new ExcelPackage(file))
+                {
+                    var workSheet = package.Workbook.Worksheets[0];
+                    var cells = workSheet.Cells;
+                    int row = 1; // Start from the 2nd row
+                    bool read = true;
+
+                    while (read)
+                    {
+                        row++;
+                        var productNumber = cells[$"A{row}"].Text.Trim();
+                        var description = cells[$"B{row}"].Text.Trim();
+                        var qty = cells[$"C{row}"].Text;
+                        var unit = cells[$"D{row}"].Text;
+                        var costPrice = cells[$"E{row}"].Text;
+                        var salePrice = cells[$"F{row}"].Text;
+                        var discount = cells[$"G{row}"].Text;
+                        var vat = cells[$"H{row}"].Text;
+                        var zone = cells[$"I{row}"].Text.Trim();
+
+                        if (string.IsNullOrEmpty(description)
+                            && string.IsNullOrEmpty(productNumber)
+                            && string.IsNullOrEmpty(qty)
+                            && string.IsNullOrEmpty(costPrice)) // end of the file so skip it;
+                        {
+                            read = false;
+                            continue;
+                        }
+
+                        if (string.IsNullOrEmpty(productNumber) && string.IsNullOrEmpty(description))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException ()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'number' and 'description' values.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+                        else if (string.IsNullOrEmpty(description))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'description' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        if (string.IsNullOrEmpty(qty))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = string.Empty,
+                                Description = description,
+                                Exception = $"Missing 'Qty' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        if (string.IsNullOrEmpty(costPrice))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'Costprice' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        if (string.IsNullOrEmpty(salePrice))
+                        {
+                            ImportLinesException mandatoryColumns = new ImportLinesException()
+                            {
+                                LineNo = row,
+                                ProductNumber = productNumber,
+                                Description = description,
+                                Exception = $"Missing 'Saleprice' value.",
+                            };
+                            exceptions.Add(mandatoryColumns);
+                        }
+
+                        OfferProduct model = new OfferProduct
+                        {
+                            ZoneValue = zone,
+                            Number = productNumber,
+                            Product_Text = description,
+                            Qty = CommonHelper.ParseStringToDecimal(qty),
+                            Cost = CommonHelper.ParseStringToDecimal(costPrice),
+                            Price = CommonHelper.ParseStringToDecimal(salePrice),
+                            Discount = CommonHelper.ParseStringToDecimal(discount),
+                            Vat = CommonHelper.ParseStringToDecimal(vat),
+                            OrderId = orderId,
+                            UserId = _authServices.GetUserId(),
+                            AddToFixedPriceRow = orderObj.IsFixedPriceOffer ?? false,
+                            HasOnlyContent = false
+                        };
+
+                        var productObj = allProducts.FirstOrDefault(x => x.Number != null && x.Number.ToLower() == productNumber.ToLower());
+                        if (productObj != null)
+                        {
+                            model.ProductId = productObj.Id;
+                            if (productObj.IsPackage)
+                            {
+                                model.IsPackage = false; // Treat as a normal product, not a package
+                            }
+                        }
+
+                        var unitObj = allProductUnits.FirstOrDefault(x => x.Name.Equals(unit, StringComparison.OrdinalIgnoreCase));
+                        if (unitObj != null)
+                        {
+                            model.Unit_Id = unitObj.Id;
+                        }
+
+                        models.Add(model);
+                    }
+                }
+            }
+
+            importLinesModel.Products = models;
+            importLinesModel.Exceptions = exceptions;
+            return importLinesModel;
+
+        }
+        #endregion
     }
 }

@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (order_ids == null) return false;
 
-            var rentalOrderOverviews = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => order_ids.Contains(x.Order_Id));
+            var rentalOrderOverviews = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForStockListPage>(x => order_ids.Contains(x.Order_Id) && (x.Invoice_Id == null || x.Invoice_Id == 0));
             if (rentalOrderOverviews == null) rentalOrderOverviews = new List<DTO_OrderOverviewSimplifiedModelForStockListPage>();
 
             var productIds = rentalOrderOverviews.Select(x => x.Product_Id);
@@ -105,15 +105,19 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var productModel = allProducts.FirstOrDefault(x => x.Id == orderMaterial.Product_Id);
 
-                                if (orderMaterial.WarehouseId == null || orderMaterial.LocationId  == null || orderMaterial.WarehouseId == 0 || orderMaterial.LocationId == 0)
+                                if(productModel != null && productModel.StockItem != null && (bool)productModel.StockItem)
                                 {
-                                    throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of Warehouse/Location on OrderOverview!");
-                                }
+                                    if (orderMaterial.WarehouseId == null || orderMaterial.LocationId == null || orderMaterial.WarehouseId == 0 || orderMaterial.LocationId == 0)
+                                    {
+                                        throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of Warehouse/Location on OrderOverview!");
+                                    }
 
-                                if (productModel?.BatchRequired == true && string.IsNullOrEmpty(orderMaterial.BatchNumber))
-                                {
-                                    throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of batches on OrderOverview!");
+                                    if (productModel?.BatchRequired == true && string.IsNullOrEmpty(orderMaterial.BatchNumber))
+                                    {
+                                        throw new System.Exception($"Can't do the approval. Since rental {rentalEquipment.Number} is missing selection of batches on OrderOverview!");
+                                    }
                                 }
+                                
                             }
                         }
                     }

@@ -12,6 +12,12 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System;
+using OfficeOpenXml.FormulaParsing.Utilities;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DAL;
+using Dapper;
+using Microsoft.SharePoint.Client.RecordsRepository;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -25,14 +31,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerAddress> _dBRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IDBProcedureRepository _dbProcedureRepository;
 
         public CustomerAddressesController(IDBRepository<CustomerAddress> dBRepository,
             IDBRepository<Customer> customersRepository,
-            ISyncForIntegrations syncForIntegrations)
+            ISyncForIntegrations syncForIntegrations,
+            IDBProcedureRepository dbProcedureRepository)
         {
             _dBRepository = dBRepository;
             _customersRepository = customersRepository;
             _syncForIntegrations = syncForIntegrations;
+            _dbProcedureRepository = dbProcedureRepository; 
         }
 
         [PublicEndpoint]
@@ -76,6 +85,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("filter_by_zip")]
+        public async Task<IEnumerable<CustomerAddress>> GetAddressByZipRange(CustomerAddressZip obj)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [CustomerAddress].*
+                            from [CustomerAddress]
+                            where (@from IS NOT NULL and @from != '' and Try_Cast([CustomerAddress].PostCode As int) >= @from)
+                            and (@to IS NOT NULL and @to != '' and Try_Cast([CustomerAddress].PostCode As int) <= @to)"
+            ;
+            parameters.Add("@from", obj.From.ToString());
+            parameters.Add("@to", obj.To.ToString());
+
+            List<CustomerAddress> addresses = (List<CustomerAddress>) await _dbProcedureRepository.ExecuteCustomScript<CustomerAddress>(query, parameters);
+            return addresses;
+        }
+
+        [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
@@ -87,7 +114,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [PublicEndpoint]
         [HttpPost]
-        public async Task<ActionResult<CustomerAddress>> Post(CustomerAddress obj)
+        public async Task<ActionResult<CustomerAddress>> Post(
+            [FromServices] IDBRepository<Building> buildingRepo,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
+            CustomerAddress obj, bool createBuilding)
         {
             var newObj = await _dBRepository.Add(obj);
 
@@ -105,6 +135,21 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            if (createBuilding)
+            {
+                Building building = new Building();
+                building.Address = newObj.Address1;
+                building.City = newObj.City;
+                building.Zip = newObj.PostCode;
+                building = await buildingRepo.Add(building);
+
+                CustomerBuilding customerBuilding = new CustomerBuilding();
+                customerBuilding.Customer_Id = newObj.Customer_Id;
+                customerBuilding.Building_Id = building.Id;
+
+                customerBuilding = await customerBuildingRepo.Add(customerBuilding);
+            }
+
             await UpdateDefaultListItem(newObj);
 
             newObj = await syncAddressForIntegrations(newObj);
@@ -114,7 +159,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [PublicEndpoint]
         [HttpPut("{id}")]
-        public async Task<ActionResult<CustomerAddress>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<CustomerAddress>> Put(int id,
+            [FromServices] IDBRepository<Building> buildingRepo,
+            [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -122,7 +169,7 @@ namespace Avalia.Urdal.API.Controllers
                 bool? isDefaultOnExist = obj.IsDefault;
                 var newObj = await _dBRepository.Update(obj, parameters);
 
-                if (isDefaultOnExist != true && newObj.IsDefault == true)
+                if (newObj.IsDefault == true)
                 {
                     var customerObj = await _customersRepository.GetById(newObj.Customer_Id);
 
@@ -133,6 +180,19 @@ namespace Avalia.Urdal.API.Controllers
                         customerObj.City = newObj.City;
 
                         await _customersRepository.Update(customerObj);
+                    }
+                }
+
+                var buildingsCreatedFromCustomerAddress = await buildingRepo.GetMultiple(x => x.CustomerAddressId == newObj.Id);
+                if (buildingsCreatedFromCustomerAddress != null && buildingsCreatedFromCustomerAddress.Any())
+                {
+                    foreach (var  building in buildingsCreatedFromCustomerAddress)
+                    {
+                        building.Address = newObj.Address1;
+                        building.Zip = newObj.PostCode;
+                        building.City = newObj.City;
+
+                        await buildingRepo.Update(building);
                     }
                 }
 
@@ -155,6 +215,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
+                await _syncForIntegrations.On_CustomerAddressDelete(obj);
                 return true;
             }
             else

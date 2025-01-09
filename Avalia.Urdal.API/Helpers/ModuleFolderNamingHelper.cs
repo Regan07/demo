@@ -172,7 +172,7 @@ namespace Avalia.Urdal.API.Helpers
             string name = string.Empty;
             if (obj.Title != null)
             {
-                name = obj.Title;
+                name = $"{obj.Id}-{obj.Title}";
             }
             return name;
         }
@@ -276,6 +276,16 @@ namespace Avalia.Urdal.API.Helpers
         public static string GetSupplierOrderFolderName(WarehouseOrder obj)
         {
             string name = obj.Number;
+            return name;
+        }
+
+        public static string GetServiceContractFolderName(ServiceContract obj)
+        {
+            string name = obj.Number.ToString();
+            if (obj.Name != null)
+            {
+                name = name + "-" + obj.Name;
+            }
             return name;
         }
     }

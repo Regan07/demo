@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [Path], ModuleId, [Url], Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, TranslationKey) 
+VALUES (N'Checklists', N'Sjekklister', N'Checklists', N'Checklists', 1, N'/hms_checklist', N'hms_checklist', null, N'mdi-card-bulleted-settings', 17, 1, 210, 0, N'layout.checklists')

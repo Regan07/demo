@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IDBRepository<User> usersRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
         public EHFServices(
@@ -46,6 +47,7 @@ namespace Avalia.Urdal.API.Services
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             ICurrencyServices currencyServices, IDBRepository<User> usersRepository, IPricesCalculationServices pricesCalculationServices)
         {
             _logger = logger;
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _currencyServices = currencyServices;
             this.usersRepository = usersRepository;
             _pricesCalculationServices = pricesCalculationServices;
+            _systemConfigV2Repository = systemConfigV2Repository;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string webRootPath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -86,8 +89,23 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                CommonSetting commonSetting = JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData);
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
+                var commonSetting = JsonConvert.DeserializeObject<CommonSettingForInvoiceRendering>(getInvoice.InvoiceEHF.CommonSettingData);
+                CommonSettingDataForInvoiceDetails commonSettingForInvoiceDetail = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData), customer.Language);
+
+                // if paymentmethod1 option enabled!
+                bool isPaymentMethod1Enabled = await CheckIfPaymentMethod1IsEnabled();
+                if (isPaymentMethod1Enabled)
+                {
+                    var paymentBankData = getInvoice.InvoiceEHF.PaymentMethodBankDetailData != null ? JsonConvert.DeserializeObject<PaymentMethodBankDetail>(getInvoice.InvoiceEHF.PaymentMethodBankDetailData) : null;
+                    if (paymentBankData != null)
+                    {
+                        commonSettingForInvoiceDetail.Financial_Institution_Branch = paymentBankData.Financial_Institution_Branch;
+                        commonSettingForInvoiceDetail.Financial_Payment_Identifier = paymentBankData.Financial_Payment_Identifier;
+                        commonSettingForInvoiceDetail.Financial_Payment_Identifier_International = paymentBankData.Financial_Payment_Identifier_International;
+                    }
+                }
+
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
 
                 string ourReferenceName = null;
@@ -286,16 +304,16 @@ namespace Avalia.Urdal.API.Services
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
                         !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
                         new XElement(cacXmlns + "PayeeFinancialAccount",
-                            !string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier) ? new XElement(cbcXmlns + "ID", commonSetting.Financial_Payment_Identifier) : null
+                            !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? new XElement(cbcXmlns + "ID", commonSettingForInvoiceDetail.Financial_Payment_Identifier) : null
                         )
                     ),
                     new XElement(cacXmlns + "PaymentMeans",
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
                         !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
                         new XElement(cacXmlns + "PayeeFinancialAccount",
-                            !string.IsNullOrEmpty(commonSetting.Financial_Payment_Identifier_International) ? new XElement(cbcXmlns + "ID", commonSetting.Financial_Payment_Identifier_International) : null,
+                            !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier_International) ? new XElement(cbcXmlns + "ID", commonSettingForInvoiceDetail.Financial_Payment_Identifier_International) : null,
                             new XElement(cacXmlns + "FinancialInstitutionBranch",
-                                !string.IsNullOrEmpty(commonSetting.Financial_Institution_Branch) ? new XElement(cbcXmlns + "ID", commonSetting.Financial_Institution_Branch) : null
+                                !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new XElement(cbcXmlns + "ID", commonSettingForInvoiceDetail.Financial_Institution_Branch) : null
                             )
                         )
                     ),
@@ -426,6 +444,20 @@ namespace Avalia.Urdal.API.Services
                     return true;
                 }
             }
+        }
+
+        public async Task<bool> CheckIfPaymentMethod1IsEnabled()
+        {
+            var systemConfigV2 = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.ENABLE_PAYMENTMETHOD1);
+            if (systemConfigV2 != null)
+            {
+                bool result;
+                if (bool.TryParse(systemConfigV2.Value, out result))
+                {
+                    return result;
+                }
+            }
+            return false;
         }
 
         private void validateEHF(string fileName)

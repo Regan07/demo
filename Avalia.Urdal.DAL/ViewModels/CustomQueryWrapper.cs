@@ -31,6 +31,20 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ModelName { get; set; }
     }
 
+    public class CustomQuery_InspectionWithPlacholders : Inspection
+    {
+        public string InspectedbyName { get; set; }
+        public string CustomerName { get; set; }
+        public string EquipmentNumber { get; set; }
+        public string EquipmentName { get; set; }
+        public string EquipmentSerialNumber { get; set; }
+        public string EquipmentLocation { get; set; }
+        public string EquipmentBuildingShortName { get; set; }
+        public string EquipmentBuildingAddress { get; set; }
+        public string EquipmentCustomerName { get; set; }
+        public string StatusText { get; set; }
+    }
+
     public class CustomQuery_OrderWithContactInfo
     {
         public int Id { get; set; }

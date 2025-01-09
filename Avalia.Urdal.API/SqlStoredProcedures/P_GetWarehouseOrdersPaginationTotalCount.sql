@@ -1,4 +1,4 @@
-﻿ALTER PROCEDURE [dbo].[P_GetWarehouseOrdersPaginationTotalCount]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetWarehouseOrdersPaginationTotalCount]
 	-- Add the parameters for the stored procedure here
 	@offset int,
 	@limit int,
@@ -66,7 +66,9 @@ BEGIN
 			Supplier_Address.Address2 as Supplier_Address2,
 			Supplier_Address.PostCode as Supplier_PostCode,
 			Supplier_Address.City as Supplier_City,
-			Supplier_Address.Country as Supplier_Country
+			Supplier_Address.Country as Supplier_Country,
+
+			[OrderCustomer].Name as Order_CustomerName
 
 			FROM [WarehouseOrder]
 
@@ -82,6 +84,9 @@ BEGIN
 			LEFT JOIN Customer AS DeliverToCustomer ON [WarehouseOrder].DeliverTo = DeliverToCustomer.Id
 
 			LEFT JOIN  (SELECT Top(1) * FROM  CustomerAddress WHERE IsMain = 1) AS Supplier_Address ON Supplier_Address.Customer_Id = [WarehouseOrder].SupplierId
+
+			LEFT JOIN [Order] ON [Order].Number = Try_Cast([WarehouseOrder].SalesReference as int)
+			LEFT JOIN [Customer] as OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
 
 			WHERE [WarehouseOrder].Id != 0
 				AND  (@ids = '' OR ([WarehouseOrder].Id IN (SELECT value FROM OPENJSON(@ids))))

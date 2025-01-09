@@ -16,6 +16,7 @@ using Avalia.Urdal.DAL;
 using Microsoft.Extensions.Configuration;
 using AutoMapper;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -24,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<DiscountGroup> _productDiscountEarningRepository;
@@ -37,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         public CustomerService(IDBRepository<Customer> customerRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Building> buildingsRepository,
+            IDBRepository<Translation> translationRepository,
             IDBRepository<CustomerBuilding> customerBuildingsRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
@@ -50,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
             _buildingsRepository = buildingsRepository;
+            _translationRepository = translationRepository;
             _customerBuildingsRepository = customerBuildingsRepository;
             _syncForIntegrations = syncForIntegrations;
             _contactRepository = contactRepository;
@@ -61,7 +65,7 @@ namespace Avalia.Urdal.API.Services
             _customerHangfireServices = customerHangfireServices;
         }
 
-        public async Task<Customer> CreateAsync(Customer obj)
+        public async Task<Customer> CreateAsync(Customer obj, bool isFromImport = false, bool createBuiliding = false)
         {
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
@@ -88,11 +92,14 @@ namespace Avalia.Urdal.API.Services
                 await AddEarningAndDiscountsOfCustomerType(newObj.Id, newObj.Priority ?? 0);
             }
 
-            newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
+            if(!isFromImport)
+            {
+                newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
+            }
 
             newObj = await _customerRepository.Update(newObj);
 
-            await CreateMainAddressAndFacilityAddress(newObj);
+            await CreateMainAddressAndFacilityAddress(newObj, createBuiliding);
 
             //if the customer is a private customer, create a contact for the customer with same name as mentioned in the task #19528
             if (newObj.IsPrivateCustomer != null && (bool)newObj.IsPrivateCustomer)
@@ -110,13 +117,14 @@ namespace Avalia.Urdal.API.Services
                 contact.Telephone = newObj.Phone;
                 contact.MobilePhone = newObj.Phone;
                 contact.IsActive = true;
+                contact.IsMain = true;
                 await _contactRepository.Add(contact);
             }
 
             return await _customerRepository.GetById(newObj.Id);
         }
 
-        public async Task CreateMainAddressAndFacilityAddress(Customer customer)
+        public async Task CreateMainAddressAndFacilityAddress(Customer customer, bool createBuiliding = false)
         {
             if (!string.IsNullOrEmpty(customer.Address))
             {
@@ -137,34 +145,38 @@ namespace Avalia.Urdal.API.Services
                 //sync to po
                 await _syncForIntegrations.On_CustomerAddressUpdate(customer, customerAddress);
 
-                //need to add main address as facility address   // this is not needed anymore
-                //Building building = new Building();
-                //building.Address = customer.Address;
-                //building.City = customer.City;
-                //building.Zip = customer.PostCode;
-                //building = _buildingsRepository.Add(building);
+                if (createBuiliding)
+                {
+                    //need to add main address as facility address   // this is not needed anymore
+                    Building building = new Building
+                    {
+                        Address = customerAddress.Address1,
+                        City = customerAddress.City,
+                        Zip = customerAddress.PostCode,
+                        CustomerAddressId = customerAddress.Id
+                    };
+                    building = await _buildingsRepository.Add(building);
 
-                //CustomerBuilding customerBuilding = new CustomerBuilding();
-                //customerBuilding.Customer_Id = customer.Id;
-                //customerBuilding.Building_Id = building.Id;
-                //_customerBuildingsRepository.Add(customerBuilding);
+                    CustomerBuilding customerBuilding = new CustomerBuilding
+                    {
+                        Customer_Id = customer.Id,
+                        Building_Id = building.Id,
+                        IsMainBuilding = true
+                    };
+                    await _customerBuildingsRepository.Add(customerBuilding);
+                }
             }
         }
 
-        public async Task<string> ExportCustomers(List<int> customerIds)
+        public async Task<string> ExportCustomers(IEnumerable<CustomerPaginationModel> customers, string lang)
         {
-            var allCustomers = await _customerRepository.GetAll();
-            List<Customer> customers = new List<Customer>();
-            if (customerIds != null && customerIds.Count > 0)
-            {
-                customers = allCustomers.Where(x => customerIds.Contains(x.Id)).ToList();
-            }
-            else
-            {
-                customers = allCustomers.ToList();
-            }
-
             string tempDir = CommonHelper.GetTempFolderPath();
+
+            var allCompanyIds = customers.Select(x => x.Company_Id ?? 0);
+            var allCompanies = await _customerRepository.GetMultiple(x => allCompanyIds.Contains(x.Id));
+
+            var translations = await _translationRepository.GetAll();
+
             string filePath = tempDir + "Kunder_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
@@ -176,21 +188,24 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 worksheet.Cells[$"A{row}"].Value = "Id";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Navn";
+
+                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Organisasjonsnummer";
+                
+                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumber", lang, translations);
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Kundenummer";
+                
+                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.unimicro.customerNumber", lang, translations);
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Avtalenummer";
+                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.agreementNumber", lang, translations);
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Industri";
+                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.category", lang, translations); ;
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Telefon";
+                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
                 worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "E-post";
+                worksheet.Cells[$"H{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = "Nettsted";
+                worksheet.Cells[$"I{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.website", lang, translations);
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"J{row}"].Value = "Faktura til";
                 worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
@@ -210,21 +225,28 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"R{row}"].Value = "Er Privatkunde";
                 worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"S{row}"].Value = "Er aktiv";
+                worksheet.Cells[$"S{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.isActive", lang, translations);
                 worksheet.Cells[$"S{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"T{row}"].Value = " Adresse";
+                worksheet.Cells[$"T{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
                 worksheet.Cells[$"T{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"U{row}"].Value = "Postnummer";
+                worksheet.Cells[$"U{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
                 worksheet.Cells[$"U{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"V{row}"].Value = "Poststed";
+                worksheet.Cells[$"V{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
                 worksheet.Cells[$"V{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"W{row}"].Value = "Land";
+                worksheet.Cells[$"W{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.country", lang, translations);
                 worksheet.Cells[$"W{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"X{row}"].Value = "Kundeklubb";
+                worksheet.Cells[$"X{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerClub", lang, translations);
                 worksheet.Cells[$"X{row}"].Style.Font.Bold = true;
 
                 foreach (var item in customers)
                 {
+                    var phoneDialCode = !string.IsNullOrEmpty(item.Phone_Dialcode) ? item.Phone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE;
+                    var phoneWithDialCode = string.Empty;
+                    if (!string.IsNullOrEmpty(item.Phone))
+                    {
+                        phoneWithDialCode = phoneDialCode + " " + item.Phone;
+                    }
+
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Id;
                     worksheet.Cells[$"B{row}"].Value = item.Name;
@@ -232,10 +254,10 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"D{row}"].Value = item.Custom_Number;
                     worksheet.Cells[$"E{row}"].Value = item.Agreement_Number ?? String.Empty;
                     worksheet.Cells[$"F{row}"].Value = item.Industry ?? String.Empty;
-                    worksheet.Cells[$"G{row}"].Value = item.Phone;
+                    worksheet.Cells[$"G{row}"].Value = phoneWithDialCode; // item.Phone;
                     worksheet.Cells[$"H{row}"].Value = item.Email;
                     worksheet.Cells[$"I{row}"].Value = item.Website;
-                    var companyObj = allCustomers.FirstOrDefault(x => x.Id == item.Company_Id);
+                    var companyObj = allCompanies.FirstOrDefault(x => x.Id == item.Company_Id);
                     if (companyObj != null)
                     {
                         worksheet.Cells[$"J{row}"].Value = companyObj.Name; // need to set the invoice to
@@ -306,7 +328,19 @@ namespace Avalia.Urdal.API.Services
 
                         model.Industry = cells[$"F{row}"].Text;
 
-                        model.Phone = cells[$"G{row}"].Text;
+                        var phoneWithDialCode = cells[$"G{row}"].Text;
+
+                       var phoneNumberModel = CommonHelper.SplitPhoneNumber(phoneWithDialCode);
+
+                        if (phoneNumberModel != null)
+                        {
+                            model.Phone_Dialcode = phoneNumberModel.DialCode;
+                            model.Phone = phoneNumberModel.PhoneNumber;
+
+                        } else
+                        {
+                            model.Phone = phoneWithDialCode;
+                        }
 
                         model.Email = cells[$"H{row}"].Text;
 
@@ -393,7 +427,9 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Agreement_Number = item.Agreement_Number;
                     existingObj.Industry = item.Industry;
                     existingObj.Phone = item.Phone;
+                    existingObj.Phone_Dialcode = string.IsNullOrEmpty(item.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : item.Phone_Dialcode;
                     existingObj.Email = item.Email;
+                    existingObj.Invoice_Email = item.Invoice_Email;
                     existingObj.Website = item.Website;
                     existingObj.Company_Id = item.Company_Id;
                     existingObj.PaymentMethod = item.PaymentMethod;
@@ -411,9 +447,11 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Country = item.Country;
                     existingObj.CustomerClub = item.CustomerClub;
 
+                    existingObj.CustomerType = string.IsNullOrEmpty(existingObj.OrganizationNumber) ? Constants.CUSTOMER_PRIVATE : Constants.CUSTOMER_BUSINESS;
+
                     if (existingObj.Id == 0)
                     {
-                        existingObj = await CreateAsync(existingObj);
+                        existingObj = await CreateAsync(existingObj, false, true);
 
                     }
                     else
@@ -433,7 +471,7 @@ namespace Avalia.Urdal.API.Services
 
                     var _address = await _customerAddressRepository.GetSingle(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id);
 
-                    if (_address == null) _address = new CustomerAddress();
+                    _address ??= new CustomerAddress();
 
                     _address.Address1 = item.Address;
                     _address.Address2 = string.Empty;

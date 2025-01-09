@@ -1,4 +1,4 @@
-﻿ALTER PROCEDURE [dbo].[P_GetOrderOverviewSaleReport]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderOverviewSaleReport]
 
 @saleAccountIds varchar(max),
 @powerofficeDepartmentCodeIds varchar(max),

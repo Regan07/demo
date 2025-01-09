@@ -16,8 +16,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task ImportOrders(string filePath, int userId);
         Task<ProductWrapper> GetProductDetails(string barCode);
         Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
-        Task SendOrderNotificationFromSmsSetting(Order order);
+        Task SendOrderNotificationFromSmsSetting(Order order, string action, Order oldOrder = null);
         Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false);
+        Task<Order> CreateOrderFromProject(Project project);
+
         Task CreateDefaultChecklistsForOrders(List<Order> orders);
         Task SendOrderStatusToProjectLeader(Order oldOrderObj, Order newOrderObj);
         Task AddHistory(Order obj, string comments = null, string recipients = null, string mailId = null);
@@ -29,9 +31,19 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId);
         Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId);
+        Task<List<int>> CreateOrderFromEquipments(CreateOrderFromEquipmentsModel model);
+        Task<Order> CreateSingleOrderFromEquipments(CreateOrderFromEquipmentsModel model);
+
+        Task<string> GetOrderEquipmentDescriptionContent(int order_id, int equipmentId);
+
+        Order validateOrderParticipantAndResponsible(Order order);
 
         Task ManageParticipantStates(Order order);
         Task SyncOrderResourcePlannings(Order order);
         Task CopyOrder(CopyOrderModel model);
+        Task<OrderOverviewModel> GetPickedAndToPickProducts(int orderId);
+        Task<List<OrderOverviewWithPackedModel>> MaterialsForOrderIncludesPackedQty(int orderId);
+        Task<Order> CreateStoreSaleOrder(Order order);
+        Task<ProductsViewWithStock> GetProductView(string productCode);
     }
 }

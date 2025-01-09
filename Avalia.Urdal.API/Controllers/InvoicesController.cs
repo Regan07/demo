@@ -31,6 +31,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Interfaces;
+using AutoMapper;
+using Avalia.Urdal.BLL.Interfaces;
+using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -52,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
@@ -60,6 +64,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly ILoggerManager _logger;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IMapper _mapper;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -73,6 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
+            IDBRepository<SalesAccount> salesAccountRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -80,7 +88,10 @@ namespace Avalia.Urdal.API.Controllers
             IInvoicePdfServices invoicePdfServices,
             IOrderOverviewServices orderOverviewServices,
             IDBProcedureRepository dBProcedureRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IMapper mapper,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<Equipment> equipmentRepository)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -91,6 +102,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _salesAccountRepository = salesAccountRepository;
             _configuration = configuration;
             _authServices = authServices;
             _hostingEnvironment = hostingEnvironment;
@@ -102,6 +114,9 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
+            _mapper = mapper;
+            _orderEquipmentRepository = orderEquipmentRepository;
+            _equipmentRepository = equipmentRepository;
         }
 
         [HttpGet]
@@ -161,7 +176,22 @@ namespace Avalia.Urdal.API.Controllers
         [Route("available_for_stock_reverse/{invoiceId}")]
         public async Task<bool> CanStockBePutBack(int invoiceId)
         {
-            return await _invoiceServices.CanStockBePutBackWhenCreationOfCreditNote(invoiceId);
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+            {
+                return await _invoiceServices.CanStockBePutBackWhenCreationOfCreditNote(invoiceId);
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        [HttpGet]
+        [Route("any_unsynced_invoice_available")]
+        public async Task<DTO_InvoiceSimpliedModelWithErrorMessage> AnyUnSyncedInvoiceAvailable()
+        {
+            return await _syncForIntegrations.NotSyncedInvoiceExists();
         }
 
         private async Task SaveInvoiceAttachments(List<InvoiceAttachments> invoiceAttachments, int Invoice_Id)
@@ -237,6 +267,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("complete_invoice_by_vipps/{id}")]
+        public async Task<ActionResult<Invoice>> CompleteInvoieWithVipps(int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                Dictionary<string, object> updateProperty = new Dictionary<string, object>();
+                updateProperty.Add("isvipps", 1);
+                updateProperty.Add("completion_type", 5);
+                updateProperty.Add("status", Constants.INVOICE_STATUS_COMPLETED);
+
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<InvoicePaginationModel>>> PaginateAndFilter(InvoicePaginationRequest paginationRequest)
         {
@@ -279,25 +329,179 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = await constructPaginationParams(paginationRequest);
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
 
+            var orderEquipments = await _orderEquipmentRepository.GetAll();
+            var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+
+            if (results != null && results.Any())
+            {
+
+                foreach (var result in results)
+                {
+                    var serialNumbers = new HashSet<string>(); // Use HashSet to avoid duplicates
+                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == result.Order_Id);
+
+                    if (orderEquipmentDetails.Any())
+                    {
+                        foreach (var orderequipment in orderEquipmentDetails)
+                        {
+                            var equipmentDetail = equipments.FirstOrDefault(x => x.Id == orderequipment.Equipment_Id);
+
+                            if (equipmentDetail != null && !string.IsNullOrEmpty(equipmentDetail.Serial_Number))
+                            {
+                                serialNumbers.Add(equipmentDetail.Serial_Number); // Add to HashSet, avoiding duplicates
+                            }
+                        }
+                    }
+                    result.EquipmentSerialNumbers = string.Join(", ", serialNumbers);
+                }
+            }
+
             return results;
         }
 
         [HttpPost]
+        [Route("generate_report_per_invoice_row")]
+        public async Task<IEnumerable<InvoiceReportModelPerInvoiceRow>> GetReportPerInvoiceRow(InvoicePaginationRequest paginationRequest)
+        {
+            return await getReportPerInvoiceRow(paginationRequest);
+        }
+
+        private async Task<IEnumerable<InvoiceReportModelPerInvoiceRow>> getReportPerInvoiceRow(InvoicePaginationRequest paginationRequest)
+        {
+            List<InvoiceReportModelPerInvoiceRow> resultSet = new List<InvoiceReportModelPerInvoiceRow>();
+            var parameters = await constructPaginationParams(paginationRequest);
+            var invoices = await _dBProcedureRepository.PaginateInvoices(parameters);
+            var orderEquipments = await _orderEquipmentRepository.GetAll();
+            var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+            if (invoices != null && invoices.Any())
+            {
+
+                foreach (var invoice in invoices)
+                {
+                    var serialNumbers = new HashSet<string>(); // Use HashSet to avoid duplicates
+                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == invoice.Order_Id);
+
+                    if (orderEquipmentDetails.Any())
+                    {
+                        foreach (var orderequipment in orderEquipmentDetails)
+                        {
+                            var equipmentDetail = equipments.FirstOrDefault(x => x.Id == orderequipment.Equipment_Id);
+
+                            if (equipmentDetail != null && !string.IsNullOrEmpty(equipmentDetail.Serial_Number))
+                            {
+                                serialNumbers.Add(equipmentDetail.Serial_Number); // Add to HashSet, avoiding duplicates
+                            }
+                        }
+                    }
+                    invoice.EquipmentSerialNumbers = string.Join(", ", serialNumbers);
+                }
+            }
+            if (invoices != null && invoices.Any())
+            {
+                IEnumerable<SalesAccount> allSaleAccounts = new List<SalesAccount>();
+                if (paginationRequest.SalesAccountIds != null && paginationRequest.SalesAccountIds.Count > 0)
+                {
+                    allSaleAccounts = await _salesAccountRepository.GetMultiple(x => paginationRequest.SalesAccountIds.Contains(x.Id));
+                }
+                else
+                {
+                    allSaleAccounts = await _salesAccountRepository.GetAll();
+                }
+                var invoiceIds = invoices.Select(x => x.Id).ToList();
+                if (invoiceIds.Any())
+                {
+                    var invoiceRows = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
+                    foreach (var invoiceRow in invoiceRows)
+                    {
+                        var resultPerRow = new InvoiceReportModelPerInvoiceRow();
+                        var invoiceObj = invoices.FirstOrDefault(x => x.Id == invoiceRow.Invoice_Id);
+                        if (invoiceObj != null)
+                        {
+                            resultPerRow = _mapper.Map<InvoiceReportModelPerInvoiceRow>(invoiceObj);
+                            resultPerRow.Product_Name = invoiceRow.Description;
+                            resultPerRow.Product_Number = invoiceRow.Number;
+                            resultPerRow.Product_Qty = invoiceRow.Qty;
+                            resultPerRow.Product_Sum_Ex_Vat = invoiceRow.Sum_Ex_Vat;
+                            resultPerRow.Product_Sum_Inc_Vat = invoiceRow.Price;
+
+                            resultPerRow.DG_Percentage = invoiceRow.DG;
+                            resultPerRow.DG_Sum = invoiceRow.DB;
+                            resultPerRow.Id = invoiceRow.Id;
+
+                            var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == invoiceRow.SaleAccountId);
+                            if (saleAccountObj != null)
+                            {
+                                resultPerRow.Product_Sales_Account = saleAccountObj.AccountNumber;
+                            }
+                            if (paginationRequest.SalesAccountIds == null || paginationRequest.SalesAccountIds.Count == 0 || (saleAccountObj != null && paginationRequest.SalesAccountIds.Count > 0))
+                            {
+                                resultSet.Add(resultPerRow);
+                            }
+                        }
+                    }
+                }
+            }
+
+            return resultSet;
+        }
+
+        [HttpPost]
         [Route("generate_excel_report")]
-        public async Task<ActionResult<string>> GenerateXlsxReport(InvoicePaginationRequest paginationRequest)
+        public async Task<ActionResult<string>> GenerateXlsxReport(
+            [FromServices] IUserServices userServices,
+            InvoicePaginationRequest paginationRequest)
         {
             var parameters = await constructPaginationParams(paginationRequest);
             var results = await _dBProcedureRepository.PaginateInvoices(parameters);
+            var orderEquipments = await _orderEquipmentRepository.GetAll();
+            var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
 
-            return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results));
+            if (results != null && results.Any())
+            {
+
+                foreach (var result in results)
+                {
+                    var serialNumbers = new HashSet<string>(); // Use HashSet to avoid duplicates
+                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == result.Order_Id);
+
+                    if (orderEquipmentDetails.Any())
+                    {
+                        foreach (var orderequipment in orderEquipmentDetails)
+                        {
+                            var equipmentDetail = equipments.FirstOrDefault(x => x.Id == orderequipment.Equipment_Id);
+
+                            if (equipmentDetail != null && !string.IsNullOrEmpty(equipmentDetail.Serial_Number))
+                            {
+                                serialNumbers.Add(equipmentDetail.Serial_Number); // Add to HashSet, avoiding duplicates
+                            }
+                        }
+                    }
+                    result.EquipmentSerialNumbers = string.Join(", ", serialNumbers);
+                }
+            }
+            var allUsers = await userServices.GetAll();
+            return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results, allUsers));
+        }
+
+        [HttpPost]
+        [Route("generate_excel_report_per_invoicerow")]
+        public async Task<ActionResult<string>> GenerateXlsxReportPerInvoiceRow(
+            [FromServices] IUserServices userServices,
+            InvoicePaginationRequest paginationRequest)
+        {
+            var results = await getReportPerInvoiceRow(paginationRequest);
+            var allUsers = await userServices.GetAll();
+            return Path.GetFileName(await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers));
         }
 
         [HttpPost]
         [Route("share_report")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IUserServices userServices,
             InvoiceReportShareModel shareReportModel)
         {
+            var allUsers = await userServices.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
             string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
@@ -315,7 +519,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var parameters = await constructPaginationParams(shareReportModel);
                 var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                string xlsxFile = await _invoiceServices.GenerateExcelReport(results, allUsers);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -330,7 +534,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachments.Add(attachment);
                 var parameters = await constructPaginationParams(shareReportModel);
                 var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                string xlsxFile = await _invoiceServices.GenerateExcelReport(results, allUsers);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -344,7 +548,58 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private async Task<DynamicParameters> constructPaginationParams(InvoicePaginationRequest paginationRequest)
+        [HttpPost]
+        [Route("share_report_per_invoicerow")]
+        public async Task<ActionResult<bool>> ShareReportPerInvoiceRow(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IUserServices userServices,
+            InvoiceReportShareModel shareReportModel)
+        {
+            var allUsers = await userServices.GetAll();
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+            string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            string pdfTitle = $"{_configuration["SystemName"]} Faktura rapport";
+
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = await getReportPerInvoiceRow(shareReportModel);
+                string xlsxFile = await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = await getReportPerInvoiceRow(shareReportModel);
+                string xlsxFile = await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Faktura rapport";
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+         private async Task<DynamicParameters> constructPaginationParams(InvoicePaginationRequest paginationRequest)
         {
             string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
@@ -372,6 +627,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
             parameters.Add("@customerId ", paginationRequest.CustomerId ?? 0);
+            parameters.Add("@completionType ", paginationRequest.Completion_Type ?? 0);
+            parameters.Add("@mailStatus ", paginationRequest.MailStatus ?? string.Empty);
 
             int parentInvoiceId = 0;
             if (paginationRequest.OrderId != null && paginationRequest.OrderId > 0)
@@ -415,8 +672,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@dueDateFrom", paginationRequest.DueDateFrom);
             parameters.Add("@dueDateTill", paginationRequest.DueDateTill);
 
-            parameters.Add("@totalExVatFrom", paginationRequest.TotalExVatFrom ?? 0);
-            parameters.Add("@totalExVatTo", paginationRequest.TotalExVatTo ?? 0);
+            decimal? totalExVatFrom = null;
+            decimal? totalExVatTo = null;
+
+            if(!string.IsNullOrEmpty(paginationRequest.TotalExVatFrom))
+            {
+                totalExVatFrom = CommonHelper.ParseStringToDecimal(paginationRequest.TotalExVatFrom);
+            }
+
+            if(!string.IsNullOrEmpty(paginationRequest.TotalExVatTo))
+            {
+                totalExVatTo = CommonHelper.ParseStringToDecimal(paginationRequest.TotalExVatTo);
+            }
+
+            parameters.Add("@totalExVatFrom", totalExVatFrom);
+            parameters.Add("@totalExVatTo", totalExVatTo);
 
             return parameters;
         }
@@ -530,7 +800,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 obj.Reminder_Invoice_Date = invoice.Reminder_Invoice_Date;
-                obj.Reminder_Due_Date= invoice.Reminder_Due_Date;
+                obj.Reminder_Due_Date = invoice.Reminder_Due_Date;
                 obj.Reminder_Payment_Term = invoice.Reminder_Payment_Term;
                 await _dBRepository.Update(obj);
             }
@@ -544,17 +814,96 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
-        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids)
+        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids, bool isVippsPayment)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, ids.ids);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, ids.ids, isVippsPayment);
             return invoice;
+        }
+
+        [HttpPost]
+        [Route("cancel_vipps_payments")]
+        public async Task<ActionResult<bool>> BulkSaveForCredit(MultipleIntIds ids)
+        {
+            if (ids.ids != null)
+            {
+                foreach (var id in ids.ids)
+                {
+                    var invoiceObj = await _dBRepository.GetById(id);
+                    if (invoiceObj != null)
+                    {
+                        Invoice creditNote = new Invoice();
+                        creditNote = CommonHelper.Clone(invoiceObj);
+                        creditNote.Id = 0;
+                        creditNote.Number = 0;
+                        creditNote.Type = Constants.INVOICE_TYPE_VIPPS_CREDITNOTE;
+                        creditNote.Status = Constants.INVOICE_STATUS_COMPLETED;
+                        creditNote.Completion_Type = 5;
+                        creditNote.Invoice_Date = DateTime.Now;
+                        creditNote.Due_Date = DateTime.Now;
+                        creditNote.IsVipps = true;
+                        creditNote.Invoice_Ref = id;
+
+                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false);
+
+                        InvoiceItemBulkSave invoiceItems = new InvoiceItemBulkSave();
+                        List<InvoiceItem> creditnoteItems = new List<InvoiceItem>();
+                        var creditNoteItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == id && (x.IsCredited == null || (x.IsCredited != null && !(bool)x.IsCredited)));
+                        if (creditNoteItems != null && creditNoteItems.Count() > 0)
+                        {
+                            decimal totalSum = 0;
+                            decimal mva = 0;
+                            decimal totalDB = 0;
+
+                            foreach (var item in creditNoteItems)
+                            {
+                                item.Id = 0;
+                                item.Qty = -item.Qty;
+                                item.Discount = item.Discount;
+                                item.DG = -item.DG;
+                                item.Sum_Ex_Vat = -item.Sum_Ex_Vat;
+                                item.Price = -item.Price;
+                                item.Cost = -item.Cost;
+                                item.DB = -item.DB;
+
+                                totalSum = totalSum + (decimal)item.Sum_Ex_Vat;
+                                decimal dgSum = item.DB ?? 0;
+                                totalDB = totalDB + dgSum;
+                                mva = mva + (decimal)(item.Sum_Ex_Vat * item.Vat / 100);
+                                mva = Math.Round(mva, 2, MidpointRounding.AwayFromZero);
+
+                                creditnoteItems.Add(item);
+                            }
+
+                            creditNote.Total_Sum = totalSum;
+                            decimal grandTotal = Math.Round(totalSum + mva, 2, MidpointRounding.AwayFromZero);
+
+                            creditNote.Grand_Total = grandTotal;
+                            creditNote.Rounding_Value = Math.Round((grandTotal - CommonHelper.Truncate(grandTotal, 0)), 2, MidpointRounding.AwayFromZero);
+
+                            creditNote.DG_Sum = Math.Round(totalDB, 2, MidpointRounding.AwayFromZero);
+                            var dgPercentage = creditNote.DG_Sum * 100;
+                            dgPercentage = creditNote.DG_Sum * 100 / creditNote.Total_Sum;
+                            dgPercentage = Math.Round(dgPercentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                            creditNote.DG_Percentage = -dgPercentage;
+
+                            creditNote = await _dBRepository.Update(creditNote);
+                        }
+
+                        invoiceItems.Items = creditnoteItems;
+
+                        await _invoiceServices.BulkSaveForCreditNote(creditNote.Id, invoiceItems);
+                    }
+                }
+            }
+
+            return true;
         }
 
         [HttpPost]
         [Route("create_invoice_from_order_for_rental/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleInvoiceableIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, null, ids.InvoiceDate);//27.3.2024 removing passing orderline ids, because we have made things to invoice all the lines
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, null, false, ids.InvoiceDate);//27.3.2024 removing passing orderline ids, because we have made things to invoice all the lines
 
             if (invoice != null)
             {
@@ -593,7 +942,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                var totalValues = await _invoicePdfServices.CalculateTotalValues(invoice, invoiceItems.ToList());
+                var totalValues = _invoicePdfServices.CalculateTotalValues(invoice, invoiceItems.ToList());
 
                 Dictionary<string, object> parameters = new Dictionary<string, object>();
                 parameters.Add(nameof(Invoice.Completion_Type).ToLower(), invoiceCompletionType);
@@ -652,13 +1001,13 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await orderProductsRepository.Add(list[i]);
                     }
                 }
-                var orderOverviews = await _orderOverviewServices.AddOrUpdateFromProduct(list);
+                var orderOverviews = await _orderOverviewServices.AddOrUpdateFromProduct(list, null);
 
                 //Create invoice
                 if (orderOverviews != null && orderOverviews.Count > 0)
                 {
                     var orderOverviewIds = orderOverviews.Select(x => x.Id).ToList();
-                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
+                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, false);
                 }
 
             }
@@ -708,7 +1057,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (paymentmodel.PaidOn != null)
                     {
                         invoiceObj.IsPaid = true;
-                    } else
+                    }
+                    else
                     {
                         invoiceObj.IsPaid = false;
                     }
@@ -725,7 +1075,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> ExportForUni(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
-            {                     
+            {
                 return System.IO.Path.GetFileName(await _invoiceServices.ExportToUni(ids.ids));
             }
             return NotFound();
@@ -851,24 +1201,68 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_invoice_sender_email")]
+        public async Task<ActionResult<string>> GetInvoiceSenderEmail([FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareAttachment share, int invoice_id)
+        {
+            var invoiceObj = await _dBRepository.GetById(invoice_id);
+            if (invoiceObj == null)
+            {
+                return NotFound();
+            }
+            if (!string.IsNullOrEmpty(invoiceObj.CustomerData))
+            {
+                var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
+                if (customerData != null)
+                {
+                    share.Locale = customerData.Language;
+                }
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            string fromAddress = await _invoiceServices.GetInvoiceSenderEmail(share.Locale, _smtpConfiguration);
+            return fromAddress;
+        }
+
+        [HttpPost]
         [Route("share/{invoice_id}")]
         public async Task<ActionResult<InvoiceCompleteActionResult>> Share(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettings,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
             ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
+
             try
             {
+                string fromAddress = share.FromMailAddress;
+                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                if (string.IsNullOrEmpty(fromAddress) || string.IsNullOrWhiteSpace(fromAddress))
+                {
+                    throw new Exception("Sender email must be provided!");
+                }
+
+                var isValidMailAddress = CommonHelper.IsValidEmail(fromAddress);
+                if (!isValidMailAddress)
+                {
+                    throw new Exception("Invalid 'From' email address");
+                }
+
                 actionResult.InvoiceId = invoice_id;
                 /* Generate invoice pdf and get filename */
                 var invoiceObj = await _dBRepository.GetById(invoice_id);
                 if (invoiceObj == null)
                 {
                     return NotFound();
+                }
+                if(!string.IsNullOrEmpty(invoiceObj.CustomerData))
+                {
+                    var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
+                    if(customerData != null)
+                    {
+                        share.Locale = customerData.Language;
+                    }
                 }
                 string attachmentFileName = await GeneratePdfAndReturnFileName(invoiceObj, share.Locale, is_reminder);
                 string tempDir = CommonHelper.GetTempFolderPath();
@@ -889,27 +1283,16 @@ namespace Avalia.Urdal.API.Controllers
 
                 attachment.PhysicalPath = filePath;
                 attachments.Add(attachment);
-                string body = string.Empty;
                 string getBody = string.Empty;
                 if (!string.IsNullOrEmpty(share.Body))
                 {
-                    body = share.Body;
-                    getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
+                    getBody = share.Body; // getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
                 }
-                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-                string fromAddress = _smtpConfiguration.From;
-                var settingObj = await invoiceSettingRepository.GetSingle(x => x.Id != 0);
-                if (settingObj != null && !string.IsNullOrEmpty(settingObj.From_Email))
+                if (string.IsNullOrEmpty(share.Locale))
                 {
-                    if (!string.IsNullOrEmpty(settingObj.Sender_Name))
-                    {
-                        fromAddress = $"{settingObj.Sender_Name} <{settingObj.From_Email}>";
-                    }
-                    else
-                    {
-                        fromAddress = settingObj.From_Email;
-                    }
+                    share.Locale = "No";
                 }
+
                 // var invoiceObj = await _dBRepository.GetById(invoice_id);
                 // Get cc contacts from customer contacts who have GetInvoiceCopy flag enabled 
                 var ccContacts = await contactsRepository.GetMultiple(x => x.Customer_Id == invoiceObj.Customer_Id && (x.GetInvoiceCopy ?? false) && !string.IsNullOrEmpty(x.Email));
@@ -944,7 +1327,8 @@ namespace Avalia.Urdal.API.Controllers
                     var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OpenInvoiceLinkMailTemplate.txt");
                     var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
 
-                    var newInvoiceLinkObj = new OpenInvoiceLink() { 
+                    var newInvoiceLinkObj = new OpenInvoiceLink()
+                    {
                         Domain = _authServices.GetDomain(),
                         InvoiceId = invoiceObj.Id,
                         ShortenUrl = Guid.NewGuid().ToString()
@@ -976,7 +1360,7 @@ namespace Avalia.Urdal.API.Controllers
                 else
                 {
                     var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
-                
+
                     await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
                     ////schedule the job to poll the mail status
@@ -1037,7 +1421,7 @@ namespace Avalia.Urdal.API.Controllers
                 // _powerOfficeServices.DeleteInvoice(obj);
 
                 //release invoiced entries
-                await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj);
+                await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj, null);
 
                 //if it is credit note, release invoice
                 await _invoiceServices.CheckIfCreditNoteAndReleaseInvoice(obj);
@@ -1085,7 +1469,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     // _powerOfficeServices.DeleteInvoice(obj);
 
-                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj);
+                    await _invoiceServices.ReleaseInvoicedHoursAndOrderlines(obj, null);
 
                     //if it is credit note, release invoice
                     await _invoiceServices.CheckIfCreditNoteAndReleaseInvoice(obj);
@@ -1108,7 +1492,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
@@ -1117,7 +1501,7 @@ namespace Avalia.Urdal.API.Controllers
             if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
 
             var domain = authServices.GetDomain();
-            var invoidePdfpreviewFilePath =  $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
+            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
 
             // Delete 2 days before created files
             CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
@@ -1356,8 +1740,142 @@ namespace Avalia.Urdal.API.Controllers
                 canCustomerReceiveEfaktura = await CheckForCustomerCanReceiveEFaktura(invoiceObj, compelloEInvoiceConfiguration);
             }
             return canCustomerReceiveEfaktura;
-
         }
+
+        [HttpPost]
+        [Route("get_invoice_for_factoring")]
+        public async Task<ActionResult<InvoicesResultForNordea>> GetInvoicesForNordea(
+            [FromServices] IFactoringServices factoringServices,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                return await factoringServices.GetInvoiceForNordeas(ids.ids);
+            }
+            return NotFound();
+        }
+
+        [HttpPost]
+        [Route("generate_and_share_factoring")]
+        public async Task<ActionResult<string>> GenerateAndShareNordea(
+            [FromServices] IFactoringServices nordeaServices,
+            NordeaShareModel model)
+        {
+            return await nordeaServices.GenerateReportAndShare(model);
+        }
+
+        [HttpPost]
+        [Route("export_for_xledger")]
+        public async Task<ActionResult<string>> ExportForXledger(
+            [FromServices] IXledgerServices xledgerServices,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                var filePath = await xledgerServices.CreateImportFile(ids.ids);
+                return Path.GetFileName(filePath);
+            }
+            return NotFound();
+        }
+
+        [HttpPost]
+        [Route("share_export_for_xledger")]
+        public async Task<ActionResult<bool>> ShareExportForXledger(
+            [FromServices] IXledgerServices xledgerServices,
+            xLedgerShareModel model)
+        {
+            return await xledgerServices.SharexLedger(model);
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data")]
+        public async Task<ActionResult<TurnoverResultModel>> GetTurnoverRecords(
+            [FromServices] ITurnOverReportServices turnOverReportServices,
+            TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetTurnoverData(model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data_with_grouping")]
+        public async Task<ActionResult<List<TurnOverReportPerYearForDashboard>>> GetTurnOverData([FromServices] ITurnOverReportServices turnOverReportServices,
+                                                                                TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetOverallTurnoverResult(false, model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data_per_customer_with_period")]
+        public async Task<ActionResult<List<TurnOverReportPerYearForCustomerGrouping>>> GetTurnOverDataForCustomerGrouping([FromServices] ITurnOverReportServices turnOverReportServices,
+                                                                                TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetOverallTurnoverResultForCustomerGrouping(model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("get_turnover_data_per_customer")]
+        public async Task<ActionResult<List<TurnOverReportPerCustomer>>> GetTurnOverDataPerCustomer([FromServices] ITurnOverReportServices turnOverReportServices,
+                                                                                TurnoverRequestModel model)
+        {
+            var getResults = await turnOverReportServices.GetTurnOverReportPerCustomers(model);
+            return getResults;
+        }
+
+        [HttpPost]
+        [Route("generate_excel_turnover")]
+        public async Task<ActionResult<string>> GenerateExcelTurnover(
+            [FromServices] ITurnOverReportServices turnOverReportServices,
+            TurnoverRequestModel model)
+        {
+            var filePath = await turnOverReportServices.ExportTurnoverData(model);
+            return Path.GetFileName(filePath);
+        }
+        [HttpPost]
+        [Route("send_sms_to_customers")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var objs = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var customerIds = objs.Select(x => x.Customer_Id);
+                    var allCustomers = await customerRepo.GetMultiple(x => customerIds.Contains(x.Id));
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
+                        {
+                            var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode;
+                            var smsModel = new SmsSendModel();
+                            smsModel.PhoneNumbers = new List<string>() { $"{dialCode}{customerObj.Phone}" };
+                            smsModel.ModuleId = (int)ModuleIdConstants.CUSTOMER;
+                            smsModel.RecordId = customerObj.Id;
+                            smsModel.ScheduleType = model.ScheduleType;
+                            smsModel.SendAfterHours = model.SendAfterHours;
+                            smsModel.SendAtSpecificTime = model.SendAtSpecificTime;
+                            smsModel.SmsContent = await defaultMailContentServices.ReplacePlaceHoldersValues(model.Body, (int)ModuleIdConstants.INVOICE, obj.Id);
+                            smsList.Add(smsModel);
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
+        }
+
         private async Task<bool> CheckForCustomerCanReceiveEFaktura(Invoice invoiceObj, ICompelloEInvoiceConfiguration compelloEInvoiceConfiguration)
         {
             bool canCustomerReceiveEfaktura = false;
@@ -1419,7 +1937,19 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
         {
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            if (!string.IsNullOrEmpty(invoiceObj.CustomerData))
+            {
+                var customerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
+                if (customerData != null)
+                {
+                    locale = customerData.Language;
+                }
+            }
+            if (string.IsNullOrEmpty(locale) || string.IsNullOrWhiteSpace(locale))
+            {
+                locale = "no";
+            }
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
 
             var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale, isReminderInvoice);

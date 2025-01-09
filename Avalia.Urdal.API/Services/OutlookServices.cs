@@ -36,6 +36,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderPlan> _orderPlanRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
+        private readonly IDBRepository<TaskAssignee> _taskAssigneeRepository;
+        private readonly IDBRepository<TaskType> _taskTypeRepository;
         private readonly IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository;
         private readonly IDBRepository<CalendarMeetingType> _calendarMeetingTypeRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
@@ -52,6 +54,8 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<Customer> customerRepository,
                                 IDBRepository<OrderPlan> orderPlanRepository,
                                 IDBRepository<Lead> leadRepository,
+                                IDBRepository<TaskAssignee> taskAssigneeRepository,
+                                IDBRepository<TaskType> taskTypeRepository,
                                 IDBRepository<AppointmentOccurrence> appointmentRecurrentRepository,
                                 IDBRepository<CalendarMeetingType> calendarMeetingTypeRepository,
                                 IAuthServices authServices,
@@ -69,6 +73,8 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _sharePointTokenServices = sharePointTokenServices;
             _customerRepository = customerRepository;
+            _taskAssigneeRepository = taskAssigneeRepository;
+            _taskTypeRepository = taskTypeRepository;
             _leadRepository = leadRepository;
             _calendarMeetingTypeRepository = calendarMeetingTypeRepository;
             _appointmentRecurrentRepository = appointmentRecurrentRepository;
@@ -223,6 +229,57 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        public async Task DeleteTaskFromOutlook(int taskId)
+        {
+            await deleteModuleEventFromOutlook((int)ModuleIdConstants.TASK, taskId);
+        }
+
+        public async Task SyncTaskAsOutlookEvent(ToDo task, bool isDelete = false)
+        {
+            var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+            bool haveOutlookEventSync = false;
+            if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+            if (haveOutlookEventSync)
+            {
+                var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
+                if (systemConfig != null)
+                {
+                    if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                    {
+                        _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                    }
+                }
+
+                if (isDelete)
+                {
+                    await deleteModuleEventFromOutlook((int)ModuleIdConstants.TASK, task.Id);
+                }
+                else
+                {
+                    if (task.AddtoCalendar == true) // task.TypeId != null && task.TypeId > 0
+                    {
+                        // var taskTypeObj = await _taskTypeRepository.GetById(task.TypeId ?? 0);
+
+                        // if (taskTypeObj != null && taskTypeObj.SyncToOutlookCalendar == true)
+                        {
+                            var employeeObj = await _userRepository.GetSingle(x => x.Id == (task.CreatedBy ?? 0));
+
+                            if (employeeObj != null)
+                            {
+                                var assignees = await _taskAssigneeRepository.GetMultiple(x => x.TaskId == task.Id);
+
+                                var outlookEvent = await constructEventFromTask(task, assignees, _headerTimeZone);
+
+                                await saveOrUpdateModuleEventOnOutlook(outlookEvent, employeeObj.UserName, (int)ModuleIdConstants.TASK, task.Id, tenantObj.Id);
+                            }
+                        }
+
                     }
                 }
             }
@@ -487,6 +544,89 @@ namespace Avalia.Urdal.API.Services
             }
 
             return null;
+        }
+
+        private async Task<Microsoft.Graph.Event> constructEventFromTask(ToDo task, IEnumerable<TaskAssignee> assignees, TimeZoneInfo _headerTimeZone)
+        {
+            if (task.Date == null)
+            {
+                return null;
+            }
+
+            var outlookEvent = new Microsoft.Graph.Event();
+            outlookEvent.Subject = task.Title;
+
+            outlookEvent.Body = new ItemBody
+            {
+                ContentType = BodyType.Html,
+                Content = task.Description ?? string.Empty
+            };
+
+            var startDate = (DateTime)task.Date;
+            var startAt = string.IsNullOrEmpty(task.StartAt) ? "00:00" : task.StartAt;
+            var endAt = string.IsNullOrEmpty(task.EndAt) ? "23:59" : task.EndAt;
+
+            if (!string.IsNullOrEmpty(startAt))
+            {
+                startDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(startDate, "yyyy-MM-dd")}T{startAt}:00");
+            }
+
+            //if (task.DueDate == null)
+            //{
+            //    task.DueDate = startDate;
+            //}
+            var endDate = startDate;
+
+            if (!string.IsNullOrEmpty(endAt))
+            {
+                endDate = (DateTime)CommonHelper.ParseStringToDate($"{CommonHelper.FormatDate(endDate, "yyyy-MM-dd")}T{endAt}:00");
+            }
+
+            if (startDate > endDate)
+            {
+                //if the start is higher than the end date , dont do anything.
+                return null;
+            }
+
+            // Create a CultureInfo object with the invariant culture
+            CultureInfo provider = CultureInfo.InvariantCulture;
+            outlookEvent.Start = new DateTimeTimeZone
+            {
+                DateTime = CommonHelper.FormatDate(startDate),
+                TimeZone = _headerTimeZone.StandardName
+            };
+
+            outlookEvent.End = new DateTimeTimeZone
+            {
+                DateTime = CommonHelper.FormatDate(endDate),
+                TimeZone = _headerTimeZone.StandardName
+            };
+
+            outlookEvent.Location = new Location
+            {
+                DisplayName = string.Empty
+            };
+
+            var attendees = new List<Attendee>();
+
+            if (assignees != null && assignees.Any())
+            {
+                var assigneeIds = assignees.Select(x => x.UserId);
+
+                var assigneeUsers = await _userRepository.GetMultiple(x => assigneeIds.Contains(x.Id) && !string.IsNullOrEmpty(x.UserName));
+                if (assigneeUsers != null && assigneeUsers.Any())
+                {
+                    foreach (var assigneeUser in assigneeUsers)
+                    {
+                        attendees.Add(constructAttendee(assigneeUser.UserName));
+                    }
+                }
+            }
+
+
+            outlookEvent.Attendees = attendees;
+
+            return outlookEvent;
         }
 
         public async Task DeleteOccurrenceEvent(AppointmentOccurrence appointmentOccurrence)
@@ -786,6 +926,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
+
 
         public async Task CreateOrUpdateRecurrentEvents(Appointment appointment)
         {
@@ -1267,8 +1408,8 @@ namespace Avalia.Urdal.API.Services
                 var endDate = eventObj.Recurrence.Range.EndDate;
                 var queryOptions = new List<QueryOption>()
                 {
-                     new QueryOption("startDateTime", CommonHelper.FormatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day), "yyyy-MM-ddT00:00:00Z")),
-                     new QueryOption("endDateTime", CommonHelper.FormatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day), "yyyy-MM-ddT23:59:59Z"))
+                     new QueryOption("startDateTime", CommonHelper.FormatDate(new DateTime(startDate.Year, startDate.Month, startDate.Day).AddDays(-1), "yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", CommonHelper.FormatDate(new DateTime(endDate.Year, endDate.Month, endDate.Day).AddDays(1), "yyyy-MM-ddT23:59:59Z"))
                 };
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();

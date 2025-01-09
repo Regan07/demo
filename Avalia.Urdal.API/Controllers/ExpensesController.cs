@@ -304,6 +304,36 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("update_booking_status")]
+        public async Task<ActionResult<bool>> UpdateBookingStatus(MultipleIntIds ids, string booking)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                foreach (var id in ids.ids)
+                {
+                    var existingObj = await _commonManipulations.GetById(id);
+                    if (existingObj != null)
+                    {
+                        if (booking == "book")
+                        {
+                            existingObj.Booked = true;
+                        }
+                        else
+                        {
+                            existingObj.Booked = false;
+                        }
+                    }
+                    await _commonManipulations.Update(existingObj);
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpDelete]
         [Route("delete_expense_image/{id}")]
         public bool DeleteExpenseImage(int id)
@@ -515,10 +545,26 @@ namespace Avalia.Urdal.API.Controllers
 
             if (request != null)
             {
+                if (request.Ids != null && request.Ids.Any())
+                {
+                    getAllExpenses = getAllExpenses.Where(x => request.Ids.Contains(x.Id));
+                }
 
                 if (request.SaleAccountId != null && request.SaleAccountId > 0)
                 {
                     allExpenseItems = allExpenseItems.Where(x => x.SalesAccountId == request.SaleAccountId);
+                }
+
+                if (request.Booking != null && request.Booking > 0)
+                {
+                    if (request.Booking == 1)
+                    {
+                        getAllExpenses = getAllExpenses.Where(x => x.Booked == true);
+                    }
+                    else
+                    {
+                        getAllExpenses = getAllExpenses.Where(x => x.Booked != true);
+                    }
                 }
 
                 if (request.StartDate != null)
@@ -549,7 +595,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     getAllExpenses = getAllExpenses.Where(x => x.ExpensePaymentTypeId != 0 && x.ExpensePaymentTypeId == request.ExpensePaymentTypeId);
                 }
-
             }
 
             if (getAllExpenses != null)
@@ -593,6 +638,7 @@ namespace Avalia.Urdal.API.Controllers
                         reportItem.CreatedBy_Name = userObj.Name;
                     }
                     reportItem.PaidWith = expense.PaidWith;
+                    reportItem.Booked = expense.Booked;
                     if (expense.ExpensePaymentTypeId != null && expense.ExpensePaymentTypeId > 0)
                     {
                         reportItem.ExpensePaymentTypeId = expense.ExpensePaymentTypeId ?? 0;
@@ -712,6 +758,9 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Betalt med";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Booking";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Receipt link";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
@@ -755,6 +804,10 @@ namespace Avalia.Urdal.API.Controllers
 
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ExpensePaymentType_Name;// GetPaidWithValue(item.PaidWith);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Booked;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
 
                     columnIndex = columnIndex + 1;

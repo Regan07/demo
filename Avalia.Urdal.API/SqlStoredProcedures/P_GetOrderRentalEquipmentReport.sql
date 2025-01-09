@@ -15,6 +15,7 @@ BEGIN
 
 	Select 
 			OrderRentalEquipment.*,
+			RentalProduct.PricePerRental,
 			[Order].Name As Order_Name,
 			[Order].Number As Order_Number,
 			[Customer].Name As Customer_Name,
@@ -37,6 +38,13 @@ BEGIN
 			0 As RentalDays
 			from OrderRentalEquipment
 			LEFT JOIN Equipment ON Equipment.Id = OrderRentalEquipment.EquipmentId
+
+			LEFT JOIN (
+				Select  RentalId, SUM(PriceExVat) AS PricePerRental from OrderRentalEquipmentProduct  OREP
+				WHERE OREP.IsRecurring = 1 AND (OREP.FromDate IS NULL OR OREP.FromDate <= @rentTill) AND (OREP.UntilDate IS NULL OR OREP.UntilDate >= @rentFrom)
+				group by RentalId
+			) RentalProduct ON RentalProduct.RentalId = OrderRentalEquipment.Id
+
 			LEFT JOIN EquipmentType ON EquipmentType.Id = Equipment.Type_Id
 			LEFT JOIN EquipmentFabricate ON EquipmentFabricate.Id = Equipment.Fabricate_Id
 			LEFT JOIN EquipmentModel ON EquipmentModel.Id = Equipment.Model_Id

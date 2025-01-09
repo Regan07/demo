@@ -97,6 +97,7 @@ namespace Avalia.Urdal.API.Services
                 Customer customer = new Customer();
                 customer.Name = customerName;
                 customer.Address = model.Address;
+                customer.City = model.City;
                 customer.PostCode = model.PostalCode;
                 customer.Email = model.CustomerEmail;
                 customer.Phone = model.CustomerPhone;
@@ -597,7 +598,7 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        await _orderOverViewService.AddOrUpdateFromProduct(orderProducts);
+                        await _orderOverViewService.AddOrUpdateFromProduct(orderProducts, null);
                     }
                 }
             }
@@ -688,7 +689,7 @@ namespace Avalia.Urdal.API.Services
 
                     orderProductsList.Add(orderProduct);
                 }
-                return await _orderOverViewService.AddOrUpdateFromProduct(orderProductsList);
+                return await _orderOverViewService.AddOrUpdateFromProduct(orderProductsList, null);
             } else
             {
                 return new List<OrderOverview>();

@@ -7,6 +7,7 @@ using Avalia.Urdal.DTO;
 using Avalia.Urdal.Lib;
 using Dapper.FastCrud;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -33,6 +34,8 @@ namespace Avalia.Urdal.DAL
         private readonly string _connString;
         private readonly string _dbName;
         private readonly int _userId = -1;
+
+        private readonly List<string> _tablesToDoDBAuditLog = new List<string> { nameof(Order), nameof(Customer) };
 
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider,
@@ -81,21 +84,24 @@ namespace Avalia.Urdal.DAL
             _backgroundActionsManager = backgroundActionsManager;
         }
 
-        public async Task<T> Add(T obj)
+        public async Task<T> Add(T obj, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
                 await _con.InsertAsync(obj);
 
-                //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                if (!dontTriggerDBBackgroundAction)
+                {
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                }
 
                 return obj;
             }
         }
 
-        public async Task<List<T>> AddMultiple(List<T> objs)
+        public async Task<List<T>> AddMultiple(List<T> objs, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -105,8 +111,11 @@ namespace Avalia.Urdal.DAL
                 {
                     await _con.InsertAsync(obj);
 
-                    //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                    if (!dontTriggerDBBackgroundAction)
+                    {
+                        //perform db background action
+                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                    }
 
                     result.Add(obj);
                 }
@@ -144,7 +153,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<bool> Delete(T obj)
+        public async Task<bool> Delete(T obj, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -155,14 +164,17 @@ namespace Avalia.Urdal.DAL
 
                 await _con.DeleteAsync(obj);
 
-                //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                if (!dontTriggerDBBackgroundAction)
+                {
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.DELETE);
+                }
 
                 return true;
             }
         }
 
-        public async Task<bool> DeleteMultiple(Func<T, bool> condition)
+        public async Task<bool> DeleteMultiple(Func<T, bool> condition, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -177,9 +189,11 @@ namespace Avalia.Urdal.DAL
                 {
                     await _con.DeleteAsync(item);
 
-                    //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, item);
-
+                    if (!dontTriggerDBBackgroundAction)
+                    {
+                        //perform db background action
+                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, item, DBOperationTypeEnum.DELETE);
+                    }
                 }
                 return true;
             }
@@ -246,32 +260,46 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().Select(selector).ToListAsync();
         }
 
-        public async Task<T> Update(T obj)
+        public async Task<T> Update(T obj, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
+
+                //get the exiting db obj for dbauditlog
+                // ### MUST BE CALLED AFTER OPENING THE SQLCONNECTION 
+                T oldObjForDBAuditLog = await getOldObjectForDBAuditLog(_con, obj);
+
                 await _con.UpdateAsync(obj);
 
-                //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                if (!dontTriggerDBBackgroundAction)
+                {
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                }
 
+                //do db auditlog
+                _backgroundActionsManager.DoDBAuditLogs(_dbName, _connectionStringId, _userId, oldObjForDBAuditLog, obj);
                 return obj;
             }
         }
 
-        public async Task<T> Update(T obj, Dictionary<string, object> parameters)
+        public async Task<T> Update(T obj, Dictionary<string, object> parameters, bool dontTriggerDBBackgroundAction = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
+                //get the exiting db obj for dbauditlog
+                //--MUST BE CALLED AFTER OPENING THE SQLCONNECTION 
+                T oldObjForDBAuditLog = await getOldObjectForDBAuditLog(_con, obj);
+
                 if (parameters != null && parameters.Count > 0)
                 {
                     Type type = obj.GetType();
                     var variables = GetVariables(type);
                     foreach (var item in parameters)
                     {
-                        if(!string.IsNullOrEmpty(item.Key))
+                        if (!string.IsNullOrEmpty(item.Key))
                         {
                             var variableObj = variables.FirstOrDefault(x => x.LowerCaseName.Equals(item.Key.ToLower()));
                             if (variableObj != null)
@@ -317,21 +345,32 @@ namespace Avalia.Urdal.DAL
 
                 await _con.UpdateAsync(obj);
 
-                //perform db background action
-                await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj);
+                if (!dontTriggerDBBackgroundAction)
+                {
+                    //perform db background action
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                }
+                //do db auditlog
+                _backgroundActionsManager.DoDBAuditLogs(_dbName, _connectionStringId, _userId, oldObjForDBAuditLog, obj);
 
                 return obj;
             }
         }
 
-        public async Task<List<T>> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters)
+        public async Task<List<T>> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters, bool dontTriggerDBBackgroundAction = false)
         {
+
+
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
                 List<T> result = new List<T>();
                 foreach (var obj in objs)
                 {
+                    //get the exiting db obj for dbauditlog
+                    //--MUST BE CALLED AFTER OPENING THE SQLCONNECTION 
+                    T oldObjForDBAuditLog = await getOldObjectForDBAuditLog(_con, obj);
+
                     Type type = obj.GetType();
                     var variables = GetVariables(type);
                     foreach (var item in parameters)
@@ -382,8 +421,14 @@ namespace Avalia.Urdal.DAL
                     }
                     var updatedObj = await _con.UpdateAsync(obj);
 
-                    //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, updatedObj);
+                    if (!dontTriggerDBBackgroundAction)
+                    {
+                        //perform db background action
+                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, updatedObj, DBOperationTypeEnum.UPDATE);
+                    }
+
+                    //do db auditlog
+                    _backgroundActionsManager.DoDBAuditLogs(_dbName, _connectionStringId, _userId, oldObjForDBAuditLog, obj);
 
                     if (updatedObj)
                     {
@@ -392,6 +437,33 @@ namespace Avalia.Urdal.DAL
                 }
                 return result;
             }
+        }
+
+        private async Task<T> getOldObjectForDBAuditLog(SqlConnection _con, T obj)
+        {
+            try
+            {
+                var tableName = typeof(T).Name;
+                if (_tablesToDoDBAuditLog.Contains(tableName))
+                {
+                    var propertyInfo = typeof(T).GetProperty("Id");
+                    if (propertyInfo != null)
+                    {
+                        var value = propertyInfo.GetValue(obj);
+                        if (value != null && value is int idValue)
+                        {
+                            // Handle the int value
+                            var results = await _con.FindAsync<T>(statement => statement.Where($"Id={idValue}"));
+                            return results.FirstOrDefault();
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+
+            }
+            return null;
         }
 
         private static Variable[] GetVariables(Type type)

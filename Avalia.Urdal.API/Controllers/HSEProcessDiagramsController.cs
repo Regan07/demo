@@ -14,6 +14,7 @@ using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -80,13 +81,20 @@ namespace Avalia.Urdal.API.Controllers
                 + "\n<mxGraphModel dx = '1391' dy = '192' grid = '1' gridSize = '10' guides = '1' tooltips = '1' connect = '1' arrows = '1' fold = '1' page = '1' pageScale = '1' pageWidth = '850' pageHeight = '1100' math = '0' shadow = '0'>"
                  + "\n<root><mxCell id = '0' /><mxCell id = '1' parent = '0'/>  </root> </mxGraphModel> </diagram></mxfile>";
             var diagramObj = await _processDiagramApiServices.CreateDiagram(xml);
-            obj.DrawIO_Ref = diagramObj._Id;
+            if (diagramObj != null)
+            {
+                obj.DrawIO_Ref = diagramObj._Id;
             
-            // sync to sharepoint
-             obj = await moduleFolderServices.SyncProcessFolder(obj);
+                // sync to sharepoint
+                 obj = await moduleFolderServices.SyncProcessFolder(obj);
 
-            var newObj = await _commonManipulations.Add(obj);
-            return newObj;
+                var newObj = await _commonManipulations.Add(obj);
+                return newObj;
+            }
+            else
+            {
+                throw new Exception("Diagram creation failed...");
+            }
         }
 
         [HttpPut("{id}")]
