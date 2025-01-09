@@ -3485,3 +3485,8 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'inspection', N'lastInspectionReport', N'Last inspeciton report', N'Last inspeciton report', N'Last inspeciton report', N'Last inspeciton report')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'makePublicLastInspectionReport')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'inspection', N'makePublicLastInspectionReport', N'Make public last inspection report', N'Inspeksjonsrapporter er tilgjengelige for nedlasting for alle', N'Make public last inspection report', N'Make public last inspection report')
+END;
+

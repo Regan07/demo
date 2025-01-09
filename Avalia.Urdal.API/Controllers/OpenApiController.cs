@@ -83,6 +83,9 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
 
+            IDBRepository<CommonSetting> commonSettingRepo = new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var commonSetting = await commonSettingRepo.GetSingle(x => x.Id != 0);
+
             if (!string.IsNullOrEmpty(model.Barcode))
             {
                 IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -92,7 +95,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (equipment != null)
                 {
                     IDBRepository<Inspection> inspectionRepository = new DBRepository<Inspection>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                    
+
                     IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(configuration, _connectionStringProvider, tenant);
                     
                     DynamicParameters parameters = new DynamicParameters();
@@ -118,25 +121,28 @@ namespace Avalia.Urdal.API.Controllers
                         var inspectionDetails = await dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentObj.Id);
                         result.InspectionDetails = JsonConvert.DeserializeObject<List<EquipmentInspectionDetailViewModelWithLastReportLink>>(JsonConvert.SerializeObject(inspectionDetails));
 
-                        if (result.InspectionDetails != null && result.InspectionDetails.Any())
+                        if (commonSetting != null && commonSetting.Show_Last_Inspection_Report_On_QrDetailPage == true)
                         {
-                            var inspectionIds = result.InspectionDetails.Select(x => x.InspectionId).ToList();
-                            var allInspectionHistories = await inspectionHistoryRepo.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
-                            foreach (var item in result.InspectionDetails)
+                            if (result.InspectionDetails != null && result.InspectionDetails.Any())
                             {
-                                if (item.InspectionId != null && item.InspectionId > 0)
+                                var inspectionIds = result.InspectionDetails.Select(x => x.InspectionId).ToList();
+                                var allInspectionHistories = await inspectionHistoryRepo.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+                                foreach (var item in result.InspectionDetails)
                                 {
-                                    var inspectionHistories = allInspectionHistories.Where(x => x.Inspection_Id == item.InspectionId).ToList();
-                                    if (inspectionHistories != null && inspectionHistories.Any())
+                                    if (item.InspectionId != null && item.InspectionId > 0)
                                     {
-                                        var lastInspectionHistory = inspectionHistories.OrderByDescending(x => x.Id).ToList().FirstOrDefault();
-                                        if (lastInspectionHistory != null)
+                                        var inspectionHistories = allInspectionHistories.Where(x => x.Inspection_Id == item.InspectionId).ToList();
+                                        if (inspectionHistories != null && inspectionHistories.Any())
                                         {
-                                            item.AzurePath = lastInspectionHistory.AzurePath;
-                                            item.SharePointId = lastInspectionHistory.SharePointId;
+                                            var lastInspectionHistory = inspectionHistories.OrderByDescending(x => x.Id).ToList().FirstOrDefault();
+                                            if (lastInspectionHistory != null)
+                                            {
+                                                item.AzurePath = lastInspectionHistory.AzurePath;
+                                                item.SharePointId = lastInspectionHistory.SharePointId;
+                                            }
                                         }
-                                    }
-                                } 
+                                    } 
+                                }
                             }
                         }
 
@@ -211,10 +217,9 @@ namespace Avalia.Urdal.API.Controllers
             {
 
             }
-            IDBRepository<CommonSetting> commonSettingRepo= new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var commonSetting = await commonSettingRepo.GetSingle(x => x.Id != 0);
-            result.InspectionCompanyName = commonSetting.CaseBusiness;
-            result.InspectionCompanyLogo = systemConfig.Certification_Logo;
+
+            result.InspectionCompanyName = commonSetting?.CaseBusiness;
+            result.InspectionCompanyLogo = systemConfig?.Certification_Logo;
 
             return result;
         }
