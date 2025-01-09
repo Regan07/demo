@@ -380,6 +380,17 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
+                        // check if the OrderQty <> InvoiceQty
+                        // If yes, then make a split!
+                        if (item.Qty != item.To_Invoice)
+                        {
+                            decimal restQty = (item.Qty - item.To_Invoice) ?? 0;
+                            await splitNewRowFromUnPacked(order, item, restQty, exchangeRate);
+                            item.Qty = item.To_Invoice;
+                            item = _orderOverviewServices.DoAllSummingForOrderOverview(item, 0, exchangeRate);
+                        }
+
+
                         //NOTE: any business logic changes here must be implemented in 
                         var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts, enabledIntegrations);
 
