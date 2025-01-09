@@ -449,6 +449,40 @@ namespace Avalia.Urdal.API.Controllers
             return items;
         }
 
+        [HttpPost]
+        [Route("sharepoint_download/{id}")]
+        public async Task<ActionResult<string>> Download(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration configuration,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            string id, OpenApiAuthorizationModel model)//file id
+        {
+
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+            if (sharePointSetting == null)
+            {
+                throw new Exception("No sharepoint setting found!");
+            }
+
+            if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
+            {
+                throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+            }
+
+            var accessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
+            string filePath = await secondarySharePointGraphServices.DownloadFile(id, accessToken, sharePointSetting);
+
+            return Path.GetFileName(filePath);
+        }
+
         private async Task<string> getSharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository)
         {
             if (sharePointSetting.AccessTokenExpiresAt <= DateTime.Now)
@@ -529,6 +563,30 @@ namespace Avalia.Urdal.API.Controllers
             result.Items = items.Where(x => x.ShowInPublic == true).ToList();
 
             return result;
+        }
+
+        [HttpPost]
+        [Route("azure_download_by_fullpath")]
+        public async Task<ActionResult<string>> DownloadByFullPath(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration _configuration,
+            [FromServices] IMapper _mapper,
+            OpenApiAuthorizationModel model,
+            string path)//file id
+        {
+
+            if (model.Secret != _configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            int module_id = (int)ModuleIdConstants.EQUIPMENT;
+
+            ISecondaryAzureStorageServices secondaryAzureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            string file_name = Path.GetFileName(path);
+            string current_folder_path = Path.GetDirectoryName(path);
+            string filePath = await secondaryAzureStorageServices.DownloadFile(tenant.Domain, current_folder_path, file_name);
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]
