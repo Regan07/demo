@@ -107,29 +107,38 @@ namespace Avalia.Urdal.API.Controllers
                         IDBRepository<InspectionControlType> inspectionControlTypeRepository = new DBRepository<InspectionControlType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository = new DBRepository<EquipmentInspectionDetail>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                        // COMMNENTED THIS SINCE IT IS ASKED TO REMOVE HERE: #23100
-                        // checklist is approved flag logics
-                        //IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                        //var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == result.Id && x.Is_Approved == true);
-                        //if (equipmentChecklists != null && equipmentChecklists.Any())
-                        //{
-                        //    var equipmentChecklistsTemplateIds = equipmentChecklists.Select(x => x.Checklist_Template_Id ?? 0).ToList().Distinct();
-                        //    IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                        //    var checklistObj = checklistRepository.GetSingle(x => equipmentChecklistsTemplateIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
-                        //    if (checklistObj != null)
-                        //    {
-                        //        result.Is_Approved = true;
-                        //    }
-                        //}
-
                         IDBRepository<EquipmentDetail> equipmentDetailRepo = new DBRepository<EquipmentDetail>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<EquipmentDetailType> equipmentDetailTypeRepo = new DBRepository<EquipmentDetailType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<InspectionHistory> inspectionHistoryRepo = new DBRepository<InspectionHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         result.Details = await equipmentDetailRepo.GetAll();
                         result.DetailTypes = await equipmentDetailTypeRepo.GetMultiple(x => x.EquipmentId == equipmentObj.Id);
 
                         //
-                        result.InspectionDetails = await dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentObj.Id);
+                        var inspectionDetails = await dBProcedureRepository.ReadEquipmentInspectionDetails(equipmentObj.Id);
+                        result.InspectionDetails = JsonConvert.DeserializeObject<List<EquipmentInspectionDetailViewModelWithLastReportLink>>(JsonConvert.SerializeObject(inspectionDetails));
+
+                        if (result.InspectionDetails != null && result.InspectionDetails.Any())
+                        {
+                            var inspectionIds = result.InspectionDetails.Select(x => x.InspectionId).ToList();
+                            var allInspectionHistories = await inspectionHistoryRepo.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+                            foreach (var item in result.InspectionDetails)
+                            {
+                                if (item.InspectionId != null && item.InspectionId > 0)
+                                {
+                                    var inspectionHistories = allInspectionHistories.Where(x => x.Inspection_Id == item.InspectionId).ToList();
+                                    if (inspectionHistories != null && inspectionHistories.Any())
+                                    {
+                                        var lastInspectionHistory = inspectionHistories.OrderByDescending(x => x.Id).ToList().FirstOrDefault();
+                                        if (lastInspectionHistory != null)
+                                        {
+                                            item.AzurePath = lastInspectionHistory.AzurePath;
+                                            item.SharePointId = lastInspectionHistory.SharePointId;
+                                        }
+                                    }
+                                } 
+                            }
+                        }
 
                         //
                         IDBRepository<RelatedEquipmentParts> relatedEquipmentPartsRepo = new DBRepository<RelatedEquipmentParts>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
