@@ -205,6 +205,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
         [Route("receive_lead_from_mailparser")]
         public async Task<ActionResult<bool>> ReceiveLeadFromMailParser(
            Lead model, string domain,
