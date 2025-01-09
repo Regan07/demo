@@ -1964,4 +1964,9 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'qtyAndInvoiceQtyWarning')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'qtyAndInvoiceQtyWarning', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?')
-END
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'qtyAndInvoiceQtyWarningAtPackage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'qtyAndInvoiceQtyWarningAtPackage', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed!', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed', N'OQty and InvoiceQty mismatch found under contents!, fix it fully to proceed')
+END;
