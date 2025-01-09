@@ -1912,22 +1912,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
 
-            ProductSupplier productSupplier = new ProductSupplier();
-            productSupplier.IsMain = supplier.IsMain;
-            productSupplier.Active = supplier.Active;
-            productSupplier.ArticleNumber = !string.IsNullOrEmpty(supplier.ArticleNumber) ? supplier.ArticleNumber : existingSupplier.ArticleNumber;
-            productSupplier.ArticleName = !string.IsNullOrEmpty(supplier.ArticleName) ? supplier.ArticleName : existingSupplier.ArticleName;
-            productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount ?? 0;
-            productSupplier.ShipmentAddon = (supplier.ShipmentAddon != null && supplier.ShipmentAddon != 0) ? supplier.ShipmentAddon : existingSupplier.ShipmentAddon ?? 0;
-            productSupplier.Other = (supplier.Other != null && supplier.Other != 0) ? supplier.Other : existingSupplier.Other ?? 0;
-            productSupplier.AlternativeProductNumber_1 = supplier.AlternativeProductNumber_1;
-            productSupplier.AlternativeProductNumber_2 = supplier.AlternativeProductNumber_2;
-
-            if (priceValidFrom == null)
-            {
-                return;
-            }
-
             IDBRepository<Equipment> _equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ChangeLog> _changeLogRepository = new DBRepository<ChangeLog>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
