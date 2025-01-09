@@ -28,7 +28,7 @@ BEGIN
 	  From Product 
 		LEFT JOIN ProductSupplier ON ProductSupplier.Id = (Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc)
 		LEFT JOIN ProductWorkFlow ON ProductWorkFlow.Id = [Product].Workflow_Id
-	  where Product.StockItem = 1
+	  where Product.StockItem = 1 AND Product.IsActive = 1
 	  AND 
 	  (
 		Product.Number LIKE '%'+@search+'%'
