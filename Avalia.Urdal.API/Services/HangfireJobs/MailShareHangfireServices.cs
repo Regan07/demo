@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
-using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
@@ -11,28 +10,17 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading.Tasks;
 using System.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using NuGet.Packaging.Signing;
 using Avalia.Urdal.API.Interfaces;
-using Humanizer;
-using Microsoft.SharePoint.Client.RecordsRepository;
-using RtfPipe.Tokens;
-using Spire.Doc;
-using System.Reflection;
-using ProcessDrive.Libs.PDOData;
 using Avalia.Urdal.DAL.AdminModels;
 using System.IO;
 using System.IO.Compression;
 using AutoMapper;
-using Spire.Pdf.Graphics;
 using Shark.PdfConvert;
 using System.Text;
-using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DTO;
-using NuGet.Packaging;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -203,28 +191,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
-            string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
-
-            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
-            footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
-            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
-            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
-            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
-            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
-            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
-
-            //
-            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
-            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
-            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
-            //
-            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
-            footerText = footerText.Replace("{{lang_companyRegNumber}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegNo", lang, translations));
-            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
-            footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
-
+            footerText = replaceFooterPlaceholders(footerText, generalSetting, lang, translations);
 
             /*Adding Terms content header part*/
             var orderConfirmationHeaderFileName = "orderHeader.txt";
@@ -342,6 +309,34 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
             return resultModel;
+        }
+
+        public string replaceFooterPlaceholders(string footerText, CommonSetting generalSetting, string lang, IEnumerable<DAL.Models.Translation> translations)
+        {
+            string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
+            string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
+
+            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
+            footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
+            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
+            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
+            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
+            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+
+            //
+            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
+            //
+            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
+            footerText = footerText.Replace("{{lang_companyRegNumber}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegNo", lang, translations));
+            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+            footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+
+
+            return footerText;
         }
 
         private string getSaleOrderTempLocation(int orderId, string type, string domain)

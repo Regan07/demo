@@ -1777,6 +1777,55 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("update_mystatus/{id}")]
+        public async Task<ActionResult<Order>> UpdateMyStatus(
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
+            int id, string type, int userid, int status)
+        {
+            var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+            var order = await _dBRepository.GetById(id);
+            if (order != null)
+            {
+                Order newObj = new Order();
+                var responsibleStatus = !string.IsNullOrEmpty(order.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status) : null;
+                var participantStatus = !string.IsNullOrEmpty(order.Participant_Status) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status) : null;
+
+                if (type == "participant" && participantStatus != null)
+                {
+                    foreach (var orderState in participantStatus)
+                    {
+                        if (orderState.userid == userid)
+                        {
+                            orderState.state = status;
+                        }
+                    }
+                    order.Participant_Status = JsonConvert.SerializeObject(participantStatus);
+                    order = _orderServices.validateOrderParticipantAndResponsible(order);
+                    newObj = await _dBRepository.Update(order);
+                }
+
+                if (type == "responsible" && responsibleStatus != null)
+                {
+                    if (responsibleStatus.userid == userid)
+                    {
+                        responsibleStatus.state = status;
+                        order.Responsible_Id = userid;
+                        order.Responsible_Status = JsonConvert.SerializeObject(responsibleStatus);
+                    }
+                    order = _orderServices.validateOrderParticipantAndResponsible(order);
+                    newObj = await _dBRepository.Update(order);
+                    //newObj = await updateOrderStatus(order, status, systemObj);
+                }
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         private async Task<Order> updateOrderStatus(Order order, int status, SystemConfiguration systemObj)
         {
             if (order != null)
@@ -2196,11 +2245,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("modify_orderoverview_from_checklist/{orderId}")]
+        [Route("modify_overview_from_checklist/{orderchecklist_id}/{orderId}")]
         public async Task ModifyOrderOverviewFromChecklist([FromServices] IOrderOverviewServices orderOverviewServices,
-            int orderId, List<ChecklistOrderOverviewModel> models)
+            int orderId,
+            int orderchecklist_id, 
+            List<ChecklistOrderOverviewModel> models)
         {
-            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(orderId, models);
+            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(orderId, orderchecklist_id, models);
         }
 
 

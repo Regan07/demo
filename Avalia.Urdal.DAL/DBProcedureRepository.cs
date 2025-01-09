@@ -41,6 +41,7 @@ namespace Avalia.Urdal.DAL
             string dbName = _tenantProvider.GetDBName();
             _connString = string.Format(connString, dbName);
         }
+
         public DBProcedureRepository(
            IConfiguration configuration,
            IConnectionStringProvider connectionStringProvider,
@@ -418,6 +419,16 @@ namespace Avalia.Urdal.DAL
                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
+            }
+        }
+
+        public async Task UpdateEquipmentPaginationView()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateEquipmentPaginationView", commandType: CommandType.StoredProcedure);
             }
         }
 

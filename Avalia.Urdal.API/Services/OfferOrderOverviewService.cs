@@ -833,6 +833,9 @@ namespace Avalia.Urdal.API.Services
             orderOverview.PackageId = orderProduct.PackageId;
             orderOverview.PaddingIndex = orderProduct.PaddingIndex;
             orderOverview.SupplierId = orderProduct.Supplier_Id;
+            orderOverview.CheckListFormId = orderProduct.CheckListFormId;
+            orderOverview.CheckListRowId = orderProduct.CheckListRowId;
+            orderOverview.OfferChecklistId = orderProduct.OfferChecklistId;
 
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
@@ -1344,6 +1347,118 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return models.OrderBy(x => x.Order_Index).ToList();
+        }
+
+        public async Task ModifyOrderOverviewRowsFromChecklist(
+           int offerId,
+           int offerchecklist_id,
+           List<ChecklistOrderOverviewModel> checklistOrderOverviews)
+        {
+            if (checklistOrderOverviews != null)
+            {
+                var allOrderProducts = await _offerProductsRepository.GetAll();
+                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndGroup>();
+                foreach (var checklistFormProp in checklistOrderOverviews)
+                {
+                    if (checklistFormProp.ProductIds == null) checklistFormProp.ProductIds = new List<int>();
+
+                    var checklistFormId = checklistFormProp.Form_Id;
+                    var checklistFormPropertyId = checklistFormProp.Form_Property_Id;
+
+                    // Remove already added rows for OrderProduct table
+                    var alreadyAddedOrderProducts = await _offerProductsRepository.GetMultiple(x => x.OrderId == offerId && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0))
+                                                                & x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId && x.OfferChecklistId == offerchecklist_id);
+                    var addedProductIds = alreadyAddedOrderProducts.Select(x => x.ProductId).ToList();
+                    var removeableProducts = addedProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
+                    if (removeableProducts != null && removeableProducts.Count() > 0)
+                    {
+                        foreach (var removeProduct in removeableProducts)
+                        {
+                            if (removeProduct > 0)
+                            {
+                                var removeOrderProduct = alreadyAddedOrderProducts.FirstOrDefault(x => x.ProductId == removeProduct);
+                                if (removeOrderProduct != null)
+                                {
+                                    await _offerProductsRepository.Delete(removeOrderProduct);
+                                }
+                            }
+                        }
+                    }
+
+                    // Remove already added rows for OrderOverview table
+                    var alreadyAddedOverviewProducts = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0))
+                                                                                                            & x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId && x.OfferChecklistId == offerchecklist_id);
+                    var addedOverviewProductIds = alreadyAddedOverviewProducts.Select(x => x.Product_Id).ToList();
+                    var removeableOverviewProducts = addedOverviewProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
+                    if (removeableOverviewProducts != null && removeableOverviewProducts.Count() > 0)
+                    {
+                        foreach (var removeProduct in removeableOverviewProducts)
+                        {
+                            if (removeProduct > 0)
+                            {
+                                var removeOrderOverviewProduct = alreadyAddedOverviewProducts.FirstOrDefault(x => x.Product_Id == removeProduct);
+                                if (removeOrderOverviewProduct != null)
+                                {
+                                    await _offerOrderOverviewRepository.Delete(removeOrderOverviewProduct);
+                                }
+                            }
+                        }
+                    }
+
+                    if (checklistFormProp.ProductIds != null && checklistFormProp.ProductIds.Count > 0)
+                    {
+                        // var allWarehouses = await _warehousesRepository.GetAll();
+                        //var allWarehouses = await _warehouseServices.GetMyWarehouses();
+                        //var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+                        //var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
+
+                        List<OfferProduct> orderProducts = new List<OfferProduct>();
+                        foreach (var checklistProduct in checklistFormProp.ProductIds)
+                        {
+                            // Product information
+                            var productObj = allProducts.ToList().Find(x => x.Id == checklistProduct);
+                            if (productObj != null)
+                            {
+                                // Add new products to orderoverview
+                                var orderProductObj = allOrderProducts.ToList().Find(x => x.OrderId == offerId && x.ProductId == checklistProduct && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId && x.OfferChecklistId == offerchecklist_id);
+                                if (orderProductObj == null)
+                                {
+                                    OfferProduct orderProduct = new OfferProduct();
+                                    orderProduct.OrderId = offerId;
+                                    orderProduct.CheckListRowId = checklistFormPropertyId;
+                                    orderProduct.CheckListFormId = checklistFormId;
+                                    orderProduct.OfferChecklistId = offerchecklist_id;
+                                    orderProduct.ProductId = checklistProduct;
+
+                                    orderProduct.Cost = productObj.CostPrice ?? 0;
+                                    orderProduct.Price = productObj.SalesPrice ?? 0;
+                                    orderProduct.ProductNumber = productObj.Number;
+                                    orderProduct.Product_Text = productObj.Name;
+                                    orderProduct.ProductGroupId = productObj.Group_Id;
+
+                                    orderProduct.Qty = checklistFormProp.Qty ?? 1;
+
+                                    orderProduct.DateUsed = DateTime.Now;
+                                    orderProduct.UserId = _authServices != null ? _authServices.GetUserId() : -1;
+
+                                    // orderProduct = await AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+
+                                    orderProduct = await _offerProductsRepository.Add(orderProduct);
+                                    orderProducts.Add(orderProduct);
+                                }
+                                else if (checklistFormProp.Qty != null && orderProductObj.Qty != checklistFormProp.Qty)
+                                {
+                                    orderProductObj.Qty = (decimal)checklistFormProp.Qty;
+                                    // orderProductObj = await AddOrderProductWithWWarehouseDetails(orderProductObj, allWarehouses.ToList(), allWarehouseLocations.ToList());
+                                    orderProductObj = await _offerProductsRepository.Update(orderProductObj);
+                                    orderProducts.Add(orderProductObj);
+                                }
+                            }
+                        }
+                        await AddOrUpdateFromProduct(orderProducts);
+                    }
+                }
+            }
         }
 
         public bool ImportFromEHFXml(int orderId, string filePath, int userId)

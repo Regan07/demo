@@ -843,6 +843,9 @@ namespace Avalia.Urdal.API.Controllers
             //add history
             await addHistory(newObj, "Created");
 
+            //sync to ERP
+            await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+
             //check for customer building existense
             if (newObj.Building_Id != null && newObj.Customer_Id != null)
             {
@@ -885,6 +888,24 @@ namespace Avalia.Urdal.API.Controllers
             return numStarts;
         }
 
+
+        [HttpPost]
+        [Route("bulk_update_customer/{customer_id}")]
+        public async Task<bool> BulkUpdateCustomer(
+            int customer_id, [FromBody] List<int> equipment_ids)
+        {
+            if(customer_id != 0 && equipment_ids != null && equipment_ids.Count > 0)
+            {
+                var equipments = await _dBRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                foreach (var equipment in equipments)
+                {
+                    equipment.Customer_Id = customer_id;
+                    await _dBRepository.Update(equipment, true);
+                }
+                Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(_authServices.GetDbName(), equipment_ids));
+            }
+            return true;
+        }
 
         [HttpPost]
         [Route("copy_equipments")]
@@ -980,6 +1001,9 @@ namespace Avalia.Urdal.API.Controllers
 
                         //add history
                         await addHistory(newObj, "Created");
+
+                        //sync to ERP
+                        await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
 
                         //copy the equipment products 
                         var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
@@ -1357,6 +1381,9 @@ namespace Avalia.Urdal.API.Controllers
                 newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
                 newObj = await _dBRepository.Update(newObj);
 
+                //sync to ERP
+                await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+
                 //add history
                 await addHistory(newObj);
 
@@ -1437,6 +1464,9 @@ namespace Avalia.Urdal.API.Controllers
                 //add history
                 await addHistory(newObj);
 
+                //sync to ERP
+                await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
 
@@ -1465,6 +1495,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 await addHistory(obj);
+
+                //sync to ERP
+                await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { obj.Id });
 
                 isSet = true;
             }

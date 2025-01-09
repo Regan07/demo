@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
+        private readonly IDBRepository<DBAuditLog> _dbAuditLogRepo;
 
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -61,7 +62,8 @@ namespace Avalia.Urdal.API.Controllers
             ILoggerManager loggerManager,
             IModuleFolderServices moduleFolderServices,
             ICustomerService customerServiceRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<DBAuditLog> dbAuditLogRepo)
         {
             _customerAddressRepository = customerAddressRepository;
             _loggerManager = loggerManager;
@@ -75,6 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             _customerHistoryRepository = customerHistoryRepository;
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
+            _dbAuditLogRepo = dbAuditLogRepo;
         }
 
 
@@ -309,7 +312,21 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var alUsers = await _usersRepo.GetAll();
                 List<CustomerHistoryWrapper> leadHistories = new List<CustomerHistoryWrapper>();
-                var lists = await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id);
+                var lists = (await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id)).ToList();
+                var orderDbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == "Customer" && x.RecordId == id);
+                if (orderDbAuditLog != null && orderDbAuditLog.Any())
+                {
+                    foreach (var auditLog in orderDbAuditLog)
+                    {
+                        CustomerHistory customerHistory = new CustomerHistory();
+                        customerHistory.Id = auditLog.Id;
+                        customerHistory.CustomerId = auditLog.RecordId;
+                        customerHistory.CreatedOn = auditLog.DateOn;
+                        customerHistory.CreatedBy = auditLog.UserId;
+                        customerHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{(!string.IsNullOrEmpty(auditLog.OldValueName) ? auditLog.OldValueName : "--")}</b>   to   <b>{(!string.IsNullOrEmpty(auditLog.NewValueName) ? auditLog.NewValueName : "--")}</b>";
+                        lists.Add(customerHistory);
+                    }
+                }
                 if (lists != null)
                 {
                     foreach (var obj in lists)
