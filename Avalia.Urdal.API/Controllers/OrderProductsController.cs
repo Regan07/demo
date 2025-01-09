@@ -183,7 +183,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var records = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
             (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
-            (x.Invoice_Id == null || x.Invoice_Id == 0));
+            (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
 
             if (ids != null && ids.ids.Any())
             {
@@ -210,6 +210,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("qty_invoiceqty_mismatch_available_for_invoice/{order_id}")]
+        public async Task<ActionResult<bool>> QtyAndInvoiceQtyMisMatchAvailForInvoice(
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
+            int order_id,
+            [FromBody] MultipleIntIds ids)
+        {
+            var records = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
+            (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
+            (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
+
+            if (ids != null && ids.ids.Any())
+            {
+                records = records.Where(x => ids.ids.Contains(x.Id));
+            }
+
+            return records.Any(x => x.Qty != x.To_Invoice);
+        }
+
+        [HttpPost]
         [Route("is_partial_contents_packed_for_package/{order_id}")]
         public async Task<ActionResult<bool>> CheckIfAllContentsArePackedForPackages(
             [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
@@ -219,7 +239,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var allRecords = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
             (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
-            (x.Invoice_Id == null || x.Invoice_Id == 0));
+            (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
 
             var records = allRecords.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
 
