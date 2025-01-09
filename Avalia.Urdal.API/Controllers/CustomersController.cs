@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
+        private readonly IDBRepository<DBAuditLog> _dbAuditLogRepo;
 
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -61,7 +62,8 @@ namespace Avalia.Urdal.API.Controllers
             ILoggerManager loggerManager,
             IModuleFolderServices moduleFolderServices,
             ICustomerService customerServiceRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<DBAuditLog> dbAuditLogRepo)
         {
             _customerAddressRepository = customerAddressRepository;
             _loggerManager = loggerManager;
@@ -75,6 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             _customerHistoryRepository = customerHistoryRepository;
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
+            _dbAuditLogRepo = dbAuditLogRepo;
         }
 
 
@@ -309,7 +312,21 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var alUsers = await _usersRepo.GetAll();
                 List<CustomerHistoryWrapper> leadHistories = new List<CustomerHistoryWrapper>();
-                var lists = await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id);
+                var lists = (await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id)).ToList();
+                var orderDbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == "Customer" && x.RecordId == id);
+                if (orderDbAuditLog != null && orderDbAuditLog.Any())
+                {
+                    foreach (var auditLog in orderDbAuditLog)
+                    {
+                        CustomerHistory customerHistory = new CustomerHistory();
+                        customerHistory.Id = auditLog.Id;
+                        customerHistory.CustomerId = auditLog.RecordId;
+                        customerHistory.CreatedOn = auditLog.DateOn;
+                        customerHistory.CreatedBy = auditLog.UserId;
+                        customerHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{(!string.IsNullOrEmpty(auditLog.OldValueName) ? auditLog.OldValueName : "--")}</b>   to   <b>{(!string.IsNullOrEmpty(auditLog.NewValueName) ? auditLog.NewValueName : "--")}</b>";
+                        lists.Add(customerHistory);
+                    }
+                }
                 if (lists != null)
                 {
                     foreach (var obj in lists)
@@ -377,48 +394,6 @@ namespace Avalia.Urdal.API.Controllers
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
         }
-
-        //[HttpPost]
-        //[Route("bulksave_for_1881lookup")]
-        //public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
-        //    [FromServices] ICustomerService customerServices,
-        //    [FromServices] ISyncForIntegrations syncForIntegrations,
-        //    [FromBody] List<CustomerWithAddress> contactWithAddresses,
-        //    [FromServices] ILeadService leadService
-        //    )
-        //{
-        //    List<CustomerWithAddress> result = new List<CustomerWithAddress>();
-        //    if (contactWithAddresses != null && contactWithAddresses.Count > 0)
-        //    {
-        //        foreach (var item in contactWithAddresses)
-        //        {
-        //            bool isCustomerExists = await leadService.IsCustomerNameExists(0, item.Customer.Name);
-        //            if (isCustomerExists) throw new Exception($"{item.Customer.Name} already exists!");
-
-        //            var customerObj = await customerServices.CreateAsync(item.Customer);
-
-        //            CustomerWithAddress contactWithAddress = new CustomerWithAddress
-        //            {
-        //                Customer = customerObj,
-        //                CustomerAddresses = new List<CustomerAddress>()
-        //            };
-        //            if (item.CustomerAddresses != null && item.CustomerAddresses.Any())
-        //            {
-        //                foreach (var address in item.CustomerAddresses)
-        //                {
-        //                    address.Customer_Id = customerObj.Id;
-        //                    var newAddress = await _customerAddressRepository.Add(address);
-        //                    // sync customer address to integrations
-        //                    await syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
-        //                    contactWithAddress.CustomerAddresses.Add(newAddress);
-        //                }
-        //            }
-
-        //            result.Add(contactWithAddress);
-        //        }
-        //    }
-        //    return result;
-        //}
 
 
         [PublicEndpoint]
@@ -534,7 +509,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var matchobj in responseObj.matches)
                         {
-                            if (matchobj.docTypes != null && matchobj.docTypes.Count > 0)
+                            if (matchobj.docTypes != null && matchobj.docTypes.Any())
                             {
                                 if (matchobj.docTypes.Any(x => !string.IsNullOrEmpty(x.value) && x.value.ToLower().Contains("poacc:billing")))//if only this term is available in the doctype value, we can consider this.
                                 {

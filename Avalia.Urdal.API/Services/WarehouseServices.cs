@@ -639,7 +639,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                if (numbersList.Count > 0)
+                if (numbersList.Any())
                 {
                     numStarts = numbersList.Max();
                     numStarts = numStarts + 1;
@@ -1827,7 +1827,7 @@ namespace Avalia.Urdal.API.Services
 
             List<OrderOverview> toBePickedList = new List<OrderOverview>();
 
-            var invoicesInDraft = await _invoiceRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+            var invoicesInDraft = await _invoiceRepository.GetMultiple(x => (x.Type == Constants.INVOICE_TYPE_INVOICE || x.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && x.Status == Constants.INVOICE_STATUS_DRAFT);
             List<int> draftInvoices = new List<int>();
             if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
             {

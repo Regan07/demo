@@ -238,8 +238,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<ProductEarningGroup> _productEarningGroupRepository = new DBRepository<ProductEarningGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<MaterialSetting> _materialSettingRepository = new DBRepository<MaterialSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<SystemConfiguration_V2> _systemConfigV2 = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<Product> _productRepostiory = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var getCurrencyList = await _currencyManipulations.GetAll();
             var currencyNames = await _currencyNamesRepository.GetAll();
@@ -254,6 +257,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
             var allProductEarningGroups = await _productEarningGroupRepository.GetAll();
             var allCostAccounts = await _costAccountRepository.GetAll();
+            var allMaterialSettings = await _materialSettingRepository.GetAll();
+            var systemConfig = await _systemConfigV2.GetSingle(x => x.KeyName == Constants.ENABLEHOSE_GENERATION);
+            var allProducts = new List<DTO_ProductSimplifiedModel>();
+
+            bool hoseEnabled = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
+            if (hoseEnabled)
+            {
+                var list = await _productRepostiory.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+                allProducts = list.ToList();
+            }
 
             var shopboxEnabled = false;
             var openCartEnabled = false;
@@ -577,6 +590,33 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Earning Group";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
+
+                if (hoseEnabled)
+                {
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Code for type";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Material";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Code";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Dim";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "CarbonSleeveProductNumber";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "StainlessSleeveProductNumber";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
 
                 // store product meta data 
                 for (int i = 0; i < products.Count; i++)
@@ -909,6 +949,51 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = earningGroupName;
                     columnIndex++;
+
+                    if (hoseEnabled)
+                    {
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].CodeType?.ToString();
+                        columnIndex++;
+
+                        string materialName = String.Empty;
+                        if (products[i].MaterialId != null && products[i].MaterialId != 0)
+                        {
+                            materialName = allMaterialSettings.FirstOrDefault(x => x.Id == products[i].MaterialId)?.Name;
+                        }
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = materialName;
+                        columnIndex++;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Code?.ToString();
+                        columnIndex++;
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Dim?.ToString();
+                        columnIndex++;
+
+                        string carbonNumber = string.Empty;
+                        if (products[i].CarbonSleeveProductId != 0)
+                        {
+                            var carbonProduct = allProducts.FirstOrDefault(x => x.Id == products[i].CarbonSleeveProductId);
+                            if (carbonProduct != null)
+                            {
+                                carbonNumber = carbonProduct.Number;
+                            }
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = carbonNumber;
+                        columnIndex++;
+
+                        string stainlessSleeveNumber = string.Empty;
+                        if (products[i].StainlessSleeveProductId != 0)
+                        {
+                            var stainlessProduct = allProducts.FirstOrDefault(x => x.Id == products[i].StainlessSleeveProductId);
+                            if (stainlessProduct != null)
+                            {
+                                stainlessSleeveNumber = stainlessProduct.Number;
+                            }
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = stainlessSleeveNumber;
+                        columnIndex++;
+                    }
                 }
 
                 for (int i = 1; i <= columnIndex; i++)
@@ -953,6 +1038,19 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             try
             {
                 var products = await ExtractDataFromXlsx(tenant, filePath);
+                bool isNegativePriceExists = products.Exists(x => x.product.CostPrice < 0 || x.product.SalesPrice < 0 || x.product.SalesPriceIncVat < 0);
+                if (isNegativePriceExists)
+                {
+                    backgroundJob.CompletedOn = DateTime.Now;
+                    backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_ERROR;
+                    backgroundJob.Description = "Product import contain negative prices!";
+                    await commonBackgroundjobRepository.Update(backgroundJob);
+
+                    //add the notification
+                    await notificationSaverServices.AddNotification("Product import failed with error!", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, backgroundJob.Description);
+                    return;
+                }
+
                 await importProducts(tenant, userId, products.ToList());
 
                 backgroundJob.CompletedOn = DateTime.Now;
@@ -1134,6 +1232,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.Operation_Type = product.Operation_Type;
                     existingObj.SyncToOpencart = product.SyncToOpencart;
                     existingObj.SyncToShopbox = product.SyncToShopbox;
+                    existingObj.MaterialId = product.MaterialId;
+                    existingObj.Code = product.Code;
+                    existingObj.CodeType = product.CodeType;
+                    existingObj.Dim = product.Dim;
+                    existingObj.CarbonSleeveProductId = product.CarbonSleeveProductId;
+                    existingObj.StainlessSleeveProductId = product.StainlessSleeveProductId;
 
                     // Prices
                     if (canDoThePricesUpdateNow)
@@ -1179,6 +1283,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (supplier != null)
                     {
                         supplier.IsMain = true;
+                        supplier.Active = true;
                         supplier.ProductId = existingObj.Id;
                         var getExistingSupplier = productSuppliers.FirstOrDefault(x => x.ProductId == existingObj.Id && x.IsMain);
                         if ((getExistingSupplier != null && getExistingSupplier.SupplierId != 0)
@@ -1373,6 +1478,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository = new DBRepository<ProductWorkFlow>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<WorkOrderColumn> _workOrderColumnsRepository = new DBRepository<WorkOrderColumn>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<SystemConfiguration_V2> _systemConfigV2 = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<MaterialSetting> _materialSettingRepository = new DBRepository<MaterialSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<Product> _productRepostiory = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             var allCurrencyList = await _currencyManipulations.GetAll();
             var allCurrencyNames = await _currencyNamesRepository.GetAll();
@@ -1388,6 +1496,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
             var allProductCategories = await _productCategoryRepository.GetAll();
             var allProductEarningGroups = await _productEarningGroupRepository.GetAll();
+            var allMaterials = await _materialSettingRepository.GetAll();
+
+            var systemConfig = await _systemConfigV2.GetSingle(x => x.KeyName == Constants.ENABLEHOSE_GENERATION);
+
+            bool hoseEnabled = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
+            var allProducts = new List<DTO_ProductSimplifiedModel>();
+            if (hoseEnabled)
+            {
+                var list = await _productRepostiory.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+                allProducts = list.ToList();
+            }
 
             var shopboxEnabled = false;
             var openCartEnabled = false;
@@ -1549,6 +1668,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         // U
                         ProductSupplier supplier = new ProductSupplier();
                         supplier.IsMain = true;
+                        supplier.Active = true;
                         {
                             // SupplierId
                             var supplierNumber = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text.Trim());
@@ -1762,6 +1882,47 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
                         }
 
+                        if (hoseEnabled)
+                        {
+                            //CodeForType
+                            var codeForType = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(codeForType))
+                            {
+                                model.CodeType = Constants.HOSE_CODE_TYPES.FirstOrDefault(x => x == codeForType.Trim());
+                            }
+
+                            //MaterialId
+                            var materialName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(materialName))
+                            {
+                                model.MaterialId = allMaterials.FirstOrDefault(x => x.Name == materialName.Trim())?.Id;
+                            }
+
+                            //Code
+                            model.Code = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+
+                            //Dim
+                            model.Dim = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+
+                            //CarbonSleeveProductId
+                            var carbonSleeveProduct = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            if (!string.IsNullOrEmpty(carbonSleeveProduct))
+                            {
+                                model.CarbonSleeveProductId = allProducts.FirstOrDefault(x => x.Number == carbonSleeveProduct.Trim())?.Id;
+                            }
+                            columnIndex++;
+
+                            //StainlessSleeveProductId
+                            var stainSleeveProduct = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            if (!string.IsNullOrEmpty(stainSleeveProduct))
+                            {
+                                model.StainlessSleeveProductId = allProducts.FirstOrDefault(x => x.Number == stainSleeveProduct.Trim())?.Id;
+                            }
+                        }
 
                         // model.IsActive = true;
                         ProductWithSupplier productWithSupplier = new ProductWithSupplier();
@@ -1796,6 +1957,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             ProductSupplier productSupplier = new ProductSupplier();
             productSupplier.IsMain = supplier.IsMain;
+            productSupplier.Active = supplier.Active;
             productSupplier.ArticleNumber = !string.IsNullOrEmpty(supplier.ArticleNumber) ? supplier.ArticleNumber : existingSupplier.ArticleNumber;
             productSupplier.ArticleName = !string.IsNullOrEmpty(supplier.ArticleName) ? supplier.ArticleName : existingSupplier.ArticleName;
             productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount ?? 0;

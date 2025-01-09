@@ -1352,7 +1352,7 @@ namespace Avalia.Urdal.API.Services
                                 orderProduct.Price = await GetCurrencyConvertedCostPrice(saleOrderObj, productObj.SalesPrice ?? 0);
                             }
                             orderProduct = await _orderProductsRepository.Add(orderProduct);
-                            var orderLines = await _orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
+                            var orderLines = await _orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct }, null);
                             if (orderLines != null && orderLines.Count > 0)
                             {
                                 item.SaleOrderlineId = orderLines[0].Id;
@@ -2832,7 +2832,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var stocks = await _stockManipulations.GetMultiple(x => x.ProductId == product_id);
-            var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+            var invoicesInDraft = await _invoicesRepository.GetMultiple(x => (x.Type == Constants.INVOICE_TYPE_INVOICE || x.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && x.Status == Constants.INVOICE_STATUS_DRAFT);
             List<int> draftInvoices = new List<int>();
             if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
             {
@@ -3280,7 +3280,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (warehouseLocations.Count() > 0)
                 {
-                    var invoicesInDraft = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimplifiedModel>(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+                    var invoicesInDraft = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimplifiedModel>(x => (x.Type == Constants.INVOICE_TYPE_INVOICE || x.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && x.Status == Constants.INVOICE_STATUS_DRAFT);
                     List<int> draftInvoices = new List<int>();
                     if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
                     {

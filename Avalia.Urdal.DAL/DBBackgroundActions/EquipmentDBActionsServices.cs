@@ -106,6 +106,12 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
             connString = string.Format(connString, dbName);
 
+            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                //if it is insert , set it to update, since that is what is handled in the procedure
+                dbOperationType = DBOperationTypeEnum.UPDATE;
+            }
+
             ChangeLog changeLog = new ChangeLog();
             changeLog.PrimaryKeyValue = recordId;
             changeLog.TableName = tableName;

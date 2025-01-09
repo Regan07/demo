@@ -56,6 +56,10 @@ namespace Avalia.Urdal.API.Services
 
             decimal costPrice = totalStockCount > 0 ? totalStockValue / totalStockCount : 0;
 
+            if (totalStockCount == 0)
+            {
+                totalStockCount = (list.Sum(x => x.ReceivedQty + x.AdjustedQty)) ?? 0;
+            }
             fIFOStockValue.StockQty = totalStockCount;
             fIFOStockValue.CostPrice = costPrice;
 

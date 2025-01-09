@@ -23,6 +23,7 @@ using Microsoft.AspNetCore.Hosting;
 using HtmlAgilityPack;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DTO;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -264,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
 
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
@@ -339,7 +340,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
 
-            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string invoiceOrCreditNoteName = (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
@@ -398,7 +399,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("sharepoint_get_subfolder_items/{id}")]
-        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems([FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             string id, OpenApiAuthorizationModel model)
@@ -472,20 +474,73 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("azure_get_folder_items/{equipment_id}")]
-        public ActionResult<AzureItemsAndCurrentPath> GetFolderItems(
-            int id, OpenApiAuthorizationModel model)
+        [Route("get_azurestoragesetting")]
+        public async Task<ActionResult<AzureStorageSetting>> Get(
+            [FromServices] IConfiguration configuration,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            OpenApiAuthorizationModel model
+            )
         {
-            // int module_id = (int)ModuleIdConstants.EQUIPMENT;
+
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<AzureStorageSetting> azureStorageSettingRepo = new DBRepository<AzureStorageSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var azureStorageSetting = await azureStorageSettingRepo.GetSingle(x => x.Id != 0);
+
+            return azureStorageSetting;
+        }
+
+        [HttpPost]
+        [Route("azure_get_folder_items")]
+        public async Task<ActionResult<AzureItemsAndCurrentPath>> GetFolderItems(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration _configuration,
+            [FromServices] IMapper _mapper,
+            string current_folder_path, OpenApiAuthorizationModel model)
+        {
+
+            if (model.Secret != _configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            int module_id = (int)ModuleIdConstants.EQUIPMENT;
             //if (string.IsNullOrEmpty(current_folder_path))
             //{
-            //    //  current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
+            //   current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
             //}
-
+            ISecondaryAzureStorageServices secondaryAzureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             AzureItemsAndCurrentPath result = new AzureItemsAndCurrentPath();
-            // result.CurrentPath = current_folder_path;
-            //result.Items = await _azureStorageServices.GetItems(current_folder_path);
+            result.CurrentPath = current_folder_path;
+            var items = await secondaryAzureStorageServices.GetItems(tenant.Domain, current_folder_path);
+
+            result.Items = items.Where(x => x.ShowInPublic == true).ToList();
+
             return result;
+        }
+
+        [HttpPost]
+        [Route("azure_download")]
+        public async Task<ActionResult<string>> Download(
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IConfiguration _configuration,
+            [FromServices] IMapper _mapper,
+            string current_folder_path, string file_name, OpenApiAuthorizationModel model)//file id
+        {
+            if (model.Secret != _configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            int module_id = (int)ModuleIdConstants.EQUIPMENT;
+
+            ISecondaryAzureStorageServices secondaryAzureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            string filePath = await secondaryAzureStorageServices.DownloadFile(tenant.Domain, current_folder_path, file_name);
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]

@@ -270,6 +270,16 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                if (result.InvoiceTo != null && result.InvoiceTo != 0)
+                {
+                    var invoiceToObj = await _customerRepository.GetById((int)result.InvoiceTo);
+                    if (invoiceToObj != null)
+                    {
+                        result.InvoiceToName = invoiceToObj.Name;
+                        result.InvoiceTo_Custom_Number = invoiceToObj.Custom_Number;
+                    }
+                }
+
                 result.AttachmentsCount = await _offerAttachmentFileRepository.GetTotalCount(x => x.Offer_Id == id);
 
                 return result;
@@ -375,6 +385,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return false;
             }
+        }
+
+        [HttpPost]
+        [Route("modify_overview_from_checklist/{offerchecklist_id}/{offerId}")]
+        public async Task ModifyOrderOverviewFromChecklist([FromServices] IOfferOrderOverviewService orderOverviewServices,
+           int offerId,
+           int offerchecklist_id,
+           List<ChecklistOrderOverviewModel> models)
+        {
+            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(offerId, offerchecklist_id, models);
         }
 
         private async Task<DynamicParameters> constructOrderPaginationParams(OfferPaginationRequest paginationRequest)
@@ -770,6 +790,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<LeadAddress> leadsAddressRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             [FromServices] IDBRepository<Project> projectRepository,
+            [FromServices] IDBRepository<Shipment> shipmentRepository,
+            [FromServices] IDBRepository<DeliveryTerm> deliveryTermRepository,
             int id
             )
         {
@@ -810,6 +832,50 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+
+            if (offer.InvoiceTo != null)
+            {
+                viewModel.InvoiceToCustomer = await customersRepository.GetById(offer.InvoiceTo ?? 0);
+                if (viewModel.InvoiceToCustomer != null)
+                {
+                    viewModel.InvoiceToAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
+                    if (viewModel.InvoiceToAddress == null)
+                    {
+                        viewModel.InvoiceToAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
+                        if (viewModel.InvoiceToAddress == null)
+                        {
+                            viewModel.InvoiceToAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
+                        }
+                    }
+                }
+            }
+
+            if (offer.ShipmentId != null)
+            {
+                var shipmentObj = await shipmentRepository.GetById(offer.ShipmentId ?? 0);
+                if (shipmentObj != null)
+                {
+                    viewModel.ShipmentMethodName = shipmentObj.Name ?? string.Empty;
+                }
+            }
+            if (string.IsNullOrEmpty(viewModel.ShipmentMethodName))
+            {
+                viewModel.ShipmentMethodName = " ";
+            }
+
+            if (offer.DeliveryTerms_Id != null)
+            {
+                var deliveryTermObj = await deliveryTermRepository.GetById(offer.DeliveryTerms_Id ?? 0);
+                if (deliveryTermObj != null)
+                {
+                    viewModel.DeliveryTermName = deliveryTermObj.Name ?? string.Empty;
+                }
+            }
+            if (string.IsNullOrEmpty(viewModel.DeliveryTermName))
+            {
+                viewModel.DeliveryTermName = " ";
+            }
+
             if (offer.LeadId != null)
             {
                 viewModel.Lead = await leadsRepository.GetById(offer.LeadId ?? 0);
@@ -1733,6 +1799,10 @@ namespace Avalia.Urdal.API.Controllers
                 else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 10)
                 {
                     offerTemplateFooterFileName = "/OrderPDFTemplates/DFWiigConfirmationReportFooterTemplate.txt";
+                }
+                else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 11) // NOSO
+                {
+                    offerTemplateFooterFileName = "/OrderPDFTemplates/NosoConfimationReportFooterTemplate.txt";
                 }
             }
             

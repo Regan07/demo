@@ -41,6 +41,7 @@ namespace Avalia.Urdal.DAL
             string dbName = _tenantProvider.GetDBName();
             _connString = string.Format(connString, dbName);
         }
+
         public DBProcedureRepository(
            IConfiguration configuration,
            IConnectionStringProvider connectionStringProvider,
@@ -421,6 +422,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task UpdateEquipmentPaginationView()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateEquipmentPaginationView", commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -634,6 +645,17 @@ namespace Avalia.Urdal.DAL
                     records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0));
                 }
+                if (records.Any())
+                {
+                    foreach (var item in records)
+                    {
+                        if (!string.IsNullOrEmpty(item.PackingListData))
+                        {
+                            item.PackingListDataModel = JsonConvert.DeserializeObject<List<OrderOverviewWithPackModel>>(item.PackingListData);
+                            item.TotalPackedQty = item.PackingListDataModel.Sum(x => x.PackedQty);
+                        }
+                    }
+                }
                 return records;
             }
         }
@@ -798,6 +820,14 @@ namespace Avalia.Urdal.DAL
             {
                 await _con.OpenAsync();
                 return await _con.QueryAsync<BookingPaginationModel>("P_PaginateBookings", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<IEnumerable<CertificateProductView>> GetOrderCertificateProducts(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<CertificateProductView>("P_GetOrderCertificateProducts", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

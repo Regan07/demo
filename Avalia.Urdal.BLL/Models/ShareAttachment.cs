@@ -41,9 +41,15 @@ namespace Avalia.Urdal.BLL.Models
         public bool? RememberRecepients { get; set; }
         public string DefaultMailTemplateAction { get; set; }
     }
-
     public class ShareInspectionChecklistAttachment : ShareAttachment
     {
         public List<int> Inspection_Ids { get; set; }
+    }
+
+    public class ShareCertificate : ShareAttachment
+    {
+        public bool Include_Documents { get; set; }
+
+        public bool Share_To_Defined_Customers { get; set; }
     }
 }

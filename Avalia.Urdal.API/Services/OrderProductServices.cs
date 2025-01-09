@@ -275,7 +275,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                var orderOverviews = await _overviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+                var orderOverviews = await _overviewServices.AddOrUpdateFromProduct(list, null, fromVismaLakksSync);
                 // check if autopick is enabled!
                 if (allowAutoPick)
                 {
@@ -290,6 +290,15 @@ namespace Avalia.Urdal.API.Services
                             if (autoPickAllowedProducts.Any())
                             {
                                 await constructProductToBePicked(orderObj.Id, autoPickAllowedProducts.ToList());
+                            }
+                        }
+                        
+                        if (orderObj.StoreSales == true)
+                        {
+                            // the other way is only from Storesales!
+                            if (orderOverviews.Any())
+                            {
+                                await constructProductToBePicked(orderObj.Id, orderOverviews);
                             }
                         }
                     }
@@ -319,7 +328,8 @@ namespace Avalia.Urdal.API.Services
         private async Task constructProductToBePicked(int orderId, List<OrderOverview> products)
         {
             var dbName = _authServices.GetDbName();
-            string keyName = $"{dbName}_PackedId";
+            var userId = _authServices.GetUserId();
+            string keyName = $"{dbName}_order_{orderId}_user_{userId}_PackedId";
             List<PackingListSaveModel> packingListSaveModels = new List<PackingListSaveModel>();
             if (products.Any())
             {

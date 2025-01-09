@@ -13,6 +13,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         void AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int offer_id);
         void AdddOrUpdateFromHour(List<Hour> hours);
         void AddFromInvoiceItems(List<InvoiceItem> invoiceItems);
+        Task ModifyOrderOverviewRowsFromChecklist(int offerId, int offerchecklist_id, List<ChecklistOrderOverviewModel> checklistOrderOverviews);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         Task SetOrderIndexForNewRows(OfferOrderOverview orderOverview);
         bool ImportFromEHFXml(int offer_id, string filePath, int userId);

@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -32,12 +33,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly IAuthServices _authServices;
 
+        private readonly string _duettApiVersion = "v2";
+        private readonly string _duettApiUrl = "https://api.duett.no/";
+
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
             IWebHostEnvironment hostingEnvironment,
@@ -51,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             _productUnitRepository = productUnitRepository;
             _customerRepository = customerRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _currencyListRepository = currencyListRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
             _hostingEnvironment = hostingEnvironment;
@@ -61,7 +67,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
         {
-            string url = "api.duett.no/Customer/V1";
+            string url = $"api.duett.no/Customer/{_duettApiVersion}";
             string response = string.Empty;
             var postModel = new DuettCustomerModel();
             if (customer.Duett_Id == null)
@@ -72,7 +78,7 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 url = url + $"/{customer.Duett_Id}";
-                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?extend=Address&extend=ContactPerson&extend=ContactInfo", null);
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}?extend=Address&extend=ContactPerson&extend=ContactInfo&extend=PaymentInfo&extend=InvoiceInfo", null);
                 postModel = JsonConvert.DeserializeObject<DuettCustomerModel>(existUniMicroCustomerStr);
                 if (postModel == null || postModel.id == 0) return new DuettCustomerModel();
                 postModel = await mapDuettCustomer(postModel, customer);
@@ -100,7 +106,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<DuettArtical> SyncProduct(Product product)
         {
-            string url = "api.duett.no/Article/V1";
+            string url = $"api.duett.no/Article/{_duettApiVersion}";
             string response = string.Empty;
             var postModel = new DuettArtical();
             if (product.Duett_Id == null)
@@ -139,7 +145,7 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task<List<DuettVoucher>> SyncVoucher(Invoice invoice)
         {
-            string url = "api.duett.no/Voucher/v1";
+            string url = $"api.duett.no/Voucher/{_duettApiVersion}";
             string response = string.Empty;
             var postModel = new List<DuettVoucher>();
 
@@ -241,7 +247,7 @@ namespace Avalia.Urdal.API.Services
             productLines.kid = InvoiceHelper.CreateInvoiceKIDNumber(Convert.ToString(invoice.Number), Convert.ToString(customerRef.Custom_Number), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
             productLines.voucherType = duettConfiguration.InvoiceVoucherType ?? 3; // 3 - invoice, 4 - credit note 
 
-            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
             {
                 productLines.voucherType = duettConfiguration.CreditNoteVoucherType ?? 4; // 3 - invoice, 4 - credit note 
             }
@@ -278,7 +284,7 @@ namespace Avalia.Urdal.API.Services
 
             if (customerRef != null && customerRef.Duett_Id > 0)
             {
-                string customerResponse = await MakeAPIRequest("GET", $"api.duett.no/customer/v1/{customerRef.Duett_Id}", null);
+                string customerResponse = await MakeAPIRequest("GET", $"api.duett.no/customer/{_duettApiVersion}/{customerRef.Duett_Id}", null);
                 var duettCustomer = JsonConvert.DeserializeObject<DuettCustomerModel>(customerResponse);
                 try
                 {
@@ -311,7 +317,7 @@ namespace Avalia.Urdal.API.Services
             var saleAccountLine = new DuettVoucherLines();
             saleAccountLine.accountNumber = duettConfiguration.SaleAccountCode;
             saleAccountLine.voucherType = duettConfiguration.SaleAccountVoucherType ?? 1;
-            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
             {
                 saleAccountLine.voucherType = duettConfiguration.SaleAccountVoucherTypeForCreditNote ?? 1;
             }
@@ -377,12 +383,27 @@ namespace Avalia.Urdal.API.Services
         {
             //set customer info
             duettCustomerModel.contactInfo = new DuettContactInfoModel();
-            duettCustomerModel.contactInfo.name = customer.Name;
+            duettCustomerModel.name = customer.Name;
             duettCustomerModel.contactInfo.mobile = customer.Phone;
             duettCustomerModel.contactInfo.email = customer.Email;
             // duettCustomerModel.externalId = Convert.ToString(customer.Custom_Number + 100000);
             duettCustomerModel.vatNumber = customer.OrganizationNumber;
-            duettCustomerModel.invoiceEmail = customer.Invoice_Email;
+
+            duettCustomerModel.paymentInfo = new DuettCustomerPaymentInfo { invoiceEmail = customer.Invoice_Email };
+
+            duettCustomerModel.invoiceInfo = new DuettCustomerInvoiceInfo();
+            string currencyCode = "NOK";
+            if(customer.CurrencyId != null)
+            {
+                var currencyObj = await _currencyListRepository.GetById((int)customer.CurrencyId);
+                if(currencyObj != null)
+                {
+                    currencyCode = currencyObj.Name;
+                }
+            }
+
+            duettCustomerModel.invoiceInfo.currencyCode = currencyCode;
+            duettCustomerModel.invoiceInfo.payDays = customer.PaymentTerm ?? 0;
 
             //set address
             if (!string.IsNullOrEmpty(customer.Address))
@@ -451,7 +472,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (customer.Duett_Id > 0)
             {
-                string url = $"api.duett.no/Customer/V1/{customer.Duett_Id}";
+                string url = $"api.duett.no/Customer/{_duettApiVersion}/{customer.Duett_Id}";
                 await MakeAPIRequest("DELETE", url, null);
             }
         }

@@ -26,8 +26,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAdminDBRepository<MailSentReference>, AdminDBRepository<MailSentReference>>();
             services.AddScoped<IAdminDBRepository<OpenInvoiceLink>, AdminDBRepository<OpenInvoiceLink>>();
             services.AddScoped<IAdminDBRepository<OpenBookingLink>, AdminDBRepository<OpenBookingLink>>();
+            services.AddScoped<IAdminDBRepository<OpenCallbackConfig>, AdminDBRepository<OpenCallbackConfig>>();
 
-            
+
             //customer portal db entities
             services.AddScoped<ICustomerPortalDBRepository<PortalUserLogin>, CustomerPortalDBRepository<PortalUserLogin>>();
 
@@ -868,10 +869,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<LeadContact>, DBRepository<LeadContact>>();
             services.AddScoped<IPDOData<LeadContact>, PDOData<LeadContact>>();
-            
+
             services.AddScoped<IDBRepository<IframeDashboard>, DBRepository<IframeDashboard>>();
             services.AddScoped<IPDOData<IframeDashboard>, PDOData<IframeDashboard>>();
-            
+
             services.AddScoped<IDBRepository<SmsTemplate>, DBRepository<SmsTemplate>>();
             services.AddScoped<IPDOData<SmsTemplate>, PDOData<SmsTemplate>>();
 
@@ -982,7 +983,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Placeholder>, DBRepository<Placeholder>>();
             services.AddScoped<IPDOData<Placeholder>, PDOData<Placeholder>>();
-          
+
             services.AddScoped<IDBRepository<RelatedEquipmentType>, DBRepository<RelatedEquipmentType>>();
             services.AddScoped<IPDOData<RelatedEquipmentType>, PDOData<RelatedEquipmentType>>();
 
@@ -1000,7 +1001,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<EquipmentInspectionDetail>, DBRepository<EquipmentInspectionDetail>>();
             services.AddScoped<IPDOData<EquipmentInspectionDetail>, PDOData<EquipmentInspectionDetail>>();
-       
+
             services.AddScoped<IDBRepository<ProductAdditionalPrice>, DBRepository<ProductAdditionalPrice>>();
             services.AddScoped<IPDOData<ProductAdditionalPrice>, PDOData<ProductAdditionalPrice>>();
 
@@ -1009,7 +1010,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<StockSnapshot>, DBRepository<StockSnapshot>>();
             services.AddScoped<IPDOData<StockSnapshot>, PDOData<StockSnapshot>>();
-            
+
             services.AddScoped<IDBRepository<TaskAssignee>, DBRepository<TaskAssignee>>();
             services.AddScoped<IPDOData<TaskAssignee>, PDOData<TaskAssignee>>();
 
@@ -1019,12 +1020,60 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<Shipment>, DBRepository<Shipment>>();
             services.AddScoped<IPDOData<Shipment>, PDOData<Shipment>>();
 
+            services.AddScoped<IDBRepository<MaterialSetting>, DBRepository<MaterialSetting>>();
+            services.AddScoped<IPDOData<MaterialSetting>, PDOData<MaterialSetting>>();
+
+            services.AddScoped<IDBRepository<Certificate>, DBRepository<Certificate>>();
+            services.AddScoped<IPDOData<Certificate>, PDOData<Certificate>>();
+
+            services.AddScoped<IDBRepository<CertificateProduct>, DBRepository<CertificateProduct>>();
+            services.AddScoped<IPDOData<CertificateProduct>, PDOData<CertificateProduct>>();
+
+            services.AddScoped<IDBRepository<CertificateNumberTrack>, DBRepository<CertificateNumberTrack>>();
+            services.AddScoped<IPDOData<CertificateNumberTrack>, PDOData<CertificateNumberTrack>>();
+
+            services.AddScoped<IDBRepository<CodeGeneratedMaterial>, DBRepository<CodeGeneratedMaterial>>();
+            services.AddScoped<IPDOData<CodeGeneratedMaterial>, PDOData<CodeGeneratedMaterial>>();
+
+            services.AddScoped<IDBRepository<PaymentMethod>, DBRepository<PaymentMethod>>();
+            services.AddScoped<IPDOData<PaymentMethod>, PDOData<PaymentMethod>>();
+
+            services.AddScoped<IDBRepository<DeliveryTerm>, DBRepository<DeliveryTerm>>();
+            services.AddScoped<IPDOData<DeliveryTerm>, PDOData<DeliveryTerm>>();
+
+            services.AddScoped<IDBRepository<PaymentMethodBankDetail>, DBRepository<PaymentMethodBankDetail>>();
+            services.AddScoped<IPDOData<PaymentMethodBankDetail>, PDOData<PaymentMethodBankDetail>>();
+
+            services.AddScoped<IDBRepository<Country>, DBRepository<Country>>();
+            services.AddScoped<IPDOData<Country>, PDOData<Country>>();
+
+            services.AddScoped<IDBRepository<FactoringConfiguration>, DBRepository<FactoringConfiguration>>();
+            services.AddScoped<IPDOData<FactoringConfiguration>, PDOData<FactoringConfiguration>>();
+
+            services.AddScoped<IDBRepository<XledgerConfiguration>, DBRepository<XledgerConfiguration>>();
+            services.AddScoped<IPDOData<XledgerConfiguration>, PDOData<XledgerConfiguration>>();
+
+            services.AddScoped<IDBRepository<ShopifyCollection>, DBRepository<ShopifyCollection>>();
+            services.AddScoped<IPDOData<ShopifyCollection>, PDOData<ShopifyCollection>>();
+
+            services.AddScoped<IDBRepository<ShopifyCustomField>, DBRepository<ShopifyCustomField>>();
+            services.AddScoped<IPDOData<ShopifyCustomField>, PDOData<ShopifyCustomField>>();
+
+            services.AddScoped<IDBRepository<ContactAddressRelation>, DBRepository<ContactAddressRelation>>();
+            services.AddScoped<IPDOData<ContactAddressRelation>, PDOData<ContactAddressRelation>>();
+
+            services.AddScoped<IDBRepository<ShopifyConfiguration>, DBRepository<ShopifyConfiguration>>();
+            services.AddScoped<IPDOData<ShopifyConfiguration>, PDOData<ShopifyConfiguration>>();
+
+            services.AddScoped<IDBRepository<ShopifyProductImage>, DBRepository<ShopifyProductImage>>();
+            services.AddScoped<IPDOData<ShopifyProductImage>, PDOData<ShopifyProductImage>>();
+
             services.AddScoped<IDBRepository<ServiceContractType>, DBRepository<ServiceContractType>>();
             services.AddScoped<IPDOData<ServiceContractType>, PDOData<ServiceContractType>>();
-            
+
             services.AddScoped<IDBRepository<ServiceContractSetting>, DBRepository<ServiceContractSetting>>();
             services.AddScoped<IPDOData<ServiceContractSetting>, PDOData<ServiceContractSetting>>();
-            
+
             services.AddScoped<IDBRepository<ServiceContract>, DBRepository<ServiceContract>>();
             services.AddScoped<IPDOData<ServiceContract>, PDOData<ServiceContract>>();
 
@@ -1036,6 +1085,11 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ServiceContractHourPricing>, DBRepository<ServiceContractHourPricing>>();
             services.AddScoped<IPDOData<ServiceContractHourPricing>, PDOData<ServiceContractHourPricing>>();
+
+            services.AddScoped<IDBRepository<ChangeLog>, DBRepository<ChangeLog>>();
+
+            services.AddScoped<IDBRepository<DBAuditLog>, DBRepository<DBAuditLog>>();
+            services.AddScoped<IPDOData<DBAuditLog>, PDOData<DBAuditLog>>();
         }
     }
 }

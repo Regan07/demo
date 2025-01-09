@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
-using Avalia.Urdal.BLL.Models.Production;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
@@ -11,28 +10,17 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading.Tasks;
 using System.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using NuGet.Packaging.Signing;
 using Avalia.Urdal.API.Interfaces;
-using Humanizer;
-using Microsoft.SharePoint.Client.RecordsRepository;
-using RtfPipe.Tokens;
-using Spire.Doc;
-using System.Reflection;
-using ProcessDrive.Libs.PDOData;
 using Avalia.Urdal.DAL.AdminModels;
 using System.IO;
 using System.IO.Compression;
 using AutoMapper;
-using Spire.Pdf.Graphics;
 using Shark.PdfConvert;
 using System.Text;
-using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DTO;
-using NuGet.Packaging;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -90,7 +78,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, 0, null, mailSentHistoryId);
         }
 
-        public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, ShareAttachment share = null)
+        public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, bool includeDataSheet, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)
@@ -151,6 +139,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         orderConfirmationFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
                     }
+                    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 15) // noso
+                    {
+                        orderConfirmationFooterFileName = "NosoPackingReportFooterTemplate.txt";
+                    }
                 } 
                 else // Order confirmation
                 {
@@ -199,28 +191,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
-            string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
-
-            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
-            footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
-            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
-            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
-            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
-            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
-            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
-
-            //
-            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
-            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
-            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
-            //
-            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
-            footerText = footerText.Replace("{{lang_companyRegNumber}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegNo", lang, translations));
-            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
-            footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
-
+            footerText = replaceFooterPlaceholders(footerText, generalSetting, lang, translations);
 
             /*Adding Terms content header part*/
             var orderConfirmationHeaderFileName = "orderHeader.txt";
@@ -281,7 +252,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             //need to upload the file to sharepoint/azure
             string sharePointOrAzurePath = orderObj.SharePoint_Id;
-            if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(orderObj.AzureSharePath))
+            var dmsType = getDMSType(tenant);
+            if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 sharePointOrAzurePath = orderObj.AzureSharePath;
             }
@@ -295,26 +267,76 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (userObj != null)
                 {
 
-                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, share));
+                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, true, includeDataSheet, share));
                 }
                 else
                 {
                     throw new Exception("Vennligst sett epost for bruker. Rapport kan ikke genereres og sendes.");
                 }
-            } else
+            } 
+            else if (includeDataSheet)
+            {
+                IDBRepository<User> _usersRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var userObj = await _usersRepository.GetById(userId);
+                if (userObj != null)
+                {
+
+                    Hangfire.BackgroundJob.Enqueue(() => downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(tenant.DBName, userObj.Id, pdfPath, orderObj.Id, sharePointOrAzurePath, model.IsforPdfShare ?? false, false, true, share));
+                }
+                else
+                {
+                    throw new Exception("Vennligst sett epost for bruker. Rapport kan ikke genereres og sendes.");
+                }
+            }
+            else
             {
                 resultModel.Action = 1;//download
                 resultModel.FileName = Path.GetFileName(pdfPath);
-
-                await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
 
                 if (share != null)
                 {
                     await sharePdf(share, orderObj, tenant, userId, pdfPath);
                 }
+
+                try
+                {
+                    await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
+                }
+                catch
+                {
+                    // fails
+                }
             }
 
             return resultModel;
+        }
+
+        public string replaceFooterPlaceholders(string footerText, CommonSetting generalSetting, string lang, IEnumerable<DAL.Models.Translation> translations)
+        {
+            string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
+            string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
+
+            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
+            footerText = footerText.Replace("{{party_name}}", generalSetting.PartyName);
+            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
+            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
+            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
+            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+
+            //
+            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
+            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
+            //
+            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
+            footerText = footerText.Replace("{{lang_companyRegNumber}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegNo", lang, translations));
+            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+            footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+
+
+            return footerText;
         }
 
         private string getSaleOrderTempLocation(int orderId, string type, string domain)
@@ -496,7 +518,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 var dmsType = getDMSType(tenant);
 
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
 
@@ -506,66 +528,131 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return true;
         }
 
-        private async Task<string> mergeChecklistsWithOrderConfirmation(Tenant tenant, string pdfPath, int orderId)
+        private async Task<string> mergeChecklistsWithOrderConfirmation(Tenant tenant, string pdfPath, int orderId, bool includeChecklist, bool includeDataSheet)
         {
             IDBRepository<OrderChecklist> _orderChecklistsRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository = new DBRepository<EquipmentChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Inspection> _inspectionsRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<InspectionHistory> _inspectionHistory = new DBRepository<InspectionHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            
+
+            IDBRepository<OrderOverview> _orderOverviewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
+
             var azureOrSharepointFileRefs = new List<DMSFileRefModel>();
 
-            var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId && !string.IsNullOrEmpty(x.SharePoint_Id));
-            var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == orderId);
-            var orderInspections = await _inspectionsRepository.GetMultiple(x => x.OrderId == orderId);
-
-            if (orderInspections != null && orderInspections.Any())
+            if (includeChecklist)
             {
-                var inspectionIds = orderInspections.Select(x => x.Id).Distinct().ToList();
-                var inspectionHistories = await _inspectionHistory.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+                var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == orderId && !string.IsNullOrEmpty(x.SharePoint_Id));
+                var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == orderId);
+                var orderInspections = await _inspectionsRepository.GetMultiple(x => x.OrderId == orderId);
 
-                foreach (var orderInspection in orderInspections)
+                if (orderInspections != null && orderInspections.Any())
                 {
-                    var inspectionHistory = inspectionHistories
-                                                .Where(x => x.Inspection_Id == orderInspection.Id)
-                                                .OrderByDescending(x => x.CreatedAt)
-                                                .FirstOrDefault();
-                    if (inspectionHistory != null && (!string.IsNullOrEmpty(inspectionHistory.SharePointId) || !string.IsNullOrEmpty(inspectionHistory.AzurePath)))
+                    var inspectionIds = orderInspections.Select(x => x.Id).Distinct().ToList();
+                    var inspectionHistories = await _inspectionHistory.GetMultiple(x => inspectionIds.Contains(x.Inspection_Id));
+
+                    foreach (var orderInspection in orderInspections)
                     {
-                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = inspectionHistory.AzurePath, SharePoint_Id = inspectionHistory.SharePointId });
+                        var inspectionHistory = inspectionHistories
+                                                    .Where(x => x.Inspection_Id == orderInspection.Id)
+                                                    .OrderByDescending(x => x.CreatedAt)
+                                                    .FirstOrDefault();
+                        if (inspectionHistory != null && (!string.IsNullOrEmpty(inspectionHistory.SharePointId) || !string.IsNullOrEmpty(inspectionHistory.AzurePath)))
+                        {
+                            azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = inspectionHistory.AzurePath, SharePoint_Id = inspectionHistory.SharePointId });
+                        }
+                    }
+                }
+
+                foreach (var item in orderChecklists)
+                {
+                    string docSharePointId = item.SharePoint_Id;
+                    string azureFilePath = item.AzureSharePath;
+
+                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                    {
+                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                    }
+                }
+
+                foreach (var item in equipmentChecklists)
+                {
+                    string docSharePointId = item.SharePoint_Id;
+                    string azureFilePath = item.AzureSharePath;
+
+                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                    {
+                        azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
                     }
                 }
             }
 
-            foreach (var item in orderChecklists)
+            if (includeDataSheet)
             {
-                string docSharePointId = item.SharePoint_Id;
-                string azureFilePath = item.AzureSharePath;
-
-                if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                var getOrderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && (x.PackageId == 0));
+                foreach (var item in getOrderMaterials)
                 {
-                    azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
+                    if (item.AttachDataSheet ?? false)
+                    {
+                        if (item.IsPackage ?? false)
+                        {
+                            var getContents = await _orderOverviewRepository.GetMultiple(x => x.PackageId == item.Id);
+                            if (getContents != null & getContents.Count() > 0)
+                            {
+                                foreach (var material in getContents)
+                                {
+                                    var getProduct = await _productRepository.GetSingle(x => x.Id == material.Product_Id);
+                                    if (getProduct != null)
+                                    {
+                                        var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                                        var getDocuments = await _secondarySharePointGraphServices.GetFolderItems(getProduct.SharePoint_Id, sharepointAccessToken, sharePointSetting);
+                                        if (getDocuments != null)
+                                        {
+                                            foreach (var document in getDocuments)
+                                            {
+                                                string docSharePointId = document.Id;
+
+                                                if (!string.IsNullOrEmpty(docSharePointId))
+                                                {
+                                                    azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = string.Empty, SharePoint_Id = docSharePointId });
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            var getProduct = await _productRepository.GetSingle(x => x.Id == item.Product_Id);
+                            if (getProduct != null)
+                            {
+                                var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                                var getDocuments = await _secondarySharePointGraphServices.GetFolderItems(getProduct.SharePoint_Id, sharepointAccessToken, sharePointSetting);
+                                if (getDocuments != null)
+                                {
+                                    foreach (var document in getDocuments)
+                                    {
+                                        string docSharePointId = document.Id;
+
+                                        if (!string.IsNullOrEmpty(docSharePointId))
+                                        {
+                                            azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = string.Empty, SharePoint_Id = docSharePointId });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-
-            foreach (var item in equipmentChecklists)
-            {
-                string docSharePointId = item.SharePoint_Id;
-                string azureFilePath = item.AzureSharePath;
-
-                if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
-                {
-                    azureOrSharepointFileRefs.Add(new DMSFileRefModel() { AzureSharePath = azureFilePath, SharePoint_Id = docSharePointId });
-                }
-            }
-
 
 
             if (azureOrSharepointFileRefs != null && azureOrSharepointFileRefs.Any())
             {
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
-                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 var tempPath = CommonHelper.GetTempFolderPath();
                 string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
@@ -600,8 +687,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return pdfPath;
         }
 
+
         [AutomaticRetry(Attempts = 0)]
-        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, ShareAttachment share = null)
+        public async Task downloadAndMergeCheclistWithOrderConfirmationPdfAndSendMail(string dbName, int userId, string pdfPath, int orderId, string sharePointOrAzurePath, bool IsforPdfShare, bool includeChecklist, bool includeDataSheet, ShareAttachment share = null)
         {
             var tenant = await getTenantByDbName(dbName);
 
@@ -631,7 +719,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await notificationSaverServices.AddNotification("Order confirmation request is initiated!", userObj.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
                 }
 
-                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id);
+                var filePath = await mergeChecklistsWithOrderConfirmation(tenant, pdfPath, orderObj.Id, includeChecklist, includeDataSheet);
 
                
                 if (share != null)
@@ -848,7 +936,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var dmsType = getDMSType(tenant);
 
                 var sharepointAccessToken = "";
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                 if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                 {
@@ -975,7 +1063,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var tempPath = CommonHelper.GetTempFolderPath();
 
                 var dmsType = getDMSType(tenant);
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant.Domain, tenant);
+                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
 

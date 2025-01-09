@@ -10,6 +10,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -28,6 +29,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ICordelServices _cordelServices;
         private readonly IVismaLakksServices _vismaLakksServices;
         private readonly IVismaEAccountingServices _vismaEAccountingServices;
+        private readonly IShopifyCustomerServices _shopifyCustomerServices;
+        private readonly IShopifyProductServices _shopifyProductServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -62,6 +65,8 @@ namespace Avalia.Urdal.API.Services
             ICordelServices cordelServices,
             IVismaLakksServices vismaLakksServices,
             IVismaEAccountingServices vismaEAccountingServices,
+            IShopifyCustomerServices shopifyCustomerServices,
+            IShopifyProductServices shopifyProductServices,
 
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
@@ -98,6 +103,8 @@ namespace Avalia.Urdal.API.Services
             _cordelServices = cordelServices;
             _vismaLakksServices = vismaLakksServices;
             _vismaEAccountingServices = vismaEAccountingServices;
+            _shopifyCustomerServices = shopifyCustomerServices;
+            _shopifyProductServices = shopifyProductServices;
 
             _systemConfigRepository = systemConfigRepository;
             _customersRepository = customersRepository;
@@ -393,6 +400,19 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError(ex.ToString());
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        await _shopifyCustomerServices.SyncCustomer(customer);
+                    }
+                    catch (Exception ex)
+                    {
+                        errorMessages.Add(Integrations.SHOPIFY, ex.Message);
+                        _logger.LogError(ex.ToString());
+                    }
+                }
             }
             if (errorMessages.Count > 0)
             {
@@ -416,13 +436,18 @@ namespace Avalia.Urdal.API.Services
             }
 
             bool updateNeeded = false;
-            Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
-            if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
-            {
-                integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
-            }
 
             var _enabledIntegrations = await GetEnabledIntegrations();
+
+            Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
+            if (!_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
+                {
+                    integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
+                }
+            }
+
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -570,6 +595,11 @@ namespace Avalia.Urdal.API.Services
                         if (customer.Duett_Id == null && newContactObj != null && newContactObj.id > 0)
                         {
                             customer.Duett_Id = newContactObj.id;
+                            Int32 duettCustomerNumber = 0;
+                            if (Int32.TryParse(newContactObj.customerNumber, NumberStyles.Any, CultureInfo.InvariantCulture, out duettCustomerNumber))
+                            {
+                                customer.Custom_Number = duettCustomerNumber;
+                            }
                             updateNeeded = true;
                         }
                         if (customer.Duett_Id > 0)
@@ -772,6 +802,19 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError(ex.ToString());
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        await _shopifyCustomerServices.SyncCustomer(customer);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Since they are handled inside!
+                        _logger.LogError(ex.ToString());
+                    }
+                }
             }
             if (updateNeeded)
             {
@@ -937,6 +980,27 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError(ex.ToString());
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+                {
+                    try
+                    {
+                        await _shopifyCustomerServices.SyncCustomerAddress(customerAddress);
+                    }
+                    catch (Exception ex)
+                    {
+                        //updateNeeded = true;
+                        //if (integrationErrors.ContainsKey(Integrations.TWENTY_FOUR_SEVEN))
+                        //{
+                        //    integrationErrors[Integrations.TWENTY_FOUR_SEVEN] = ex.Message;
+                        //}
+                        //else
+                        //{
+                        //    integrationErrors.Add(Integrations.TWENTY_FOUR_SEVEN, ex.Message);
+                        //}
+                        _logger.LogError(ex.ToString());
+                    }
+                }
             }
             if (updateNeeded)
             {
@@ -991,6 +1055,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     var newAddressObj = await _duettServices.SyncCustomer(customerObj);
                 }
+            }
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                    await _shopifyCustomerServices.DeleteCustomerAddress(customerAddress);
             }
             return customerAddress;
         }
@@ -1059,6 +1127,14 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(customer.VismaBusiness_Id) && Guid.Empty.ToString() != customer.VismaBusiness_Id)
                 {
                     await _vismaEAccountingServices.DeleteCustomer(customer);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (customer.ShopifyId != null)
+                {
+                    await _shopifyCustomerServices.DeleteCustomer(customer);
                 }
             }
 
@@ -1343,6 +1419,10 @@ namespace Avalia.Urdal.API.Services
                     var newContactObj = await _duettServices.SyncCustomer(customerObj);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyCustomerServices.SyncContact(contact);
+            }
             return contact;
         }
 
@@ -1416,6 +1496,11 @@ namespace Avalia.Urdal.API.Services
                 var newContactObj = await _duettServices.SyncCustomer(customerObj);
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyCustomerServices.SyncContact(contact);
+            }
+
             if (updateNeeded)
             {
                 contact = await _contactsRepository.Update(contact);
@@ -1468,6 +1553,12 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
                 // there is no endpoint provided in the documentation link
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyCustomerServices.DeleteContact(contact);
+                await _shopifyCustomerServices.SyncContactAddressRelations(contact.Customer_Id);
             }
             return contact;
         }
@@ -1583,6 +1674,11 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyProductServices.AddOrUpdateProduct(product);
+            }
+
             return product;
         }
 
@@ -1695,6 +1791,11 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                await _shopifyProductServices.AddOrUpdateProduct(product);
+            }
+
 
             return product;
         }
@@ -1738,6 +1839,14 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
                 {
                     await _vismaEAccountingServices.DeleteProduct(product);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (product.ShopifyId != null && product.ShopifyId != 0)
+                {
+                    await _shopifyProductServices.DeleteProduct(product.ShopifyId ?? 0);
                 }
             }
 
@@ -2188,7 +2297,7 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
-        #region Equipment_Dimension
+        #region Equipment
         public async Task MakeSureEquipmentExtraDimension(Equipment equipment)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
@@ -2197,7 +2306,6 @@ namespace Avalia.Urdal.API.Services
                 await _powerOfficeServices.MakSureCustomDimensionExists(equipment);
             }
         }
-
         #endregion
 
         #region Invoice

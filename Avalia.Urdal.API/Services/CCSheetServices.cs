@@ -988,10 +988,16 @@ namespace Avalia.Urdal.API.Services
         private async Task CreateAllCCItems(CCSheet sheet)
         {
             var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
-
-            var allProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
-            var checkProductGroupCondition = false;
             var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
+            var availableProductIds = allStocks.Select(x => x.ProductId).ToList();
+
+            var allProductsList = await _productManipulations.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) || availableProductIds.Contains(x.Id));
+            List<Product> allProducts = new List<Product>();
+            if (allProductsList.Any())
+            {
+                allProducts = allProductsList.ToList();
+            }
+            var checkProductGroupCondition = false;
             var allProductsByGroup = new List<Product>();
             if (sheet != null && sheet.ProductGroupIds != null)
             {

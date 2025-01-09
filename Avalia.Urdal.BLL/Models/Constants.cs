@@ -17,6 +17,8 @@ namespace Avalia.Urdal.BLL.Models
         public const string OPEN_API_HEADER = "x-digitool-open-api";
         public const string DIGICARE_API_HEADER = "x-digitool-digicare-api";
 
+        public const string AIRPARSER_SECRETKEY = "airparser-signature";
+
         //Auth elements
         public const string USERNAME = "user_username";
         public const string ID = "user_id";
@@ -113,6 +115,8 @@ namespace Avalia.Urdal.BLL.Models
         //Invoice type
         public const int INVOICE_TYPE_INVOICE = 1;
         public const int INVOICE_TYPE_CREDITNOTE = 2;
+        public static int INVOICE_TYPE_VIPPS_INVOICE = 3;
+        public static int INVOICE_TYPE_VIPPS_CREDITNOTE = 4;
 
         public static string INVOICE_STATUS_DRAFT = "draft";
         public static string INVOICE_STATUS_COMPLETED = "completed";
@@ -342,6 +346,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR = 7;
         public const int KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR = 8;
         public const int KID_16DIGIT_7CUSTOMERNR_8INVOICEDIGITS_CHECKDIGIT = 9;
+        public const int KID_TEMPLATE_NOSO = 10;
 
         // background jobs
         public const string BG_JOB_STATUS_NEW = "new";
@@ -429,6 +434,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_DF_WIIG = 12;
         public const int INVOICE_PDF_TEMPLATE_UTSTYRSLEVRENDOREN = 14;
         public const int INVOICE_PDF_TEMPLATE_GODT_VARMT_AS = 15;
+        public const int INVOICE_PDF_TEMPLATE_NOSO = 16;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -500,6 +506,42 @@ namespace Avalia.Urdal.BLL.Models
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_APPROVED = "approved";
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_DENIED = "denied";
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED = "failed";
+
+        // Order material code generator prints
+        public static string MATERIAL_LABEL = "common";
+        public static string MATERIAL_HOSE_LABEL = "hose";
+
+        // INVOICE factoring File types for SOAP integration
+        public static string INVOICE_CUSTOMER_TYPE = "customer";
+        public static string INVOICE_FACTORING_TYPE = "factoring";
+        public static string INVOICE_FAKTURA_TYPE = "faktura";
+
+        public static string PAYMENTMETHOD1_DIRECT = "Direkte";
+        public static string PAYMENTMETHOD1_DIRECT_LOWERCASE = "direkte";
+        public static string PAYMENTMETHOD1_DIRECT_EN = "Direct";
+        public static string PAYMENTMETHOD1_DIRECT_EN_LOWERCASE = "direct";
+
+        public const string ENABLE_NETPRICE_OPTION = "EnableCustomerNetPrice";
+        public const string ENABLE_PAYMENTMETHOD1 = "EnablePaymentMethod1";
+
+
+        public const int CUSTOMER_STATE_BUYING_CUSTOMER = 1;
+        public const int CUSTOMER_STATE_POTENTIAL_CUSTOMER = 2;
+        public const int CUSTOMER_STATE_SUPPLIER = 3;
+
+        public const string LANGUAGE_EN = "en";
+        public const string LANGUAGE_NO = "no";
+
+        public const string LOCATION_NORWEGIAN = "norwegian";
+        public const string LOCATION_FOREIGN = "foreign";
+
+        public static int? PAYMENTMETHOD1_SAVE_AND_MAIL = 1;
+        public static int? PAYMENTMETHOD1_SAVE_AND_EHF = 2;
+        public static int? PAYMENTMETHOD1_SHOPIFY = 3;
+
+        // ENABLE/DISABLE MODULE
+        public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
+        public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
 
         //Customer paymentmethod
         public const int SERVICECONTRACT_STATUS_ACTIVE = 1;
