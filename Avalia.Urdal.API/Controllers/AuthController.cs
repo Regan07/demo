@@ -75,20 +75,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IUniMicroServices uniMicroServices,
+          //  [FromServices] IUniMicroServices uniMicroServices,
             string testVal)//
         {
             try
             {
+                var pass = EncryptDecryptHelper.Encrypt("Roy91357698");
 
                 // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
-                await uniMicroServices.GetActiveUser();
-                await uniMicroServices.GetLastInvoiceNumber();
-
+               
                // var token = new JwtSecurityToken
                //(
                //    issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
