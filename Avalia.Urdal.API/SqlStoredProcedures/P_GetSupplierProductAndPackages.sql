@@ -52,6 +52,6 @@ BEGIN
 	AND
 	ProductSupplier.SupplierId = @supplierid AND ProductSupplier.Active = 1
 	AND 
-	Product.StockItem = 1
+	Product.StockItem = 1 AND Product.IsActive = 1
 
 END
