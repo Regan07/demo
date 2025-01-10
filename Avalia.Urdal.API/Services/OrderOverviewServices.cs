@@ -2290,6 +2290,10 @@ namespace Avalia.Urdal.API.Services
                     orderOverview = DoAllSummingForOrderOverview(orderOverview);
                     orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
                     orderOverview.Modified_On = DateTime.Now;
+
+                    //calculate the cost earning if it is missing
+                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
                     await _orderOverviewRepository.Update(orderOverview);
                 }
 
