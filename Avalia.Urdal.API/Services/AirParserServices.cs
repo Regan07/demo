@@ -254,7 +254,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct = new OrderProduct();
                     }
                     orderProduct.OrderId = newOrderObj.Id;
-                    orderProduct.Cost = line.Price;
+                    orderProduct.Cost = line.Cost;
                     orderProduct.Price = line.Price;
                     orderProduct.Product_Text = line.Product_Text;
                     orderProduct.Qty = line.Qty;
