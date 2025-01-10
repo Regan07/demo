@@ -283,4 +283,18 @@ namespace Avalia.Urdal.BLL.Models
         public string WarehouseName { get; set; }
     }
 
+    public class StockPickReportForMail : StockPickReportProduct
+    {
+        public int SaleOrderId { get; set; }
+        public int SaleOrderNumber { get; set; }
+        public string SaleOrderCustomerName { get; set; }
+        public string SaleOrderSharepointId { get; set; }
+        public string SaleOrderParticipant { get; set; }
+        public int SaleOrderLeadId { get; set; }
+        public int SaleOrderResponsible { get; set; }
+        public int SaleOrderStatus { get; set; }
+        public string WarehouseResponsibleMail { get; set; }
+        public string WarehouseNotificationMail { get; set; }
+    }
+
 }
