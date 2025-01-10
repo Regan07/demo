@@ -1245,7 +1245,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.PriceValidFrom = product.PriceValidFrom != null ? product.PriceValidFrom : existingObj.PriceValidFrom;
                         existingObj.CostPrice = product.CostPrice != null && product.CostPrice != 0 ? product.CostPrice : existingObj.CostPrice ?? 0;
                         existingObj.GrosMargin = product.GrosMargin != null && product.GrosMargin != 0 ? product.GrosMargin : existingObj.GrosMargin ?? 0;
-                        existingObj.SalesPrice = product.SalesPrice != null && product.SalesPrice != 0 ? product.SalesPrice : existingObj.SalesPrice ?? 0;
+                        existingObj.SalesPrice = product.SalesPrice != null ? product.SalesPrice : existingObj.SalesPrice ?? 0;
                         existingObj.SalesPriceIncVat = product.SalesPriceIncVat != null ? product.SalesPriceIncVat : existingObj.SalesPriceIncVat; //  && product.SalesPriceIncVat != 0
                     }
 
@@ -1283,6 +1283,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (supplier != null)
                     {
                         supplier.IsMain = true;
+                        supplier.Active = true;
                         supplier.ProductId = existingObj.Id;
                         var getExistingSupplier = productSuppliers.FirstOrDefault(x => x.ProductId == existingObj.Id && x.IsMain);
                         if ((getExistingSupplier != null && getExistingSupplier.SupplierId != 0)
@@ -1328,7 +1329,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                             }
 
-                            if (existingObj.SalesPrice == null || existingObj.SalesPrice == 0)
+                            if (existingObj.SalesPrice == null)
                             {
                                 var salesPrice = existingObj.CostPrice;
 
@@ -1667,6 +1668,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         // U
                         ProductSupplier supplier = new ProductSupplier();
                         supplier.IsMain = true;
+                        supplier.Active = true;
                         {
                             // SupplierId
                             var supplierNumber = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text.Trim());
@@ -1955,6 +1957,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             ProductSupplier productSupplier = new ProductSupplier();
             productSupplier.IsMain = supplier.IsMain;
+            productSupplier.Active = supplier.Active;
             productSupplier.ArticleNumber = !string.IsNullOrEmpty(supplier.ArticleNumber) ? supplier.ArticleNumber : existingSupplier.ArticleNumber;
             productSupplier.ArticleName = !string.IsNullOrEmpty(supplier.ArticleName) ? supplier.ArticleName : existingSupplier.ArticleName;
             productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount ?? 0;
