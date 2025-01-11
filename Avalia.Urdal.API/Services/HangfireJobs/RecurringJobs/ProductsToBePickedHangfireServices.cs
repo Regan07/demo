@@ -68,9 +68,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
 
                         IDBRepository<Warehouse> _warehouseManipulations = new DBRepository<Warehouse>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<User> _userRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<OrderOverview> _orderOverviewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                         var allWarehouses = await _warehouseManipulations.GetAll();
                         var allUsers = await _userRepository.GetAll();
+
+                        List<int> overviewIds = new List<int>();
 
                         if (productsToBePicked != null && productsToBePicked.Any())
                         {
@@ -103,8 +106,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
 
                         if (stockPickReportForMail != null && stockPickReportForMail.Count > 0)
                         {
-                            HashSet<string> globalEmailSet = new HashSet<string>();
-
                             Dictionary<string, List<string>> emailContents = new Dictionary<string, List<string>>();
 
                             var byWarehouse = stockPickReportForMail.GroupBy(x => x.WarehouseId);
@@ -123,35 +124,52 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
                                     warehouseEmailSet.Add(warehouseData.WarehouseResponsibleMail);
                                 }
 
-                                string warehouseContent = emailContentConstruction(item.ToList());
-
-                                foreach (var email in warehouseEmailSet)
+                                if (warehouseEmailSet.Any())
                                 {
-                                    if (!emailContents.ContainsKey(email))
+                                    string warehouseContent = emailContentConstruction(item.ToList());
+
+                                    var itemIds = item.Select(x => x.OrderItemId).ToList();
+                                    overviewIds.AddRange(itemIds); // Adding this because, same product shouldn't be sent again!
+
+                                    foreach (var email in warehouseEmailSet)
                                     {
-                                        emailContents[email] = new List<string>();
+                                        if (!emailContents.ContainsKey(email))
+                                        {
+                                            emailContents[email] = new List<string>();
+                                        }
+
+                                        emailContents[email].Add(warehouseContent);
                                     }
-
-                                    emailContents[email].Add(warehouseContent);
-
-                                    globalEmailSet.Add(email);
                                 }
                             }
 
                             foreach (var emailEntry in emailContents)
                             {
                                 string email = emailEntry.Key;
-                                string warehouseContent = htmlHeadContent();
-                                warehouseContent += string.Join("<hr/>", emailEntry.Value);
-                                warehouseContent += htmlFootContent();
+                                if (!string.IsNullOrEmpty(email))
+                                {
+                                    string warehouseContent = htmlHeadContent();
+                                    warehouseContent += string.Join("<br />", emailEntry.Value);
+                                    warehouseContent += htmlFootContent();
 
-                                string subject = "Ordre klare for plukk " + DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+                                    string subject = "Ordre klare for plukk";
 
-                                // MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { email }, null, null, subject, consolidatedContent, null);
+                                    MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { email }, null, null, subject, warehouseContent, null);
 
-                                _logger.LogInfo($"Ordre klare for plukk sent TO: {email}");
+                                    _logger.LogInfo($"Ordre klare for plukk sent TO: {email}");
+                                }
                             }
 
+                            // update orderoverviewitem that, mail has been sent!
+                            if (overviewIds.Any())
+                            {
+                                var orderOverviewRecords = await _orderOverviewRepository.GetMultiple(x => overviewIds.Contains(x.Id));
+                                foreach (var item in orderOverviewRecords)
+                                {
+                                    item.NotifiedUserForPicking = true;
+                                    await _orderOverviewRepository.Update(item);
+                                }
+                            }
                         }
                     }
                     catch (Exception ex)
@@ -177,13 +195,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
                                 border-color: #e2e8f0;
                                 border-style: solid;
                                 border-width: 1px 1px 2px;
+                                background: #f8f8f8;
                             }
                             td {
                                 border: 1px solid #e2e8f0;
-                            }
-                            tbody tr:nth-child(odd)
-                            {
-                            	background-color: #f2f2f2;
                             }
                           </style>
                         </head>
@@ -194,24 +209,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
         }
         private string htmlFootContent()
         {
-            string content = @"Du vil finne rapport her: <br> https://app.digitool.no/<link to report></div>
-                        </body>
-                        </html>";
+            string webUrl = _configuration["WebUrl"];
+            string content = $"Du vil finne rapport her: <br> {webUrl}warehouse_reports?reportType=5</div></body></html>";
             return content;
         }
 
         private string emailContentConstruction(List<StockPickReportForMail> productsToBePicked)
         {
+            string webUrl = _configuration["WebUrl"];
             var groupBySaleOrderId = productsToBePicked.GroupBy(x => x.SaleOrderId);
             string mailBody = "";
             foreach (var saleOrder in groupBySaleOrderId)
             {
                 var saleOrderObj = saleOrder.FirstOrDefault();
-                mailBody += "<table border='0' cellpadding='0' cellspacing='0' style='width: 60%;max - width:60%;'>";
+                mailBody += "<table border='0' cellpadding='0' cellspacing='0' width='50%' style='width: 60%;max - width:60%;'>";
                 mailBody += "<tbody>";
                 mailBody += "<tr>";
-                mailBody += $"<td align='left'>{saleOrderObj.SaleOrderNumber}</td>";
-                mailBody += $"<td align='left' colspan=\"2\">{saleOrderObj.SaleOrderCustomerName}</td>";
+                mailBody += $"<th align='left'><a href='{webUrl}orders/2132/detail' target='_blank'>{saleOrderObj.SaleOrderNumber}</a></th>";
+                mailBody += $"<th align='left' colspan=\"2\">{saleOrderObj.SaleOrderCustomerName}</th>";
                 mailBody += "</tr>";
 
                 foreach (var item in saleOrder)
@@ -269,7 +284,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
                                                         x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                     );
 
-
             if (filter.SaleOrderIds != null && filter.SaleOrderIds.Count() > 0)
             {
                 orderOverviewItems = orderOverviewItems.Where(x => filter.SaleOrderIds.Contains(x.Order_Id));
@@ -284,24 +298,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
             if (involvedWarhouseItems == null) involvedWarhouseItems = new List<int?>();
 
             var receivedOrders = await _receivedOrderManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => involvedWarhouseItems.Contains(x.OrderItemId));
-
-            decimal totalStockToBeSubtractedFromSent = 0;
-            if (isMail)
-            {
-                // take only the Products that are not sent already!
-                var alreadySentItems = orderOverviewItems.Where(x => x.HasEnoughStock == true);
-                if (alreadySentItems.Any())
-                {
-                    var alreadyReservedItems = alreadySentItems.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0);
-
-                    foreach (var reservedItem in alreadySentItems)
-                    {
-                        totalStockToBeSubtractedFromSent += reservedItem.Qty ?? 0;
-                    }
-
-                    orderOverviewItems = orderOverviewItems.Where(x => !alreadySentItems.Contains(x));
-                }
-            }
 
             var involvedProducts = orderOverviewItems.Select(x => x.Product_Id).Distinct().ToList();
             if (involvedProducts == null) involvedProducts = new List<int?>();
@@ -328,7 +324,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
                 {
                     var qtyReserved = productList.Sum(x => x.Qty);
                     var availableStock = mainStocks.Where(x => x.ProductId == productList.Key.Product_Id);
-                    var qtyOnStock = (availableStock.Sum(x => x.OnStock)) - totalStockToBeSubtractedFromSent;
+                    var qtyOnStock = (availableStock.Sum(x => x.OnStock));
 
                     decimal? availableQty = qtyOnStock;
 
@@ -358,13 +354,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
                                 if (qtyToPicked == 0)
                                 {
                                     toBePickedList.Add(materialProduct);
-
-                                    if (isMail)
-                                    {
-                                        // Update that this has been sent!
-                                        materialProduct.HasEnoughStock = true;
-                                        await _orderOverviewManipulations.Update(materialProduct);
-                                    }
                                 }
                             }
                             else if (materialProduct.Qty <= availableQty)
@@ -407,26 +396,33 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
                     pickReport.Products = new List<StockPickReportProduct>();
                     foreach (var orderItem in saleOrder)
                     {
-                        StockPickReportProduct stockPickReport = new StockPickReportProduct();
-                        stockPickReport.ProductId = orderItem.Product_Id ?? 0;
-                        stockPickReport.Qty = orderItem.Qty;
-                        stockPickReport.OrderItemId = orderItem.Id;
-                        stockPickReport.ProductNumber = orderItem.Number;
-                        stockPickReport.ProductName = orderItem.Description;
-                        stockPickReport.WarehouseId = orderItem.WarehouseId;
-
-                        if (allWarehouses != null && allWarehouses.Any())
+                        bool isMailAndExcludedSent = isMail ? orderItem.NotifiedUserForPicking != true : true;
+                        if (isMailAndExcludedSent)
                         {
-                            var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == stockPickReport.WarehouseId);
-                            if (warehouseObj != null)
-                            {
-                                stockPickReport.WarehouseName = warehouseObj.Name;
-                            }
-                        }
+                            StockPickReportProduct stockPickReport = new StockPickReportProduct();
+                            stockPickReport.ProductId = orderItem.Product_Id ?? 0;
+                            stockPickReport.Qty = orderItem.Qty;
+                            stockPickReport.OrderItemId = orderItem.Id;
+                            stockPickReport.ProductNumber = orderItem.Number;
+                            stockPickReport.ProductName = orderItem.Description;
+                            stockPickReport.WarehouseId = orderItem.WarehouseId;
 
-                        pickReport.Products.Add(stockPickReport);
+                            if (allWarehouses != null && allWarehouses.Any())
+                            {
+                                var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == stockPickReport.WarehouseId);
+                                if (warehouseObj != null)
+                                {
+                                    stockPickReport.WarehouseName = warehouseObj.Name;
+                                }
+                            }
+
+                            pickReport.Products.Add(stockPickReport);
+                        }
                     }
-                    stockPickReports.Add(pickReport);
+                    if (pickReport.Products.Count > 0)
+                    {
+                        stockPickReports.Add(pickReport);
+                    }
                 }
             }
             return stockPickReports.Where(x => x.SaleOrderNumber > 0).OrderBy(x => x.SaleOrderId).ToList();
