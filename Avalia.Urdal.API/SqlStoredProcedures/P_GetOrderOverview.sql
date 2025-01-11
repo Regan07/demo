@@ -128,6 +128,7 @@ BEGIN
 	OrderOverview.ShopifyFulFillmentOrderId,
 	OrderOverview.ShopifyFulfillmentOrderLineItemId,
 	OrderOverview.ShopifyId,
+	OrderOverview.NotifiedUserForPicking,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,

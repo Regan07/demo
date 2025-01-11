@@ -2372,6 +2372,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyFulFillmentOrderId { get; set; }
         public virtual long? ShopifyFulfillmentOrderLineItemId { get; set; }
         public virtual int? OrderChecklistId { get; set; }
+        public virtual bool? NotifiedUserForPicking { get; set; }
 
     }
 
