@@ -3279,7 +3279,19 @@ namespace Avalia.Urdal.API.Services
                         {
                             foreach (var msg in errorResp.validationMessages)
                             {
-                                errorMsg = errorMsg + $" {msg.message}";
+                                if (msg.message == "Exception")
+                                {
+                                    errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
+                                    break;
+                                }
+                                else
+                                {
+                                    errorMsg = errorMsg + $" {msg.message}";
+                                    if (!string.IsNullOrEmpty(msg.field))
+                                    {
+                                        errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    }
+                                }
                             }
                         }
                     }
@@ -3346,10 +3358,18 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     return msg.message;
                                 }
-                                errorMsg = errorMsg + $" {msg.message}";
-                                if (!string.IsNullOrEmpty(msg.field))
+                                if(msg.message == "Exception")
                                 {
-                                    errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
+                                    break;
+                                }
+                                else
+                                {
+                                    errorMsg = errorMsg + $" {msg.message}";
+                                    if (!string.IsNullOrEmpty(msg.field))
+                                    {
+                                        errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    }
                                 }
                             }
                         }
@@ -3394,7 +3414,19 @@ namespace Avalia.Urdal.API.Services
                     {
                         foreach (var msg in errorResp.validationMessages)
                         {
-                            errorMsg = errorMsg + $" {msg.message}";
+                            if (msg.message == "Exception")
+                            {
+                                errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
+                                break;
+                            }
+                            else
+                            {
+                                errorMsg = errorMsg + $" {msg.message}";
+                                if (!string.IsNullOrEmpty(msg.field))
+                                {
+                                    errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                }
+                            }
                         }
                     }
                 }
