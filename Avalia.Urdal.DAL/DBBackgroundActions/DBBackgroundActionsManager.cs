@@ -102,7 +102,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     {
                         int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
                         int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
-                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
+                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.ReceivedDate));
                         if (historyId != 0 && productId != 0)
                         {
                             Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
