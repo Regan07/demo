@@ -519,6 +519,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("reverse_received/{receivedId}")]
+        public async Task<ActionResult> ReverseReceivedQty(int receivedId)
+        {
+            if (receivedId < 0) return BadRequest();
+            await _stockServices.ReverseReceivedQtyFromSupplierOrder(receivedId);
+            return Ok();
+        }
+
+        [HttpPost]
         [Route("complete_adjustment_order/{id}")]
         public async Task<ActionResult<bool>> CompleteAdjustmentOrder(int id)
         {

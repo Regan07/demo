@@ -2187,6 +2187,84 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        public async Task ReverseReceivedQtyFromSupplierOrder(int receivedId)
+        {
+            WarehouseReceivedOrder getExistingItem = await _receivedOrdersManipulations.GetSingle(x => x.Id == receivedId && (x.ReceivedQty + x.AdjustedQty) > 0);
+            if (getExistingItem != null)
+            {
+                int orderId = 0;
+                WarehouseOrderItem orderItem = await _orderItemsManipulations.GetSingle(x => x.Id == getExistingItem.OrderItemId);
+                if (orderItem != null)
+                {
+                    orderId = orderItem.OrderId;
+
+                    var orderObj = await _orderManipulations.GetById(orderId);
+                    if (orderObj != null)
+                    {
+                        var oldOrder = CommonHelper.Clone(orderObj);
+                        var receivedQty = getExistingItem.ReceivedQty + getExistingItem.AdjustedQty;
+                        var totalReceived = getExistingItem.ReceivedQty;
+                        if (receivedQty < totalReceived)
+                        {
+                            throw new Exception("Oops! Qty has been used already!");
+                        }
+                        // remove receivedqty!
+                        orderItem.ReceivedQty = 0;
+                        await _orderItemsManipulations.Update(orderItem);
+
+                        // It is not used so reverse it!
+                        await _receivedOrdersManipulations.Delete(getExistingItem);
+
+                        var allItems = await _orderItemsManipulations.GetMultiple(x => x.OrderId == orderId);
+                        if (allItems != null && allItems.Any())
+                        {
+                            var selectIds = allItems.Select(x => x.Id).ToList();
+
+                            var receivedItems = await _receivedOrdersManipulations.GetMultiple(x => selectIds.Contains(x.OrderItemId) && (x.ReceivedQty + x.AdjustedQty) > 0);
+
+                            if (receivedItems != null && receivedItems.Any())
+                            {
+                                orderObj.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
+                            }
+                            else
+                            {
+                                orderObj.Status = Constants.ORDER_STATE_ORDERED;
+                            }
+                            var updatedOrder = await _orderManipulations.Update(orderObj);
+
+                            // Added status history!
+                            await updateOrderTrackStatus(oldOrder, updatedOrder);
+                        }
+
+                        // update stock and adjust the history!
+                        WarehouseOrderItemSaveModel orderItemSaveModel = new WarehouseOrderItemSaveModel();
+                        orderItemSaveModel.AdjustOrder = new WarehouseAdjustOrder();
+                        orderItemSaveModel.AdjustOrder.LocationId = getExistingItem.LocationId;
+                        orderItemSaveModel.AdjustOrder.BatchNumber = getExistingItem.BatchNumber;
+                        orderItemSaveModel.ProductId = getExistingItem.ProductId;
+                        orderItemSaveModel.ReceivedQty = getExistingItem.ReceivedQty * -1;
+                        orderItemSaveModel.Id = getExistingItem.OrderItemId;
+
+                        orderItemSaveModel.CostPrice = getExistingItem.CostPrice;
+                        orderItemSaveModel.CostPriceNOK = getExistingItem.CostPriceNOK;
+                        orderItemSaveModel.Discounted = getExistingItem.Discounted;
+                        orderItemSaveModel.DiscountedNOK = getExistingItem.DiscountedNOK;
+
+                        var productObjs = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>(x => x.Id == getExistingItem.ProductId);
+                        await UpdateOnStock(orderObj, orderItemSaveModel, productObjs.ToList());
+                    }
+                    else
+                    {
+                        throw new Exception("No supplierorder found!");
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("Oops! Qty has been used already!");
+            }
+        }
+
         private async Task downAdjustStocksAccordingToFIFO(DTO_ProductSimplifiedManageReturnAndTakeOut productObj, WarehouseOrder order, WarehouseOrderItemSaveModel item,
             List<ProductWorkFlow> allWorkflows, SystemConfiguration systemConfig,
             decimal qtyToAdjust, WarehouseAdjustOrder pickOrder, bool isFromAdjustOrder = false)
