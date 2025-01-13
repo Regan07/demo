@@ -835,6 +835,70 @@ namespace Avalia.Urdal.API.Controllers
             return saleOrder;
         }
 
+        [HttpGet]
+        [Route("get_sale_order_info/{id}")]
+        public async Task<ActionResult<SupplierOrderReportInfo>> getSaleOrderInfo(
+            [FromServices] IDBRepository<Order> _saleOrderManipulations,
+            [FromServices] IDBRepository<Customer> _customersRepository,
+            [FromServices] IDBRepository<WarehouseOrder> _warehouseOrderRepository,
+            [FromServices] IDBRepository<CustomerAddress> _customerAddressRepository,
+            int id) // supplier id
+        {
+            var reportInfo = new SupplierOrderReportInfo();
+            var warehouseOrderObj = await _warehouseOrderRepository.GetSingle(x => x.Id ==  id);
+            if (warehouseOrderObj != null)
+            {
+                var orderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.CustomerOrderId != null && x.CustomerOrderId > 0));
+                Order saleOrder = new Order();
+                if (orderItem != null && orderItem.CustomerOrderId != null)
+                {
+                    saleOrder = await _saleOrderManipulations.GetById((int)orderItem.CustomerOrderId);
+                    if (saleOrder != null)
+                    {
+                        reportInfo.Order = saleOrder;
+
+                        var customerObj = await _customersRepository.GetById(saleOrder.CustomerId);
+                        if (customerObj != null) 
+                        {
+                            reportInfo.Customer = customerObj;
+                            if (saleOrder.DeliveryAddress != 0)
+                            {
+                                reportInfo.Customer_Address = await _customerAddressRepository.GetById(saleOrder.DeliveryAddress);
+                            }
+
+
+
+                            if (reportInfo.Customer_Address == null)
+                            {
+                                var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                if (customerAddress != null)
+                                {
+                                    var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                    if (defaultAddress != null)
+                                    {
+                                        reportInfo.Customer_Address = defaultAddress;
+                                    }
+                                    else
+                                    {
+                                        reportInfo.Customer_Address = customerAddress.FirstOrDefault();
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                    }
+                }
+
+                var supplierObj = await _customersRepository.GetById(warehouseOrderObj.SupplierId);
+                if (supplierObj != null)
+                {
+                    reportInfo.Supplier = supplierObj;
+                }
+            }
+            return reportInfo;
+        }
+
         [HttpPost]
         [Route("share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,

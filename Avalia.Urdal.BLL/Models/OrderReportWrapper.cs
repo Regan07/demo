@@ -37,6 +37,18 @@ namespace Avalia.Urdal.BLL.Models
         public string ResponsibleName { get; set; }
     }
 
+
+    public class SupplierOrderReportInfo
+    {
+        public Order Order { get; set; }
+        public Customer Customer { get; set; }
+        public Customer Supplier { get; set; }
+        public Contact Contact { get; set; }
+        public CustomerAddress Customer_Address { get; set; }
+        public CustomerAddress Supplier_Address { get; set; }
+        public CustomerAddress Delivery_Address { get; set; }
+    }
+
     public class OrderRentalEquipmentView : OrderRentalEquipment
     {
         public string EquipmentName { get; set; }
