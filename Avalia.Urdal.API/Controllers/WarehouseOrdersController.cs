@@ -836,7 +836,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_sale_order_info/{id}")]
+        [Route("get_supplier_order_info/{id}")]
         public async Task<ActionResult<SupplierOrderReportInfo>> getSaleOrderInfo(
             [FromServices] IDBRepository<Order> _saleOrderManipulations,
             [FromServices] IDBRepository<Customer> _customersRepository,
