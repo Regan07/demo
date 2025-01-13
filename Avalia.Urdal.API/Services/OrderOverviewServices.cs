@@ -5491,6 +5491,7 @@ namespace Avalia.Urdal.API.Services
             }
             stock.Qty = receivedQty;
             stock.Date = DateTime.Now;
+            stock.ReceivedDate = DateTime.Now;
             stock.Type = Constants.CUSTOMER;
             decimal? stockCostPrice = order.Net_Price;
             if (stockCostPrice == null)
