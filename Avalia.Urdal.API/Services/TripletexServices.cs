@@ -1566,7 +1566,7 @@ namespace Avalia.Urdal.API.Services
                 result.Product = new TripletexProductWithElNumberOnly() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url, elNumber = tripleTexResponseObj.value.elNumber };
 
                 var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.ProductId == product.Id && x.SupplierId != 0);
-                if (allProductSuppliers != null && allProductSuppliers.Count() > 0)
+                if (product.StockItem != null && (bool)product.StockItem && allProductSuppliers != null && allProductSuppliers.Count() > 0)
                 {
                     var supplierProducts = await getTripletexSupplierProductsByProduct(tripletexProduct.id, tripletexConfiguration);
                     foreach (var digitoolProductSupplier in allProductSuppliers)
