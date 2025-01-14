@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
 	<EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>
+	<UserSecretsId>b5c1c556-3c00-4148-af48-c7b5c5379bff</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
