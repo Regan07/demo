@@ -60,6 +60,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<StockSnapshot> _stockSnapshotManipulations;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
 
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IMapper _mapper;
@@ -99,6 +100,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SupplierOrderCostHistory> supplierOrderCostHistoryManipulations,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<StockSnapshot> stockSnapshotManipulations,
+            IFIFOCostCalculationServices fifoCostCalculationServices,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
             ILoggerManager logger,
@@ -145,6 +147,7 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
             _productWorkFlowRepository = productWorkFlowRepository;
             _systemConfigSettings = systemConfigSettings;
+            _fifoCostCalculationServices = fifoCostCalculationServices;
         }
 
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
@@ -583,7 +586,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel)
         {
             var getRecords = await _stockManipulations.GetAll();
-            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice>(x => ((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0)); // Since we allow negative stock to be registered only on Digitool!
+            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<WarehouseReceivedOrder>(x => ((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0)); // Since we allow negative stock to be registered only on Digitool!
             var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             if (requestModel.WarehouseIds != null && requestModel.WarehouseIds.Count > 0)
             {
@@ -649,46 +652,19 @@ namespace Avalia.Urdal.API.Services
                                                                             && x.LocationId == item.LocationId).ToList();
                     if (currentReceivedItems == null)
                     {
-                        currentReceivedItems = new List<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice> { };
-                    }
-                    decimal costValue = 0;
-                    decimal positiveStock = 0;
-                    decimal productStock = 0;
-                    foreach (var currentReceivedItem in currentReceivedItems)
-                    {
-                        decimal receivedQties = currentReceivedItem.ReceivedQty;
-                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
-                        var stock = receivedQties + adjustedQties;
-                        decimal costPrice = currentReceivedItem.DiscountedNOK ?? 0;
-
-                        if (stock > 0)
-                        {
-                            costValue += stock * costPrice;
-                            positiveStock += stock;
-                        }
-                        productStock += stock;
+                        currentReceivedItems = new List<WarehouseReceivedOrder> { };
                     }
 
-                    if (requestModel.ReportDate != null)
+                    var stockData = _fifoCostCalculationServices.CalculateWeightedAvgCost(currentReceivedItems, false, new List<DTO_OrderOverviewSimplifiedModelForStockListPage>());
+
+                    if (stockData != null && stockData.StockQty > 0)
                     {
-                        var productStockHistories = allProductStockHistories.Where(x => x.ProductId == getProduct.Id && item.WarehouseId == x.WarehouseId && x.LocationId == item.LocationId);
+                        decimal stkQty = stockData.StockQty ?? 0;
+                        decimal costPrice = stockData.CostPrice ?? 0;
+                        inventory.Available = stkQty;
+                        inventory.TotalInventory = stkQty * costPrice;
 
-                        var productStockHistoriesAfterReportDate = productStockHistories.Where(x => x.Date.Date > requestModel.ReportDate);
-                        if (productStockHistoriesAfterReportDate != null && productStockHistoriesAfterReportDate.Any())
-                        {
-                            var sumOfStockNeedToAdjust = productStockHistoriesAfterReportDate.Sum(x => x.Qty);
-
-                            productStock = productStock - sumOfStockNeedToAdjust;
-                        }
-                    }
-
-                    if (productStock > 0)
-                    {
-
-                        inventory.Available = productStock;
-                        inventory.TotalInventory = costValue;
-
-                        inventory.CostPrice = Math.Round(costValue / (positiveStock == 0 ? 1 : positiveStock), 2, MidpointRounding.AwayFromZero);
+                        inventory.CostPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
 
                         //inventory.TotalInventory = inventory.Available * inventory.CostPrice;
                         // Find difference
