@@ -526,19 +526,25 @@ namespace Avalia.Urdal.API.Services
         private async Task updateUpperLevelPackagePrice(OrderOverview parentPackage, List<OrderOverview> allOverviews, decimal exchangeRate)
         {
             // update the upper level Package!
-            var upperParentRow = await _orderOverviewRepository.GetById((int)parentPackage.MainPackageId);
-            var currentPackageChildren = allOverviews.Where(x => (x.PackageId != null && x.PackageId == upperParentRow.Id) || (x.MainPackageId != null && x.MainPackageId == upperParentRow.Id)).ToList();
+            if (parentPackage.MainPackageId != null)
+            {
+                var upperParentRow = await _orderOverviewRepository.GetById((int)parentPackage.MainPackageId);
+                if (upperParentRow != null)
+                {
+                    var currentPackageChildren = allOverviews.Where(x => (x.PackageId != null && x.PackageId == upperParentRow.Id) || (x.MainPackageId != null && x.MainPackageId == upperParentRow.Id)).ToList();
 
-            var upperParentPackage = await calculateParentPackageRow(upperParentRow, currentPackageChildren, exchangeRate);
-            var updatedItem = await _orderOverviewRepository.Update(upperParentPackage);
-            var index = allOverviews.FindIndex(x => x.Id == updatedItem.Id);
-            if (index != -1)
-            {
-                allOverviews[index] = updatedItem;
-            }
-            if (updatedItem.IsPackage == true && updatedItem.MainPackageId != null)
-            {
-                await updateUpperLevelPackagePrice(updatedItem, allOverviews, exchangeRate);
+                    var upperParentPackage = await calculateParentPackageRow(upperParentRow, currentPackageChildren, exchangeRate);
+                    var updatedItem = await _orderOverviewRepository.Update(upperParentPackage);
+                    var index = allOverviews.FindIndex(x => x.Id == updatedItem.Id);
+                    if (index != -1)
+                    {
+                        allOverviews[index] = updatedItem;
+                    }
+                    if (updatedItem.IsPackage == true && updatedItem.MainPackageId != null)
+                    {
+                        await updateUpperLevelPackagePrice(updatedItem, allOverviews, exchangeRate);
+                    }
+                }
             }
         }
 

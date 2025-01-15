@@ -4816,7 +4816,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AirVolume_Supply { get; set; }
         public virtual long? PowerOffice_Dimension_Id { get; set; }
         public virtual bool? HermeticallySealed { get; set; }
-        public virtual int? EquipmentAreaId{ get; set; }
+        public virtual int? EquipmentAreaId { get; set; }
         public virtual int? ServiceContractId { get; set; }
         public virtual string VismaBusinessOrg7Id { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
@@ -5573,7 +5573,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string VisibleColumns { get; set; }
         public virtual string Module { get; set; }
-        public virtual  int? UserId { get; set; }
+        public virtual int? UserId { get; set; }
     }
 
     /// <summary>
@@ -6276,6 +6276,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
+        public virtual int? OrderBudgetType { get; set; }
     }
 
     /// <summary>
@@ -8045,7 +8046,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
     }
-    
+
     /// A class which represents the Placeholder table.
     /// </summary>
     [Table("Placeholder", Schema = "dbo")]
@@ -8058,7 +8059,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PlaceholderName { get; set; }
         public virtual string DataSource { get; set; }
     }
-  
+
     /// <summary>
     /// A class which represents the RelatedEquipmentParts table.
     /// </summary>
@@ -8627,5 +8628,142 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Color { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractSettings table.
+    /// </summary>
+    [Table("ServiceContractSettings", Schema = "dbo")]
+    public partial class ServiceContractSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int StartingNumber { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractType table.
+    /// </summary>
+    [Table("ServiceContract", Schema = "dbo")]
+    public partial class ServiceContract
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual int? CustomerId { get; set; }
+        public virtual int? FacilityId { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual int? Interval { get; set; }
+        public virtual string Months { get; set; }
+        public virtual int? ResponsibleId { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual string InternalComment { get; set; }
+        public virtual bool? FixedPriceAgreement { get; set; }
+        public virtual bool? IsHourlyBased { get; set; }
+        public virtual bool? HasFixedPrice { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractFixedPriceAgreement table.
+    /// </summary>
+    [Table("ServiceContractFixedPriceAgreement", Schema = "dbo")]
+    public partial class ServiceContractFixedPriceAgreement
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? OrderType { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrentPrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractEarningAndDiscount table.
+    /// </summary>
+    [Table("ServiceContractEarningAndDiscount", Schema = "dbo")]
+    public partial class ServiceContractEarningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? PercentageValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractHourPricing table.
+    /// </summary>
+    [Table("ServiceContractHourPricing", Schema = "dbo")]
+    public partial class ServiceContractHourPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DBAuditLog table.
+    /// </summary>
+    [Table("DBAuditLog", Schema = "dbo")]
+    public partial class DBAuditLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual DateTime DateOn { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string PropertyName { get; set; }
+        public virtual string OldValue { get; set; }
+        public virtual string NewValue { get; set; }
+        public virtual string OldValueName { get; set; }
+        public virtual string NewValueName { get; set; }
+
+    }
+
+    [Table("OrderEmployeeBudget", Schema = "dbo")]
+    public partial class OrderEmployeeBudget
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int UserId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool? DoNotPermitToAdd { get; set; }
     }
 }

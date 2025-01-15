@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
 
         private readonly IDBRepository<Order> _dBRepository;
+        private readonly IDBRepository<OrderEmployeeBudget> _orderEmployeeBudgetRepository;
         private readonly IDBRepository<Product> _productRepo;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CheckList> _checklistRepository;
@@ -91,6 +92,7 @@ namespace Avalia.Urdal.API.Controllers
         public OrdersController(IDBRepository<Order> dBRepository,
             IConfiguration configuration,
             IAuthServices authServices,
+            IDBRepository<OrderEmployeeBudget> orderEmployeeBudgetRepository,
             IDBRepository<Product> productRepo,
             IDBRepository<Customer> customerRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
@@ -136,6 +138,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _authServices = authServices;
             _productRepo = productRepo;
+            _orderEmployeeBudgetRepository = orderEmployeeBudgetRepository;
             _configuration = configuration;
             _customerRepository = customerRepository;
             _moduleFolderServices = moduleFolderServices;
@@ -1294,7 +1297,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
             [FromServices] IDBRepository<ToDo> tasksRepository,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
-            int id, Order order, bool isfromequipmentrental,
+            int id, OrderWithBudgetEmployeeModel order, bool isfromequipmentrental,
             bool updateSettingIfCustomerChanged)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1309,7 +1312,7 @@ namespace Avalia.Urdal.API.Controllers
                 bool eventOccuresOnSpecificDay = obj.OccurOnSpecificDays ?? false;
 
                 order.Number = obj.Number;
-                order = _orderServices.validateOrderParticipantAndResponsible(order);
+                order = (OrderWithBudgetEmployeeModel) _orderServices.validateOrderParticipantAndResponsible(order);
 
                 order.Id = obj.Id;
                 order.Created_On = obj.Created_On;
@@ -1318,12 +1321,12 @@ namespace Avalia.Urdal.API.Controllers
                 // sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
                 {
-                    order = await _moduleFolderServices.SyncOrderFolder(order);
+                    order = (OrderWithBudgetEmployeeModel) await _moduleFolderServices.SyncOrderFolder(order);
                 }
                 // Now CoBuilder_Folder will store on server 
                 if (string.IsNullOrEmpty(order.CoBuilder_Folder_SharePoint_Id))
                 {
-                    order = await _moduleFolderServices.SyncOrderCoBuilderFolder(order);
+                    order = (OrderWithBudgetEmployeeModel) await _moduleFolderServices.SyncOrderCoBuilderFolder(order);
                 }
 
                 if (obj.Status != order.Status && order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
@@ -1334,6 +1337,31 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newObj = await _dBRepository.Update(order);
 
+                if (order.OrderBudgetType == 2) // 2 = Per employee
+                {
+                    if (order.Budget_Employees.Count > 0)
+                    {
+                        foreach (var budgetEmployee in order.Budget_Employees)
+                        {
+                            OrderEmployeeBudget orderEmployeeBudget = await _orderEmployeeBudgetRepository.GetSingle(x => x.OrderId == order.Id && x.UserId == budgetEmployee.UserId);
+
+                            if (orderEmployeeBudget == null)
+                            {
+                                budgetEmployee.OrderId = order.Id;
+                                await _orderEmployeeBudgetRepository.Add(budgetEmployee);
+                            }
+                            else
+                            {
+                                orderEmployeeBudget.HoursEstimation = budgetEmployee.HoursEstimation;
+                                orderEmployeeBudget.HoursNotifyPercentage = budgetEmployee.HoursNotifyPercentage;
+                                orderEmployeeBudget.SumEstimation = budgetEmployee.SumEstimation;
+                                orderEmployeeBudget.SumNotifyPercentage = budgetEmployee.SumNotifyPercentage;
+                                orderEmployeeBudget.DoNotPermitToAdd = budgetEmployee.DoNotPermitToAdd;
+                                await _orderEmployeeBudgetRepository.Update(orderEmployeeBudget);
+                            }
+                        }
+                    }
+                }
 
                 if (!hasChecklistOnExisting)
                 {
