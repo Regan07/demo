@@ -4805,7 +4805,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AirVolume_Supply { get; set; }
         public virtual long? PowerOffice_Dimension_Id { get; set; }
         public virtual bool? HermeticallySealed { get; set; }
-        public virtual int? EquipmentAreaId{ get; set; }
+        public virtual int? EquipmentAreaId { get; set; }
         public virtual int? ServiceContractId { get; set; }
         public virtual string VismaBusinessOrg7Id { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
@@ -5561,7 +5561,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string VisibleColumns { get; set; }
         public virtual string Module { get; set; }
-        public virtual  int? UserId { get; set; }
+        public virtual int? UserId { get; set; }
     }
 
     /// <summary>
@@ -6262,6 +6262,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
+        public virtual int? OrderBudgetType { get; set; }
     }
 
     /// <summary>
@@ -8030,7 +8031,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
     }
-    
+
     /// A class which represents the Placeholder table.
     /// </summary>
     [Table("Placeholder", Schema = "dbo")]
@@ -8043,7 +8044,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PlaceholderName { get; set; }
         public virtual string DataSource { get; set; }
     }
-  
+
     /// <summary>
     /// A class which represents the RelatedEquipmentParts table.
     /// </summary>
@@ -8145,7 +8146,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Processed { get; set; }
         public virtual string Purpose { get; set; }
     }
-    
+
     /// <summary>
     /// A class which represents the TaskAssignee table.
     /// </summary>
@@ -8596,5 +8597,28 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OldValueName { get; set; }
         public virtual string NewValueName { get; set; }
 
+    }
+
+    [Table("OrderEmployeeBudget", Schema = "dbo")]
+    public partial class OrderEmployeeBudget
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int UserId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool? DoNotPermitToAdd { get; set; }
     }
 }
