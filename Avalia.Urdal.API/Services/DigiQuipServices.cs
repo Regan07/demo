@@ -36,8 +36,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InspectionDigiQuip> _inspectionDigiQuipRepository;
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
+        private readonly IConfiguration _configuration;
 
-        public DigiQuipServices(IDigiQuipAppSettings digiQuipAppSettings,
+        public DigiQuipServices(
+            IConfiguration configuration,
+            IDigiQuipAppSettings digiQuipAppSettings,
             IAdminDBRepository<DigiQuipConfig> digiQuipAppRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
@@ -49,6 +52,7 @@ namespace Avalia.Urdal.API.Services
             ILoggerManager logger,
             IMapper mapper)
         {
+            _configuration = configuration;
             _digiQuipAppSettings = digiQuipAppSettings;
             _digiQuipAppRepository = digiQuipAppRepository;
             _tenantsRepository = tenantsRepository;
@@ -72,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             IMapper mapper,
             Tenant tenant)
         {
+            _configuration = configuration;
             _digiQuipAppSettings = digiQuipAppSettings;
             _digiQuipAppRepository = new AdminDBRepository<DigiQuipConfig>(configuration);
 
@@ -88,7 +93,7 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
         }
 
-        public async Task<Equipment> SyncEquipment(Equipment equipment, EquipmentModel model, EquipmentFabricate fabricateObj)
+        public async Task<Equipment> SyncEquipment(string tenantDomain, Equipment equipment, EquipmentModel model, EquipmentFabricate fabricateObj)
         {
             string serialNumber = equipment.Serial_Number;
             if (string.IsNullOrEmpty(serialNumber) || string.IsNullOrWhiteSpace(serialNumber))
@@ -135,7 +140,7 @@ namespace Avalia.Urdal.API.Services
                     if (!identifierFound)
                     {
                         //create identifier
-                        await CreateIdentifier(digiQuipAssetObj.id, "asset", barcodeValue);
+                        await CreateIdentifier(digiQuipAssetObj.id, "asset", barcodeValue, tenantDomain);
                     }
                 }
                 equipment.DigiQuipId = digiQuipAssetObj.id;
@@ -162,13 +167,14 @@ namespace Avalia.Urdal.API.Services
             return newAssetObj;
         }
 
-        public async Task CreateIdentifier(string foreingId, string type, string identityValue)
+        public async Task CreateIdentifier(string foreingId, string type, string identityValue, string tenantDomain)
         {
             DigiQuipIdentifier identifier = new DigiQuipIdentifier();
             identifier.source = _digiQuipAppSettings.Source;
             identifier.foreign_id = foreingId;
             identifier.type = type;
             identifier.identity = identityValue;
+            identifier.external_content = JsonConvert.SerializeObject(new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}"});
             string url = $"identifiers/";
             string accessToken = await GetAccessToken();
             var response = await MakeAPIRequest("POST", accessToken, url, identifier);
@@ -283,7 +289,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         fabricateModel = await _equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id);
                     }
-                    equipment = await SyncEquipment(equipment, equipmentModel, fabricateModel);
+                    equipment = await SyncEquipment(domain, equipment, equipmentModel, fabricateModel);
                 }
 
                 var inspectionDigiQuip = await _inspectionDigiQuipRepository.GetSingle(x => x.InspectionId == inspection.Id);

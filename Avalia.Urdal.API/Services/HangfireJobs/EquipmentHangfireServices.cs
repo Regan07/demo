@@ -2048,7 +2048,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                                 try
                                 {
-                                    await digiQuipServices.SyncEquipment(equipment, equipmentModel, fabricateModel);
+                                    await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
                                 }
                                 catch (Exception ex)
                                 {
@@ -2106,7 +2106,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 fabricateModel = allFabricates.FirstOrDefault(x => x.Id == (int)equipment.Fabricate_Id);
                             }
 
-                            await digiQuipServices.SyncEquipment(equipment, equipmentModel, fabricateModel);
+                            await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
                         }
                         catch (Exception ex)
                         {

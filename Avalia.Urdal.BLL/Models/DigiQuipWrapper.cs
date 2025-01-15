@@ -61,6 +61,12 @@ namespace Avalia.Urdal.BLL.Models
         public string identity { get; set; }
         public string foreign_id { get; set; }
         public string type { get; set; }
+        public string external_content { get; set; }
+    }
+
+    public class DigiQuipIdentifierExternalContent
+    {
+        public string Url { get; set; }
     }
 
     public class DigiQuipPerson
