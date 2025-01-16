@@ -303,11 +303,11 @@ namespace Avalia.Urdal.API.Controllers
                         throw new ArgumentOutOfRangeException();
                 }
 
-                if (!string.IsNullOrEmpty(oldSign) && oldSign.StartsWith("https"))
-                {
-                    // delete the existing file
-                    await _azureBlobServices.DeleteFile(oldSign);
-                }
+                // if (!string.IsNullOrEmpty(oldSign) && oldSign.StartsWith("https"))
+                // {
+                //     // delete the existing file
+                //     await _azureBlobServices.DeleteFile(oldSign);
+                // }
 
                 await _dbRepository.Update(inspection);
 
