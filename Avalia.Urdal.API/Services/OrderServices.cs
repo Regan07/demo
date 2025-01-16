@@ -675,6 +675,10 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    bool equipmentFilterApplied = request.EquipmentIds != null && request.EquipmentIds.Any();
+
+                    bool orderHasFilteredEquipment = false;
+
                     var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == order.Id);
                     if (orderEquipments.Any())
                     {
@@ -700,13 +704,29 @@ namespace Avalia.Urdal.API.Services
                                 };
                                 text = text.Except(new List<string> { string.Empty }).ToArray();
                                 equipmentText.Add(string.Join(" ", text));
+
+                                if (equipmentFilterApplied && request.EquipmentIds.Contains(equipment.Id))
+                                {
+                                    orderHasFilteredEquipment = true;
+                                }
                             }
 
                             reportItem.OrderEquipmentsNumber = string.Join(", ", equipmentText.Where(x => !string.IsNullOrEmpty(x)));
                         }
                     }
 
-                    results.Add(reportItem);
+                    if (equipmentFilterApplied)
+                    {
+                        if (orderHasFilteredEquipment)
+                        {
+                            results.Add(reportItem);
+                        }
+
+                    } else
+                    {
+                        results.Add(reportItem);
+                    }
+
                 }
             }
             return results;

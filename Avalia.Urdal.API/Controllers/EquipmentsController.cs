@@ -254,9 +254,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
-            [FromServices] IDBRepository<Inspection> inspectionRepository,
             [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepository,
-            [FromServices] IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetailRepository,
             [FromServices] IDBRepository<User> userRepository,
             int id)
         {
