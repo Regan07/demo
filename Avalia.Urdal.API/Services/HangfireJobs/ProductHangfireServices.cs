@@ -2059,7 +2059,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             else
             {
                 productSupplier.Id = existingObj.Id;
-                productSupplier.Active = existingObj.Active;
+                productSupplier.Active = true; // existingObj.Active
                 productSupplier = await _productSupplierRepository.Update(productSupplier);
 
                 if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId, allProductSuppliers, productSupplier, canAddPriceHistory);
