@@ -722,7 +722,7 @@ namespace Avalia.Urdal.API.Services
             DateTime last12MonthDate = DateTime.Now;
             last12MonthDate = last12MonthDate.AddMonths(-12);
             var unitsList = await _unitManipulations.GetAll();
-            var getRecordsAsync = await _stockHistoryManipulations.GetMultiple(x => x.Type == Constants.CUSTOMER && x.Date >= last12MonthDate && x.Date <= DateTime.Now);
+            var getRecordsAsync = await _stockHistoryManipulations.GetMultiple(x => x.Type == Constants.CUSTOMER && x.ReceivedDate >= last12MonthDate && x.ReceivedDate <= DateTime.Now);
             var getRecords = getRecordsAsync.GroupBy(x => x.ProductId).ToList();
             if (groupIds != null && groupIds.Count > 0)
             {
@@ -734,7 +734,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (getFilteredProducts != null && getFilteredProducts.Count > 0)
                 {
-                    var recordsAsync = await _stockHistoryManipulations.GetMultiple(x => getFilteredProducts.Contains(x.ProductId) && x.Type == Constants.CUSTOMER && x.Date >= last12MonthDate && x.Date <= DateTime.Now);
+                    var recordsAsync = await _stockHistoryManipulations.GetMultiple(x => getFilteredProducts.Contains(x.ProductId) && x.Type == Constants.CUSTOMER && x.ReceivedDate >= last12MonthDate && x.ReceivedDate <= DateTime.Now);
                     getRecords = recordsAsync.GroupBy(x => x.ProductId).ToList();
 
                     allStockProducts = allStockProducts.Where(x => getFilteredProducts.Contains(x.Key)).ToList();
@@ -1446,7 +1446,14 @@ namespace Avalia.Urdal.API.Services
                                 receivedOrder.UnitQty = item.UnitQty;
                                 receivedOrder.ReceivedQty = (item.ReceivedQty * item.UnitQty ?? 0);
                                 receivedOrder.AdjustedQty = 0;
-                                receivedOrder.ReceivedOn = DateTime.Now;
+                                if (recOrder.ReceivedOn == DateTime.MinValue)
+                                {
+                                    receivedOrder.ReceivedOn = DateTime.Now;
+                                }
+                                else
+                                {
+                                    receivedOrder.ReceivedOn = recOrder.ReceivedOn;
+                                }
                                 receivedOrder.Discount = recOrder.Discount;
                                 receivedOrder.Discounted = recOrder.Discounted;
                                 receivedOrder.DiscountedNOK = recOrder.DiscountedNOK;
@@ -2095,7 +2102,14 @@ namespace Avalia.Urdal.API.Services
                         receivedOrder.ProductId = item.ProductId;
                         receivedOrder.WarehouseId = order.WarehouseId;
                         receivedOrder.BatchNumber = item.AdjustOrder.BatchNumber;
-                        receivedOrder.ReceivedOn = DateTime.Now;
+                        if (item.ReceivedOn != null)
+                        {
+                            receivedOrder.ReceivedOn = (DateTime)item.ReceivedOn;
+                        }
+                        else
+                        {
+                            receivedOrder.ReceivedOn = DateTime.Now;
+                        }
                         receivedOrder.ReceivedQty = item.ReceivedQty ?? 0;
                         receivedOrder.AdjustedQty = 0;
                         receivedOrder.OrderItemId = item.Id;
@@ -2161,6 +2175,84 @@ namespace Avalia.Urdal.API.Services
                 await updateOrderTrackStatus(oldOrder, updatedOrder);
             }
             return result;
+        }
+
+        public async Task ReverseReceivedQtyFromSupplierOrder(int receivedId)
+        {
+            WarehouseReceivedOrder getExistingItem = await _receivedOrdersManipulations.GetSingle(x => x.Id == receivedId && (x.ReceivedQty + x.AdjustedQty) > 0);
+            if (getExistingItem != null)
+            {
+                int orderId = 0;
+                WarehouseOrderItem orderItem = await _orderItemsManipulations.GetSingle(x => x.Id == getExistingItem.OrderItemId);
+                if (orderItem != null)
+                {
+                    orderId = orderItem.OrderId;
+
+                    var orderObj = await _orderManipulations.GetById(orderId);
+                    if (orderObj != null)
+                    {
+                        var oldOrder = CommonHelper.Clone(orderObj);
+                        var receivedQty = getExistingItem.ReceivedQty + getExistingItem.AdjustedQty;
+                        var totalReceived = getExistingItem.ReceivedQty;
+                        if (receivedQty < totalReceived)
+                        {
+                            throw new Exception("Oops! Qty has been used already!");
+                        }
+                        // remove receivedqty!
+                        orderItem.ReceivedQty = 0;
+                        await _orderItemsManipulations.Update(orderItem);
+
+                        // It is not used so reverse it!
+                        await _receivedOrdersManipulations.Delete(getExistingItem);
+
+                        var allItems = await _orderItemsManipulations.GetMultiple(x => x.OrderId == orderId);
+                        if (allItems != null && allItems.Any())
+                        {
+                            var selectIds = allItems.Select(x => x.Id).ToList();
+
+                            var receivedItems = await _receivedOrdersManipulations.GetMultiple(x => selectIds.Contains(x.OrderItemId) && (x.ReceivedQty + x.AdjustedQty) > 0);
+
+                            if (receivedItems != null && receivedItems.Any())
+                            {
+                                orderObj.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
+                            }
+                            else
+                            {
+                                orderObj.Status = Constants.ORDER_STATE_ORDERED;
+                            }
+                            var updatedOrder = await _orderManipulations.Update(orderObj);
+
+                            // Added status history!
+                            await updateOrderTrackStatus(oldOrder, updatedOrder);
+                        }
+
+                        // update stock and adjust the history!
+                        WarehouseOrderItemSaveModel orderItemSaveModel = new WarehouseOrderItemSaveModel();
+                        orderItemSaveModel.AdjustOrder = new WarehouseAdjustOrder();
+                        orderItemSaveModel.AdjustOrder.LocationId = getExistingItem.LocationId;
+                        orderItemSaveModel.AdjustOrder.BatchNumber = getExistingItem.BatchNumber;
+                        orderItemSaveModel.ProductId = getExistingItem.ProductId;
+                        orderItemSaveModel.ReceivedQty = getExistingItem.ReceivedQty * -1;
+                        orderItemSaveModel.Id = getExistingItem.OrderItemId;
+
+                        orderItemSaveModel.CostPrice = getExistingItem.CostPrice;
+                        orderItemSaveModel.CostPriceNOK = getExistingItem.CostPriceNOK;
+                        orderItemSaveModel.Discounted = getExistingItem.Discounted;
+                        orderItemSaveModel.DiscountedNOK = getExistingItem.DiscountedNOK;
+
+                        var productObjs = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>(x => x.Id == getExistingItem.ProductId);
+                        await UpdateOnStock(orderObj, orderItemSaveModel, productObjs.ToList());
+                    }
+                    else
+                    {
+                        throw new Exception("No supplierorder found!");
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("Oops! Qty has been used already!");
+            }
         }
 
         private async Task downAdjustStocksAccordingToFIFO(DTO_ProductSimplifiedManageReturnAndTakeOut productObj, WarehouseOrder order, WarehouseOrderItemSaveModel item,
@@ -3457,6 +3549,7 @@ namespace Avalia.Urdal.API.Services
                     var oldItem = allOrderList.FirstOrDefault(x => x.Id == item.Id);
                     if (oldItem != null)
                     {
+                        oldItem.ReceivedOn = item.ReceivedOn;
                         oldItem.Comments = item.Comments;
                         oldItem.OrderId = item.OrderId;
                         oldItem.ProductId = item.ProductId;
@@ -3688,6 +3781,11 @@ namespace Avalia.Urdal.API.Services
                 stock.Qty = warehouseReceivedOrder.ReceivedQty;
 
                 stock.Date = DateTime.Now;
+                stock.ReceivedDate = warehouseReceivedOrder.ReceivedOn;
+                if (stock.ReceivedDate == null)
+                {
+                    stock.ReceivedDate = DateTime.Now;
+                }
                 stock.Type = Constants.WAREHOUSE;
 
                 stock.OrderItemId = warehouseReceivedOrder.OrderItemId;
@@ -3826,6 +3924,13 @@ namespace Avalia.Urdal.API.Services
                 stock.BatchNumber = item.AdjustOrder.BatchNumber;
                 stock.Qty = item.ReceivedQty ?? 0;
                 stock.Date = DateTime.Now;
+                if (item.ReceivedOn != null)
+                {
+                    stock.ReceivedDate = item.ReceivedOn;
+                } else
+                {
+                    stock.ReceivedDate = DateTime.Now;
+                }
                 stock.Type = Constants.WAREHOUSE;
                 stock.OrderItemId = item.Id;
 

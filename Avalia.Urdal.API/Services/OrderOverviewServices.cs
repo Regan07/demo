@@ -2307,6 +2307,67 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<bool> DoBulkEarningAndDiscountUpdate(int orderId, List<int> ids, OrderOverviewEarningAndDiscountBulkUpdate model)
+        {
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            if (ids != null && ids.Count > 0 && orderOverviews.Count() > 0)
+            {
+                orderOverviews = orderOverviews.Where(x => ids.Contains(x.Id));
+            }
+
+            // we should not update the invoiced rows
+            orderOverviews = orderOverviews.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
+
+            if (orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                foreach (var orderOverviewObj in orderOverviews)
+                {
+                    var orderOverview = CommonHelper.Clone(orderOverviewObj);
+                    bool dontSetDiscountAndEarning = false;
+                    if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                    {
+                        if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0)
+                        {
+                            var productObj = await _productsRepository.GetById(orderOverview.Product_Id ?? 0);
+                            if (productObj != null)
+                            {
+                                if (productObj.SetNoDiscountAndEarning != null && (bool)productObj.SetNoDiscountAndEarning)//#18080
+                                {
+                                    dontSetDiscountAndEarning = true;
+                                }
+                            }
+                        }
+                    }
+                    if (!dontSetDiscountAndEarning)
+                    {
+                        if (model.Discount != null)
+                        {
+                            orderOverview.Discount = model.Discount ?? 0;
+                        }
+                        
+                        if (model.Earning != null)
+                        {
+                            orderOverview.CostEarning_Percentage = model.Earning ?? 0;
+                        }
+
+                        orderOverview.Base_Price = DoSalePriceCalculationWithCostMargin(orderOverview);
+
+                        orderOverview = DoAllSummingForOrderOverview(orderOverview);
+
+                        //calculate the cost earning if it is missing
+                        orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+
+                        orderOverview.Modified_By = _authServices != null ? _authServices.GetUserId() : -1;
+                        orderOverview.Modified_On = DateTime.Now;
+                        await _orderOverviewRepository.Update(orderOverview);
+                    }
+
+                }
+
+            }
+            return true;
+        }
+
         public async Task<bool> DoBulkCostPriceToSalePriceUpdate(int orderId, List<int> ids)
         {
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
@@ -5436,6 +5497,7 @@ namespace Avalia.Urdal.API.Services
             }
             stock.Qty = receivedQty;
             stock.Date = DateTime.Now;
+            stock.ReceivedDate = DateTime.Now;
             stock.Type = Constants.CUSTOMER;
             decimal? stockCostPrice = order.Net_Price;
             if (stockCostPrice == null)

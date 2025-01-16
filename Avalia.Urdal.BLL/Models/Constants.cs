@@ -326,6 +326,7 @@ namespace Avalia.Urdal.BLL.Models
         //public const string EARNING = "earning";
         public const string PRICING_MARGIN = "margin";
         public const string DISCOUNT = "discount";
+        public const string EARNING = "earning";
         public const string PRODUCT = "product";
         public const string HOUR = "hour";
 

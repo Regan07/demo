@@ -41,7 +41,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public IEnumerable<RelatedEquipmentType> RelatedTypes { get; set; }
         public IEnumerable<RelatedEquipmentParts> RelatedParts { get; set; }//
-        public IEnumerable<EquipmentInspectionDetailViewModel> InspectionDetails { get; set; }
+        public IEnumerable<EquipmentInspectionDetailViewModelWithLastReportLink> InspectionDetails { get; set; }
         public string InspectionCompanyName { get; set; }
         public string InspectionCompanyLogo { get; set; }
     }
@@ -49,5 +49,11 @@ namespace Avalia.Urdal.BLL.Models
     public class RentalEquipmentModelView : OpenApiEquipmentRequestModel
     {
         public List<RentalEquipmentAndProducts> RentalAndProducts { get; set; }
+    }
+
+    public class EquipmentInspectionDetailViewModelWithLastReportLink : EquipmentInspectionDetailViewModel
+    {
+        public string AzurePath { get; set; }
+        public string SharePointId { get; set; }
     }
 }
