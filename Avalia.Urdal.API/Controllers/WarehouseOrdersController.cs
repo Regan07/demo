@@ -839,8 +839,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_supplier_order_info/{id}")]
         public async Task<ActionResult<SupplierOrderReportInfo>> getSaleOrderInfo(
             [FromServices] IDBRepository<Order> _saleOrderManipulations,
+            [FromServices] IDBRepository<User> _userRepo,
             [FromServices] IDBRepository<CommonSetting> _commonSettingRepo,
+            [FromServices] IDBRepository<CustomerAddress> _customerAddressRepo,
             [FromServices] IDBRepository<Customer> _customersRepository,
+            [FromServices] IDBRepository<Contact> _contactRepository,
             [FromServices] IDBRepository<WarehouseOrder> _warehouseOrderRepository,
             [FromServices] IDBRepository<CustomerAddress> _customerAddressRepository,
             int id) // supplier id
@@ -850,10 +853,15 @@ namespace Avalia.Urdal.API.Controllers
             if (warehouseOrderObj != null)
             {
                 var orderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.CustomerOrderId != null && x.CustomerOrderId > 0));
+                var saleOrderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.SaleOrderId != null && x.SaleOrderId > 0));
+                var relatedSaleOrderId = orderItem != null && orderItem.CustomerOrderId != null ? orderItem.CustomerOrderId : 0;
+
+                if (relatedSaleOrderId == 0 && saleOrderItem != null && saleOrderItem.SaleOrderId > 0) relatedSaleOrderId = saleOrderItem.SaleOrderId;
+
                 Order saleOrder = new Order();
-                if (orderItem != null && orderItem.CustomerOrderId != null)
+                if (relatedSaleOrderId > 0)
                 {
-                    saleOrder = await _saleOrderManipulations.GetById((int)orderItem.CustomerOrderId);
+                    saleOrder = await _saleOrderManipulations.GetById((int)relatedSaleOrderId);
                     if (saleOrder != null)
                     {
                         reportInfo.Order = saleOrder;
@@ -901,6 +909,24 @@ namespace Avalia.Urdal.API.Controllers
                 if (commonSetting != null)
                 {
                     reportInfo.CommonSetting = commonSetting;
+                }
+
+                var contact = await _contactRepository.GetById(warehouseOrderObj.SupplierContactId ?? 0);
+                if (contact != null)
+                {
+                    reportInfo.Contact = contact;
+                }
+
+                var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
+                if (deliverAddress != null)
+                {
+                    reportInfo.Delivery_Address = deliverAddress;
+                }
+
+                var ourConttact = await _userRepo.GetById(warehouseOrderObj.SupplierContactId ?? 0);
+                if (deliverAddress != null)
+                {
+                    reportInfo.Delivery_Address = deliverAddress;
                 }
             }
             return reportInfo;
