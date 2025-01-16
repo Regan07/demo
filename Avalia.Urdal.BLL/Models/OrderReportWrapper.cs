@@ -47,6 +47,7 @@ namespace Avalia.Urdal.BLL.Models
         public CustomerAddress Customer_Address { get; set; }
         public CustomerAddress Supplier_Address { get; set; }
         public CustomerAddress Delivery_Address { get; set; }
+        public CommonSetting CommonSetting { get; set; }
     }
 
     public class OrderRentalEquipmentView : OrderRentalEquipment

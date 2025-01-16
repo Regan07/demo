@@ -839,6 +839,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_supplier_order_info/{id}")]
         public async Task<ActionResult<SupplierOrderReportInfo>> getSaleOrderInfo(
             [FromServices] IDBRepository<Order> _saleOrderManipulations,
+            [FromServices] IDBRepository<CommonSetting> _commonSettingRepo,
             [FromServices] IDBRepository<Customer> _customersRepository,
             [FromServices] IDBRepository<WarehouseOrder> _warehouseOrderRepository,
             [FromServices] IDBRepository<CustomerAddress> _customerAddressRepository,
@@ -894,6 +895,12 @@ namespace Avalia.Urdal.API.Controllers
                 if (supplierObj != null)
                 {
                     reportInfo.Supplier = supplierObj;
+                }
+
+                var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id != 0);
+                if (commonSetting != null)
+                {
+                    reportInfo.CommonSetting = commonSetting;
                 }
             }
             return reportInfo;
