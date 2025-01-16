@@ -1302,6 +1302,7 @@ namespace Avalia.Urdal.API.Services
                 stock.BatchNumber = item.BatchNumber;
                 stock.Qty = 0;
                 stock.Date = DateTime.Now;
+                stock.ReceivedDate = DateTime.Now;
                 stock.Type = Constants.CCSHEET;
                 stock.OrderItemId = item.Id;
 
