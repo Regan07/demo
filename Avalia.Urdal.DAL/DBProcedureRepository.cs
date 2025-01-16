@@ -1795,6 +1795,76 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 
         #endregion
 
+        #region LowStockProposal
+        public async Task<List<DTO_WarehouseOrderItemSimplifiedModel>> GetWarehouseOrderItems()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                DynamicParameters parameters = new DynamicParameters();
+                string query = @"SELECT [WarehouseOrderItem].[Id]
+                                  ,[OrderId]
+                                  ,[ProductId]
+                                  ,[ReceivedQty]
+                                  ,[UnitQty]
+                                  ,[Qty]
+                              FROM [WarehouseOrderItem]
+                              LEFT JOIN WarehouseOrder WO ON WO.Id = [WarehouseOrderItem].OrderId
+                              WHERE WO.Type = 'supplier' AND (WO.Status = 'ordered' OR WO.Status = 'ready' OR WO.Status = 'inprogress' OR WO.Status = 'partiallyreceived')";
+
+                var result = await _con.QueryAsync<DTO_WarehouseOrderItemSimplifiedModel>(query, parameters, commandType: CommandType.Text);
+                return result.ToList();
+            }
+        }
+
+        public async Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                DynamicParameters parameters = new DynamicParameters();
+                string query = @"SELECT [ProductSupplier].[Id]
+                                  ,[ProductId]
+                                  ,[SupplierId]
+								  ,CST.Name as SupplierName
+                                  ,[IsMain]
+                                  ,ProductSupplier.[Discounted]
+                                  ,ProductSupplier.[CurrencyId]
+                                  ,ProductSupplier.RealCostNOK
+								  ,CUR.Name as CurrencyName
+                              FROM [ProductSupplier]
+							  LEFT JOIN Customer CST ON CST.Id = [SupplierId]
+							  LEFT JOIN CurrencyList CUR ON CUR.Id = ProductSupplier.[CurrencyId]
+                              WHERE IsMain = 1";
+
+                var result = await _con.QueryAsync<DTO_ProductSupplierSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
+                return result.ToList();
+            }
+        }
+
+        public async Task<List<DTO_OrderOverviewSimplifiedModelForLowStock>> GetMaterialsForLowStockProposal()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                DynamicParameters parameters = new DynamicParameters();
+                string query = @"SELECT [Id]
+                                  ,[Order_Id]
+                                  ,[Product_Id]
+                                  ,[Invoice_Id]
+                                  ,[IsPackedAndStockAdjusted]
+                                  ,[Qty]
+                              FROM [OrderOverview]
+                              WHERE Product_Id is not null AND Product_Id != 0 AND Invoice_Id is null AND (IsPackedAndStockAdjusted is null OR IsPackedAndStockAdjusted != 1)";
+
+                var list = await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
+                return list.ToList();
+            }
+        }
+        #endregion
+
         public async Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

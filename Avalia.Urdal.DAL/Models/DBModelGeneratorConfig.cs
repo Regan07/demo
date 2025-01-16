@@ -2848,6 +2848,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? UseOrderStartAndEndTime { get; set; }
         public virtual bool? Default_Sender_Email_For_Inspection_And_Checklist { get; set; }
         public virtual string Email_For_Inspection_And_Checklist { get; set; }
+        public virtual bool? Show_Last_Inspection_Report_On_QrDetailPage { get; set; }
+
 
     }
 
@@ -3067,6 +3069,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ReceivedQty { get; set; }
+        public virtual DateTime? ReceivedOn { get; set; }
         public virtual string Comments { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -3946,6 +3949,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty { get; set; }
         public virtual DateTime Date { get; set; }
+        public virtual DateTime? ReceivedDate { get; set; }
         public virtual int? OrderItemId { get; set; }
         public virtual int? FromLocation { get; set; }
         public virtual string LocationName { get; set; }
