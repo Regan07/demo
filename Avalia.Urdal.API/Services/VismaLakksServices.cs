@@ -186,6 +186,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<VismaLakksOrder> SyncOrder(Order order)
         {
+            JsonConvert.SerializeObject("Order :" + JsonConvert.SerializeObject(order));
             if(order.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING || !string.IsNullOrEmpty(order.VismaBusiness_Id))//sync only when state is ongoing or is in sync already #24916
             {
                 var vismaConfig = await getVismaLakksConfiguration();
