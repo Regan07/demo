@@ -653,6 +653,7 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     newProject = api.Project.Get(projectPoId);
+                    _logger.LogInfo("getting new project was called for id " + projectPoId);
                 }
                 catch
                 {
@@ -739,6 +740,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             //newProject.DepartmentCode = 
+            _logger.LogInfo("order payload: " + JsonConvert.SerializeObject(newProject));
             return api.Project.Save(newProject).Id.ToString();
         }
 

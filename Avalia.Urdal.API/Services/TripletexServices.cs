@@ -1566,7 +1566,7 @@ namespace Avalia.Urdal.API.Services
                 result.Product = new TripletexProductWithElNumberOnly() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url, elNumber = tripleTexResponseObj.value.elNumber };
 
                 var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.ProductId == product.Id && x.SupplierId != 0);
-                if (allProductSuppliers != null && allProductSuppliers.Count() > 0)
+                if (product.StockItem != null && (bool)product.StockItem && allProductSuppliers != null && allProductSuppliers.Count() > 0)
                 {
                     var supplierProducts = await getTripletexSupplierProductsByProduct(tripletexProduct.id, tripletexConfiguration);
                     foreach (var digitoolProductSupplier in allProductSuppliers)
@@ -2151,7 +2151,10 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 productObj.PriceValidFrom = DateTime.Now.AddDays(-1).Date;
-                productObj.Type = "product";
+                if (string.IsNullOrEmpty(productObj.Type))
+                {
+                    productObj.Type = "product";
+                }
                 if (productObj.VATId != null && productObj.VATId != 0 && productObj.SalesPrice != null && productObj.SalesPrice != 0)
                 {
                     productObj.SalesPriceIncVat = productObj.SalesPrice + (productObj.SalesPrice * productObj.VATId / 100);
@@ -3279,7 +3282,19 @@ namespace Avalia.Urdal.API.Services
                         {
                             foreach (var msg in errorResp.validationMessages)
                             {
-                                errorMsg = errorMsg + $" {msg.message}";
+                                if (msg.message == "Exception")
+                                {
+                                    errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
+                                    break;
+                                }
+                                else
+                                {
+                                    errorMsg = errorMsg + $" {msg.message}";
+                                    if (!string.IsNullOrEmpty(msg.field))
+                                    {
+                                        errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    }
+                                }
                             }
                         }
                     }
@@ -3346,10 +3361,18 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     return msg.message;
                                 }
-                                errorMsg = errorMsg + $" {msg.message}";
-                                if (!string.IsNullOrEmpty(msg.field))
+                                if(msg.message == "Exception")
                                 {
-                                    errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
+                                    break;
+                                }
+                                else
+                                {
+                                    errorMsg = errorMsg + $" {msg.message}";
+                                    if (!string.IsNullOrEmpty(msg.field))
+                                    {
+                                        errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                    }
                                 }
                             }
                         }
@@ -3394,7 +3417,19 @@ namespace Avalia.Urdal.API.Services
                     {
                         foreach (var msg in errorResp.validationMessages)
                         {
-                            errorMsg = errorMsg + $" {msg.message}";
+                            if (msg.message == "Exception")
+                            {
+                                errorMsg = "Vennligst prøv igjen om noen minutter. Kontakt support hvis fortsatt feil.";
+                                break;
+                            }
+                            else
+                            {
+                                errorMsg = errorMsg + $" {msg.message}";
+                                if (!string.IsNullOrEmpty(msg.field))
+                                {
+                                    errorMsg = errorMsg + $" Field: '{msg.field}'.";
+                                }
+                            }
                         }
                     }
                 }
