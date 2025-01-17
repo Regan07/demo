@@ -55,7 +55,11 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderOverview_Batchnumber { get; set; }
         public string OrderOverview_Number { get; set; }
         public string OrderOverview_Comments { get; set; }
+        public int? OrderOverview_UnitId { get; set; }
         public int PackinglistId { get; set; }
+        public bool IsPackage { get; set; }
+        public int? PackageId { get; set; }
+        public int? MainPackageId { get; set; }
         public string ProductUnit_Translations { get; set; }
         public DateTime? Packinglist_DateOn { get; set; }
 
