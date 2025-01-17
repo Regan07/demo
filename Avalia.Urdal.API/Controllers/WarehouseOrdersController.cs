@@ -923,10 +923,10 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Delivery_Address = deliverAddress;
                 }
 
-                var ourConttact = await _userRepo.GetById(warehouseOrderObj.SupplierContactId ?? 0);
-                if (deliverAddress != null)
+                var ourConttact = await _userRepo.GetById(warehouseOrderObj.Responsible ?? 0);
+                if (ourConttact != null)
                 {
-                    reportInfo.Delivery_Address = deliverAddress;
+                    reportInfo.OurContactInitial = ourConttact.Initial ?? string.Empty;
                 }
             }
             return reportInfo;
