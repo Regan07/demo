@@ -2026,7 +2026,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (order.Number == null || order.Number == 0)
                     {
-                        order.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers);
+                        order.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _authServices.GetDomain());
                     }
                 }
                 else
@@ -4040,7 +4040,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<int> getNumber()
         {
             var allRecords = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-            return OrderHelper.GetNextOrderNumber(allRecords);
+            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
         }
 
         public async Task<bool> CloneEarningAndDiscountsFromBuilding(int orderId, int buildingId)

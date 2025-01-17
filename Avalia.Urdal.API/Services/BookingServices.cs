@@ -1018,7 +1018,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<int> getOrderNumber(IDBRepository<Order> orderRepository)
         {
             var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-            return OrderHelper.GetNextOrderNumber(allRecords);
+            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
         }
 
         private async Task<List<BookingEquipmentModel>> GetEquipmentsByCustomerAddress(string zipStart, string zipEnd, List<int> excludeEquipmentIds = null)
