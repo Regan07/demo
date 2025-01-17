@@ -508,30 +508,31 @@ namespace Avalia.Urdal.API.Services
                     } : null,
                 };
 
-                StralforsPaymentMean pm2 = new StralforsPaymentMean();
-                pm2.PaymentId = paymentAutoCode ?? null;
-                pm2.PaymentMeansCode = paymentCode;
-                pm2.PaymentDueDate = getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null;
-                pm2.PayeeFinancialAccount = new StralforsPayeeFinancialAccount()
-                {
-                    Id = new StralforsId()
-                    {
-                        SchemeId = "IBAN",
-                        Value = commonSettingForInvoiceDetail.Financial_Payment_Identifier_International ?? null
-                    },
-                    FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new StralforsFinancialInstitutionBranch()
-                    {
-                        FinancialInstitution = new StralforsFinancialInstitution()
-                        {
-                            Id = new StralforsId()
-                            {
-                                SchemeId = "BIC",
-                                Value = commonSettingForInvoiceDetail.Financial_Institution_Branch ?? null
-                            }
-                        }
-                    } : null,
-                };
-                invoice.PaymentMeans = new List<StralforsPaymentMean>() { pm, pm2 };
+                //StralforsPaymentMean pm2 = new StralforsPaymentMean();
+                //pm2.PaymentId = paymentAutoCode ?? null;
+                //pm2.PaymentMeansCode = paymentCode;
+                //pm2.PaymentDueDate = getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null;
+                //pm2.PayeeFinancialAccount = new StralforsPayeeFinancialAccount()
+                //{
+                //    Id = new StralforsId()
+                //    {
+                //        SchemeId = "IBAN",
+                //        Value = commonSettingForInvoiceDetail.Financial_Payment_Identifier_International ?? null
+                //    },
+                //    FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new StralforsFinancialInstitutionBranch()
+                //    {
+                //        FinancialInstitution = new StralforsFinancialInstitution()
+                //        {
+                //            Id = new StralforsId()
+                //            {
+                //                SchemeId = "BIC",
+                //                Value = commonSettingForInvoiceDetail.Financial_Institution_Branch ?? null
+                //            }
+                //        }
+                //    } : null,
+                //};
+
+                invoice.PaymentMeans = new List<StralforsPaymentMean>() { pm };
 
                 // PaymentTerms
                 StralforsPaymentTerms pt = new StralforsPaymentTerms();
