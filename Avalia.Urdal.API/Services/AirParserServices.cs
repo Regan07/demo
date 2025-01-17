@@ -226,7 +226,7 @@ namespace Avalia.Urdal.API.Services
             if (order.Number == null || order.Number == 0)
             {
                 var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-                order.Number = OrderHelper.GetNextOrderNumber(orders);
+                order.Number = OrderHelper.GetNextOrderNumber(orders, tenantDomain);
             }
 
             var newOrderObj = await _orderRepository.Add(order);
