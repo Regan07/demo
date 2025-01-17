@@ -13,6 +13,8 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Linq;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
+using System;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -77,12 +79,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
             [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             [FromServices] IDBRepository<ProductUnit> unitRepository,
+            [FromServices] IDBRepository<SystemConfiguration_V2> systemConfigV2,
+            [FromServices] IDBRepository<Product> productRepository,
             int id)
         {
             List<PackingListItemReportModel> list = new List<PackingListItemReportModel>();
 
             var packedObj = await packingListRepository.GetSingle(x => x.Id == id);
             if (packedObj == null) return list;
+
+            var systemConfig = await systemConfigV2.GetSingle(x => x.KeyName == Constants.PRINT_ONLY_PACKAGE_FOR_PACKING);
+            bool showOnlyPackage = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
 
             // Fetch related data
             var packListItemObjs = await packingListItemRepository.GetMultiple(x => x.PackingListId == packedObj.Id);
@@ -97,8 +104,7 @@ namespace Avalia.Urdal.API.Controllers
             var getSlipsAfterTheCurrenOne = allSlips.Where(x => x.DateOn < packedObj.DateOn).ToList();
             var availableAlreadyPackedSlips = getSlipsAfterTheCurrenOne.Select(x => x.Id).ToList();
 
-            var allUnitIds = materials.Select(x => x.Unit_Id).ToList();
-            var allUnits = await unitRepository.GetMultiple(x => allUnitIds.Contains(x.Id));
+            var allUnits = await unitRepository.GetAll();
 
             // Process materials
             foreach (var material in materials)
@@ -118,7 +124,10 @@ namespace Avalia.Urdal.API.Controllers
                     OrderOverview_Description = material.Description,
                     OrderOverview_Batchnumber = material.BatchNumber,
                     OrderOverview_Comments = material.Comments,
+                    OrderOverview_UnitId = material.Unit_Id,
                     PackinglistId = packedObj.Id,
+                    PackageId = material.PackageId,
+                    MainPackageId = material.MainPackageId,
                     Packinglist_DateOn = packedObj.DateOn,
                     Qty = material.Qty ?? 0,
                     PackedQty = packedQty,
@@ -127,16 +136,200 @@ namespace Avalia.Urdal.API.Controllers
                 };
 
                 // Add unit translations
-                var unitObj = allUnits.FirstOrDefault(x => x.Id == material.Unit_Id);
-                if (unitObj != null)
+                if (allUnits != null)
                 {
-                    packingListItem.ProductUnit_Translations = unitObj.Translations;
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == material.Unit_Id);
+                    if (unitObj != null)
+                    {
+                        packingListItem.ProductUnit_Translations = unitObj.Translations;
+                    }
                 }
 
                 list.Add(packingListItem);
             }
 
+            if (showOnlyPackage)
+            {
+                var allMaterials = await orderOverviewRepository.GetMultiple(x => x.Order_Id == packedObj.OrderId && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) && x.Product_Id != null && x.Product_Id > 0);
+                if (allMaterials != null && allMaterials.Any())
+                {
+                    var productIds = allMaterials.Select(x => x.Product_Id).ToList();
+                    var productList = await productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithUnit>(x => productIds.Contains(x.Id) && x.StockItem == true);
+
+                    var relatedPacked = await packingListRepository.GetMultiple(x => x.OrderId == packedObj.OrderId);
+                    if (relatedPacked != null)
+                    {
+                        var allPackedIds = relatedPacked.Select(x => x.Id).Distinct().ToList();
+                        var orderPackedItems = await packingListItemRepository.GetMultiple(x => allPackedIds.Contains(x.PackingListId));
+                        return getOnlyPackagesOutOfPacked(list, allMaterials.ToList(), productList.ToList(), allUnits.ToList(), orderPackedItems.ToList(), relatedPacked.ToList());
+                    }
+                }
+            }
+
             return list;
+        }
+
+        private List<PackingListItemReportModel> getOnlyPackagesOutOfPacked(List<PackingListItemReportModel> list, List<OrderOverview> materialList, List<DTO_ProductSimplifiedModelWithUnit> productList,
+            List<ProductUnit> allUnits, List<PackingListItem> orderPackedItems, List<PackingList> packingList)
+        {
+            // direct packed content!
+            var topListProducts = list.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0)).ToList();
+
+            var packagesToInclude = list.Where(x => (x.PackageId != null && x.PackageId > 0) || (x.MainPackageId != null && x.MainPackageId > 0)).ToList();
+            if (packagesToInclude!= null && packagesToInclude.Any())
+            {
+                foreach (var package in packagesToInclude)
+                {
+                    int packageId = 0;
+                    if (package.PackageId != null && package.PackageId > 0)
+                    {
+                        packageId = package.PackageId ?? 0;
+                    }
+                    else if (package.MainPackageId != null && package.MainPackageId > 0)
+                    {
+                        packageId = package.PackageId ?? 0;
+                    }
+                    var materialItem = getFirstParent(materialList, packageId);
+                    if (materialItem != null)
+                    {
+                        // including the packed parent package!
+                        topListProducts.Add(new PackingListItemReportModel() { OrderOverviewId = materialItem.Id, OrderOverview_Number = materialItem.Number, OrderOverview_Description = materialItem.Description, Qty = materialItem.Qty ?? 0, PackageId = materialItem.PackageId, MainPackageId = materialItem.MainPackageId, IsPackage = materialItem.IsPackage ?? false, OrderOverview_Comments = materialItem.Comments, Packinglist_DateOn = package.Packinglist_DateOn, OrderOverview_UnitId = materialItem.Unit_Id });
+                    }
+                }
+            }
+            else
+            {
+                // if no package found under packed row!
+                return list;
+            }
+            
+            var convertedMaterialList = new List<PackingListItemReportModel>();
+            foreach (var item in materialList)
+            {
+                var isProductStockItem = productList.FirstOrDefault(x => x.Id == item.Product_Id);
+                if (isProductStockItem != null)
+                {
+                    var packedObj = new PackingList();
+                    var packedItemObj = orderPackedItems.FirstOrDefault(x => x.OrderOverviewId == item.Id);
+                    decimal packedQty = 0;
+                    if (packedItemObj != null)
+                    {
+                        packedQty = packedItemObj.PackedQty ?? 0;
+                        packedObj = packingList.FirstOrDefault(x => x.Id == packedItemObj.PackingListId);
+                    }
+                    convertedMaterialList.Add(new PackingListItemReportModel() { OrderOverviewId = item.Id, PackedQty = packedQty, OrderOverview_Number = item.Number, OrderOverview_Description = item.Description, Qty = item.Qty ?? 0, PackageId = item.PackageId, MainPackageId = item.MainPackageId, IsPackage = item.IsPackage ?? false, OrderOverview_Comments = item.Comments, Packinglist_DateOn = packedObj != null ? packedObj.DateOn : null, OrderOverview_UnitId = item.Unit_Id });
+                }
+            }
+
+            topListProducts = topListProducts.DistinctBy(x => x.OrderOverviewId).ToList();
+
+            List<PackingListItemReportModel> finalList = new List<PackingListItemReportModel>();
+            foreach (var product in topListProducts)
+            {
+                if (product.IsPackage)
+                {
+                    List<PackingListItemReportModel> childRecords = new List<PackingListItemReportModel>();
+                    getAllChildrenForParent(convertedMaterialList, product, childRecords);
+                    getContents(product, childRecords);
+                    if (product.MainPackageId == null || product.MainPackageId == 0)
+                    {
+                        if (allUnits != null)
+                        {
+                            var unitObj = allUnits.FirstOrDefault(x => x.Id == product.OrderOverview_UnitId);
+                            if (unitObj != null)
+                            {
+                                product.ProductUnit_Translations = unitObj.Translations;
+                            }
+                        }
+                        finalList.Add(product);
+                    }
+                }
+                else
+                {
+                    finalList.Add(product);
+                }
+            }
+            return finalList;
+        }
+
+        private OrderOverview getFirstParent(List<OrderOverview> allMaterials, int packageId)
+        {
+            var materialItem = allMaterials.FirstOrDefault(x => x.Id == packageId);
+            if (materialItem != null)
+            {
+                if (materialItem.MainPackageId != null && materialItem.MainPackageId != 0)
+                {
+                    return getFirstParent(allMaterials, materialItem.MainPackageId ?? 0);
+                }
+                return materialItem;
+            }
+            return null;
+        }
+
+        private void getAllChildrenForParent(List<PackingListItemReportModel> orderOverviews, PackingListItemReportModel parentRow, List<PackingListItemReportModel> childRecords)
+        {
+            var directChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.OrderOverviewId) || (x.MainPackageId != null && x.MainPackageId == parentRow.OrderOverviewId));
+            foreach (var child in directChildren)
+            {
+                childRecords.Add(child);
+                if (child.MainPackageId != null)
+                {
+                    getAllChildrenForParent(orderOverviews, child, childRecords);
+                }
+            }
+            if (!childRecords.Exists(x => x.OrderOverviewId == parentRow.OrderOverviewId))
+            {
+                if (parentRow.MainPackageId != null)
+                {
+                    var subParent = orderOverviews.FirstOrDefault(x => x.OrderOverviewId == parentRow.MainPackageId);
+                    if (subParent != null)
+                    {
+                        childRecords.Add(subParent);
+                        getAllChildrenForParent(orderOverviews, subParent, childRecords);
+                    }
+                }
+            }
+        }
+
+        private List<PackingListItemReportModel> getContents(PackingListItemReportModel contentPackage, List<PackingListItemReportModel> packageProducts)
+        {
+            var innerContents = new List<PackingListItemReportModel>();
+
+            // Filter content products and packages
+            var contentProducts = packageProducts.Where(x => x.PackageId == contentPackage.OrderOverviewId).ToList();
+            var contentPackages = packageProducts.Where(x => x.MainPackageId == contentPackage.OrderOverviewId).ToList();
+
+            foreach (var package in contentPackages)
+            {
+                if (package.IsPackage)
+                {
+                    getContents(package, packageProducts);
+                }
+            }
+
+            innerContents.AddRange(contentProducts);
+            innerContents.AddRange(contentPackages);
+
+            decimal totalVal = innerContents.Aggregate(0m, CalculateTotalPercent);
+
+            decimal totalPercent = totalVal / (innerContents.Count > 0 ? innerContents.Count : 1);
+
+            // Calculate and assign picked quantity for the content package
+            var pickedValue = (totalPercent * (contentPackage.Qty)) / 100;
+            contentPackage.PackedQty = pickedValue > 0 ? pickedValue : 0;
+            contentPackage.RestQty = Math.Round((contentPackage.Qty - contentPackage.PackedQty), 2, MidpointRounding.AwayFromZero);
+
+            return innerContents;
+        }
+
+        private decimal CalculateTotalPercent(decimal val, PackingListItemReportModel product)
+        {
+            decimal percent = 0;
+            if (product.PackedQty > 0 && product.Qty > 0)
+            {
+                percent = (product.PackedQty / product.Qty) * 100;
+            }
+            return val + percent;
         }
 
         [HttpGet]
