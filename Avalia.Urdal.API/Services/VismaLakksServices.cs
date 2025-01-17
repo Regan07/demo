@@ -186,121 +186,125 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<VismaLakksOrder> SyncOrder(Order order)
         {
-            var vismaConfig = await getVismaLakksConfiguration();
-            VismaLakksOrder lakksOrder = new VismaLakksOrder();
-
-            if (order.CustomerId != 0)
+            if(order.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING || !string.IsNullOrEmpty(order.VismaBusiness_Id))//sync only when state is ongoing or is in sync already #24916
             {
-                // Get the customer vismaid from digitool and map it with Visma
-                var orderCustomer = await _customerRepository.GetSingle(x => x.Id == order.CustomerId && !string.IsNullOrEmpty(x.VismaBusiness_Id));
-                if (orderCustomer != null)
-                {
-                    lakksOrder.CustomerNo = CommonHelper.ParseStringToInt(orderCustomer.VismaBusiness_Id);
-                    lakksOrder.CustomerName = orderCustomer.Name;
+                var vismaConfig = await getVismaLakksConfiguration();
+                VismaLakksOrder lakksOrder = new VismaLakksOrder();
 
+                if (order.CustomerId != 0)
+                {
+                    // Get the customer vismaid from digitool and map it with Visma
+                    var orderCustomer = await _customerRepository.GetSingle(x => x.Id == order.CustomerId && !string.IsNullOrEmpty(x.VismaBusiness_Id));
+                    if (orderCustomer != null)
+                    {
+                        lakksOrder.CustomerNo = CommonHelper.ParseStringToInt(orderCustomer.VismaBusiness_Id);
+                        lakksOrder.CustomerName = orderCustomer.Name;
+
+                    }
+                    else
+                    {
+                        throw new Exception("VismaBusiness customer doesn't exists!");
+                    }
                 }
                 else
                 {
-                    throw new Exception("VismaBusiness customer doesn't exists!");
+                    throw new Exception("Customer doesn't exists!");
                 }
-            }
-            else
-            {
-                throw new Exception("Customer doesn't exists!");
-            }
 
-            if (order.InvoiceTo != 0)
-            {
-                // Get the invoice customer vismaid from digitool and map it with Visma
-                var orderInvoiceCustomer = await _customerRepository.GetSingle(x => x.Id == order.InvoiceTo && !string.IsNullOrEmpty(x.VismaBusiness_Id));
-                if (orderInvoiceCustomer != null)
+                if (order.InvoiceTo != 0)
                 {
-                    lakksOrder.InvoiceCustomerNo = CommonHelper.ParseStringToInt(orderInvoiceCustomer.VismaBusiness_Id);
-
-                }
-            }
-
-            if (order.Responsible_Id != null)
-            {
-                // Get the user vismaid from digitool and map it with Visma
-                var orderResponsible = await _userRepository.GetSingle(x => x.Id == order.Responsible_Id && !string.IsNullOrEmpty(x.VismaBusiness_Id));
-                if (orderResponsible != null)
-                {
-                    lakksOrder.EmployeeNo = CommonHelper.ParseStringToInt(orderResponsible.VismaBusiness_Id);
-                }
-            }
-
-            if (order.Contact_Id != null)
-            {
-                // Get the contact vismaid from digitool and map it with Visma
-                var orderContact = await _contactRepository.GetSingle(x => x.Id == order.Contact_Id && !string.IsNullOrEmpty(x.VismaBusiness_Id));
-                if (orderContact != null)
-                {
-                    lakksOrder.DeliveryAssociateNo = CommonHelper.ParseStringToInt(orderContact.VismaBusiness_Id);
-                }
-            }
-
-            if (order.InvoiceCurrencyId != null)
-            {
-                // Get the currency and map the name with Visma
-                var currency = await _currencyRepository.GetSingle(x => x.Id == order.InvoiceCurrencyId);
-                if (currency != null)
-                {
-                    lakksOrder.Currency = currency.Name;
-                }
-            }
-
-            if (order.StartDate != null)
-            {
-                lakksOrder.OrderDate = (DateTime)order.StartDate;
-            }
-
-            lakksOrder.YourReference = "12966";
-            lakksOrder.RequisitionNo = order.Number?.ToString();
-
-            if (!string.IsNullOrEmpty(order.Main_Order_Id))
-            {
-                var orderIds = new List<int>();
-                try
-                {
-                    orderIds = JsonConvert.DeserializeObject<List<int>>(order.Main_Order_Id);
-                }
-                catch
-                {
-                    orderIds = new List<int>();
-                }
-                if (orderIds != null && orderIds.Any())
-                {
-                    var mainOrders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => orderIds.Contains(x.Id));
-                    if (mainOrders != null && mainOrders.Any())
+                    // Get the invoice customer vismaid from digitool and map it with Visma
+                    var orderInvoiceCustomer = await _customerRepository.GetSingle(x => x.Id == order.InvoiceTo && !string.IsNullOrEmpty(x.VismaBusiness_Id));
+                    if (orderInvoiceCustomer != null)
                     {
-                        var firstMainOrder = mainOrders.FirstOrDefault();
-                        lakksOrder.RequisitionNo = firstMainOrder.Number?.ToString();
+                        lakksOrder.InvoiceCustomerNo = CommonHelper.ParseStringToInt(orderInvoiceCustomer.VismaBusiness_Id);
+
                     }
                 }
+
+                if (order.Responsible_Id != null)
+                {
+                    // Get the user vismaid from digitool and map it with Visma
+                    var orderResponsible = await _userRepository.GetSingle(x => x.Id == order.Responsible_Id && !string.IsNullOrEmpty(x.VismaBusiness_Id));
+                    if (orderResponsible != null)
+                    {
+                        lakksOrder.EmployeeNo = CommonHelper.ParseStringToInt(orderResponsible.VismaBusiness_Id);
+                    }
+                }
+
+                if (order.Contact_Id != null)
+                {
+                    // Get the contact vismaid from digitool and map it with Visma
+                    var orderContact = await _contactRepository.GetSingle(x => x.Id == order.Contact_Id && !string.IsNullOrEmpty(x.VismaBusiness_Id));
+                    if (orderContact != null)
+                    {
+                        lakksOrder.DeliveryAssociateNo = CommonHelper.ParseStringToInt(orderContact.VismaBusiness_Id);
+                    }
+                }
+
+                if (order.InvoiceCurrencyId != null)
+                {
+                    // Get the currency and map the name with Visma
+                    var currency = await _currencyRepository.GetSingle(x => x.Id == order.InvoiceCurrencyId);
+                    if (currency != null)
+                    {
+                        lakksOrder.Currency = currency.Name;
+                    }
+                }
+
+                if (order.StartDate != null)
+                {
+                    lakksOrder.OrderDate = (DateTime)order.StartDate;
+                }
+
+                lakksOrder.YourReference = "12966";
+                lakksOrder.RequisitionNo = order.Number?.ToString();
+
+                if (!string.IsNullOrEmpty(order.Main_Order_Id))
+                {
+                    var orderIds = new List<int>();
+                    try
+                    {
+                        orderIds = JsonConvert.DeserializeObject<List<int>>(order.Main_Order_Id);
+                    }
+                    catch
+                    {
+                        orderIds = new List<int>();
+                    }
+                    if (orderIds != null && orderIds.Any())
+                    {
+                        var mainOrders = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => orderIds.Contains(x.Id));
+                        if (mainOrders != null && mainOrders.Any())
+                        {
+                            var firstMainOrder = mainOrders.FirstOrDefault();
+                            lakksOrder.RequisitionNo = firstMainOrder.Number?.ToString();
+                        }
+                    }
+                }
+                // lakksOrder.GrandTotal = order.OrderTotalExVat;
+                // lakksOrder.TotalVat = (order.OrderTotalIncVat - order.OrderTotalExVat);
+
+
+                var url = "api/SalesOrder";
+                var method = "POST";
+                var vismaOrderNumber = CommonHelper.ParseStringToInt(order.VismaBusiness_Id);
+                if (vismaOrderNumber > 0)
+                {
+                    lakksOrder.OrderNo = vismaOrderNumber;
+                    url = $"{url}?orderNo=${vismaOrderNumber}";
+                    method = "PUT";
+                }
+
+                var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrder).Result;
+                var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrder>>(responseString);
+
+                if (response.Item != null && response.Item.Any())
+                {
+                    var vismaOrder = response.Item.FirstOrDefault();
+                    return vismaOrder;
+                }
             }
-            // lakksOrder.GrandTotal = order.OrderTotalExVat;
-            // lakksOrder.TotalVat = (order.OrderTotalIncVat - order.OrderTotalExVat);
-
-
-            var url = "api/SalesOrder";
-            var method = "POST";
-            var vismaOrderNumber = CommonHelper.ParseStringToInt(order.VismaBusiness_Id);
-            if (vismaOrderNumber > 0)
-            {
-                lakksOrder.OrderNo = vismaOrderNumber;
-                url = $"{url}?orderNo=${vismaOrderNumber}";
-                method = "PUT";
-            }
-
-            var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrder).Result;
-            var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrder>>(responseString);
-
-            if (response.Item != null && response.Item.Any())
-            {
-                var vismaOrder = response.Item.FirstOrDefault();
-                return vismaOrder;
-            }
+            
             return null;
         }
 

@@ -472,7 +472,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         var newOrder = new Order();
                         // add new order!
-                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers);
+                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _tenantDomain);
                         newOrder.CustomerId = pcKasseOrder.Order.CustomerId;
                         newOrder.StartDate = pcKasseOrder.Order.StartDate;
                         newOrder.EndDate = pcKasseOrder.Order.EndDate;
@@ -639,7 +639,7 @@ namespace Avalia.Urdal.API.Services
 
             var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
-            obj.Number = OrderHelper.GetNextOrderNumber(orders);
+            obj.Number = OrderHelper.GetNextOrderNumber(orders, _tenantDomain);
 
             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
             if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
