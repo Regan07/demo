@@ -290,7 +290,10 @@ namespace Avalia.Urdal.API.Controllers
                                 if (equipmentRefrigerant.Refrigerant_Id != 0 && equipmentRefrigerant.Refrigerant_Id != null)
                                 {
                                     var refrigerants = await _refrigerantsRepository.GetById(equipmentRefrigerant.Refrigerant_Id ?? 0);
-                                    viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                                    if(refrigerants != null)
+                                    {
+                                        viewModel.EquipmentRefrigerantName = refrigerants.Name;
+                                    }
                                 }
                                 result.EquipmentRefrigerant.Add(viewModel);
                             }
