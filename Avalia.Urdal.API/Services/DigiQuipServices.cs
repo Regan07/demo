@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Services
                     if (!identifierFound)
                     {
                         //create identifier
-                        await CreateIdentifier(digiQuipAssetObj.id, "asset", barcodeValue, tenantDomain);
+                        await CreateIdentifier(digiQuipAssetObj.id, "asset", barcodeValue, equipment.QrCodeSource, tenantDomain);
                     }
                 }
                 equipment.DigiQuipId = digiQuipAssetObj.id;
@@ -167,10 +167,14 @@ namespace Avalia.Urdal.API.Services
             return newAssetObj;
         }
 
-        public async Task CreateIdentifier(string foreingId, string type, string identityValue, string tenantDomain)
+        public async Task CreateIdentifier(string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain)
         {
             DigiQuipIdentifier identifier = new DigiQuipIdentifier();
-            identifier.source = _digiQuipAppSettings.Source;
+            if (string.IsNullOrEmpty(qrCodeSource))
+            {
+                qrCodeSource = _digiQuipAppSettings.Source;
+            }
+            identifier.source = qrCodeSource;
             identifier.foreign_id = foreingId;
             identifier.type = type;
             identifier.identity = identityValue;
