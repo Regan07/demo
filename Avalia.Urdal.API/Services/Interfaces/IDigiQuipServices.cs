@@ -1,0 +1,14 @@
+﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.Models;
+using System;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Interfaces
+{
+    public interface IDigiQuipServices
+    {
+        Task<Equipment> SyncEquipment(string tenantDomain, Equipment equipment, EquipmentModel model, EquipmentFabricate fabricateObj);
+        Task<Inspection> CreateActionAndActionDocument(string domain, int inspectionHistoryId, Inspection inspection, string filePath);
+
+    }
+}

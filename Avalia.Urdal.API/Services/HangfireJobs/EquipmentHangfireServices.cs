@@ -35,12 +35,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
+        private readonly IDigiQuipAppSettings _digiQuipAppSettings;
+
         public EquipmentHangfireServices(ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
-            IMapper mapper)
+            IMapper mapper,
+            IDigiQuipAppSettings digiQuipAppSettings)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -48,6 +51,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
+            _digiQuipAppSettings = digiQuipAppSettings;
         }
 
         private async Task<Tenant> getTenantByDbName(string dbName)
@@ -1496,6 +1500,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if(addedOrUpdatedEquipmentIds != null && addedOrUpdatedEquipmentIds.Count > 0)
             {
                 await Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(tenant.DBName, addedOrUpdatedEquipmentIds);
+
+                //sync to erp
+                await SyncEquipmentsToErp(tenant.DBName, addedOrUpdatedEquipmentIds);
             }
         }
 
@@ -2296,40 +2303,91 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             if(_enabledIntegration != null && !string.IsNullOrEmpty(_enabledIntegration.Integrations))
             {
                 var integrations = JsonConvert.DeserializeObject<List<string>>(_enabledIntegration.Integrations);
-                if (integrations.Contains(Integrations.VISMA_BUSINESS))
+
+                //20-12-2024 - COMMENTING THIS OUT UNTIL KENT CONFIRMS
+
+
+                //if (integrations.Contains(Integrations.VISMA_BUSINESS))
+                //{
+                //    if(equipment_ids != null && equipment_ids.Count == 0)
+                //    {
+                //        if(equipment_ids.Count == 1)
+                //        {
+                //            //if it is just 1 record, do it directly
+                //            IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                //            IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                //            VismaBusinessServices vismaBusinessServices = new VismaBusinessServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+
+                //            int equipmentId = equipment_ids.FirstOrDefault();
+                //            var equipment = await _equipmentsRepository.GetById(equipmentId);
+                //            if(equipment != null)
+                //            {
+                //                string equipmentNameFromModel = string.Empty;
+                //                if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                //                {
+                //                    var equipmentModel = await _equipmentModelsRepository.GetSingle(x => x.Id == equipment.Model_Id);
+                //                    if (equipmentModel != null)
+                //                    {
+                //                        equipmentNameFromModel = equipmentModel.Name;
+                //                    }
+                //                }
+
+                //                if (string.IsNullOrEmpty(equipmentNameFromModel))
+                //                {
+                //                    equipmentNameFromModel = equipment.Model_Details;
+                //                }
+                //                try
+                //                {
+                //                    await vismaBusinessServices.Sync_EquipmentSerialNumberOn_Orgnum7(equipment.Serial_Number, equipmentNameFromModel, true);
+                //                }
+                //                catch(Exception ex)
+                //                {
+                //                    equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                //                    await _equipmentsRepository.Update(equipment);
+                //                    throw;
+                //                }
+                //            }
+                //        }
+                //        else
+                //        {
+                //            //if multiple, then run it under hangfire
+                //            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToVismaBusiness(dbName, equipment_ids));
+                //        }
+                //    }
+                //}
+
+                //DigiQuip
+                if (integrations.Contains(Integrations.DIGIQUIP))
                 {
-                    if(equipment_ids != null && equipment_ids.Count == 0)
+                    if(equipment_ids != null && equipment_ids.Count > 0)
                     {
                         if(equipment_ids.Count == 1)
                         {
-                            //if it is just 1 record, do it directly
+                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant);
                             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                            VismaBusinessServices vismaBusinessServices = new VismaBusinessServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+                            IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                             int equipmentId = equipment_ids.FirstOrDefault();
                             var equipment = await _equipmentsRepository.GetById(equipmentId);
-                            if(equipment != null)
+                            if (equipment != null)
                             {
-                                string equipmentNameFromModel = string.Empty;
+                                EquipmentModel equipmentModel = null;
                                 if (equipment.Model_Id != null && equipment.Model_Id != 0)
                                 {
-                                    var equipmentModel = await _equipmentModelsRepository.GetSingle(x => x.Id == equipment.Model_Id);
-                                    if (equipmentModel != null)
-                                    {
-                                        equipmentNameFromModel = equipmentModel.Name;
-                                    }
+                                    equipmentModel = await _equipmentModelsRepository.GetById((int)equipment.Model_Id);
                                 }
 
-                                if (string.IsNullOrEmpty(equipmentNameFromModel))
+                                EquipmentFabricate fabricateModel = null;
+                                if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
                                 {
-                                    equipmentNameFromModel = equipment.Model_Details;
+                                    fabricateModel = await _equipmentFabricatesRepository.GetById((int)equipment.Fabricate_Id);
                                 }
                                 try
                                 {
-                                    await vismaBusinessServices.Sync_EquipmentSerialNumberOn_Orgnum7(equipment.Serial_Number, equipmentNameFromModel, true);
+                                    await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
                                 }
-                                catch(Exception ex)
+                                catch (Exception ex)
                                 {
                                     equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
                                     await _equipmentsRepository.Update(equipment);
@@ -2340,13 +2398,63 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //if multiple, then run it under hangfire
-                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToVismaBusiness(dbName, equipment_ids));
+                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToDigiQuip(dbName, equipment_ids));
                         }
                     }
                 }
             }
-
         }
+
+        [AutomaticRetry(Attempts = 0)]
+        private async Task Hangfire_SyncEquipmentsToDigiQuip(string dbName, List<int> equipment_ids)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            if (equipment_ids != null && equipment_ids.Count > 0)
+            {
+                IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                var allEquipments = await _equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                var allModels = await _equipmentModelsRepository.GetAll();
+                var allFabricates = await _equipmentFabricatesRepository.GetAll();
+
+                if (allEquipments.Any())
+                {
+                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant);
+
+                    foreach (var equipment in allEquipments)
+                    {
+                        try
+                        {
+                            EquipmentModel equipmentModel = null;
+                            if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                            {
+                                equipmentModel =  allModels.FirstOrDefault(x => x.Id == (int)equipment.Model_Id);
+                            }
+                            EquipmentFabricate fabricateModel = null;
+                            if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
+                            {
+                                fabricateModel = allFabricates.FirstOrDefault(x => x.Id == (int)equipment.Fabricate_Id);
+                            }
+
+                            await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                        }
+                        catch (Exception ex)
+                        {
+                            equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                            await _equipmentsRepository.Update(equipment);
+                        }
+                    }
+                }
+            }
+        }
+
 
         [AutomaticRetry(Attempts = 0)]
         private async Task Hangfire_SyncEquipmentsToVismaBusiness(string dbName, List<int> equipment_ids)

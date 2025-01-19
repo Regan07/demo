@@ -11,6 +11,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -31,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IVismaEAccountingServices _vismaEAccountingServices;
         private readonly IShopifyCustomerServices _shopifyCustomerServices;
         private readonly IShopifyProductServices _shopifyProductServices;
+        private readonly IDigiQuipServices _digiQuipServices;
 
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
@@ -49,6 +51,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivityRepository;
         private readonly IDBRepository<CustomerPriority> _customerPriorityRepository;
+        private readonly IAdminDBRepository<Tenant> _tenantRepository;
+
         private readonly ILoggerManager _logger;
 
         public SyncForIntegrations(
@@ -68,6 +72,8 @@ namespace Avalia.Urdal.API.Services
             IShopifyCustomerServices shopifyCustomerServices,
             IShopifyProductServices shopifyProductServices,
 
+            IDigiQuipServices digiQuipServices,
+
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
@@ -85,6 +91,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Department> departmentRepository,
             IDBRepository<InvoiceActivity> invoiceActivityRepository,
             IDBRepository<CustomerPriority> customerPriorityRepository,
+            IAdminDBRepository<Tenant> tenantRepository,
             ILoggerManager logger)
         {
 
@@ -105,7 +112,7 @@ namespace Avalia.Urdal.API.Services
             _vismaEAccountingServices = vismaEAccountingServices;
             _shopifyCustomerServices = shopifyCustomerServices;
             _shopifyProductServices = shopifyProductServices;
-
+            _digiQuipServices = digiQuipServices;
             _systemConfigRepository = systemConfigRepository;
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -122,6 +129,8 @@ namespace Avalia.Urdal.API.Services
             _departmentRepository = departmentRepository;
             _invoiceActivityRepository = invoiceActivityRepository;
             _customerPriorityRepository = customerPriorityRepository;
+            _tenantRepository = tenantRepository;
+
             _logger = logger;
         }
 
@@ -2751,6 +2760,19 @@ namespace Avalia.Urdal.API.Services
 
         #endregion
 
+        #region Inspection
 
+        public async Task SyncInspectionToDigiQuip(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain)
+        {
+            var enabledIntegrations = await GetEnabledIntegrations();
+
+            if (enabledIntegrations.Contains(Integrations.DIGIQUIP))
+            {
+                await _digiQuipServices.CreateActionAndActionDocument(tenantDomain, inspectionHistoryId, inspection, filePath);
+            }
+        }
+
+
+        #endregion
     }
 }
