@@ -94,7 +94,7 @@ namespace Avalia.Urdal.DAL
                 if (!dontTriggerDBBackgroundAction)
                 {
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.INSERT);
                 }
 
                 return obj;
@@ -114,7 +114,7 @@ namespace Avalia.Urdal.DAL
                     if (!dontTriggerDBBackgroundAction)
                     {
                         //perform db background action
-                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.INSERT);
                     }
 
                     result.Add(obj);

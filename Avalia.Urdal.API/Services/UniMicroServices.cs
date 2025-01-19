@@ -767,14 +767,30 @@ namespace Avalia.Urdal.API.Services
             return lastInvoiceNumber;
         }
 
-        public async Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
             {
-                // var uniInvoiceObj = await createInvoiceUsingOrderPostMethod(invoice, invoiceItems);
-                var uniInvoiceObj = await createInvoice(invoice, invoiceItems);
+                try
+                {
+                    var uniInvoiceObj = await createInvoice(invoice, invoiceItems);
+                    if (uniInvoiceObj != null)
+                    {
+                        invoice.UniMicro_Id = uniInvoiceObj.ID;
+                        invoice.Number = uniInvoiceObj.InvoiceNumber;
+                        await _invoicesRepository.Update(invoice);
+                    }
+                    return invoice;
+                }
+                catch
+                {
+                    //if the invoice sync fails then reset the invoice to draft again.
+                    invoice.Number = null;
+                    invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                    await _invoicesRepository.Update(invoice);
 
-                return uniInvoiceObj;
+                    throw;
+                }
             }
             else if ((invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && invoice.Invoice_Ref != null)
             {
@@ -786,13 +802,33 @@ namespace Avalia.Urdal.API.Services
                     var creditNoteResponse = JsonConvert.DeserializeObject<UniMicroInvoiceResponse>(response);
                     if (creditNoteResponse != null)
                     {
-                        url = $"api/biz/invoices/{creditNoteResponse.ID}?action=invoice";
-                        var invoicedResponse = await MakeAPIRequest("POST", url, string.Empty);
-                        var invoiceObj = JsonConvert.DeserializeObject<UniMicroInvoiceResponse>(invoicedResponse);
-                        return invoiceObj;
+                        try
+                        {
+                            url = $"api/biz/invoices/{creditNoteResponse.ID}?action=invoice";
+                            var invoicedResponse = await MakeAPIRequest("POST", url, string.Empty);
+                            var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroInvoiceResponse>(invoicedResponse);
+                            if (uniInvoiceObj != null)
+                            {
+                                invoice.UniMicro_Id = uniInvoiceObj.ID;
+                                invoice.Number = uniInvoiceObj.InvoiceNumber;
+                                await _invoicesRepository.Update(invoice);
+                            }
+                            return invoice;
+                        }
+                        catch
+                        {
+                            //if the invoice sync fails then reset the invoice to draft again.
+                            invoice.Number = null;
+                            invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                            await _invoicesRepository.Update(invoice);
 
+                            throw;
+                        }
                     }
-                    return creditNoteResponse;
+                    else
+                    {
+                        throw new Exception($"{url} returned null");
+                    }
                 }
                 else
                 {
