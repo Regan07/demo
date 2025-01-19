@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
     {
         Task<ProductExportResultModel> ExportProductsAsXlsx(string dbName, int userId, bool? isPackage, int? groupId, int? mainSupplierId, List<int> specificProductIds);
 
-        Task ImportProducts(string dbName, int userId, string filePath);
+        Task ImportProducts(string dbName, int userId, string filePath, bool replaceMainSupplierWithNewAndDeactivateExisting);
         Task ImportProductSuppliers(string dbName, int userId, string filePath);
 
         Task UpdateAllProductsOnCurrencyUpdate(int currencyId, int userId, string dbName);

@@ -4337,7 +4337,7 @@ namespace Avalia.Urdal.API.Services
 
                 var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault == true);
                 var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault == true);
-                var allCustomers = await _customersRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
+                var allCustomers = await _customersRepository.GetAll(); // x => equipmentCustomerIds.Contains(x.Id)
 
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
                 var equipmentAsMachineEnabled = false;
@@ -4592,6 +4592,8 @@ namespace Avalia.Urdal.API.Services
                             if (invoiceCustomerObj != null)
                             {
                                 obj.Payment_Term = invoiceCustomerObj.PaymentTerm;
+
+                                obj.InvoiceTo = invoiceCustomerObj.Id;
                             }
                             else
                             {
@@ -4669,7 +4671,7 @@ namespace Avalia.Urdal.API.Services
 
                     var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault == true);
                     var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault == true);
-                    var allCustomers = await _customersRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
+                    var allCustomers = await _customersRepository.GetAll(); // x => equipmentCustomerIds.Contains(x.Id)
 
                     var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
                     var equipmentAsMachineEnabled = false;

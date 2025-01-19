@@ -1006,7 +1006,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
 
-        public async Task ImportProducts(string dbName, int userId, string filePath)
+        public async Task ImportProducts(string dbName, int userId, string filePath, bool replaceMainSupplierWithNewAndDeactivateExisting)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)
@@ -1014,11 +1014,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
 
-            Hangfire.BackgroundJob.Enqueue(() => ImportProductsInBackground(tenant, userId, filePath));
+            Hangfire.BackgroundJob.Enqueue(() => ImportProductsInBackground(tenant, userId, filePath, replaceMainSupplierWithNewAndDeactivateExisting));
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task ImportProductsInBackground(Tenant tenant, int userId, string filePath)
+        public async Task ImportProductsInBackground(Tenant tenant, int userId, string filePath, bool replaceMainSupplierWithNewAndDeactivateExisting)
         {
             IDBRepository<CommonBackgroundJob> commonBackgroundjobRepository = new DBRepository<CommonBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
@@ -1051,7 +1051,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     return;
                 }
 
-                await importProducts(tenant, userId, products.ToList());
+                await importProducts(tenant, userId, products.ToList(), replaceMainSupplierWithNewAndDeactivateExisting);
 
                 backgroundJob.CompletedOn = DateTime.Now;
                 backgroundJob.Status = Constants.COMMON_BACKGROUND_JOB_STATUS_COMPLETED;
@@ -1112,7 +1112,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        private async Task importProducts(Tenant tenant, int userId, List<ProductWithSupplier> productsWithSupliers)
+        private async Task importProducts(Tenant tenant, int userId, List<ProductWithSupplier> productsWithSupliers, bool replaceMainSupplierWithNewAndDeactivateExisting)
         {
             IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -1295,7 +1295,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
                             var productSupplier = await saveWithMainSupplierForProduct(
                                 _productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId,
-                                productSuppliers.ToList(), supplier, getExistingSupplier, currencyHistories.ToList(), canDoThePricesUpdateNow, productPriceHistory.PriceValidFrom, false, fromProductExcel: true);
+                                productSuppliers.ToList(), supplier, getExistingSupplier, currencyHistories.ToList(), canDoThePricesUpdateNow, productPriceHistory.PriceValidFrom,
+                                canAddPriceHistory: false, replaceMainSupplierWithNewAndDeactivateExisting: replaceMainSupplierWithNewAndDeactivateExisting, fromProductExcel: true);
                             productPriceHistory.SupplierId = productSupplier.SupplierId;
                             productPriceHistory.SupplierPrice = productSupplier.SupplierPrice;
                             productPriceHistory.Discounted = productSupplier.Discounted;
@@ -1952,6 +1953,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             bool canDoThePricesUpdateNow,
             DateTime? priceValidFrom,
             bool canAddPriceHistory,
+            bool replaceMainSupplierWithNewAndDeactivateExisting = false,
             bool fromProductExcel = false)
         {
 
@@ -2060,11 +2062,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             else
             {
                 productSupplier.Id = existingObj.Id;
-                productSupplier.Active = existingObj.Active;
+                productSupplier.Active = true; // existingObj.Active
                 productSupplier = await _productSupplierRepository.Update(productSupplier);
 
                 if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId, allProductSuppliers, productSupplier, canAddPriceHistory);
+            }
 
+            if (replaceMainSupplierWithNewAndDeactivateExisting)
+            {
+                if (productSupplier.SupplierId != existingSupplier.SupplierId)
+                {
+                    var existingProductSupplierObj = allProductSuppliers.FirstOrDefault(x => x.ProductId == productSupplier.ProductId && x.SupplierId == existingSupplier.SupplierId);
+                    if (existingProductSupplierObj != null)
+                    {
+                        existingProductSupplierObj.Active = false;
+                        await _productSupplierRepository.Update(existingProductSupplierObj);
+                    }
+                }
             }
 
             if (productSupplier != null && !canDoThePricesUpdateNow)//if the prices were not updated, then do the calculation and return it so it will be added in the history table
@@ -2203,7 +2217,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
                 await saveWithMainSupplierForProduct(
                     _productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId,
-                    existingProductSuppliers.ToList(), supplier, existingObj, currencyHistories.ToList(), true, DateTime.Now, true, fromProductExcel: false);
+                    existingProductSuppliers.ToList(), supplier, existingObj, currencyHistories.ToList(), true, DateTime.Now, canAddPriceHistory: true, replaceMainSupplierWithNewAndDeactivateExisting: false, fromProductExcel: false);
             }
         }
 
