@@ -41,6 +41,7 @@ namespace Avalia.Urdal.DAL
             string dbName = _tenantProvider.GetDBName();
             _connString = string.Format(connString, dbName);
         }
+
         public DBProcedureRepository(
            IConfiguration configuration,
            IConnectionStringProvider connectionStringProvider,
@@ -421,6 +422,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task UpdateEquipmentPaginationView()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                //trigger the procedure to update view table
+                await _con.QueryAsync($"P_UpdateEquipmentPaginationView", commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -634,6 +645,17 @@ namespace Avalia.Urdal.DAL
                     records = records.Where(x => (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0));
                 }
+                if (records.Any())
+                {
+                    foreach (var item in records)
+                    {
+                        if (!string.IsNullOrEmpty(item.PackingListData))
+                        {
+                            item.PackingListDataModel = JsonConvert.DeserializeObject<List<OrderOverviewWithPackModel>>(item.PackingListData);
+                            item.TotalPackedQty = item.PackingListDataModel.Sum(x => x.PackedQty);
+                        }
+                    }
+                }
                 return records;
             }
         }
@@ -800,6 +822,34 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<BookingPaginationModel>("P_PaginateBookings", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+        public async Task<IEnumerable<CertificateProductView>> GetOrderCertificateProducts(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<CertificateProductView>("P_GetOrderCertificateProducts", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<ServiceContractPaginationModel>> PaginateServiceContracts(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ServiceContractPaginationModel>("P_PaginateServiceContracts", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<int> GetPaginateServiceContractCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                string procedure = "P_GetServiceContractPaginationTotalCount";
+                var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
 
         #region inspeciton
         public async Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId)
@@ -812,33 +862,6 @@ namespace Avalia.Urdal.DAL
                 await _con.OpenAsync();
                 return await _con.QueryAsync<EquipmentInspectionDetailViewModel>("P_ReadEquipmentInspectionDetails", parameters, commandType: CommandType.StoredProcedure);
             }
-
-            //var query = @"Select 
-			         //           EID.Id,
-			         //           EID.EquipmentId,
-			         //           EID.ControlTypeId,
-			         //           EID.CalculatedLastVisitDate,
-			         //           EID.ServiceInterval,
-			         //           EID.ChecklistId,
-			         //           IIF(EID.CalculatedNextVisitDate IS NULL AND EID.CalculatedLastVisitDate IS NOT NULL, 
-					       //                     IIF(InspectionControlType.SetDueDateToEndOfMonth = 1, EOMONTH(DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), DATEADD(MONTH, IIF(EID.ServiceInterval IS NULL, 0, EID.ServiceInterval), EID.CalculatedLastVisitDate)), 
-					       //                     EID.CalculatedNextVisitDate) 
-							     //                       As CalculatedNextVisitDate,
-            //                    InspectionControlType.Name As ControlTypeName,
-            //                    InspectionForStatus.Id As InspectionId,
-			         //           IIF(EID.CalculatedNextVisitDate < CAST(GETDATE() AS DATE), 'overdue', InspectionForStatus.Status) AS Status
-			         //       from EquipmentInspectionDetail As EID
-            //                    LEFT JOIN InspectionControlType ON InspectionControlType.Id = EID.ControlTypeId
-			         //           LEFT JOIN Inspection As InspectionForStatus ON InspectionForStatus.Id = (
-					       //         SELECT TOP 1 Inspection.Id
-					       //         FROM Inspection
-					       //         Where EquipmentId = EID.EquipmentId and TypeId = EID.ControlTypeId
-					       //         ORDER BY Inspection.Date DESC)
-
-            //                Where @equipmentId = 0 OR @equipmentId = EID.EquipmentId";
-            //var allInspectionDetails = await ExecuteCustomScript<EquipmentInspectionDetailViewModel>(query, parameters2);
-
-            //return allInspectionDetails;
         }
 
         #endregion
@@ -1162,19 +1185,60 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                await _con.OpenAsync();
                 DynamicParameters parameters = new DynamicParameters();
 
-                string query = @"Declare @MinYear int
-    select @MinYear=year(isnull(min(StartDate),getdate())) from [Order];
+                string query = @"DECLARE @MinYear INT;
+                                SELECT @MinYear = YEAR(ISNULL(MIN(StartDate), GETDATE())) 
+                                FROM [Order];
 
-    select ord.Id as eventId,ord.Number,ord.Status, ord.Name, responsible.Id as resourceId,responsible.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
-                inner join
-                [User] as responsible on responsible.Id=ord.Responsible_Id and ord.Responsible_Id<>0 and ord.StartDate is not null {startDateQuery} 
-                union all
-                select ord.Id as eventId,ord.Number,ord.Status,ord.Name, participantUser.Id as resourceId,participantUser.Name as Title,  FORMAT(ord.StartDate,'dd.MM.yyyy HH.mm.ss') as StartDate,FORMAT(ISNULL(ord.EndDate,  getdate()),'dd.MM.yyyy HH.mm.ss') as EndDate from [Order]  ord
-                inner join
-			    OrderParticipantStatus as ordParticipant on ordParticipant.OrderId=ord.Id
-			    inner join
-                [User] as participantUser on participantUser.Id=ordParticipant.UserId 
-			    and  ord.StartDate is not null  {startDateQuery}";
+                                WITH RankedOrders AS (
+                                    SELECT 
+                                        ord.Id AS eventId,
+                                        ord.Number,
+                                        ord.Status,
+                                        ord.Name,
+                                        responsible.Id AS resourceId,
+                                        responsible.Name AS Title,
+                                        FORMAT(ord.StartDate, 'dd.MM.yyyy HH.mm.ss') AS StartDate,
+                                        FORMAT(ISNULL(ord.EndDate, GETDATE()), 'dd.MM.yyyy HH.mm.ss') AS EndDate,
+                                        ROW_NUMBER() OVER (PARTITION BY ord.Id, responsible.Id ORDER BY ord.StartDate) AS RowNum
+                                    FROM [Order] ord
+                                    INNER JOIN [User] AS responsible 
+                                        ON responsible.Id = ord.Responsible_Id 
+                                        AND ord.Responsible_Id <> 0 
+                                        AND ord.StartDate IS NOT NULL
+                                    {startDateQuery}
+
+                                    UNION ALL
+
+                                    SELECT 
+                                        ord.Id AS eventId,
+                                        ord.Number,
+                                        ord.Status,
+                                        ord.Name,
+                                        participantUser.Id AS resourceId,
+                                        participantUser.Name AS Title,
+                                        FORMAT(ord.StartDate, 'dd.MM.yyyy HH.mm.ss') AS StartDate,
+                                        FORMAT(ISNULL(ord.EndDate, GETDATE()), 'dd.MM.yyyy HH.mm.ss') AS EndDate,
+                                        ROW_NUMBER() OVER (PARTITION BY ord.Id, participantUser.Id ORDER BY ord.StartDate) AS RowNum
+                                    FROM [Order] ord
+                                    INNER JOIN OrderParticipantStatus AS ordParticipant 
+                                        ON ordParticipant.OrderId = ord.Id
+                                    INNER JOIN [User] AS participantUser 
+                                        ON participantUser.Id = ordParticipant.UserId
+                                    WHERE ord.StartDate IS NOT NULL 
+                                        {startDateQuery}
+                                )
+
+                                SELECT 
+                                    eventId, 
+                                    Number, 
+                                    Status, 
+                                    Name, 
+                                    resourceId, 
+                                    Title, 
+                                    StartDate, 
+                                    EndDate
+                                FROM RankedOrders
+                                WHERE RowNum = 1 ";
                 if (!string.IsNullOrEmpty(startDate) && !string.IsNullOrEmpty(endDate))
                 {
                     string _filter = " and (ord.StartDate >= CONVERT(DATE, @startDate, 120) and ord.StartDate <= CONVERT(DATE, @endDate, 120))  ";
@@ -1187,7 +1251,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 {
                     query.Replace("{startDateQuery}", " ");
                 }
-                query = query + " order by responsible.Name,StartDate asc";
+                query = query + " order by Name,StartDate asc";
                 return await _con.QueryAsync<ProjectResourceCalendar_dbresult>(query, parameters, commandType: CommandType.Text);
             }
         }
@@ -1729,6 +1793,76 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        #endregion
+
+        #region LowStockProposal
+        public async Task<List<DTO_WarehouseOrderItemSimplifiedModel>> GetWarehouseOrderItems()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                DynamicParameters parameters = new DynamicParameters();
+                string query = @"SELECT [WarehouseOrderItem].[Id]
+                                  ,[OrderId]
+                                  ,[ProductId]
+                                  ,[ReceivedQty]
+                                  ,[UnitQty]
+                                  ,[Qty]
+                              FROM [WarehouseOrderItem]
+                              LEFT JOIN WarehouseOrder WO ON WO.Id = [WarehouseOrderItem].OrderId
+                              WHERE WO.Type = 'supplier' AND (WO.Status = 'ordered' OR WO.Status = 'ready' OR WO.Status = 'inprogress' OR WO.Status = 'partiallyreceived')";
+
+                var result = await _con.QueryAsync<DTO_WarehouseOrderItemSimplifiedModel>(query, parameters, commandType: CommandType.Text);
+                return result.ToList();
+            }
+        }
+
+        public async Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                DynamicParameters parameters = new DynamicParameters();
+                string query = @"SELECT [ProductSupplier].[Id]
+                                  ,[ProductId]
+                                  ,[SupplierId]
+								  ,CST.Name as SupplierName
+                                  ,[IsMain]
+                                  ,ProductSupplier.[Discounted]
+                                  ,ProductSupplier.[CurrencyId]
+                                  ,ProductSupplier.RealCostNOK
+								  ,CUR.Name as CurrencyName
+                              FROM [ProductSupplier]
+							  LEFT JOIN Customer CST ON CST.Id = [SupplierId]
+							  LEFT JOIN CurrencyList CUR ON CUR.Id = ProductSupplier.[CurrencyId]
+                              WHERE IsMain = 1";
+
+                var result = await _con.QueryAsync<DTO_ProductSupplierSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
+                return result.ToList();
+            }
+        }
+
+        public async Task<List<DTO_OrderOverviewSimplifiedModelForLowStock>> GetMaterialsForLowStockProposal()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                DynamicParameters parameters = new DynamicParameters();
+                string query = @"SELECT [Id]
+                                  ,[Order_Id]
+                                  ,[Product_Id]
+                                  ,[Invoice_Id]
+                                  ,[IsPackedAndStockAdjusted]
+                                  ,[Qty]
+                              FROM [OrderOverview]
+                              WHERE Product_Id is not null AND Product_Id != 0 AND Invoice_Id is null AND (IsPackedAndStockAdjusted is null OR IsPackedAndStockAdjusted != 1)";
+
+                var list = await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
+                return list.ToList();
+            }
+        }
         #endregion
 
         public async Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters)

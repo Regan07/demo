@@ -95,6 +95,21 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("getbymailid/{mailid}")]
+        public async Task<ActionResult<MailSentHistory>> GetByMailId(string mailid)
+        {
+            var obj = await _dbRepository.GetSingle(x => x.MailId == mailid);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(

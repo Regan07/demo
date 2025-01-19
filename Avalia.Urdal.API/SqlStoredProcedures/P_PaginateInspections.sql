@@ -1,11 +1,11 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateInspections]
+﻿ CREATE OR ALTER PROCEDURE [dbo].[P_PaginateInspections]
     -- Add the parameters for the stored procedure here  
     @offset int,  
     @limit int,  
     @search varchar(255),  
     @sortcolumn varchar(50),
     @order int,
-	@status varchar(50),
+	@status varchar(2000),
 	@equipmentId int,
 	@nextInspectionDateFrom datetime,
 	@nextInspectionDateTill datetime,
@@ -42,6 +42,7 @@ BEGIN
 			Inspection.ModifiedBy,
 			Inspection.CreatedAt,
 			Inspection.ModifiedAt,
+			Inspection.LastMailSent,
 			Equipment.Number as Equipment_Number,
 			Equipment.Serial_Number as Equipment_Serial_Number,
 			Equipment.Machine as Equipment_Name,
@@ -99,6 +100,7 @@ BEGIN
 		ModifiedBy,
 		CreatedAt,
 		ModifiedAt,
+		LastMailSent,
 		Equipment_Name,
 		Equipment_Number,
 		Equipment_Serial_Number,
@@ -114,7 +116,7 @@ BEGIN
 		count(Id) over() as Total
     FROM Records  
     WHERE 
-	 (@status = '' OR (@status = Records.Status))
+	 (@status = '' OR (Records.Status IN (SELECT value FROM OPENJSON(@status))))
 	AND (@withoutOrderOnly = 0 OR (Records.OrderId Is NUll Or Records.OrderId = 0))
 	AND (Records.NextInspection >= @nextInspectionDateFrom OR @nextInspectionDateFrom IS NULL)
 	AND (Records.NextInspection <= @nextInspectionDateTill OR @nextInspectionDateTill IS NULL)

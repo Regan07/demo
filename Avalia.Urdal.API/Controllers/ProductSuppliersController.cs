@@ -146,6 +146,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (isExists) throw new Exception("Supplier already exists!!!");
                 else
                 {
+                    obj.Active = true;
                     var newObj = await _dBRepository.Add(obj);
                     await UpdateMainSupplierItem(newObj);
 
@@ -352,7 +353,11 @@ namespace Avalia.Urdal.API.Controllers
                     }
                    
                     getProduct.CostPrice = obj.RealCostNOK;
-                    var salesPrice = obj.RealCostNOK;
+                    decimal? salesPrice = 0;
+                    if (getProduct.SalesPrice != 0)
+                    {
+                        salesPrice = obj.RealCostNOK;
+                    }
 
                     if (getProduct.GrosMargin != null && getProduct.GrosMargin > 0)
                     {

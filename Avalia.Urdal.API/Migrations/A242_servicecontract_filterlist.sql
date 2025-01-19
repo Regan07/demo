@@ -1,0 +1,1 @@
+﻿UPDATE [ListConfiguration] SET VisibleColumns = JSON_MODIFY(VisibleColumns, 'append $', 'servicecontractid') WHERE Module = 'equipment_filter_list'

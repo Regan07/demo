@@ -10,6 +10,7 @@ using ProcessDrive.Libs.PDOData;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System;
+using System.IO;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
@@ -25,6 +26,7 @@ using Avalia.Urdal.DTO.Project;
 using System.Linq;
 using Avalia.Urdal.DAL.ViewModels;
 using Newtonsoft.Json;
+using Avalia.Urdal.API.Services.Interface;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -211,125 +213,11 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("customers/{id}")]
-        public async Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerBookingByBookingId(int id)
+        public async Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerBookingByBookingId(BookingCustomerFilter filter, int id)
         {
-            List<BookingCustomerAndModuleModel> result = new List<BookingCustomerAndModuleModel>(); 
-
-            var booking = await _dBRepository.GetById(id); 
-            if (booking != null)
-            {
-                var customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == id);
-                foreach (var customerBooking in customerBookings)
-                {
-                    BookingCustomerAndModuleModel model = new BookingCustomerAndModuleModel();
-                    model.Id = customerBooking.Id;
-                    model.BookingId = booking.Id;
-                    model.BookingUUId = booking.UniqueId;
-                    model.ModuleId = booking.ModuleId;
-                    model.CustomerBookingId = customerBooking.Id;
-                    model.RecordId = customerBooking.RecordId;
-                    model.CustomerId = customerBooking.CustomerId;
-                    model.GeneratedOrderId = customerBooking.GeneratedOrderId;
-                    model.BookingLink = customerBooking.BookingLink;
-                    model.BookingLinkViewed = customerBooking.BookingLinkViewed != null ? (DateTime)customerBooking.BookingLinkViewed : null;
-                    model.Accepted = customerBooking.Accepted;
-                    model.AcceptedStartTime = customerBooking.AcceptedStartTime != null ? (DateTime)customerBooking.AcceptedStartTime : null;
-                    model.CustomerComment = customerBooking.CustomerComment;
-
-                    // Get customer
-                    if (customerBooking.CustomerId > 0)
-                    {
-                        Customer customer = await _customerRepository.GetById((int)customerBooking.CustomerId);
-                        if (customer != null)
-                        {
-                            model.CustomerName = customer.Name;
-                            model.CustomerEmail = customer.Email;
-                            model.CustomerPhoneDialCode = string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode;
-                            model.CustomerPhone = customer.Phone;
-                        }
-                    }
-
-                    // Get generated order
-                    if (customerBooking.GeneratedOrderId > 0)
-                    {
-                        Order order = await _orderRepository.GetById((int)customerBooking.GeneratedOrderId);
-                        if (order != null)
-                        {
-                            model.GeneratedOrderName = order.Name;
-                            model.GeneratedOrderNumber = order.Number;
-
-                            if (!string.IsNullOrEmpty(order.Responsible_Status))
-                            {
-                                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
-                                if (orderState.userid != 0)
-                                {
-                                    var user = await _userRepository.GetById(orderState.userid);
-                                    if (user != null)
-                                    {
-                                        model.GeneratedOrderAssigneeName = user.Name;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Get equipment
-                    if (customerBooking.RecordId > 0 && booking.ModuleId == (int) ModuleIdConstants.EQUIPMENT)
-                    {
-                        Equipment equipment = await _equipmentRepository.GetById((int)customerBooking.RecordId);
-                        if (equipment != null)
-                        {
-                            model.EquipmentName = equipment.Machine;
-                            model.EquipmentSerialNumber = equipment.Serial_Number;
-
-                            if (equipment.Model_Id > 0)
-                            {
-                                var equipmentModel = await _equipmentModelRepository.GetById((int)equipment.Model_Id);
-                                if (equipmentModel != null)
-                                {
-                                    model.EquipmentModel = equipmentModel.Name;
-                                }
-                            }
-
-                            if (equipment.Fabricate_Id > 0)
-                            {
-                                var equipmentFabricate = await _equipmentFabricateRepository.GetById((int)equipment.Fabricate_Id);
-                                if (equipmentFabricate != null)
-                                {
-                                    model.EquipmentFabricate = equipmentFabricate.Name;
-                                }
-                            }
-
-                            if (equipment.Type_Id > 0)
-                            {
-                                var equipmentType = await _equipmentTypeRepository.GetById((int)equipment.Type_Id);
-                                if (equipmentType != null)
-                                {
-                                    model.EquipmentType = equipmentType.Name;
-                                }
-                            }
-                        }
-                    }
-
-                    // Get order
-                    if (customerBooking.RecordId > 0 && booking.ModuleId == (int)ModuleIdConstants.ORDER)
-                    {
-                        Order order = await _orderRepository.GetById((int)customerBooking.RecordId);
-
-                        if (order != null)
-                        {
-                            model.OrderName = order.Name;
-                            model.OrderNumber = order.Number;
-                        }
-                    }
-
-                    result.Add(model);
-                }
-            }
-            
-            return result;
+            return await _bookingServices.GetCustomerByBooking(id, filter);
         }
 
         [HttpPost]
@@ -427,6 +315,16 @@ namespace Avalia.Urdal.API.Controllers
         {
             BookingTotalComputationResponse response = await _bookingServices.ComputeBooking(obj);
             return response;
+        }
+
+        [HttpPost]
+        [Route("export/{id}")]
+        public async Task<string> Export([FromServices] IBookingServices bookingServices, BookingCustomerFilter filter, int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            IEnumerable<BookingCustomerAndModuleModel> items = await bookingServices.GetCustomerByBooking(id, filter);
+            var filePath = await bookingServices.GenerateCustomersAsXlsx(obj, items);
+            return Path.GetFileName(filePath);
         }
 
         private async Task<Booking> AddBookingHangfireJob(Booking newObj, bool includeAlreadyBooked, string queryFrom, List<string> queryIds = null)

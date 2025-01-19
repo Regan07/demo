@@ -75,17 +75,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IInspectionServices inspectionServices,
+          //  [FromServices] IUniMicroServices uniMicroServices,
             string testVal)//
         {
             try
             {
+                var val = EncryptDecryptHelper.Decrypt("84rUrSE4roLybyOrcMgh+yecPZQ/mHhVAm53IhuBXIE=");
 
-                var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
+                // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
+               
                // var token = new JwtSecurityToken
                //(
                //    issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
@@ -101,7 +103,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var content1 = content;
                 }
-                var val = EncryptDecryptHelper.Decrypt("8x6t1C7jCob+xkdITOp9w66SLnECWdlajTovYq/htVY=");
+                
 
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
@@ -228,7 +230,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                         string customerSubDomain = login.CustomerDomain ?? String.Empty;//login.CustomerDomain must be the customer subdomain 
-                        if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
+                        if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Any())//if the customer domain was passed, make sure he has access
                         {
                             if (!listOfDomains.Contains(customerSubDomain, StringComparer.OrdinalIgnoreCase))
                             {
@@ -342,7 +344,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (systemUser.Tenants == null) systemUser.Tenants = string.Empty;
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
-                        if (listOfDomains != null && listOfDomains.Count > 0)
+                        if (listOfDomains != null && listOfDomains.Any())
                         {
                             customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(customerDomain, listOfDomains);
                         }
@@ -995,7 +997,7 @@ namespace Avalia.Urdal.API.Controllers
             string customerDomain = string.Empty;
             var domains = await _sharePointGraphServices.GetDomains(accessToken);
             string customerDomainFromEmail = userEmail.Split("@")[1];
-            if (domains != null && domains.Count > 0 && !string.IsNullOrEmpty(customerDomainFromEmail))
+            if (domains != null && domains.Any() && !string.IsNullOrEmpty(customerDomainFromEmail))
             {
                 var domainObj = domains.FirstOrDefault(x => x.Id != null && x.Id.ToLower() == customerDomainFromEmail.ToLower());
                 if (domainObj != null)
@@ -1126,7 +1128,7 @@ namespace Avalia.Urdal.API.Controllers
                     //login.CustomerDomain must be the customer subdomain 
                     listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                     string customerSubDomain = login.CustomerDomain ?? String.Empty;
-                    if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
+                    if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Any())//if the customer domain was passed, make sure he has access
                     {
                         if (!listOfDomains.Contains(customerSubDomain, StringComparer.OrdinalIgnoreCase))
                         {

@@ -13,5 +13,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task CopyOffers(CopyOfferModel model);
         Task<string> GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns);
         Task<string> GenerateExcelReportPerProduct(string reportName, List<OfferPerProdctReportViewModel> records, ReportsOfferRequestModel filter);
+        Task addHistory(Offer obj, string comments = null, string receipents = null, string mailId = null, bool isfollowup = false, int? templateId = 0, string offerHistoryType = "");
     }
 }

@@ -17,15 +17,15 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Reflection;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Services
 {
     public class ModuleFolderServices : IModuleFolderServices
     {
         private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IAzureFolderServices _azureFolderServices;
+        private readonly IAzureStorageServices _azureStorageServices;
         private readonly IAuthServices _authServices;
         
         private readonly IDBRepository<User> _userRepository;
@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferEquipment> _offerEquipmentRepository;
         
         private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<OfferStatusList> _offerStatusListRepository;
@@ -88,7 +89,9 @@ namespace Avalia.Urdal.API.Services
         private int userId = 0;
 
         public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
+            ISharePointGraphServices sharePointGraphServices,
             IAzureFolderServices azureFolderServices,
+            IAzureStorageServices azureStorageServices,
             IAuthServices authServices,
             IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
@@ -101,6 +104,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<OfferEquipment> offerEquipmentRepository,
             IDBRepository<Building> buildingsRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<Equipment> equipmentRepo,
@@ -139,7 +143,9 @@ namespace Avalia.Urdal.API.Services
             )
         {
             _sharePointFolderServices = sharePointFolderServices;
+            _sharePointGraphServices = sharePointGraphServices;
             _azureFolderServices = azureFolderServices;
+            _azureStorageServices = azureStorageServices;
             _authServices = authServices;
 
             _userRepository = userRepository;
@@ -153,6 +159,7 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentRepository = orderEquipmentRepository;
             _offerEquipmentRepository = offerEquipmentRepository;
             _buildingsRepository = buildingsRepository;
+            _serviceContractRepository = serviceContractRepository;
             _ordersRepository = ordersRepository;
             _orderStatusListRepository = orderStatusListRepository;
             _equipmentRepo = equipmentRepo;
@@ -386,6 +393,28 @@ namespace Avalia.Urdal.API.Services
                         {
                             obj = await SyncLeadFolder(obj);
                             await _leadRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.INSPECTION:
+                    {
+                        var obj = await _inspectionRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncInspectionFolder(obj);
+                            await _inspectionRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.SERVICECONTRACT:
+                    {
+                        var obj = await _serviceContractRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncServiceContractFolder(obj);
+                            await _serviceContractRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
                         }
                     }
@@ -1804,6 +1833,59 @@ namespace Avalia.Urdal.API.Services
             return moduleFieldValues;
         }
 
+        public async Task<int> getDMSType()
+        {
+            var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+            if (tenantObj == null)
+            {
+                throw new Exception("No such tenant found!");
+            }
+
+            int type = Constants.DMS_TYPE_SHAREPOINT;
+            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
+            {
+                type = Constants.DMS_TYPE_AZURE_SHARE;
+            }
+            return type;
+        }
+
+        public async Task<bool> RenameFolderAsDeleted(int module, int recordId)
+        {
+            int dmsType = await getDMSType();
+
+            var folderId = string.Empty;
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                folderId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
+                if (!string.IsNullOrEmpty(folderId))
+                {
+                    var folderObj = await _sharePointGraphServices.GetDocument(folderId);
+                    if (folderObj != null)
+                    {
+                        var oldName = folderObj.Name;
+                        var newName = folderObj.Name + " - deleted";
+                        await _sharePointGraphServices.RenameFolder(folderObj.Id, newName);
+                    }
+                }
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                folderId = await _azureFolderServices.GetRecordsFolderPath(module, recordId);
+                if (!string.IsNullOrEmpty(folderId))
+                {
+                    var folderObj = await _azureStorageServices.GetFolder(folderId);
+                    if (folderObj != null)
+                    {
+                        var oldName = folderObj.Name;
+                        var newName = folderObj.Name + " - deleted";
+                        await _azureStorageServices.RenameFolder(Path.GetDirectoryName(folderObj.Path), oldName, newName);
+                    }
+                }
+            }
+
+            return true;
+        }
+
         private async Task<string> getOrderStatusTextById(int status)
         {
             var statusText = "";
@@ -2322,6 +2404,20 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<ServiceContract> SyncServiceContractFolder(ServiceContract obj)
+        {
+            int dmsType = await GetDMSType();
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncServiceContractFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncServiceContractFolder(obj);
+            }
+            return obj;
+        }
+
         public async Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj)
         {
             int dmsType = await GetDMSType();
@@ -2505,10 +2601,17 @@ namespace Avalia.Urdal.API.Services
                                 [Order].Your_Reference,
                                 [Order].Main_Order_Id,
                                 [Order].HoursEstimation As HoursEstimation,
-                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged
+                                [Order].OrderDate,
+                                [User].Name as ResponsibleName,
+                                [Order].VismaBusiness_Id As Visma_Order_Number,
+                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged,
+                                [OrderType].Name as TypeName,
+                                [Order].[DeliveryDate]
                                 from [Order]
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
+                                LEFT JOIN [User] ON [User].Id = [Order].Responsible_Id
+                                LEFT JOIN [OrderType] ON [OrderType].Id = [Order].[Type_Id]
                                 where [Order].Id = @recordId";
                             }
 

@@ -56,266 +56,266 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [HttpGet]
-        [Route("get_all_module_checklists")]
-        public async Task<ActionResult<List<AllModulesChecklists>>> GetAllModuleChecklists(
-            [FromServices] IDBRepository<Equipment> equipmentRepository,
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
-            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
-            [FromServices] IDBRepository<User> usersRepository,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
-            [FromServices] IDBRepository<DrainFill> drainFillRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
-            [FromServices] IDBRepository<Offer> offerRepository,
-            [FromServices] IDBRepository<OfferChecklist> offerChecklistsRepository,
-            [FromServices] IDBRepository<Product> productsRepository,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
-            [FromServices] IDBRepository<Event> eventRepository,
-            [FromServices] IAuthServices authServices,
-            [FromServices] IMapper mapper)
-        {
-            List<AllModulesChecklists> checklists = new List<AllModulesChecklists>();
-            var userId = authServices.GetUserId();
-            /*Take all checklist template items*/
-            var checklistTemplates = await checklistTemplatesRepository.GetAll();
-            var orderChecklists = await _dBRepository.GetAll();
-            var offerChecklists = await offerChecklistsRepository.GetAll();
+        //[HttpGet]
+        //[Route("get_all_module_checklists")]
+        //public async Task<ActionResult<List<AllModulesChecklists>>> GetAllModuleChecklists(
+        //    [FromServices] IDBRepository<Equipment> equipmentRepository,
+        //    [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+        //    [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+        //    [FromServices] IDBRepository<User> usersRepository,
+        //    [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+        //    [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+        //    [FromServices] IDBRepository<DrainFill> drainFillRepository,
+        //    [FromServices] IDBRepository<Order> orderRepository,
+        //    [FromServices] IDBRepository<Offer> offerRepository,
+        //    [FromServices] IDBRepository<OfferChecklist> offerChecklistsRepository,
+        //    [FromServices] IDBRepository<Product> productsRepository,
+        //    [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+        //    [FromServices] IDBRepository<Event> eventRepository,
+        //    [FromServices] IAuthServices authServices,
+        //    [FromServices] IMapper mapper)
+        //{
+        //    List<AllModulesChecklists> checklists = new List<AllModulesChecklists>();
+        //    var userId = authServices.GetUserId();
+        //    /*Take all checklist template items*/
+        //    var checklistTemplates = await checklistTemplatesRepository.GetAll();
+        //    var orderChecklists = await _dBRepository.GetAll();
+        //    var offerChecklists = await offerChecklistsRepository.GetAll();
 
-            List<AllModuleChecklistCommonModule> allModuleChecklists = new List<AllModuleChecklistCommonModule>();
-            allModuleChecklists.AddRange(mapper.Map<List<AllModuleChecklistCommonModule>>(orderChecklists));
-            allModuleChecklists.AddRange(mapper.Map<List<AllModuleChecklistCommonModule>>(offerChecklists));
+        //    List<AllModuleChecklistCommonModule> allModuleChecklists = new List<AllModuleChecklistCommonModule>();
+        //    allModuleChecklists.AddRange(mapper.Map<List<AllModuleChecklistCommonModule>>(orderChecklists));
+        //    allModuleChecklists.AddRange(mapper.Map<List<AllModuleChecklistCommonModule>>(offerChecklists));
 
-            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var models = await equipmentModelRepo.GetAll();
-            var fabricates = await equipmentFabricateRepo.GetAll();
-            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
-            var allOrders = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
-            var allOffers = await offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModelWithProjectId>();
-            var allDeviations = await eventRepository.GetAll();
+        //    var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+        //    var models = await equipmentModelRepo.GetAll();
+        //    var fabricates = await equipmentFabricateRepo.GetAll();
+        //    var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+        //    var allOrders = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
+        //    var allOffers = await offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModelWithProjectId>();
+        //    var allDeviations = await eventRepository.GetAll();
 
-            foreach (var item in allModuleChecklists)
-            {
-                AllModulesChecklists checklist = new AllModulesChecklists();
-                checklist.Checklist_Id = item.Checklist_Id;
-                checklist.Form_Id = item.Form_Id;
-                checklist.Status = item.Status ?? 0;
-                checklist.Id = item.Id;
-                checklist.Name = item.Name;
-                checklist.Order_Id = item.Order_Id;
-                checklist.Offer_Id = item.Offer_Id;
-                if (checklist.Order_Id > 0) checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
-                else if (checklist.Offer_Id > 0) checklist.ChecklistModule = (int)ModuleIdConstants.OFFER;
-                var orderObj = allOrders.FirstOrDefault(x => x.Id == item.Order_Id);
-                if (orderObj != null)
-                {
-                    checklist.Order_Number = orderObj.Number;
-                    checklist.Order_Name = orderObj.Name;
-                    checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
-                }
+        //    foreach (var item in allModuleChecklists)
+        //    {
+        //        AllModulesChecklists checklist = new AllModulesChecklists();
+        //        checklist.Checklist_Id = item.Checklist_Id;
+        //        checklist.Form_Id = item.Form_Id;
+        //        checklist.Status = item.Status ?? 0;
+        //        checklist.Id = item.Id;
+        //        checklist.Name = item.Name;
+        //        checklist.Order_Id = item.Order_Id;
+        //        checklist.Offer_Id = item.Offer_Id;
+        //        if (checklist.Order_Id > 0) checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
+        //        else if (checklist.Offer_Id > 0) checklist.ChecklistModule = (int)ModuleIdConstants.OFFER;
+        //        var orderObj = allOrders.FirstOrDefault(x => x.Id == item.Order_Id);
+        //        if (orderObj != null)
+        //        {
+        //            checklist.Order_Number = orderObj.Number;
+        //            checklist.Order_Name = orderObj.Name;
+        //            checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
+        //        }
 
-                var offerObj = allOffers.FirstOrDefault(x => x.Id == item.Offer_Id);
-                if (offerObj != null)
-                {
-                    checklist.Offer_Number = offerObj.Number;
-                    checklist.Offer_Name = offerObj.Name;
-                    checklist.Is_User_Included_In_Order = offerObj.ProjectLead_Id == userId;
-                }
-                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
-                checklist.NameEdited = item.NameEdited;
-                checklist.HasOpenDeviation = item.HasOpenDeviation;
-                checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
-                checklist.ShowWarningForOverview = item.ShowWarningForOverview ?? false;
-                checklist.OrderOverviewProducts = item.OrderOverviewProducts;
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
-                var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
-                if (userobj != null)
-                {
-                    checklist.Updated_By_Name = userobj.Name;
-                    checklist.Updated_By_Initial = userobj.Initial;
-                }
-                checklist.Created_On = item.Created_On;
-                checklist.Created_By = item.Created_By ?? 0;
-                var createdUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
-                if (createdUserobj != null)
-                {
-                    checklist.Created_By_Name = createdUserobj.Name;
-                    checklist.Created_By_Initial = createdUserobj.Initial;
-                }
-                /* Set template obj */
-                var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
-                if (checklistTemplate != null)
-                {
-                    checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
-                    checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
-                    checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
-                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
-                    checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
-                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
-                    checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
-                    checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
-                    checklist.Checklist_Template_Id = checklistTemplate.Id;
-                }
+        //        var offerObj = allOffers.FirstOrDefault(x => x.Id == item.Offer_Id);
+        //        if (offerObj != null)
+        //        {
+        //            checklist.Offer_Number = offerObj.Number;
+        //            checklist.Offer_Name = offerObj.Name;
+        //            checklist.Is_User_Included_In_Order = offerObj.ProjectLead_Id == userId;
+        //        }
+        //        checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+        //        checklist.NameEdited = item.NameEdited;
+        //        checklist.HasOpenDeviation = item.HasOpenDeviation;
+        //        checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+        //        checklist.ShowWarningForOverview = item.ShowWarningForOverview ?? false;
+        //        checklist.OrderOverviewProducts = item.OrderOverviewProducts;
+        //        checklist.Updated_On = item.Updated_On;
+        //        checklist.Updated_By = item.Updated_By ?? 0;
+        //        var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
+        //        if (userobj != null)
+        //        {
+        //            checklist.Updated_By_Name = userobj.Name;
+        //            checklist.Updated_By_Initial = userobj.Initial;
+        //        }
+        //        checklist.Created_On = item.Created_On;
+        //        checklist.Created_By = item.Created_By ?? 0;
+        //        var createdUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+        //        if (createdUserobj != null)
+        //        {
+        //            checklist.Created_By_Name = createdUserobj.Name;
+        //            checklist.Created_By_Initial = createdUserobj.Initial;
+        //        }
+        //        /* Set template obj */
+        //        var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
+        //        if (checklistTemplate != null)
+        //        {
+        //            checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+        //            checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+        //            checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+        //            checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+        //            checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+        //            checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+        //            checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+        //            checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+        //            checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+        //            checklist.Checklist_Template_Id = checklistTemplate.Id;
+        //        }
 
-                if (item.DeviationId != null && item.DeviationId != 0)
-                {
-                    checklist.DeviationId = item.DeviationId;
-                    var deviationObj = allDeviations.FirstOrDefault(x => x.Id == item.DeviationId);
-                    if (deviationObj != null)
-                    {
-                        checklist.DeviationNumber = deviationObj.AutoNumber;
-                        checklist.DeviationTitle = deviationObj.Title;
-                    }
-                }
+        //        if (item.DeviationId != null && item.DeviationId != 0)
+        //        {
+        //            checklist.DeviationId = item.DeviationId;
+        //            var deviationObj = allDeviations.FirstOrDefault(x => x.Id == item.DeviationId);
+        //            if (deviationObj != null)
+        //            {
+        //                checklist.DeviationNumber = deviationObj.AutoNumber;
+        //                checklist.DeviationTitle = deviationObj.Title;
+        //            }
+        //        }
 
-                checklists.Add(checklist);
-            }
+        //        checklists.Add(checklist);
+        //    }
 
-            var equipmentChecklists = await equipmentChecklistRepository.GetAll();
-            var equipments = await equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithMachineAndSharePointId>();
-            foreach (var item in equipmentChecklists)
-            {
-                AllModulesChecklists checklist = new AllModulesChecklists();
-                checklist.ChecklistModule = (int)ModuleIdConstants.EQUIPMENT;//equipment
-                checklist.Checklist_Id = item.Checklist_Id;
-                checklist.Form_Id = item.Form_Id;
-                checklist.Status = item.Status ?? 0;
-                checklist.Id = item.Id;
-                checklist.Name = item.Name;
-                checklist.Equipment_Id = item.Equipment_Id;
-                checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
-                checklist.HasOpenDeviation = item.HasOpenDeviation;
-                checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
-                checklist.NameEdited = item.NameEdited;
+        //    var equipmentChecklists = await equipmentChecklistRepository.GetAll();
+        //    var equipments = await equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithMachineAndSharePointId>();
+        //    foreach (var item in equipmentChecklists)
+        //    {
+        //        AllModulesChecklists checklist = new AllModulesChecklists();
+        //        checklist.ChecklistModule = (int)ModuleIdConstants.EQUIPMENT;//equipment
+        //        checklist.Checklist_Id = item.Checklist_Id;
+        //        checklist.Form_Id = item.Form_Id;
+        //        checklist.Status = item.Status ?? 0;
+        //        checklist.Id = item.Id;
+        //        checklist.Name = item.Name;
+        //        checklist.Equipment_Id = item.Equipment_Id;
+        //        checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
+        //        checklist.HasOpenDeviation = item.HasOpenDeviation;
+        //        checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+        //        checklist.NameEdited = item.NameEdited;
 
-                var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
-                if (equipmentObj != null)
-                {
-                    checklist.Equipment_Name = equipmentObj.Machine;
-                    checklist.Equipment_Number = equipmentObj.Number;
-                    checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
-                    checklist.Equipment_Barcode = equipmentObj.Barcode;
-                    checklist.Equipment_SharePoint_Id = equipmentObj.SharePoint_Id;
+        //        var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
+        //        if (equipmentObj != null)
+        //        {
+        //            checklist.Equipment_Name = equipmentObj.Machine;
+        //            checklist.Equipment_Number = equipmentObj.Number;
+        //            checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
+        //            checklist.Equipment_Barcode = equipmentObj.Barcode;
+        //            checklist.Equipment_SharePoint_Id = equipmentObj.SharePoint_Id;
 
-                    var orderObj = allOrders.FirstOrDefault(x => x.Id == item.Order_Id);
-                    // dont set order id, equipment id both value, because in web, they using the difference
-                    if (orderObj != null)
-                    {
-                        checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
-                    }
+        //            var orderObj = allOrders.FirstOrDefault(x => x.Id == item.Order_Id);
+        //            // dont set order id, equipment id both value, because in web, they using the difference
+        //            if (orderObj != null)
+        //            {
+        //                checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
+        //            }
 
-                    var offerObj = allOffers.FirstOrDefault(x => x.Id == item.Offer_Id);
-                    if (offerObj != null)
-                    {
-                        checklist.Is_User_Included_In_Order = offerObj.ProjectLead_Id == userId; ;
-                    }
+        //            var offerObj = allOffers.FirstOrDefault(x => x.Id == item.Offer_Id);
+        //            if (offerObj != null)
+        //            {
+        //                checklist.Is_User_Included_In_Order = offerObj.ProjectLead_Id == userId; ;
+        //            }
 
-                    var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
-                    if (modelObj != null)
-                    {
-                        checklist.Equipment_Model_Name = modelObj.Name;
-                    }
-                    var fabObj = fabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
-                    if (fabObj != null)
-                    {
-                        checklist.Equipment_Fabricate_Name = fabObj.Name;
-                    }
-                }
-                checklist.Order_Id = item.Order_Id ?? 0;
-                checklist.Offer_Id = item.Offer_Id ?? 0;
-                checklist.Updated_On = item.Updated_On;
-                checklist.Updated_By = item.Updated_By ?? 0;
-                var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
-                if (userobj != null)
-                {
-                    checklist.Updated_By_Name = userobj.Name;
-                    checklist.Updated_By_Initial = userobj.Initial;
-                }
-                checklist.Created_On = item.Created_On;
-                checklist.Created_By = item.Created_By ?? 0;
-                var createdUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
-                if (createdUserobj != null)
-                {
-                    checklist.Created_By_Name = createdUserobj.Name;
-                    checklist.Created_By_Initial = createdUserobj.Initial;
-                }
-                var drainAndFill = await drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
-                if (drainAndFill != null)
-                {
-                    var drainAndFillView = mapper.Map<DrainFillViewModel>(drainAndFill);
-                    var drainProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.DrainProductId);
-                    if (drainProduct != null)
-                    {
-                        drainAndFillView.DrainProductNumber = drainProduct.Number;
-                    }
-                    var fillProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.FillProductId);
-                    if (fillProduct != null)
-                    {
-                        drainAndFillView.FillProductNumber = fillProduct.Number;
-                    }
-                    checklist.DrainFill = drainAndFillView;
-                }
-                /* Set template obj */
-                var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
-                if (checklistTemplate != null)
-                {
-                    checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
-                    checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
-                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
-                    checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
-                    checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
-                    checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
-                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
-                    checklist.Checklist_Template_Id = checklistTemplate.Id;
-                }
+        //            var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
+        //            if (modelObj != null)
+        //            {
+        //                checklist.Equipment_Model_Name = modelObj.Name;
+        //            }
+        //            var fabObj = fabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
+        //            if (fabObj != null)
+        //            {
+        //                checklist.Equipment_Fabricate_Name = fabObj.Name;
+        //            }
+        //        }
+        //        checklist.Order_Id = item.Order_Id ?? 0;
+        //        checklist.Offer_Id = item.Offer_Id ?? 0;
+        //        checklist.Updated_On = item.Updated_On;
+        //        checklist.Updated_By = item.Updated_By ?? 0;
+        //        var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
+        //        if (userobj != null)
+        //        {
+        //            checklist.Updated_By_Name = userobj.Name;
+        //            checklist.Updated_By_Initial = userobj.Initial;
+        //        }
+        //        checklist.Created_On = item.Created_On;
+        //        checklist.Created_By = item.Created_By ?? 0;
+        //        var createdUserobj = users.FirstOrDefault(x => x.Id == item.Created_By);
+        //        if (createdUserobj != null)
+        //        {
+        //            checklist.Created_By_Name = createdUserobj.Name;
+        //            checklist.Created_By_Initial = createdUserobj.Initial;
+        //        }
+        //        var drainAndFill = await drainFillRepository.GetSingle(x => x.ChecklistId == checklist.Id);
+        //        if (drainAndFill != null)
+        //        {
+        //            var drainAndFillView = mapper.Map<DrainFillViewModel>(drainAndFill);
+        //            var drainProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.DrainProductId);
+        //            if (drainProduct != null)
+        //            {
+        //                drainAndFillView.DrainProductNumber = drainProduct.Number;
+        //            }
+        //            var fillProduct = allProducts.FirstOrDefault(x => x.Id == drainAndFill.FillProductId);
+        //            if (fillProduct != null)
+        //            {
+        //                drainAndFillView.FillProductNumber = fillProduct.Number;
+        //            }
+        //            checklist.DrainFill = drainAndFillView;
+        //        }
+        //        /* Set template obj */
+        //        var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == item.Checklist_Template_Id);
+        //        if (checklistTemplate != null)
+        //        {
+        //            checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+        //            checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+        //            checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+        //            checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+        //            checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+        //            checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+        //            checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+        //            checklist.Checklist_Template_Id = checklistTemplate.Id;
+        //        }
 
-                if (item.DeviationId != null && item.DeviationId != 0)
-                {
-                    checklist.DeviationId = item.DeviationId;
-                    var deviationObj = allDeviations.FirstOrDefault(x => x.Id == item.DeviationId);
-                    if (deviationObj != null)
-                    {
-                        checklist.DeviationNumber = deviationObj.AutoNumber;
-                        checklist.DeviationTitle = deviationObj.Title;
-                    }
-                }
+        //        if (item.DeviationId != null && item.DeviationId != 0)
+        //        {
+        //            checklist.DeviationId = item.DeviationId;
+        //            var deviationObj = allDeviations.FirstOrDefault(x => x.Id == item.DeviationId);
+        //            if (deviationObj != null)
+        //            {
+        //                checklist.DeviationNumber = deviationObj.AutoNumber;
+        //                checklist.DeviationTitle = deviationObj.Title;
+        //            }
+        //        }
 
-                checklists.Add(checklist);
-            }
+        //        checklists.Add(checklist);
+        //    }
 
-            return checklists;
-        }
+        //    return checklists;
+        //}
 
-        private bool checkUserIncludedInOrder(DTO_OrderSimplifiedModelWithParticipantsAndSharePointId order, int userId)
-        {
-            if (order.Responsible_Id == userId)
-            {
-                return true;
-            }
-            if (order.ProjectLead_Id == userId)
-            {
-                return true;
-            }
-            if (!string.IsNullOrEmpty(order.Participant))
-            {
-                var orderParticipants = new List<int>();
-                try
-                {
-                    orderParticipants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
-                }
-                catch
-                {
-                    orderParticipants = new List<int>();
-                }
-                if (orderParticipants.Contains(userId))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
+        //private bool checkUserIncludedInOrder(DTO_OrderSimplifiedModelWithParticipantsAndSharePointId order, int userId)
+        //{
+        //    if (order.Responsible_Id == userId)
+        //    {
+        //        return true;
+        //    }
+        //    if (order.ProjectLead_Id == userId)
+        //    {
+        //        return true;
+        //    }
+        //    if (!string.IsNullOrEmpty(order.Participant))
+        //    {
+        //        var orderParticipants = new List<int>();
+        //        try
+        //        {
+        //            orderParticipants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
+        //        }
+        //        catch
+        //        {
+        //            orderParticipants = new List<int>();
+        //        }
+        //        if (orderParticipants.Contains(userId))
+        //        {
+        //            return true;
+        //        }
+        //    }
+        //    return false;
+        //}
 
 
         [HttpGet]

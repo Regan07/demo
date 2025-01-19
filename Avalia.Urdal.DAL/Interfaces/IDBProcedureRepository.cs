@@ -58,6 +58,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<MailSentHistoryPaginationModel>> PaginateMailSentHistory(DynamicParameters parameters);
         Task<IEnumerable<SmsSentTrackPaginationModel>> PaginateSmsSentTrack(DynamicParameters parameters);
         Task<IEnumerable<EquipmentPaginationModel>> PaginateEquipments(DynamicParameters parameters);
+        Task UpdateEquipmentPaginationView();
         Task<int> GetPaginateEquipmentsCount(DynamicParameters parameters);
         // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
         Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters);
@@ -157,6 +158,11 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OrderOverviewProvisionReportResult>> GetProvisionReport(DynamicParameters parameters);
 
         Task<IEnumerable<BookingPaginationModel>> PaginateBookings(DynamicParameters parameters);
+        Task<IEnumerable<CertificateProductView>> GetOrderCertificateProducts(DynamicParameters parameters);
+
+        Task<IEnumerable<ServiceContractPaginationModel>> PaginateServiceContracts(DynamicParameters parameters);
+
+        Task<int> GetPaginateServiceContractCount(DynamicParameters parameters);
 
         #region Production
         Task<List<string>> SearchForWINNumber(DynamicParameters parameters);
@@ -167,6 +173,12 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<IEnumerable<AllModuleChecklistPagiantionModel>> PaginateModuleChecklists(DynamicParameters parameters);
 
+        #endregion
+
+        #region LowStockProposal
+        Task<List<DTO_WarehouseOrderItemSimplifiedModel>> GetWarehouseOrderItems();
+        Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers();
+        Task<List<DTO_OrderOverviewSimplifiedModelForLowStock>> GetMaterialsForLowStockProposal();
         #endregion
 
         Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters);

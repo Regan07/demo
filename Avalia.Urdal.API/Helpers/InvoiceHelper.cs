@@ -118,6 +118,11 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return createKid_CustomerNum7_InvoiceNum8_CheckDigit_16Digits(invoiceNumber, customerAccNo);
                 }
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_NOSO)
+                {
+                    string customerKidGeneration = $"0{systemConfiguration.CustomerNumberForKidNumberGeneration.ToString()}"; // Added 0, because 'CustomerNumberForKidNumberGeneration' stores only int!
+                    return createInvoiceKIDNumberForNOSOTemplate(invoiceNumber, customerKidGeneration);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
@@ -357,6 +362,23 @@ namespace Avalia.Urdal.API.Helpers
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
+        }
+
+        private static string createInvoiceKIDNumberForNOSOTemplate(string invoiceNumber, string customerNumberForKid)
+        {
+            int[][] sumTable = { new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9},
+                                 new int[] { 0, 2, 4, 6, 8, 1, 3, 5, 7, 9 }
+                               };
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            invoiceNumber = invoiceNumber.PadLeft(8, '0');
+            string kidNumber = $"9{customerNumberForKid}{invoiceNumber}00";
+
+            var value = checkKidDigit(kidNumber);
+            kidNumber = kidNumber + value;
+            return kidNumber;
         }
 
         private static int checkKidDigit(string _serialNumber)

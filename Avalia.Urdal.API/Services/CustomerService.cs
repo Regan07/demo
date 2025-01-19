@@ -117,6 +117,7 @@ namespace Avalia.Urdal.API.Services
                 contact.Telephone = newObj.Phone;
                 contact.MobilePhone = newObj.Phone;
                 contact.IsActive = true;
+                contact.IsMain = true;
                 await _contactRepository.Add(contact);
             }
 
@@ -239,6 +240,13 @@ namespace Avalia.Urdal.API.Services
 
                 foreach (var item in customers)
                 {
+                    var phoneDialCode = !string.IsNullOrEmpty(item.Phone_Dialcode) ? item.Phone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE;
+                    var phoneWithDialCode = string.Empty;
+                    if (!string.IsNullOrEmpty(item.Phone))
+                    {
+                        phoneWithDialCode = phoneDialCode + " " + item.Phone;
+                    }
+
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Id;
                     worksheet.Cells[$"B{row}"].Value = item.Name;
@@ -246,7 +254,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"D{row}"].Value = item.Custom_Number;
                     worksheet.Cells[$"E{row}"].Value = item.Agreement_Number ?? String.Empty;
                     worksheet.Cells[$"F{row}"].Value = item.Industry ?? String.Empty;
-                    worksheet.Cells[$"G{row}"].Value = item.Phone;
+                    worksheet.Cells[$"G{row}"].Value = phoneWithDialCode; // item.Phone;
                     worksheet.Cells[$"H{row}"].Value = item.Email;
                     worksheet.Cells[$"I{row}"].Value = item.Website;
                     var companyObj = allCompanies.FirstOrDefault(x => x.Id == item.Company_Id);
@@ -320,7 +328,19 @@ namespace Avalia.Urdal.API.Services
 
                         model.Industry = cells[$"F{row}"].Text;
 
-                        model.Phone = cells[$"G{row}"].Text;
+                        var phoneWithDialCode = cells[$"G{row}"].Text;
+
+                       var phoneNumberModel = CommonHelper.SplitPhoneNumber(phoneWithDialCode);
+
+                        if (phoneNumberModel != null)
+                        {
+                            model.Phone_Dialcode = phoneNumberModel.DialCode;
+                            model.Phone = phoneNumberModel.PhoneNumber;
+
+                        } else
+                        {
+                            model.Phone = phoneWithDialCode;
+                        }
 
                         model.Email = cells[$"H{row}"].Text;
 
@@ -407,6 +427,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Agreement_Number = item.Agreement_Number;
                     existingObj.Industry = item.Industry;
                     existingObj.Phone = item.Phone;
+                    existingObj.Phone_Dialcode = string.IsNullOrEmpty(item.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : item.Phone_Dialcode;
                     existingObj.Email = item.Email;
                     existingObj.Invoice_Email = item.Invoice_Email;
                     existingObj.Website = item.Website;
@@ -425,6 +446,8 @@ namespace Avalia.Urdal.API.Services
 
                     existingObj.Country = item.Country;
                     existingObj.CustomerClub = item.CustomerClub;
+
+                    existingObj.CustomerType = string.IsNullOrEmpty(existingObj.OrganizationNumber) ? Constants.CUSTOMER_PRIVATE : Constants.CUSTOMER_BUSINESS;
 
                     if (existingObj.Id == 0)
                     {
@@ -448,7 +471,7 @@ namespace Avalia.Urdal.API.Services
 
                     var _address = await _customerAddressRepository.GetSingle(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id);
 
-                    if (_address == null) _address = new CustomerAddress();
+                    _address ??= new CustomerAddress();
 
                     _address.Address1 = item.Address;
                     _address.Address2 = string.Empty;

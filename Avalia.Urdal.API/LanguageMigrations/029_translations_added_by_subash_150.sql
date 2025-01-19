@@ -1888,3 +1888,30 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overv
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'copyPackageContent', N'Copy contents of the package to the package comment (Max: 20 contents)', N'Hent pakkeinnhold info til kommentar (Maks: 20 innhold)', N'Copy contents of the package to the package comment (Max: 20 contents)', N'Copy contents of the package to the package comment (Max: 20 contents)')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'setEarningAndDiscount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'setEarningAndDiscount', N'Set earning/discount %', N'Set fortjeneste/rabatt %', N'Set earning/discount %', N'Set earning/discount %')
+END
+ELSE 
+    UPDATE [dbo].[Translation] set [No_Value] = 'Set fortjeneste/rabatt %' WHERE [SectionKey] = 'overview' AND [Key] = 'setEarningAndDiscount';
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'productsSelected')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'productsSelected', N'You have selected {productCount} products for update.', N'You have selected {productCount} products for update.', N'You have selected {productCount} products for update.', N'You have selected {productCount} products for update.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'updateRowsForBulkEarnAndDiscount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'updateRowsForBulkEarnAndDiscount', N'Update {productCount} rows.', N'Oppdater {productCount} varelinjer.', N'Update {productCount} rows.', N'Update {productCount} rows.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'selectAtleastOne')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'selectAtleastOne', N'Select at least 1 row', N'Velg minst 1 varelinje', N'Select at least 1 row', N'Select at least 1 row')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overviewEarnAndDiscount' AND [Key] = 'updateWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overviewEarnAndDiscount', N'updateWarning', N'The earning/discount will be applied to all selected rows. Existing values will be overwritten.', N'Fortjeneste/rabatt vil bli satt for alle valgte varelinjer. Eksisterende verdier vil bli overskrevet.', N'The earning/discount will be applied to all selected rows. Existing values will be overwritten.', N'The earning/discount will be applied to all selected rows. Existing values will be overwritten.')
+END;

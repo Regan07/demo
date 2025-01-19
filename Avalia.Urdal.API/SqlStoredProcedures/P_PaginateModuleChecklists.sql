@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateModuleChecklists]
+﻿CREATE OR ALTER  PROCEDURE [dbo].[P_PaginateModuleChecklists]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -29,7 +29,11 @@
 	@module_checklist_id int, -- orderChecklistId, inspectionChecklistid, equipmentChecklsitId
 	@fromCustomerPortal int,
 	@userId int,
-	@checklistTemplateIds NVARCHAR(max)
+	@checklistTemplateIds NVARCHAR(max),
+	@controlTypeIds NVARCHAR(max),
+	@inspectionFilterApplied int,
+	@inspectionIds NVARCHAR(max)
+
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -77,6 +81,9 @@ BEGIN
 		Results.DrainFill_FillQty,
 		Results.DrainFill_DrainProductNumber,
 		Results.DrainFill_FillProductNumber,
+		Results.ControlTypeId,
+		Results.LastInspected,
+		Results.NextInspection,
 		Deviation.AutoNumber as DeviationNumber,
 		Deviation.Title as DeviationTitle,
 		CreatedByUser.Name as Created_By_Name,
@@ -161,7 +168,10 @@ BEGIN
 					0 as DrainFill_DrainQty,
 					0 as DrainFill_FillQty,
 					'''' as DrainFill_DrainProductNumber,
-					'''' as DrainFill_FillProductNumber
+					'''' as DrainFill_FillProductNumber,
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
 
 					FROM OrderChecklist
 					where (@module = 0 OR @module = 1 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = OrderChecklist.Order_Id))
@@ -177,8 +187,8 @@ BEGIN
 					OfferChecklist.IncludeFillAndDrain,
 					OfferChecklist.HasOpenDeviation,
 					OfferChecklist.ChecklistProgressPercentage,
-					0 as ShowWarningForOverview,
-					'''' as OrderOverviewProducts,
+					OfferChecklist.ShowWarningForOverview,
+					OfferChecklist.OrderOverviewProducts,
 					OfferChecklist.NameEdited,
 					OfferChecklist.Created_On,
 					OfferChecklist.Created_By,
@@ -200,7 +210,11 @@ BEGIN
 					0 as DrainFill_DrainQty,
 					0 as DrainFill_FillQty,
 					'''' as DrainFill_DrainProductNumber,
-					'''' as DrainFill_FillProductNumber
+					'''' as DrainFill_FillProductNumber,
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
+
 					FROM OfferChecklist
 					where (@module = 0 OR @module = 4 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = OfferChecklist.Offer_Id))
  
@@ -239,15 +253,24 @@ BEGIN
 					[DrainFill].DrainQty as DrainFill_DrainQty,
 					[DrainFill].FillQty as DrainFill_FillQty,
 					DrainProduct.Number as DrainFill_DrainProductNumber,
-					FillProduct.Number as DrainFill_FillProductNumber
+					FillProduct.Number as DrainFill_FillProductNumber,
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
+
 					FROM EquipmentChecklist
 					OUTER APPLY (SELECT TOP 1 * FROM DrainFill WHERE DrainFill.ChecklistId = EquipmentChecklist.Id AND DrainFill.[ModuleId] = 3 ORDER BY DrainFill.Id) DrainFill
 					LEFT JOIN [Product] as DrainProduct on DrainProduct.Id = [DrainFill].DrainProductId
 					LEFT JOIN [Product] as FillProduct on FillProduct.Id = [DrainFill].FillProductId
 					where (@module = 0 OR
-						(@module = 3 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = EquipmentChecklist.Equipment_Id)) OR
-						(@module = 1 AND (Equipment_Id IN (SELECT Equipment_Id FROM [OrderEquipment] Where Order_Id = @module_record_id))) OR --  AND [EquipmentChecklist].Order_Id = @module_record_id
-						(@module = 4 AND (Equipment_Id IN (SELECT Equipment_Id FROM [OfferEquipment] Where Offer_Id = @module_record_id))) -- AND [EquipmentChecklist].Offer_Id = @module_record_id
+						(@module = 3 AND 
+							((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = EquipmentChecklist.Equipment_Id)) OR
+						(@module = 1 AND
+							(Equipment_Id IN (SELECT Equipment_Id FROM [OrderEquipment] Where Order_Id = @module_record_id)
+							AND (EquipmentChecklist.Order_Id = 0 OR EquipmentChecklist.Order_Id = @module_record_id))) OR
+						(@module = 4 AND 
+							(Equipment_Id IN (SELECT Equipment_Id FROM [OfferEquipment] Where Offer_Id = @module_record_id)
+							AND (EquipmentChecklist.Offer_Id = 0 OR EquipmentChecklist.Offer_Id = @module_record_id)))
 					)
  
 				UNION ALL
@@ -284,7 +307,11 @@ BEGIN
 					0 as DrainFill_DrainQty,
 					0 as DrainFill_FillQty,
 					'''' as DrainFill_DrainProductNumber,
-					'''' as DrainFill_FillProductNumber
+					'''' as DrainFill_FillProductNumber,
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
+
 					FROM HseChecklist
 					where (@module = 11)
  
@@ -322,7 +349,11 @@ BEGIN
 					[DrainFill].DrainQty as DrainFill_DrainQty,
 					[DrainFill].FillQty as DrainFill_FillQty,
 					DrainProduct.Number as DrainFill_DrainProductNumber,
-					FillProduct.Number as DrainFill_FillProductNumber
+					FillProduct.Number as DrainFill_FillProductNumber,
+					Inspection.TypeId as ControlTypeId,
+					Inspection.Date as LastInspected,
+					Inspection.NextInspection as NextInspection
+
 					FROM InspectionChecklist
 					LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
 					LEFT JOIN Inspection on Inspection.Id = InspectionChecklist.Inspection_Id
@@ -378,6 +409,8 @@ BEGIN
 		LEFT JOIN [Customer] on [Customer].Id = Results2.Customer_Id
 		Where 
 			(@customerId = 0 OR Results2.Customer_Id = @customerId)
+			AND (@controlTypeIds = '''' OR Results2.ControlTypeId In (SELECT value FROM OPENJSON(@controlTypeIds)))
+			AND @inspectionFilterApplied = 0 OR (@inspectionFilterApplied = 1 AND Results2.Inspection_Id In (SELECT value FROM OPENJSON(@inspectionIds)))
 		ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N'
 		OFFSET @offset ROWS  
 		FETCH NEXT @limit ROWS ONLY'
@@ -386,11 +419,11 @@ BEGIN
     N'@offset int, @limit int, @search NVARCHAR(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @customerId int, @module int, @categoryIds NVARCHAR(max), 
 	@periodIds NVARCHAR(max), @status int, @inspectionType int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), 
 	@created_from datetime, @created_till datetime, @updated_from datetime, @updated_till datetime, @deadline_from datetime, @deadline_till datetime,
-	@module_record_id int, @module_checklist_id int, @checklistTemplateIds NVARCHAR(max), @fromCustomerPortal int, @userId int',
+	@module_record_id int, @module_checklist_id int, @checklistTemplateIds NVARCHAR(max), @fromCustomerPortal int, @userId int, @controlTypeIds NVARCHAR(max), @inspectionFilterApplied int, @inspectionIds NVARCHAR(max)',
     @offset, @limit, @search, @sortcolumn, @sortOrder, @user_id, @customerId, @module, @categoryIds,
 	@periodIds, @status, @inspectionType, @createdByIds, @updatedByIds, @assignedToIds, 
 	@created_from, @created_till, @updated_from, @updated_till, @deadline_from, @deadline_till,
-	@module_record_id, @module_checklist_id, @checklistTemplateIds, @fromCustomerPortal, @userId;
+	@module_record_id, @module_checklist_id, @checklistTemplateIds, @fromCustomerPortal, @userId, @controlTypeIds, @inspectionFilterApplied, @inspectionIds;
  
 	EXEC sp_recompile P_PaginateModuleChecklists
  

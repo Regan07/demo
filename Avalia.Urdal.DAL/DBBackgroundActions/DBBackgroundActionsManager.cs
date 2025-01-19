@@ -42,6 +42,19 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
         }
 
+        public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
+        {
+            if(oldObject != null && newObject != null)
+            {
+                int recordId = GetIntPropertyValue(oldObject, "Id");
+                if (recordId > 0)
+                {
+                    IDBAuditLogServices dBAuditLogServices = new DBAuditLogServices(_configuration, _connectionStringProvider);
+                    Hangfire.BackgroundJob.Enqueue(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject));
+                }
+            }
+        }
+
         private async Task DoEquipmentDatesUpdate<T>(string dbName, string connectionStringId, T obj)
         {
             IEquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);
@@ -89,7 +102,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     {
                         int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
                         int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
-                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
+                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.ReceivedDate));
                         if (historyId != 0 && productId != 0)
                         {
                             Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
@@ -227,6 +240,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                 case nameof(EquipmentType):
                 case nameof(EquipmentFabricate):
                 case nameof(Customer):
+                case nameof(CustomerPriority):
                 case nameof(CustomerEquipment):
                 case nameof(EquipmentCategory):
                 case nameof(Building):

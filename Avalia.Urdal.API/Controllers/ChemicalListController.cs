@@ -217,7 +217,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (!string.IsNullOrEmpty(chemicalList.Risk_Ids))
                         {
                             var riskIds = JsonConvert.DeserializeObject<List<int>>(chemicalList.Risk_Ids);
-                            if (riskIds != null && riskIds.Count > 0)
+                            if (riskIds != null && riskIds.Any())
                             {
                                 var riskObjs = allRisks.Where(x => riskIds.Contains(x.Id));
                                 if (riskObjs != null & riskObjs.Count() > 0)
@@ -233,10 +233,10 @@ namespace Avalia.Urdal.API.Controllers
                         if (!string.IsNullOrEmpty(chemicalList.Category_Ids))
                         {
                             var categoryIds = JsonConvert.DeserializeObject<List<int>>(chemicalList.Category_Ids);
-                            if (categoryIds != null && categoryIds.Count > 0)
+                            if (categoryIds != null && categoryIds.Any())
                             {
                                 var categoryObjs = allCategories.Where(x => categoryIds.Contains(x.Id));
-                                if (categoryObjs != null & categoryObjs.Count() > 0)
+                                if (categoryObjs != null & categoryObjs.Any())
                                 {
                                     category = String.Join(", ", categoryObjs.Select(x => x.Name).ToArray());
                                 }
@@ -249,10 +249,10 @@ namespace Avalia.Urdal.API.Controllers
                         if (!string.IsNullOrEmpty(chemicalList.Danger_Ids))
                         {
                             var dangerIds = JsonConvert.DeserializeObject<List<int>>(chemicalList.Danger_Ids);
-                            if (dangerIds != null && dangerIds.Count > 0)
+                            if (dangerIds != null && dangerIds.Any())
                             {
                                 var dangerObjs = allDangers.Where(x => dangerIds.Contains(x.Id));
-                                if (dangerObjs != null & dangerObjs.Count() > 0)
+                                if (dangerObjs != null & dangerObjs.Any())
                                 {
                                     danger = String.Join(", ", dangerObjs.Select(x => x.Name).ToArray());
                                 }
@@ -310,21 +310,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@revision_to", paginationRequest.Revision_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Revision_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
             var riskIds = string.Empty;
-            if (paginationRequest.Risk_Ids != null && paginationRequest.Risk_Ids.Count > 0)
+            if (paginationRequest.Risk_Ids != null && paginationRequest.Risk_Ids.Any())
             {
                 riskIds = JsonConvert.SerializeObject(paginationRequest.Risk_Ids);
             }
             parameters.Add("@riskIds", riskIds);
 
             var dangerIds = string.Empty;
-            if (paginationRequest.Danger_Ids != null && paginationRequest.Danger_Ids.Count > 0)
+            if (paginationRequest.Danger_Ids != null && paginationRequest.Danger_Ids.Any())
             {
                 dangerIds = JsonConvert.SerializeObject(paginationRequest.Danger_Ids);
             }
             parameters.Add("@dangerIds", dangerIds);
 
             var categoryIds = string.Empty;
-            if (paginationRequest.Category_Ids != null && paginationRequest.Category_Ids.Count > 0)
+            if (paginationRequest.Category_Ids != null && paginationRequest.Category_Ids.Any())
             {
                 categoryIds = JsonConvert.SerializeObject(paginationRequest.Category_Ids);
             }

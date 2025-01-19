@@ -48,6 +48,8 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_DG { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_Cost { get; set; }
 
         public int? Total { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectName { get; set; }
         public int ProjectNumber { get; set; }
         public int? UpcomoingTaskId { get; set; }
+        public bool? IsMyOrder { get; set; }
         public int? Total_UninvoicedRows_Count { get; set; }
         public DateTime? UpcomoingTaskDueDate { get; set; }
         public DateTime? LastSmsSent { get; set; }

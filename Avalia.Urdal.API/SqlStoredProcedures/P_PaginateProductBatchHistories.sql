@@ -24,6 +24,7 @@ BEGIN
 	ProductStockHistory.BatchNumber,
 	ProductStockHistory.Qty,
 	ProductStockHistory.Date,
+	IIF(ProductStockHistory.ReceivedDate is null, ProductStockHistory.Date, ProductStockHistory.ReceivedDate) as ReceivedDate,
 	ProductStockHistory.LocationName as LocationName,
 	ProductStockHistory.FromLocation as FromLocationId,
 	ProductStockHistory.FromLocationName as FromLocationName,
@@ -47,9 +48,10 @@ BEGIN
 	IIF(ProductStockHistory.Type = 'warehouse', 
 		(Select Customer.Name FROM Customer Where Customer.Id = 
 				(Select WarehouseOrder.SupplierId FROM WarehouseOrder Where WarehouseOrder.Id = ProductStockHistory.OrderId)
-				), (Select Customer.Name FROM Customer Where Customer.Id = 
+				), 
+				IIF(ProductStockHistory.Type = 'ccsheet', '', (Select Customer.Name FROM Customer Where Customer.Id = 
 				(Select [Order].CustomerId FROM [Order] Where [Order].Id = ProductStockHistory.OrderId)
-				)) as CustomerName
+				))) as CustomerName
 
 	FROM ProductStockHistory
 	LEFT JOIN Warehouse On Warehouse.Id = ProductStockHistory.WarehouseId
@@ -69,6 +71,7 @@ BEGIN
 	Records.BatchNumber,
 	Records.Qty,
 	Records.Date,
+	Records.ReceivedDate,
 	Records.LocationName,
 	FromLocationId,
 	FromLocationName,
@@ -101,6 +104,8 @@ BEGIN
 	CASE WHEN @sortcolumn = 'qty' AND @order = 1 THEN Qty END DESC,
 	CASE WHEN @sortcolumn = 'date' AND @order = 0 THEN Date END ASC,
 	CASE WHEN @sortcolumn = 'date' AND @order = 1 THEN Date END DESC,
+	CASE WHEN @sortcolumn = 'receiveddate' AND @order = 0 THEN ReceivedDate END ASC,
+	CASE WHEN @sortcolumn = 'receiveddate' AND @order = 1 THEN ReceivedDate END DESC,
 	CASE WHEN @sortcolumn = 'fromlocationname' AND @order = 0 THEN FromLocationName END ASC,
 	CASE WHEN @sortcolumn = 'fromlocationname' AND @order = 1 THEN FromLocationName END DESC,
 	CASE WHEN @sortcolumn = 'customername' AND @order = 0 THEN CustomerName END ASC,

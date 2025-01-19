@@ -11,7 +11,8 @@
 	@status varchar(MAX),
 	@createdOnFrom datetime,
 	@projectLeadIds varchar(max),
-	@createdOnTill datetime
+	@createdOnTill datetime,
+	@servicecontractid int
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -46,7 +47,11 @@ BEGIN
 
 
 	-- QUERY TO RETURN RECORDS
-	SET @SqlQuery = 'select * from (
+	SET @SqlQuery = 'select Results_3.*,
+				offerHistory.UpdatedOn As OfferSentAt,
+				offerHistory2.Type As FollowupSentType,
+				offerHistory2.UpdatedOn As FollowupSent
+			from (
 			select *, 
 				ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum,
 				count(Id) over() as Total
@@ -92,6 +97,7 @@ BEGIN
 						(@customerid = 0 OR @customerid = [Offer].Customer_Id) -- customer filter
 						AND (@leadId = 0 OR @leadId = [Offer].LeadId) -- lead filter
 						AND (@typeId = 0 OR @typeId = [Offer].Type) -- type filter
+						AND (@servicecontractid = 0 OR @servicecontractid = [Offer].ServiceContractId) -- service contract filter
 						AND (@status = '''' OR ([Offer].Status IN (SELECT value FROM OPENJSON(@status))))
 						AND (@projectLeadIds = '''' OR ([Offer].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectLeadIds))))
 						AND (@createdOnFrom IS NULL OR [Offer].Created_On >= @createdOnFrom)
@@ -99,10 +105,18 @@ BEGIN
 						' +  + '
 					)) as Results_2
 					' + @CommonSearchQuery +') as Results_3
-					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)';
+					LEFT JOIN (
+						SELECT OfferId, UpdatedOn FROM (SELECT OfferId, UpdatedOn, ROW_NUMBER() OVER (PARTITION BY OfferId ORDER BY UpdatedOn DESC) AS rn FROM OfferHistory WHERE IsFollowUp IS NULL) AS RankedMail WHERE rn = 1
+					) AS offerHistory ON offerHistory.OfferId = Results_3.Id
+					LEFT JOIN (
+						SELECT OfferId, UpdatedOn, Type FROM (SELECT OfferId, UpdatedOn, Type, ROW_NUMBER() OVER (PARTITION BY OfferId ORDER BY UpdatedOn DESC) AS rn FROM OfferHistory WHERE IsFollowUp = 1 ) AS RankedMail WHERE rn = 1
+					) AS offerHistory2 ON offerHistory2.OfferId = Results_3.Id
+					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+					ORDER BY RowNum
+					';
 
- EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max)',
-                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @status, @createdOnFrom, @createdOnTill, @projectLeadIds
+ EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerid int, @leadId int, @typeId int, @servicecontractid int, @status varchar(MAX), @createdOnFrom datetime, @createdOnTill datetime, @projectLeadIds varchar(max)',
+                                @offset, @limit, @search, @sortcolumn, @sortOrder, @customerid, @leadId, @typeId, @servicecontractid, @status, @createdOnFrom, @createdOnTill, @projectLeadIds
 
 EXEC sp_recompile P_PaginateOffers
 

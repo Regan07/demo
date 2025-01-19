@@ -21,6 +21,23 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
+
+        public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
+        {
+            var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
+
+            if (!string.IsNullOrEmpty(phoneNumber) && match.Success)
+            {
+                return new GlobalPhoneNumberModel
+                {
+                    DialCode = "+" + match.Groups[1].Value, // Prepend '+' to the country code
+                    PhoneNumber = match.Groups[2].Value.Replace(" ", "") // Remove spaces from the phone number
+                };
+            }
+
+            return null;
+        }
+
         public static string RgbaToHex(string rgba)
         {
             // Remove "rgba(" and ")" from the input string
@@ -1302,7 +1319,7 @@ namespace Avalia.Urdal.API.Helpers
             // Use a verbatim string literal for conciseness
             return $@"
             <!DOCTYPE html>
-            <html lang=""en"">
+            <html>
             <head>
                 <meta charset=""UTF-8"">
                 <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
@@ -1313,7 +1330,7 @@ namespace Avalia.Urdal.API.Helpers
             </html>";
         }
 
-        public static bool IsHtmlValid (string htmlContent)
+        public static bool IsHtmlValid(string htmlContent)
         {
             try
             {
@@ -1333,6 +1350,52 @@ namespace Avalia.Urdal.API.Helpers
             var dateFormatted = date.ToString(format, provider);
 
             return dateFormatted;
+        }
+
+        public static decimal Truncate(decimal d, byte decimals)
+        {
+            decimal r = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
+            if (d > 0 && r > d)
+            {
+                return r - new decimal(1, 0, 0, false, decimals);
+            }
+            else if (d < 0 && r < d)
+            {
+                return r + new decimal(1, 0, 0, false, decimals);
+            }
+            return r;
+        }
+        public static string EscapeSemicolonForInvoiceFactoring(string val, int length)
+        {
+            if (!string.IsNullOrEmpty(val))
+            {
+                if (val.Contains(";"))
+                {
+                    val = val.Replace(";", " ");
+                }
+                if (length > 0)
+                {
+                    return LimitString(val, length);
+                }
+                else
+                {
+                    return val;
+                }
+            }
+            else
+            {
+                return string.Empty;
+
+            }
+        }
+
+        public static string LimitString(string val, int length)
+        {
+            if (!string.IsNullOrEmpty(val) && val.Length > length)
+            {
+                return val.Substring(0, length);
+            }
+            return val;
         }
 
     }

@@ -47,19 +47,26 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
                     id = r.Key.resourceId.ToString(),
                     title = r.Key.title
                 });
+
+                var addedEventIds = new List<string>();
                 foreach (var item in _resources)
                 {
                     var _events = result.Where(x => x.resourceId == item.id && !invalidOrderStatusIdsForCalendar.Contains(x.status ?? 0));
                     foreach (var subItem in _events)
                     {
-                        resourceEvents.Add(new ResourceEvent
+                        //  if (!addedEventIds.Contains(subItem.eventId))
                         {
-                            id = subItem.eventId,
-                            start = subItem.startDate,
-                            end = subItem.endDate,
-                            title = $"{subItem.number} - {subItem.name}",
-                            resourceIds = subItem.resourceId
-                        });
+                            addedEventIds.Add(subItem.eventId);
+
+                            resourceEvents.Add(new ResourceEvent
+                            {
+                                id = subItem.eventId,
+                                start = subItem.startDate,
+                                end = subItem.endDate,
+                                title = $"{subItem.number} - {subItem.name}",
+                                resourceIds = subItem.resourceId
+                            });
+                        }
                     }
                 }
                 respons.resources = _resources;

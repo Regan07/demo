@@ -30,6 +30,7 @@
         CHANGELOG = 100,
         BOOKING = 26,
         CONTACT = 27,
+        SERVICECONTRACT = 28,
         //
         FOOTER = 999
     }

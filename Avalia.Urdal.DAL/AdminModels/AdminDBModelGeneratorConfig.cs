@@ -213,5 +213,15 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual int TenantId { get; set; }
         public virtual string MailId { get; set; }
     }
+
+    [Table("OpenCallbackConfig", Schema = "dbo")]
+    public partial class OpenCallbackConfig
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Domain { get; set; }
+        public virtual string UniqueToken { get; set; }
+    }
 }
 

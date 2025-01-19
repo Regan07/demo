@@ -19,6 +19,7 @@ using System.Threading.Tasks;
 using GoApi.Core.Global;
 using GoApi.Dimension;
 using Avalia.Urdal.DAL.AdminModels;
+using GoApi.Invoices;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -46,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PowerOfficeDepartmentCode> _powerOfficeDepartmentCodeRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<Project> _projectsRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
         public PowerOfficeServices(
@@ -72,6 +74,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<PowerOfficeDepartmentCode> powerOfficeDepartmentCodeRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<Project> projectsRepository,
             IPricesCalculationServices pricesCalculationServices
             )
         {
@@ -96,6 +99,7 @@ namespace Avalia.Urdal.API.Services
             _powerOfficeDepartmentCodeRepository = powerOfficeDepartmentCodeRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _equipmentRepository = equipmentRepository;
+            _projectsRepository = projectsRepository;
             _pricesCalculationServices = pricesCalculationServices;
 
             //TestPO();
@@ -497,7 +501,7 @@ namespace Avalia.Urdal.API.Services
             _customer.Name = (customerFromDb.Name ?? "");
 
             var tenantDomain = _authServices.GetDomain();
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "urdklima_no")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
             {
                 _customer.Code = customerFromDb.Custom_Number ?? 0;
             }
@@ -649,6 +653,7 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     newProject = api.Project.Get(projectPoId);
+                    _logger.LogInfo("getting new project was called for id " + projectPoId);
                 }
                 catch
                 {
@@ -681,6 +686,29 @@ namespace Avalia.Urdal.API.Services
             {
                 newProject.Code = order.Number.ToString();
             }
+
+            //set parent project code
+            if (order != null && order.Project_Id != null && order.Project_Id != 0)
+            {
+                var digitoolProjectObj = await _projectsRepository.GetById((int)order.Project_Id);
+                if (digitoolProjectObj != null && !string.IsNullOrEmpty(digitoolProjectObj.PowerOfficeId))
+                {
+                    var poProjectId = CommonHelper.ParseStringToLong(digitoolProjectObj.PowerOfficeId);
+                    if (poProjectId != 0)
+                    {
+                        try
+                        {
+                            var poProject = api.Project.Get(poProjectId);
+                            if (poProject != null)
+                            {
+                                newProject.ParentProjectCode = poProject.Code;
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+
             string orderName = order.Name;
             if (string.IsNullOrEmpty(orderName) && order.Number != null)
             {
@@ -712,6 +740,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             //newProject.DepartmentCode = 
+            _logger.LogInfo("order payload: " + JsonConvert.SerializeObject(newProject));
             return api.Project.Save(newProject).Id.ToString();
         }
 
@@ -1316,11 +1345,11 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
             {
                 outgoingInvoice.CustomMatchingReference = invoiceObj.Number.ToString();
             }
-            else if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            else if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
             {
                 var referenceInvoiceObj = await _invoicesRepository.GetById(invoiceObj.Invoice_Ref ?? 0);
                 if (referenceInvoiceObj != null)
@@ -1419,7 +1448,6 @@ namespace Avalia.Urdal.API.Services
                     //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
                     //    vatCode = _powerOfficeConfiguration.CreditVatCode;
                     //}
-
                     invoiceItem.AccountCode = accountCode;//
                     if (item.VatCode != null)
                     {
@@ -1722,7 +1750,6 @@ namespace Avalia.Urdal.API.Services
                     _product.SalesAccount = saleAccountObj.AccountNumber;
                 }
             }
-
             //if
             //var unitObj = _productUnitsRepository.GetById(product.UnitId);
 

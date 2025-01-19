@@ -229,7 +229,7 @@ namespace Avalia.Urdal.API.Services
                                 catch (Exception) { }
                             }
 
-                            if (readingDatas != null && readingDatas.Count > 0)
+                            if (readingDatas != null && readingDatas.Any())
                             {
                                 var maxTemperature = readingDatas.Where(x =>x.temperature != null).Max(x => x.temperature.value);
                                 lineChartItemForTemperature.Data.Add(maxTemperature);
@@ -240,8 +240,8 @@ namespace Avalia.Urdal.API.Services
                             }
                             else
                             {
-                                lineChartItemForTemperature.Data.Add((decimal)lastTemparatureValue);
-                                lineChartItemForBattery.Data.Add((decimal)lastBatteryValue);
+                                lineChartItemForTemperature.Data.Add(lastTemparatureValue);
+                                lineChartItemForBattery.Data.Add(lastBatteryValue);
                             }
                         }
                         temperatureChart.LineChartItems.Add(lineChartItemForTemperature);

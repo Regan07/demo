@@ -28,6 +28,14 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
+using System.Text;
+using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.AspNetCore.Hosting;
+using Avalia.Urdal.API.Services;
+using System.IO.Compression;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using System.CodeDom;
+using NuGet.Packaging;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -57,6 +65,14 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Project> _projectsRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepository;
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IDBRepository<OrderHistory> _orderHistory;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<CommonSetting> _settingsRepository;
+        private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
+        private readonly IDBRepository<PackingListItem> _packingListItemRepository;
 
         private readonly ICurrencyServices _currencyServices;
 
@@ -67,6 +83,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOutlookServices _outlookServices;
         private readonly IOrderServices _orderServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
+        private readonly IPdfMergerServices _pdfMergerServices;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -100,7 +117,16 @@ namespace Avalia.Urdal.API.Controllers
             IOrderServices orderServices,
             IOutlookServices outlookServices,
             INotificationHangfireServices notificationHangfireServices,
-            IMapper mapper
+            IMapper mapper,
+            IPdfMergerServices pdfMergerServices,
+            IDBRepository<CommonSetting> commonSettingRepository,
+            IWebHostEnvironment hostingEnvironment,
+            IDBRepository<OrderHistory> orderHistory,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<CommonSetting> settingsRepository,
+            IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
+            IDBRepository<Inspection> inspectionRepository,
+            IDBRepository<PackingListItem> packingListItemRepository
            )
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
@@ -132,6 +158,15 @@ namespace Avalia.Urdal.API.Controllers
             _outlookServices = outlookServices;
             _notificationHangfireServices = notificationHangfireServices;
             _mapper = mapper;
+            _pdfMergerServices = pdfMergerServices;
+            _commonSettingRepository = commonSettingRepository;
+            _hostingEnvironment = hostingEnvironment;
+            _orderHistory = orderHistory;
+            _systemConfigurationRepository = systemConfigurationRepository;
+            _settingsRepository = settingsRepository;
+            _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
+            _inspectionRepository = inspectionRepository;
+            _packingListItemRepository = packingListItemRepository;
         }
 
         [HttpGet]
@@ -310,6 +345,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
 
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
+
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
@@ -341,6 +378,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
 
             parameters.Add("@bookingsentconfirmation", paginationRequest.BookingSentConfirmation ?? 0);
+            parameters.Add("@servicecontractid", paginationRequest.ServiceContractId ?? 0);
 
             // LatestBookingStatus
             string latestBookingStatusIds = string.Empty;
@@ -667,6 +705,19 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return createdOrderIds;
+        }
+
+        [HttpPost]
+        [Route("create_store_sale")]
+        public async Task<Order> CreateOrders([FromBody] Order order)
+        {
+            return await _orderServices.CreateStoreSaleOrder(order);
+        }
+
+        [HttpGet("get_product_with_stock/{value}")]
+        public async Task<ActionResult<ProductsViewWithStock>> GetProductWithStock(string value)
+        {
+            return await _orderServices.GetProductView(value);
         }
 
         [HttpPost]
@@ -1209,6 +1260,18 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (model.order_ids != null && model.order_ids.Any())
                 {
+                    if (model.FromResourcePlanner == true)
+                    {
+                        if (model.order_ids.Count > 0)
+                        {
+                            foreach (var orderid in model.order_ids)
+                            {
+                                var orderObj = await _dBRepository.GetById(orderid);
+                                orderObj.IsCloned = true;
+                                await _dBRepository.Update(orderObj);
+                            }
+                        }
+                    } 
                     await _orderServices.CopyOrder(model);
                  
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
@@ -1714,6 +1777,55 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("update_mystatus/{id}")]
+        public async Task<ActionResult<Order>> UpdateMyStatus(
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
+            int id, string type, int userid, int status)
+        {
+            var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+            var order = await _dBRepository.GetById(id);
+            if (order != null)
+            {
+                Order newObj = new Order();
+                var responsibleStatus = !string.IsNullOrEmpty(order.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status) : null;
+                var participantStatus = !string.IsNullOrEmpty(order.Participant_Status) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status) : null;
+
+                if (type == "participant" && participantStatus != null)
+                {
+                    foreach (var orderState in participantStatus)
+                    {
+                        if (orderState.userid == userid)
+                        {
+                            orderState.state = status;
+                        }
+                    }
+                    order.Participant_Status = JsonConvert.SerializeObject(participantStatus);
+                    order = _orderServices.validateOrderParticipantAndResponsible(order);
+                    newObj = await _dBRepository.Update(order);
+                }
+
+                if (type == "responsible" && responsibleStatus != null)
+                {
+                    if (responsibleStatus.userid == userid)
+                    {
+                        responsibleStatus.state = status;
+                        order.Responsible_Id = userid;
+                        order.Responsible_Status = JsonConvert.SerializeObject(responsibleStatus);
+                    }
+                    order = _orderServices.validateOrderParticipantAndResponsible(order);
+                    newObj = await _dBRepository.Update(order);
+                    //newObj = await updateOrderStatus(order, status, systemObj);
+                }
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         private async Task<Order> updateOrderStatus(Order order, int status, SystemConfiguration systemObj)
         {
             if (order != null)
@@ -1872,7 +1984,7 @@ namespace Avalia.Urdal.API.Controllers
             await Task.Run(() => _orderServices.SendOrderStatusToProjectLeader(null, newObj));
 
             //auto add products
-            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
+            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null, copySubModuleRecordsSelect.set_cost_as_zero == true);
 
             //add history
             await _orderServices.AddHistory(newObj, "Created from offer");
@@ -2133,11 +2245,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("modify_orderoverview_from_checklist/{orderId}")]
+        [Route("modify_overview_from_checklist/{orderchecklist_id}/{orderId}")]
         public async Task ModifyOrderOverviewFromChecklist([FromServices] IOrderOverviewServices orderOverviewServices,
-            int orderId, List<ChecklistOrderOverviewModel> models)
+            int orderId,
+            int orderchecklist_id, 
+            List<ChecklistOrderOverviewModel> models)
         {
-            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(orderId, models);
+            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(orderId, orderchecklist_id, models);
         }
 
 
@@ -2160,117 +2274,37 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("pdf_share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IMailShareHangfireServices mailShareHangfireServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
              int order_id,
              ShareAttachment share)
         {
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + share.FileName;
-            if (!System.IO.File.Exists(filePath))
-            {
-                return false;
-            }
-            List<AttachmentModel> attachments = new List<AttachmentModel>();
-            AttachmentModel attachment = new AttachmentModel();
-            attachment.OriginalFileName = Path.GetFileName(filePath);
-            if (!string.IsNullOrEmpty(share.VisibleFileName))
-            {
-                attachment.OriginalFileName = share.VisibleFileName;
-            }
-
-            attachment.PhysicalPath = filePath;
-            attachments.Add(attachment);
-            // add attached files to mail
-            string storagePath = getSaleOrderTempLocation(order_id, Constants.ATTACHMENT_SALE);
-            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
-            // to be included on mail attachment
-            if (Directory.Exists(storagePathSP))
-            {
-                foreach (string file in Directory.EnumerateFiles(storagePathSP))
-                {
-                    AttachmentModel attachmentSub = new AttachmentModel();
-                    attachmentSub.OriginalFileName = Path.GetFileName(file);
-                    attachmentSub.PhysicalPath = file;
-                    attachments.Add(attachmentSub);
-                }
-            }
-
-            // to be included on sharepoint while sync
-            List<string> filePaths = new List<string>();
-            if (Directory.Exists(storagePath))
-            {
-                foreach (string file in Directory.EnumerateFiles(storagePath))
-                {
-                    filePaths.Add(file);
-                }
-            }
-
-            string body = string.Empty;
-            if (!string.IsNullOrEmpty(share.Body))
-            {
-                body = share.Body;
-            }
-
-            var fromUser = share.FromMailAddress;
-            if (string.IsNullOrEmpty(fromUser))
-            {
-                fromUser = _smtpConfiguration.From;
-            }
-
-
             var getOrder = await _dBRepository.GetById(order_id);
-
-            if(getOrder == null)
+            if (getOrder == null)
             {
-                getOrder = new Order();
+                return NotFound();
             }
-
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            // await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
-
-            //add history
-            string receipents = share.To != null ? JsonConvert.SerializeObject(share.To) : null;
-            await _orderServices.AddHistory(getOrder, "SentConfirmation", receipents, mailId);
-
-            //add mail history tracking
-            await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, getOrder.Id, fromUser, share.To, null, null, share.Subject, body, mailId, 0);
+            // If not already folder created
+            getOrder = await _moduleFolderServices.SyncOrderFolder(getOrder);
+            getOrder = await _dBRepository.Update(getOrder);
 
 
-            if (getOrder != null && (filePaths != null && filePaths.Count > 0))
-            {
-                var userId = _authServices.GetUserId();
-                Dictionary<string, object> props = new Dictionary<string, object>();
-                props.Add("Name", "FileLeafRef");
+            var dbName = _authServices.GetDbName();
+            var userId = _authServices.GetUserId();
+            var lang = _authServices.GetSystemLang();
+            var webRootPath = _hostingEnvironment.WebRootPath;
+            bool include_checklists = share.ReportType == 3;
 
-                // If not already folder created
-                getOrder = await _moduleFolderServices.SyncOrderFolder(getOrder);
-                getOrder = await _dBRepository.Update(getOrder);
+            var model = new HtmlContentModel() {
+                Content = share.Content,
+                FileName = share.FileName,
+                ReportType = share.ReportType
+            };
 
-                // Upload files to order sharepoint folder
-                string parentId = null;
-                if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
-                {
-                    parentId = getOrder.SharePoint_Id;
-                }
-                else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
-                {
-                    parentId = getOrder.AzureSharePath;
-                }
 
-                // Sync files to sharepoint/azure
-                foreach (var currentFilePath in filePaths)
-                {
-                    await _documentManagementServices.UploadFile(parentId, currentFilePath, props);
-                }
+            var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists, false, share);
 
-                // delete files from order after uploading them to sharepoint
-                CommonHelper.DeleteDirectoryFiles(storagePath);
-                Directory.Delete(storagePath, true);
-
-                CommonHelper.DeleteDirectoryFiles(storagePathSP);
-                Directory.Delete(storagePathSP, true);
-            }
             return true;
         }
 
@@ -2423,7 +2457,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("get_order_counts")]
         public async Task<ActionResult<OrdersTotal>> GetTotalCount([FromServices] IDBRepository<WarehouseOrder> warehouseOrder,
             [FromServices] IDBRepository<CCSheet> ccsheetRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IWarehouseServices warehousServices)
         {
             var myWarehouses = await warehousServices.GetMyWarehouses();
@@ -2439,7 +2472,8 @@ namespace Avalia.Urdal.API.Controllers
                 getSupplierCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
                 getTransferCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId) && myWarehouseIds.Contains(x.DestinationWarehouseId ?? 0));
                 getAdjustmentCount = await warehouseOrder.GetTotalCount(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED) && myWarehouseIds.Contains(x.WarehouseId));
-                getOrderCount = await orderRepository.GetTotalCount(); // orderRepository.GetMultiple(x => x.State == Constants.CUSTOMER_ORDER_STATUS_FOR_PRODUCTION && (x.StoreSales == null || (x.StoreSales != null && (bool)!x.StoreSales))).Count();
+                getOrderCount = await _dBRepository.GetTotalCount(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_INVOICED && x.StoreSales != true);
+                getStoreSaleCount = await _dBRepository.GetTotalCount(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_INVOICED && x.StoreSales == true);
                 getCCSheetCount = await ccsheetRepository.GetTotalCount(x => (x.Status == Constants.CCSHEET_STATE_ON_GOING || (x.EditCount <= 1 && (x.HavingConflict != null && (bool)x.HavingConflict))) && myWarehouseIds.Contains(x.WarehouseId));
             }
             OrdersTotal ordersTotal = new OrdersTotal
@@ -2452,6 +2486,14 @@ namespace Avalia.Urdal.API.Controllers
                 StoreSaleTotal = getStoreSaleCount
             };
             return ordersTotal;
+        }
+
+        [HttpGet("get_order_by_number/{number}")]
+        public async Task<ActionResult<Order>> GetOrderByNumber(int number)
+        {
+            var getObj = await _dBRepository.GetSingle(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_INVOICED && x.Number == number);
+            if (getObj != null) return getObj;
+            return null;
         }
 
         [HttpPost]
@@ -2496,6 +2538,470 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
+        [HttpPost]
+        [Route("print_labels/{id}/{type}")]
+        public async Task<ActionResult<string>> PrintLabels(
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
+            [FromServices] IDBRepository<SystemConfiguration_V2> systemConfig2Repository,
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
+            int id, string type)
+        {
+            var orderObj = await _dBRepository.GetById(id);
+            if (orderObj != null)
+            {
+                string tenantName = string.Empty;
+                var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+                if (tenantObj != null)
+                {
+                    tenantName = tenantObj.Name;
+                }
+                string labelForImage = "ImageForLabelGeneration";
+                var list = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == id);
+                var systemConfig2 = await systemConfig2Repository.GetSingle(x => x.KeyName == labelForImage);
+                var orderMaterials = list.ToList();
+                if (type == Constants.MATERIAL_HOSE_LABEL)
+                {
+                    orderMaterials = orderMaterials.Where(x => !string.IsNullOrEmpty(x.GeneratedCode)).ToList();
+                }
+                var customer = await _customerRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                if (customer != null)
+                {
+                    var address = await customerAddressRepository.GetSingle(x => x.Customer_Id == orderObj.CustomerId && x.Id == orderObj.DeliveryAddress);
+                    if (address == null)
+                    {
+                        address = await customerAddressRepository.GetSingle(x => x.Customer_Id == customer.Id && x.Type != null && x.Type == Constants.CUSTOMER_POSTAL_ADDRESS);
+                    }
+                    var materials = new List<OrderOverview>();
+                    double iter = (orderMaterials.Count / 50.0);
+                    var getFractionCount = Math.Ceiling(iter);
+
+                    var dbName = _authServices.GetDbName();
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    string orderFolder = tempPath + $"{dbName}_Labels_{orderObj.Number}/";
+
+                    //delete the older files
+                    CommonHelper.DeleteTempFiles(orderFolder, DateTime.Now, null);
+                    var firstFile = string.Empty;
+                    for (int i = 0; i < getFractionCount; i++)
+                    {
+                        materials = orderMaterials.Skip(i * 50).Take(50).ToList();
+                        var getContent = string.Empty;
+                        if (type == Constants.MATERIAL_HOSE_LABEL)
+                        {
+                            getContent = constuctContentForHosePDF(orderObj, materials, tenantName);
+                        }
+                        else
+                        {
+                            getContent = await ConstuctContentForPDF(address, materials, customer, orderObj, systemConfig2);
+                        }
+                        if (i == 0)
+                        {
+                            firstFile = GeneratePintLabel(orderFolder, getContent, i + 1, type);
+                        }
+                        else
+                        {
+                            GeneratePintLabel(orderFolder, getContent, i + 1, type);
+                        }
+                    }
+                    var fileName = $"labels_{orderObj.Number}.pdf";
+                    var getFile = _pdfMergerServices.MergeDocuments(orderFolder, fileName);
+                    return Path.GetFileName(getFile);
+                }
+
+            }
+            throw new Exception("Unable to create! Either the order or the customer is not found.");
+        }
+
+        [HttpGet]
+        [Route("get_module_attachments")]
+        public async Task<List<ModuleAttachments>> GetModuleAttachments(int recordId)
+        {
+            List<ModuleAttachments> moduleAttachments = new List<ModuleAttachments>();
+            var _datas = await _moduleAttachmentFileRepository.GetMultiple(x => x.Record_Id == recordId && x.Module_Id == (int)ModuleIdConstants.ORDER);
+            var _data = _datas.OrderBy(x => x.Position);
+            foreach (var item in _data)
+            {
+                moduleAttachments.Add(new ModuleAttachments
+                {
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = item.Position ?? 0
+                });
+            }
+            return moduleAttachments;
+        }
+
+        [HttpPost]
+        [Route("save_module_attachments")]
+        public async Task<ActionResult<bool>> InvoiceAttachmentsFiles(ModuleAttachmentsRequest request)
+        {
+            try
+            {
+                if (request.Attachments != null)
+                {
+                    await SaveInvoiceAttachments(request.Attachments, request.RecordId);
+                }
+
+                return true;
+            }
+            catch
+            {
+
+                return false;
+            }
+        }
+
+        [HttpPost]
+        [Route("send_the_offer")]
+        public async Task<ActionResult<bool>> SendTheOffer(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,//need to change this
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
+            OfferSendModel model)
+        {
+            var obj = await _dBRepository.GetById(model.OfferId);
+            if (obj != null)
+            {
+                //implement the logic to send the offer pdf mail
+                OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
+                var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+                if (tenantObj == null)
+                {
+                    throw new Exception("Critital: No tenant is found! Please contact support.");
+                }
+                offerOpenApiLink.TenantId = tenantObj.Id;
+                offerOpenApiLink.OfferId = obj.Id;
+                offerOpenApiLink.SentAt = DateTime.Now;
+
+                string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
+                string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
+
+                //generate the pdf
+                string offerNumber = string.Empty;
+                if (obj.Number != null)
+                {
+                    offerNumber = obj.Number.ToString();
+                }
+
+                var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+
+                string pdfPath = await GeneratePdfWithContent(obj, model.HtmlContent);
+
+                string customerName = string.Empty;
+                var customerObj = await _customerRepository.GetById(obj.CustomerId);
+                if (customerObj != null)
+                {
+                    customerName = customerObj.Name;
+                }
+
+                string webUrl = _configuration["WebUrl"];
+
+                var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
+                var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
+                bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
+                var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig == null)
+                {
+                    systemConfig = new SystemConfiguration();
+                }
+                string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
+                bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
+                bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
+
+                var statusActionLink = webUrl + "offermail_status?state={0}&" + $"token={linkAsBase64Str}" + "&type=order";
+
+
+                bodyContent = bodyContent.Replace("{accept_link}", String.Format(statusActionLink, "accepted"));
+                bodyContent = bodyContent.Replace("{decline_link}", String.Format(statusActionLink, "declined"));
+                bodyContent = bodyContent.Replace("{contact_me_link}", String.Format(statusActionLink, "contact_me"));
+
+                if (model.ForApproval)
+                {
+                    bodyContent = bodyContent.Replace("{approval_btn_visibility}", "block");
+                }
+                else
+                {
+                    bodyContent = bodyContent.Replace("{approval_btn_visibility}", "none");
+                }
+
+                string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
+                if (!string.IsNullOrEmpty(model.Subject))
+                {
+                    subject = model.Subject;
+                }
+
+                bodyContent = bodyContent.Replace("{body_content}", model.Body);
+
+                var attachments = new List<AttachmentModel>();
+                AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
+                attachments.Add(attachmentModel);
+
+                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                ////include the attachments from sharepoint
+                //if (!string.IsNullOrEmpty(obj.SharePoint_Id) || !string.IsNullOrEmpty(obj.AzureSharePath))
+                //{
+                //    var documents = await documentManagementServices.GetOnlyChildrenDocumentPaths(obj.SharePoint_Id, obj.AzureSharePath);
+                //    if (documents != null && documents.Count > 0)
+                //    {
+                //        foreach (var document in documents)
+                //        {
+                //            var docPath = await documentManagementServices.DownloadFile(document.SharePointId, document.AzurePath);
+                //            if (System.IO.File.Exists(docPath))
+                //            {
+                //                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(docPath), PhysicalPath = docPath };
+                //                attachments.Add(spAttachment);
+                //            }
+                //        }
+                //    }
+                //}
+
+                // 20882 Get AttachmentFiles
+                var tempPath = CommonHelper.GetTempFolderPath();
+                if (model.SharepointAttachmentIds != null && model.SharepointAttachmentIds.Any())
+                {
+                    foreach(var  attachmentId in model.SharepointAttachmentIds)
+                    {
+                        var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+                        try 
+                        {
+                           var filePath = await documentManagementServices.DownloadFile(attachmentId, null, downloadDir);
+                            if (System.IO.File.Exists(filePath))
+                            {
+                                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };
+                                attachments.Add(spAttachment);
+                            }
+                        } 
+                        catch
+                        {
+                            // file might be deleted
+                        }
+                    }
+                }
+
+                var orderId = model.OfferId;
+                attachments.AddRange(await _documentManagementServices.GetModuleAttachmentFiles((int)ModuleIdConstants.ORDER, orderId));
+
+                //
+                /*if (model.WithInspectionChecklist)
+                {
+                    var equipment = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == model.OfferId);
+                    var inspection = await _inspectionRepository.GetSingle(x => x.EquipmentId == equipment.Id);
+                    var checklist = await _inspectionChecklistRepository.GetSingle(x => x.Inspection_Id == inspection.Id);
+
+                }*/
+
+                var fromUser = model.FromMailAddress;
+                if (string.IsNullOrEmpty(fromUser))
+                {
+                    fromUser = smtpConfiguration.From;
+                }
+
+                string mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
+
+                obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
+
+                if (model.ForApproval)
+                {
+                    obj.IsUserActionSubmitted = null;
+                }
+
+                // upload to dms
+                await uploadOfferConfirmationOnDMS(obj, pdfPath);
+
+                await _dBRepository.Update(obj);
+                //add history
+                string receipents = model.To != null ? JsonConvert.SerializeObject(model.To) : null;
+                await addHistory(obj, "Sent", receipents, mailId);
+
+                //add mail history tracking
+                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.OFFER, obj.Id, fromUser, model.To, null, null, subject, bodyContent, mailId, 0);
+
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private async Task SaveInvoiceAttachments(List<ModuleAttachments> invoiceAttachments, int recordId)
+        {
+            await _moduleAttachmentFileRepository.DeleteMultiple(x => x.Record_Id == recordId);
+            int _position = 0;
+            foreach (var item in invoiceAttachments)
+            {
+                await _moduleAttachmentFileRepository.Add(new ModuleAttachmentFile
+                {
+                    FileName = item.FileName,
+                    FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
+                    Module_Id = (int)ModuleIdConstants.ORDER,
+                    Record_Id = recordId,
+                    Position = _position,
+                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                });
+                _position = _position + 1;
+            }
+        }
+
+        private async Task<string> GeneratePdfWithContent(Order obj, string htmlContent)
+        {
+            string offerNumber = string.Empty;
+            if (obj.Number != null)
+            {
+                offerNumber = obj.Number.ToString();
+            }
+
+            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
+            if (commonSetting == null)
+            {
+                commonSetting = new CommonSetting();
+            }
+            /*Adding Terms content header part*/
+
+            string offerTemplateHeaderFileName = "offerHeader.txt";
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+            {
+                offerTemplateHeaderFileName = "offerHeader_scanlift.txt";
+            }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                offerTemplateHeaderFileName = "offerHeader_Andheim.txt";
+            }
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
+            string headerString = string.Empty;
+            if (System.IO.File.Exists(headerTemplatepath))
+            {
+                headerString = System.IO.File.ReadAllText(headerTemplatepath);
+            }
+            if (!string.IsNullOrEmpty(headerString))
+            {
+                string label = string.Empty;
+                string customerName = string.Empty;
+
+                var customerObj = await _customerRepository.GetById(obj.CustomerId);
+                if (customerObj != null)
+                {
+                    customerName = customerObj.Name;
+                }
+                headerString = headerString.Replace("{{customer_or_lead}}", "Kunde : ");
+                headerString = headerString.Replace("{{number_label}}", "Tilbudsnummer");
+                headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
+                headerString = headerString.Replace("{{customer_name}}", customerName);
+                headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
+            }
+
+            string offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterPageInfo.txt";
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+            {
+                offerTemplateFooterFileName = "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
+            }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterForAndheim.txt";
+            }
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + offerTemplateFooterFileName;
+            var footerText = string.Empty;
+            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+            {
+                footerText = sr.ReadToEnd();
+            }
+            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
+            {
+                // If Scanlift offer template then use this footer
+                var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+                if (generalSetting == null)
+                {
+                    generalSetting = new CommonSetting();
+                }
+                footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
+                footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+                footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
+                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+                footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
+                footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            }
+            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
+            {
+                // If Scanlift offer template then use this footer
+                var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+                if (generalSetting == null)
+                {
+                    generalSetting = new CommonSetting();
+                }
+                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+                footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
+            }
+
+            return GenerateOfferPdfReport(htmlContent, offerNumber, headerString, footerText);
+        }
+
+
+        private async Task uploadOfferConfirmationOnDMS(Order offer, string pdfPath)
+        {
+            string sharePointOrAzurePath = offer.SharePoint_Id;
+            if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(offer.AzureSharePath))
+            {
+                sharePointOrAzurePath = offer.AzureSharePath;
+            }
+            if (!string.IsNullOrEmpty(sharePointOrAzurePath))
+            {
+                await _documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
+            }
+        }
+
+        private async Task addHistory(Order obj, string comments = null, string receipents = null, string mailId = null)
+        {
+            OrderHistory orderHistory = new OrderHistory();
+            orderHistory.OrderId = obj.Id;
+            orderHistory.Status = obj.Status;
+            orderHistory.UpdatedOn = DateTime.Now;
+            orderHistory.UpdatedBy = _authServices.GetUserId();
+            if (!string.IsNullOrEmpty(receipents))
+            {
+                orderHistory.Recipients = receipents;
+            }
+
+            if (!string.IsNullOrEmpty(comments))
+            {
+                orderHistory.Comments = comments;
+            }
+            else
+            {
+                orderHistory.Comments = "Updated";
+            }
+            orderHistory.MailId = mailId;
+            await _orderHistory.Add(orderHistory);
+        }
+
+        private string GenerateOfferPdfReport(string content, string offerNumber, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string fileName = $"Tilbud_{offerNumber}.pdf";
+            string filePath = tempDir + fileName;
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageHeaderHtml = headerString,
+                PageFooterHtml = footerHtml
+            });
+
+            return filePath;
+        }
+
 
         #region Privatemethods
 
@@ -2872,6 +3378,174 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         #endregion PriceRequest
+
+        private async Task<string> ConstuctContentForPDF(CustomerAddress address,
+            List<OrderOverview> orderMaterials, Customer customer, Order orderObj, SystemConfiguration_V2 systemConfig2)
+        {
+
+            var overviewIds = orderMaterials.Select(x => x.Id).ToList();
+            var allPackedProducts = await _packingListItemRepository.GetMultiple(x => overviewIds.Contains(x.OrderOverviewId));
+
+            string addressFirstLine = string.Empty;
+            string addressSecondLine = string.Empty;
+            if (address != null)
+            {
+                addressFirstLine = $"{address.Address1 ?? string.Empty} {address.Address2 ?? string.Empty}";
+                addressSecondLine = $"{address.PostCode ?? string.Empty} {address.City ?? string.Empty} {address.Country ?? string.Empty}";
+            }
+
+            string cmds = "^XA";
+            cmds += "^CI28";
+            cmds += "^FO450,75";
+            if (systemConfig2 != null)
+            {
+                cmds += systemConfig2.Value;
+            }
+            cmds += "^CF0,40";
+            cmds += "^TBN,450,90^LS5";
+            cmds += "^FO15,30^FD{{customer_name}}^FS";
+            cmds += "^CFJ,28";
+            cmds += "^FO15,160^FD{{delivery_address_firstline}}^FS";
+            cmds += "^CFJ,28";
+            cmds += "^FO15,200^FD{{delivery_address_secondline}}^FS";
+            cmds += "^FO15,250^GB660,2,2^FS";
+            cmds += "^CFJ,23";
+            cmds += "^FO15,270^FDYour ref^FS";
+            cmds += "^FO180,270^FD{{your_reference}}^FS";
+
+            cmds += "^FO15,320^FDOrder No^FS";
+            cmds += "^FO180,320^FD{{order_number}}^FS";
+            cmds += "^FO15,370^FDProduct No^FS";
+            cmds += "^FO180,370^FD{{product_number}}^FS";
+            cmds += "^FO15,420^FDDescription^FS";
+            cmds += "^TBN,510,55^LS5";
+            cmds += "^FO180,420^FD{{description}}^FS";
+            cmds += "^FO15,495^FDQty^FS";
+            cmds += "^FO180,495^FD{{qty}}^FS";
+            cmds += "^BY3,2,70";
+            cmds += "^FO15,540";
+            cmds += "^BCN,70,N,N,N^FD{{product_barcode}}^FS^";
+
+            cmds += "^XZ";
+
+            StringBuilder pdfText = new StringBuilder();
+            foreach (var item in orderMaterials)
+            {
+                string currentRecord = cmds;
+                string barCode = string.Empty;
+                currentRecord = currentRecord.Replace("{{customer_name}}", customer.Name);
+                currentRecord = currentRecord.Replace("{{delivery_address_firstline}}", addressFirstLine);
+                currentRecord = currentRecord.Replace("{{delivery_address_secondline}}", addressSecondLine);
+
+                currentRecord = currentRecord.Replace("{{your_reference}}", orderObj.Your_Reference);
+                currentRecord = currentRecord.Replace("{{order_number}}", orderObj.Number.ToString());
+
+                currentRecord = currentRecord.Replace("{{product_number}}", item.Number);
+                currentRecord = currentRecord.Replace("{{description}}", item.Description);
+
+                string qty = string.Empty;
+                if (allPackedProducts.Any())
+                {
+                    if (item.IsPackage != null && (bool)item.IsPackage)
+                    {
+                        var childItems = orderMaterials.Where(x => x.PackageId == item.Id).ToList();
+                        var childPackedIds = childItems.Select(x => x.Id).ToList();
+                        var childrenPackedItems = allPackedProducts.Where(x => childPackedIds.Contains(x.OrderOverviewId));
+                        if (childrenPackedItems.Any())
+                        {
+                            decimal pickedQty = childrenPackedItems.Sum(x => x.PackedQty ?? 0);
+                            qty = CommonHelper.FormatNumberToNorwegianFormat((double)pickedQty);
+                        }
+                    }
+                    else if (item.Qty != null)
+                    {
+                        var packedItem = allPackedProducts.FirstOrDefault(x => x.OrderOverviewId == item.Id);
+                        if (packedItem != null)
+                        {
+                            qty = CommonHelper.FormatNumberToNorwegianFormat((double)packedItem.PackedQty);
+                        }
+                    }
+                }
+
+                currentRecord = currentRecord.Replace("{{qty}}", qty);
+
+                currentRecord = currentRecord.Replace("{{product_barcode}}", item.Number ?? string.Empty);
+
+                pdfText.AppendLine(currentRecord);
+            }
+            return pdfText.ToString();
+        }
+
+        private string constuctContentForHosePDF(Order order, List<OrderOverview> orderMaterials, string sysName)
+        {
+            string cmds = "^XA";
+            cmds += "^FO120,6^BQN,2,9^FDQA,{{code}}^FS";
+            cmds += "^TBN,450,90^LS5";
+            cmds += "^CFJ,20";
+            cmds += "^FO10,230^FD{{sysName}} {{orderNo}} {{code}} {{yourRef}}^FS";
+            cmds += "^XZ";
+
+            cmds = cmds.Replace("{{sysName}}", sysName);
+
+            StringBuilder pdfText = new StringBuilder();
+            foreach (var item in orderMaterials)
+            {
+                string currentRecord = cmds;
+                currentRecord = currentRecord.Replace("{{code}}", item.GeneratedCode ?? string.Empty);
+                currentRecord = currentRecord.Replace("{{orderNo}}", order.Number.ToString());
+                currentRecord = currentRecord.Replace("{{yourRef}}", order.Your_Reference ?? string.Empty);
+                pdfText.AppendLine(currentRecord);
+            }
+            return pdfText.ToString();
+        }
+
+        private string GeneratePintLabel(string orderFolder, string getContent, int fileCount, string type)
+        {
+            if (!Directory.Exists(orderFolder))
+            {
+                Directory.CreateDirectory(orderFolder);
+            }
+            var getFileExists = $"{fileCount}_image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".pdf";
+            var filePath = Path.Combine(orderFolder, getFileExists);
+
+            byte[] zpl = Encoding.UTF8.GetBytes(getContent);
+
+            // adjust print density (8dpmm), label width (4 inches), label height (6 inches), and label index (0) as necessary
+            string width = "3.34646"; // this value in inches
+            string height = "4.92126"; // this value in inches
+
+            if (type == Constants.MATERIAL_HOSE_LABEL)
+            {
+                width = "2.24409"; // this value in inches
+                height = "1.25984"; // this value in inches
+            }
+
+            var url = $"http://api.labelary.com/v1/printers/8dpmm/labels/{width}x{height}/";
+            var request = (HttpWebRequest)WebRequest.Create(url);
+            request.Method = "POST";
+            request.Accept = "application/pdf"; // omit this line to get PNG images back
+            request.ContentType = "application/x-www-form-urlencoded";
+            request.ContentLength = zpl.Length;
+
+            var requestStream = request.GetRequestStream();
+            requestStream.Write(zpl, 0, zpl.Length);
+            requestStream.Close();
+
+            try
+            {
+                var response = (HttpWebResponse)request.GetResponse();
+                var responseStream = response.GetResponseStream();
+                var fileStream = System.IO.File.Create(filePath); // change file name for PNG images
+                responseStream.CopyTo(fileStream);
+                fileStream.Close();
+                responseStream.Close();
+            }
+            catch (Exception e)
+            {
+                throw e;
+            }
+            return filePath;
+        }
 
     }
 }

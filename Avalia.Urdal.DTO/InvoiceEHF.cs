@@ -39,6 +39,7 @@ namespace Avalia.Urdal.DTO
         public string ProjectData { get; set; }
 
         public string Comments { get; set; }
+        public string PaymentMethodBankDetailData { get; set; }
     }
 
     public class InvoiceItemEHF
@@ -96,6 +97,7 @@ namespace Avalia.Urdal.DTO
     }
     public class ModuleAttachmentsRequest
     {
+        public int Module_Id { get; set; }
         public int RecordId { get; set; }
         public List<ModuleAttachments> Attachments { get; set; }
     }

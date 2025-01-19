@@ -22,6 +22,7 @@
 	@ids NVARCHAR(MAX),
 	@user_id int,
 	@projectaddressid int,
+	@servicecontractid int,
 
 	@orderlistType NVARCHAR(50),
 	@canSeeOthersOrder int,
@@ -56,33 +57,29 @@ BEGIN
 	IF OBJECT_ID('tempdb..#CurrentUserOrdersWithResponsibleInfo') IS NOT NULL DROP TABLE #CurrentUserOrdersWithResponsibleInfo;
 	CREATE TABLE #CurrentUserOrdersWithResponsibleInfo (OrderId INT, [Status] int, UserId int, UserState int);
 	
-	IF (@orderlistType = 'my_order' and @user_id > 0)
-	BEGIN
-		
-		--
-		INSERT INTO #CurrentUserOrdersWithParticipantInfo (OrderId, [Status], UserId, UserState)
-		SELECT DISTINCT 
-				o.Id as OrderId,
-				o.Status as [Status],
-				participantInfo.userid as UserId,
-				participantInfo.state as UserState
-				FROM [Order] o
-				CROSS APPLY OPENJSON(o.Participant_Status) AS participants
-				CROSS APPLY OPENJSON(participants.value) WITH (userid INT '$.userid', state int '$.state') AS participantInfo
-				Where participantInfo.userid = @user_id;
+	--
+	INSERT INTO #CurrentUserOrdersWithParticipantInfo (OrderId, [Status], UserId, UserState)
+	SELECT DISTINCT 
+			o.Id as OrderId,
+			o.Status as [Status],
+			participantInfo.userid as UserId,
+			participantInfo.state as UserState
+			FROM [Order] o
+			CROSS APPLY OPENJSON(o.Participant_Status) AS participants
+			CROSS APPLY OPENJSON(participants.value) WITH (userid INT '$.userid', state int '$.state') AS participantInfo
+			Where participantInfo.userid = @user_id;
 
 
-		-- Create the temporary table to hold the Ids
-		INSERT INTO #CurrentUserOrdersWithResponsibleInfo (OrderId, [Status], UserId, UserState)
-		SELECT DISTINCT 
-				o.Id as OrderId,
-				o.Status as [Status],
-				responsibleInfo.userid as UserId,
-				responsibleInfo.state as UserState
-				FROM [Order] o
-				CROSS APPLY OPENJSON(o.Responsible_status) WITH (userid INT '$.userid', state INT '$.state') AS responsibleInfo
-				Where responsibleInfo.userid = @user_id;
-	END
+	-- Create the temporary table to hold the Ids
+	INSERT INTO #CurrentUserOrdersWithResponsibleInfo (OrderId, [Status], UserId, UserState)
+	SELECT DISTINCT 
+			o.Id as OrderId,
+			o.Status as [Status],
+			responsibleInfo.userid as UserId,
+			responsibleInfo.state as UserState
+			FROM [Order] o
+			CROSS APPLY OPENJSON(o.Responsible_status) WITH (userid INT '$.userid', state INT '$.state') AS responsibleInfo
+			Where responsibleInfo.userid = @user_id;
 
 	
 	SELECT COUNT(*) AS Total FROM (SELECT
@@ -164,6 +161,7 @@ BEGIN
 					AND (@havingSupplierInvoicesOnly = 0 or OrdersWithSupplierInoviceCount.TotalCount > 0)
 					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
+					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@projectleadids = '' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 					AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
@@ -215,8 +213,13 @@ BEGIN
 				AND (
 					@orderlistType != 'all'
 					OR  (@orderlistType = 'all'
-						AND (((Status = 1 AND @canSeeUnAssigned = 1) OR Status != 1)
-							OR ((IsMyOrder = 0 AND @canSeeOthersOrder = 1) OR IsMyOrder != 0)))
+						AND  (
+								(IsMyOrder = 1)
+								OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
+								or (@canSeeUnAssigned = 1 and (Status = 1))
+								or (@canSeeOthersOrder = 1 and (Status != 1 ))
+							)
+						)
 					)
 
 			EXEC sp_recompile P_GetOrderPaginationTotalCount

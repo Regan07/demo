@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DeleteProduct(Product product);
         Task<List<T>> GetTripletexProductUnits<T>(string code = null);
         Task<TripletexContact> SyncContact(Contact contact);
+        Task DeleteContact(Contact contact);
         Task<TripletexCustomer> SyncCustomer(Customer customer);
 
         Task<TripletexDepartment> AddOrUpdateDepartment(Department digitoolDepartment);

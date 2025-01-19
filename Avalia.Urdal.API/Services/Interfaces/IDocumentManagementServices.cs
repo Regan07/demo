@@ -16,5 +16,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> GetFilePath(string pathOrSharePointId);
         Task<string> DownloadFile(string sharePointId, string azurePath, string downloadDir = null);
         Task CopyFolder(string sharePointSourceFolder, string sharePointDestFolder, string azureSourceFolder, string azureDestFolder);
+
+        Task<List<AttachmentModel>> GetModuleAttachmentFiles(int moduleId, int record);
     }
 }

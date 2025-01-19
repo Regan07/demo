@@ -21,6 +21,9 @@ using Avalia.Urdal.DTO;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.API.Services;
+using System.IO;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -37,12 +40,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
-        private readonly ISendMailHangfireServices _sendMailHangfireServices;
+        private readonly IDBRepository<Offer> _offerRepo;
+        private readonly IDBRepository<Invoice> _invoiceRepo;
+        private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepo;
+        private readonly IMailShareHangfireServices _mailShareHangfireServices;
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IAuthServices _authServices;
         private readonly ILeadService _leadService;
         private readonly IConfiguration _configuration;
+        private readonly IOfferServices _offerService;
         public MailSenderController(IDBRepository<MailTemplate> dBRepository,
             IDBRepository<Lead> leadRepo,
             IDBRepository<Customer> customerRepository,
@@ -50,12 +58,17 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
             IDBRepository<LeadHistory> leadHistoryRepo,
-            ISendMailHangfireServices sendMailHangfireServices,
+            IDBRepository<Offer> offerRepo,
+            IDBRepository<Invoice> invoiceRepo,
+            IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepo,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices,
+            IDocumentManagementServices documentManagementServices,
+            IMailShareHangfireServices mailShareHangfireServices,
             IAuthServices authServices,
             ILeadService leadService,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IOfferServices offerService)
         {
             _dBRepository = dBRepository;
             _leadRepo = leadRepo;
@@ -63,13 +76,18 @@ namespace Avalia.Urdal.API.Controllers
             _orderRepository = orderRepository;
             _leadHistoryRepo = leadHistoryRepo;
             _equipmentRepository = equipmentRepository;
+            _moduleAttachmentFileRepo = moduleAttachmentFileRepo;
             _mailSentHistoryRepo = mailSentHistoryRepo;
-            _sendMailHangfireServices = sendMailHangfireServices;
+            _offerRepo = offerRepo;
+            _mailShareHangfireServices = mailShareHangfireServices;
             _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _defaultMailContentServices = defaultMailContentServices;
+            _documentManagementServices = documentManagementServices;
             _authServices = authServices;
             _leadService = leadService;
             _configuration = configuration;
+            _offerService = offerService;
+            _invoiceRepo = invoiceRepo;
         }
 
         [HttpPost]
@@ -95,8 +113,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_mail_recepients")] 
         public async Task<ActionResult<List<ModuleReceordAndRecepients>>> GetMailRecepients (
-            [FromBody] MailSentHistoryWrapper share
-            )
+            [FromBody] MailSentHistoryWrapper share)
         {
             var recepients = new List<ModuleReceordAndRecepients>();
 
@@ -245,6 +262,62 @@ namespace Avalia.Urdal.API.Controllers
                     recepients.Add(recpient);
                 }
             }
+            else if (moduleId == (int)ModuleIdConstants.OFFER)
+            {
+                var records = await _offerRepo.GetMultiple(x => recordIds.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    var customerIds = records.Select(x => x.Customer_Id);
+                    var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                    foreach (var record in records)
+                    {
+                        var recpient = new ModuleReceordAndRecepients()
+                        {
+                            RecordId = record.Id,
+                            Emails = new List<string>()
+                        };
+                        /*if (!string.IsNullOrEmpty(record.CustomerEmail))
+                        {
+                            recpient.Emails.Add(record.CustomerEmail);
+                        }*/
+
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == record.Customer_Id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                        {
+                            recpient.Emails.Add(customerObj.Email);
+                        }
+                        recepients.Add(recpient);
+                    }
+                }
+            }
+            else if (moduleId == (int)ModuleIdConstants.INVOICE)
+            {
+                var records = await _invoiceRepo.GetMultiple(x => recordIds.Contains(x.Id));
+                if (records != null && records.Any())
+                {
+                    var customerIds = records.Select(x => x.Customer_Id);
+                    var allCustomers = await _customerRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                    foreach (var record in records)
+                    {
+                        var recpient = new ModuleReceordAndRecepients()
+                        {
+                            RecordId = record.Id,
+                            Emails = new List<string>()
+                        };
+                        /*if (!string.IsNullOrEmpty(record.CustomerEmail))
+                        {
+                            recpient.Emails.Add(record.CustomerEmail);
+                        }*/
+
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == record.Customer_Id);
+                        if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                        {
+                            recpient.Emails.Add(customerObj.Email);
+                        }
+                        recepients.Add(recpient);
+                    }
+                }
+            }
             return recepients;
         }
 
@@ -333,7 +406,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
 
-                        Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, to, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
+                        Hangfire.BackgroundJob.Schedule(() => _mailShareHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, to, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
                     }
                 }
                 else
@@ -342,17 +415,18 @@ namespace Avalia.Urdal.API.Controllers
 
                     mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
 
-                    Hangfire.BackgroundJob.Schedule(() => _sendMailHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
+                    Hangfire.BackgroundJob.Schedule(() => _mailShareHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
                 }
             }
             else
             {
+                var attachments = await _documentManagementServices.GetModuleAttachmentFiles(share.ModuleId, share.RecordId);
 
                 if (share.SendSeparateMailEachRecipient)
                 {
                     foreach (string address in toAddress)
                     {
-                        var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, null);
+                        var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, attachments);
 
                         if (share.ModuleId > 0 && share.RecordId > 0)
                         {
@@ -405,6 +479,12 @@ namespace Avalia.Urdal.API.Controllers
 
                         await _leadRepo.Update(obj);
                     }
+                }
+                else if (share.ModuleId == (int)ModuleIdConstants.OFFER)
+                {
+                    var offerObj = await _offerRepo.GetById(share.RecordId);
+                    string receipents = toAddress != null ? JsonConvert.SerializeObject(toAddress) : null;
+                    await _offerService.addHistory(offerObj, "Followup Mail Sent", receipents, null, true, share.TemplateId, Constants.OFFER_HISTORY_TYPE_MAIL);
                 }
             }
 
