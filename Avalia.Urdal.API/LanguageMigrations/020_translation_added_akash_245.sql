@@ -3526,3 +3526,15 @@ BEGIN
 		[Sw_Value] = 'Invoicing failed during synchronization to "{erpName}" with the message: \n {errorMessage} \n \n The invoice draft has been saved. Please correct the error and try invoicing again.'
 	where [SectionKey] = 'invoice' AND [Key] = 'invoiceFailedDuringSyncErrorMessage'
 END;
+
+---------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'next30Day')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'next30Day', N'Next 30 days', N'Next 30 days', N'Next 30 days', N'Next 30 days')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'next60Day')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'next60Day', N'Next 60 days', N'Next 60 days', N'Next 60 days', N'Next 60 days')
+END;
