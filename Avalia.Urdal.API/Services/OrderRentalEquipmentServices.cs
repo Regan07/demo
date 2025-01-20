@@ -275,18 +275,8 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || x.Invoice_Id == 0));
                 if (orderOverviews != null && orderOverviews.Any())
                 {
-                    var orderProductIds = orderOverviews.Select(x => x.Entry_Id).ToList();
-                    var orderProducts = await _orderProductsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && orderProductIds.Contains(x.Id));
 
-                    foreach (var item in orderProducts)
-                    {
-                        await _orderProductsRepository.Delete(item);
-                    }
-
-                    foreach (var item in orderOverviews)
-                    {
-                        await _orderOverviewsRepository.Delete(item);
-                    }
+                    await _orderOverviewServices.DeleteOrderOverviews(orderOverviews);
 
                     await _orderRentalApprovalsRepository.Delete(approvalObjOfCurrentEquipment);
                 }
