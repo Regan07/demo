@@ -3758,6 +3758,12 @@ BEGIN
 END;
 
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'customerNumberAndName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'customerNumberAndName', N'Customer No./Name', N'KundeNr/Navn', N'Customer No./Name', N'Customer No./Name')
+END;
+
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'deliveryAndInvoiceMarked')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'deliveryAndInvoiceMarked', N'The delivery and the invoice marked', N'Leveringen og fakturaen merket', N'The delivery and the invoice marked', N'The delivery and the invoice marked')
