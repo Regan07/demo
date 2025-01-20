@@ -77,7 +77,8 @@ namespace Avalia.Urdal.API.Controllers
             _warehouseOrdersRepository = warehouseOrdersRepository;
             _syncForIntegrations = syncForIntegrations;
             _customerServiceRepository = customerServiceRepository;
-            _customerHistoryRepository = customerHistoryRepository;
+            _customerHistoryRepository = customerHistoryRepository; 
+            _warehouseOrdersRepository = warehouseOrdersRepository;
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
             _dbAuditLogRepo = dbAuditLogRepo;
@@ -676,7 +677,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (!await canDeleteCustomer(obj))
                 {
-                    throw new Exception("Customer is in use!");
+                    throw new Exception("Record cannot be deleted. You can deactivate in stead.");
                 }
 
                 await _syncForIntegrations.On_CustomerDelete(obj);
@@ -701,7 +702,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (!await canDeleteCustomer(obj))
                     {
-                        throw new Exception("Customer is in use!");
+                        throw new Exception("Record cannot be deleted. You can deactivate in stead.");
                     }
                     await _dBRepository.Delete(obj);
                 }
@@ -974,6 +975,12 @@ namespace Avalia.Urdal.API.Controllers
             if(supplierOrdersCount > 0)
             {
                 throw new Exception("Supplier is used on supplier order.");
+            }
+
+            var warehouseOrders = await _warehouseOrdersRepository.GetTotalCount(x => x.SupplierId != customer.Id);
+            if(warehouseOrders > 0)
+            {
+                return false;
             }
 
             return true;

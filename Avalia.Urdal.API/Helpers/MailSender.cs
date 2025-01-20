@@ -126,7 +126,6 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             newMail.html_body = body;
-            loggerManager.LogInfo($"SendMailByApiKey: FromMailAddress: {From}, Body: {body}");
 
             if(!string.IsNullOrEmpty(body))
             {

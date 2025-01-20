@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     else if (package.MainPackageId != null && package.MainPackageId > 0)
                     {
-                        packageId = package.PackageId ?? 0;
+                        packageId = package.MainPackageId ?? 0;
                     }
                     var materialItem = getFirstParent(materialList, packageId);
                     if (materialItem != null)
