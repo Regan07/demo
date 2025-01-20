@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
         private readonly IInspectionServices _inspectionServices;
         private readonly IEquipmentHangfireServices _equipmentHangfireServices;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -77,7 +78,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OfferEquipment> offerEquipmentsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository,
             IInspectionServices inspectionServices,
-            IEquipmentHangfireServices equipmentHangfireServices)
+            IEquipmentHangfireServices equipmentHangfireServices,
+            IDBRepository<ServiceContract> serviceContractRepository)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -101,6 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentChecklistProductRepository = equipmentChecklistProductRepository;
             _inspectionServices = inspectionServices;
             _equipmentHangfireServices = equipmentHangfireServices;
+            _serviceContractRepository = serviceContractRepository;
         }
 
         [HttpGet]
@@ -434,6 +437,14 @@ namespace Avalia.Urdal.API.Controllers
             int order_id, bool show_all = false)
         {
             return await GetUnrelatedRentalEquipmentList(order_id, show_all);
+        }
+
+        [HttpGet]
+        [Route("get_unrelated_servicecontract_equipments_by_search/{servicecontract_id}")]
+        public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedServiceContractEquipments(
+            int servicecontract_id, bool show_all = false)
+        {
+            return await GetUnrelatedServiceContractEquipmentList(servicecontract_id, show_all);
         }
 
         [HttpGet]
@@ -2136,6 +2147,41 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     //var relatedIds = relatedObjs.Select(x => x.EquipmentId);
                     //equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
+                }
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
+                }
+
+            }
+
+            return equipmentsResult;
+        }
+
+        private async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedServiceContractEquipmentList(int servicecontract_id, bool show_all = false)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            var serviceContractObj = await _serviceContractRepository.GetById(servicecontract_id);
+            if (serviceContractObj != null)
+            {
+                var models = await _equipmentModelRepository.GetAll();
+                var fabricates = await _equipmentFabricateRepository.GetAll();
+                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => x.ServiceContractId == null);
+                if (!show_all)
+                {
+                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == serviceContractObj.CustomerId);
                 }
                 foreach (var item in equipments)
                 {
