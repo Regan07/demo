@@ -3479,3 +3479,31 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'filtersApplied', N'Filters applied', N'Filters applied', N'Filters applied', N'Filters applied')
 END;
 
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'withKindRegards')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'withKindRegards', N'With kind regards', N'Med vennlig hilsen', N'With kind regards', N'With kind regards')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'assignmentOrOrderNr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'assignmentOrOrderNr', N'Assignment/Order No.', N'Oppgave/Ordre Nr.', N'Assignment/Order No.', N'Assignment/Order No.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'deliveryAndInvoiceMarked')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'deliveryAndInvoiceMarked', N'The delivery and the invoice marked', N'Leveringen og fakturaen merket', N'The delivery and the invoice marked', N'The delivery and the invoice marked')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'businessRegistered')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'businessRegistered', N'Foretaksregisteret', N'Foretaksregisteret', N'Foretaksregisteret', N'Foretaksregisteret')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'supplierContact')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'supplierContact', N'Suppl. Contact', N'Lev.kontakt', N'Suppl. Contact', N'Suppl. Contact')
+END;
