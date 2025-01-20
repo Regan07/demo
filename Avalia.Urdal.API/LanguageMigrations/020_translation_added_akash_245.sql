@@ -3779,3 +3779,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrd
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'supplierContact', N'Suppl. Contact', N'Lev.kontakt', N'Suppl. Contact', N'Suppl. Contact')
 END;
+---------------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'next30Day')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'next30Day', N'Next 30 days', N'Next 30 days', N'Next 30 days', N'Next 30 days')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'next60Day')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'equipment', N'next60Day', N'Next 60 days', N'Next 60 days', N'Next 60 days', N'Next 60 days')
+END;
