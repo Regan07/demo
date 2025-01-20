@@ -482,6 +482,11 @@ namespace Avalia.Urdal.API.Services
                     getAllOrders = getAllOrders.Where(x => x.ProjectLead_Id != null && x.ProjectLead_Id == request.ProjectLeadId);
                 }
 
+                if (request.Responsible_Id != null && request.Responsible_Id != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Responsible_Id != null && x.Responsible_Id == request.Responsible_Id);
+                }
+
                 if (request.Status != null && request.Status.Count > 0)
                 {
                     getAllOrders = getAllOrders.Where(x => x.Status != null && request.Status.Contains((int)x.Status));
