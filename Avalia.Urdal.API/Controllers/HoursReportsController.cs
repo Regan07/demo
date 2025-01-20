@@ -1690,6 +1690,14 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            //exlcude the entries of system users #24516
+            var systemUsers = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != null && x.IsSystemUser == true);
+            if(systemUsers != null && systemUsers.Count() > 0)
+            {
+                var systemUserIds = systemUsers.Select(x => x.Id).ToList();
+                hours = hours.Where(x => x.User_Id != null && !systemUserIds.Contains((int)x.User_Id));
+            }
+
             return hours;
         }
 
