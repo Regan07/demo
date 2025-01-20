@@ -963,6 +963,21 @@ namespace Avalia.Urdal.API.Controllers
                 if (supplierObj != null)
                 {
                     reportInfo.Supplier = supplierObj;
+
+
+                    var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == supplierObj.Id);
+                    if (customerAddress != null)
+                    {
+                        var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultAddress != null)
+                        {
+                            reportInfo.Supplier_Address = defaultAddress;
+                        }
+                        else
+                        {
+                            reportInfo.Supplier_Address = customerAddress.FirstOrDefault();
+                        }
+                    }
                 }
 
                 var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id != 0);

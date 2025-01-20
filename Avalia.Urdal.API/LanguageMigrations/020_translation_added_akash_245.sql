@@ -3746,3 +3746,30 @@ BEGIN
 		[Sw_Value] = 'Invoicing failed during synchronization to "{erpName}" with the message: \n {errorMessage} \n \n The invoice draft has been saved. Please correct the error and try invoicing again.'
 	where [SectionKey] = 'invoice' AND [Key] = 'invoiceFailedDuringSyncErrorMessage'
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'withKindRegards')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'withKindRegards', N'With kind regards', N'Med vennlig hilsen', N'With kind regards', N'With kind regards')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'assignmentOrOrderNr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'assignmentOrOrderNr', N'Assignment/Order No.', N'Oppgave/Ordre Nr.', N'Assignment/Order No.', N'Assignment/Order No.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'deliveryAndInvoiceMarked')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'deliveryAndInvoiceMarked', N'The delivery and the invoice marked', N'Leveringen og fakturaen merket', N'The delivery and the invoice marked', N'The delivery and the invoice marked')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'businessRegistered')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'businessRegistered', N'Foretaksregisteret', N'Foretaksregisteret', N'Foretaksregisteret', N'Foretaksregisteret')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'supplierContact')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'whOrder', N'supplierContact', N'Suppl. Contact', N'Lev.kontakt', N'Suppl. Contact', N'Suppl. Contact')
+END;
