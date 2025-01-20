@@ -14,7 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<FikenContact> SyncCustomer(Customer customer);
         Task<string> SyncContact(Contact contact);
         Task<string> SyncProduct(Product product);
-        Task<string> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
+        Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
 
     }
 }
