@@ -3860,6 +3860,7 @@ namespace Avalia.Urdal.API.Services
             neworderOverview.ShopifyId = null;
             neworderOverview.ShopifyFulFillmentOrderId = null;
             neworderOverview.ShopifyFulfillmentOrderLineItemId = null;
+            neworderOverview.CommercialInvoiceId = null;
             return neworderOverview;
         }
 
