@@ -2943,6 +2943,146 @@ namespace Avalia.Urdal.API.Services
             return isUpdated;
         }
 
+        public async Task<bool> DeleteOrderOverviews(IEnumerable<OrderOverview> objs, bool delete_fixed_row_with_content = false, bool delete_only_parent_row = false)
+        {
+            int orderId = 0;
+            Order orderObj = null;
+            if (objs != null && objs.Any())
+            {
+                orderId = objs.FirstOrDefault()?.Order_Id ?? 0;
+                orderObj = await _ordersRepository.GetById(orderId);
+
+
+                List<OrderOverview> deletedLines = new List<OrderOverview>();
+                foreach (var obj in objs)
+                {
+                    await _orderOverviewRepository.Delete(obj);
+                    await deleteRelatedTaxRow(obj);
+
+                    if (obj.IsPackage == true && (!(obj.IsFixedPriceRow == true) || delete_fixed_row_with_content))
+                    {
+                        await deleteRelatedPackageItems(obj);
+                        var packageItems = await _orderOverviewRepository.GetMultiple(x => x.PackageId == obj.Id);
+                        if (packageItems != null && packageItems.Any())
+                        {
+                            foreach (var item in packageItems)
+                            {
+                                await _orderOverviewRepository.Delete(item);
+                            }
+                        }
+                    }
+
+                    deletedLines.Add(obj);
+
+                    if (!delete_only_parent_row)
+                    {
+                        //then need to delete its children as well
+                        var allChildren = await _orderOverviewRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
+                        if (allChildren != null && allChildren.Any())
+                        {
+                            foreach (var item in allChildren)
+                            {
+                                await _orderOverviewRepository.Delete(item);
+
+                                deletedLines.Add(item);
+                            }
+                        }
+                    }
+
+                    if (orderObj != null && orderObj.IsFixedPriceOrder == true && obj.IsFixedPriceRow == true)
+                    {
+                        // make this order as not fixed price order!
+                        orderObj.IsFixedPriceOrder = false;
+                        await _ordersRepository.Update(orderObj);
+                    }
+                }
+
+                await removeReferencesFromRespectiveSupplierOrderItems(deletedLines);
+
+                await deleteRespectiveOrderProducts(deletedLines);
+            }
+
+            return true;
+        }
+
+        private async Task deleteRelatedTaxRow(OrderOverview obj)
+        {
+            var taxObj = await _orderOverviewRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
+            if (taxObj != null)
+            {
+                await _orderOverviewRepository.Delete(taxObj);
+            }
+        }
+
+        private async Task deleteRespectiveOrderProducts(List<OrderOverview> orderOverviews)
+        {
+            if (orderOverviews != null && orderOverviews.Any())
+            {
+                List<int> orderProductIds = new List<int>();
+                foreach (var orderOverview in orderOverviews)
+                {
+                    if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && orderOverview.Entry_Id != 0)
+                    {
+                        orderProductIds.Add(orderOverview.Entry_Id);
+                    }
+                }
+                if (orderProductIds.Any())
+                {
+                    var orderProducts = await _orderProductsRepository.GetMultiple(x => orderProductIds.Contains(x.Id));
+                    foreach (var orderProduct in orderProducts)
+                    {
+                        await _orderProductsRepository.Delete(orderProduct);
+                    }
+                }
+            }
+        }
+
+        private async Task removeReferencesFromRespectiveSupplierOrderItems(List<OrderOverview> orderOverviews)
+        {
+            if (orderOverviews != null && orderOverviews.Any())
+            {
+                var supplierOrderItemIds = orderOverviews.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0).Select(x => x.SupplierOrderItemIdRef).ToList();
+
+                if (supplierOrderItemIds != null && supplierOrderItemIds.Any())
+                {
+                    var supplierOrderItems = await _warehouseOrderItemRepository.GetMultiple(x => supplierOrderItemIds.Contains(x.Id));
+                    foreach (var supplierOrderItem in supplierOrderItems)
+                    {
+                        supplierOrderItem.SaleOrderId = null;
+                        supplierOrderItem.SaleOrderlineId = null;
+                        supplierOrderItem.IsCreatedFromBackOrder = false;
+
+                        supplierOrderItem.ModifiedOn = DateTime.Now;
+                        supplierOrderItem.ModifiedBy = _authServices.GetUserId();
+
+                        await _warehouseOrderItemRepository.Update(supplierOrderItem);
+                    }
+                }
+            }
+        }
+
+        private async Task<bool> deleteRelatedPackageItems(OrderOverview obj)
+        {
+            var getNestedPackage = await _orderOverviewRepository.GetMultiple(x => x.IsPackage == true && x.MainPackageId == obj.Id);
+            if (getNestedPackage != null)
+            {
+                foreach (var item in getNestedPackage)
+                {
+                    var packageItems = await _orderOverviewRepository.GetMultiple(x => x.PackageId == item.Id);
+                    if (packageItems != null && packageItems.Any())
+                    {
+                        foreach (var packageItem in packageItems)
+                        {
+                            await _orderOverviewRepository.Delete(packageItem);
+                        }
+                    }
+
+                    await _orderOverviewRepository.Delete(item);
+                    await deleteRelatedPackageItems(item);
+                }
+            }
+            return true;
+        }
 
 
         public async Task ModifyOrderOverviewRowsFromChecklist(

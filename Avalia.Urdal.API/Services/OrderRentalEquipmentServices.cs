@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<RentalPauseAndResume> _rentalResumeAndPauseRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IOrderOverviewServices _orderOverviewServices;
         public OrderRentalEquipmentServices(
             IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
             IDBRepository<OrderRentalEquipmentProduct> rentalProductsRepository,
@@ -60,7 +61,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository,
             IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
-            IDBProcedureRepository dBProcedureRepository)
+            IDBProcedureRepository dBProcedureRepository,
+            IOrderOverviewServices orderOverviewServices)
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _rentalEquipmentsRepository = rentalEquipmentsRepository;
@@ -83,6 +85,7 @@ namespace Avalia.Urdal.API.Services
             _rentalResumeAndPauseRepository = rentalResumeAndPauseRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _systemConfigRepository = systemConfigRepository;
+            _orderOverviewServices = orderOverviewServices;
         }
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
@@ -226,18 +229,7 @@ namespace Avalia.Urdal.API.Services
                                                                                     && (x.Invoice_Id == null || x.Invoice_Id == 0));
             if (orderOverviews != null && orderOverviews.Any())
             {
-                var orderProductIds = orderOverviews.Select(x => x.Entry_Id);
-                var orderProducts = await _orderProductsRepository.GetMultiple(x => orderProductIds.Contains(x.Id));
-
-                foreach (var item in orderProducts)
-                {
-                    await _orderProductsRepository.Delete(item);
-                }
-
-                foreach (var item in orderOverviews)
-                {
-                    await _orderOverviewsRepository.Delete(item);
-                }
+                await _orderOverviewServices.DeleteOrderOverviews(orderOverviews);
             }
 
             await ReCalculateOrderRentalEquipmentPrice(orderRentalEquipmentProduct.RentalId);
