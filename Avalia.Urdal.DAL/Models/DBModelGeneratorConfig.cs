@@ -1674,6 +1674,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? EnableLoggedHours { get; set; }
         public virtual bool? UseOfferSenderSystemEmail { get; set; }
         public virtual string Certificate_Info { get; set; }
+        public virtual bool? SetLoggedInUserInResponsibleAndProjectLeader { get; set; }
     }
 
     /// <summary>
