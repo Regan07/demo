@@ -115,6 +115,13 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             ChangeLog changeLog = new ChangeLog();
             changeLog.PrimaryKeyValue = recordId;
             changeLog.TableName = tableName;
+
+            //Check if dboperationtype is "I", and change it to "U"
+            if(dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                dbOperationType = DBOperationTypeEnum.UPDATE;
+            }
+
             changeLog.OperationType = dbOperationType;
             changeLog.ChangeTimestamp = DateTime.Now;
             changeLog.Processed = false;

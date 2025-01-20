@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocationGroup> _warehouseLocationGroupRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<Project> _projectRepository;
 
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderManipulations;
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
@@ -90,6 +91,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<Product> productRepository,
              IDBRepository<CommonSetting> commonSettingRepository,
              IDBRepository<Translation> translationRepository,
+             IDBRepository<Project> projectRepository,
              IDBRepository<SystemConfiguration> systemConfigRepository,
              IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
              ICurrencyServices currencyServices,
@@ -140,6 +142,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _invoiceRepository = invoiceRepository;
             _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
+            _projectRepository = projectRepository;
 
             _configuration = configuration;
             _logger = logger;
@@ -1244,7 +1247,7 @@ namespace Avalia.Urdal.API.Services
             var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModeForOrderPWA>(x => productIds.Contains(x.Id));
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
             var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
-            var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
+            var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithProjectId>();
             var allCurrencieRates = await _currenciesRepository.GetAll();
             foreach (var item in orderItems)
             {
@@ -1274,6 +1277,17 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderItemsModel.SaleOrderNumber = saleOrderObj.Number;
                         orderItemsModel.SaleOrderName = saleOrderObj.Name;
+
+                        string projectName = string.Empty;
+                        if (saleOrderObj.Project_Id != null)
+                        {
+                            Project orderProject = await _projectRepository.GetById((int)saleOrderObj.Project_Id);
+                            if (orderProject != null)
+                            {
+                                projectName = orderProject.Number.ToString();
+                            }
+                        }
+                        orderItemsModel.SaleProjectName = projectName;
                     }
                 }
 

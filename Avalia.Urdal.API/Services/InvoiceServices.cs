@@ -1229,7 +1229,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //sync to orderoverview
-                await Task.Run(() => _orderOverviewServices.AddFromInvoiceItems(invoiceObj, result));
+                await _orderOverviewServices.AddFromInvoiceItems(invoiceObj, result);
 
                 //sync to tripletex
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
@@ -1649,11 +1649,17 @@ namespace Avalia.Urdal.API.Services
 
                             creditedInvoiceItems.Add(parentInvoiceItemObj.Id);
                         }
-
-                        newInvoiceItemObj.ParentOrderOverviewId = parentOverview.Id;
+                        if(parentOverview != null)
+                        {
+                            newInvoiceItemObj.ParentOrderOverviewId = parentOverview.Id;
+                        }
                         result.Add(newInvoiceItemObj);
                     }
                 }
+
+                //sync to tripletex
+                //#### THIS MUST BE CALLED BEFORE DOING FOLLOWING BUSINESS LOGIC, RIGHT AFTER SAVING InvoiceItems.
+                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
                 //if it is credit note, then release invoiceitems of its respective invoice
                 bool isPartialCredit = invoiceObj.IsPartialCredit == true;
@@ -1790,7 +1796,19 @@ namespace Avalia.Urdal.API.Services
                 {
                     refObj.Has_CreditNote = false;
                     await _invoiceRepository.Update(refObj);
+
+
+                    var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == refObj.Id);
+                    if(invoiceItems != null && invoiceItems.Any())
+                    {
+                        foreach (var item in invoiceItems)
+                        {
+                            item.IsCredited = false;
+                            await _invoiceItemRepository.Update(item);
+                        }
+                    }
                 }
+
             }
         }
 

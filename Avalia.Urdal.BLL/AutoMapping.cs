@@ -102,6 +102,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<WarehouseReceivedOrder, WarehouseReceivedOrderWrapperForCost>();
             CreateMap<OrderOverview, ToPickProducts>();
             CreateMap<OrderOverview, PickedProducts>();
+            CreateMap<DigiQuipActionCreateModel, DigiQuipAction>();
         }
     }
 }
