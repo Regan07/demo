@@ -147,7 +147,7 @@ BEGIN
 
 		EquipmentStatusList.Id AS EquipmentStatusId,
 		EquipmentStatusList.Name AS EquipmentStatus,
-		IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
+		-- IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
 		
 		EquipmentLastNote.CreatedOn As LastNoteAddedAt,
 		
@@ -192,7 +192,7 @@ BEGIN
 	LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
 	LEFT JOIN [Customer] ON [Customer].Id = EquipmentPaginationView.Customer_Id -- its added only for customfiedlId
 	LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
-	LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON EquipmentPaginationView.EquipmentId = EC.Equipment_Id
+	--LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON EquipmentPaginationView.EquipmentId = EC.Equipment_Id
 	LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON EquipmentPaginationView.EquipmentId = EquipmentLastNote.EquipmentId
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
@@ -257,7 +257,7 @@ BEGIN
 
 		InspectionDate,
         IsServiceAgreement,
-        IsChecklistCreated,
+        -- IsChecklistCreated,
         AvailableForRental,
         Pnr,
         AnsweredMessage,
@@ -306,6 +306,7 @@ BEGIN
 
      SELECT 
      EquipmentResultRecords2.*,
+	 IIF(@order_id = 0, 0, IIF (EXISTS(SELECT TOP 1 Id FROM EquipmentChecklist WHERE Order_Id = @order_id AND Equipment_Id = EquipmentResultRecords2.Id), 1, 0)) As IsChecklistCreated,
      smsSentTrack.DateOn As LastSmsSent,
 	 MailSentHistory.SentOn As LastMailSent,
 	 OE.NumberOfOffers AS OffersCount,
@@ -393,7 +394,7 @@ BEGIN
                 Type_Id,
                 AirVolume_Supply,
 		        AirVolume_Deduction,
-                IsChecklistCreated,
+                -- IsChecklistCreated,
                 RentedOut,
 				RentedOrderId,
 				RentedOrderName,
