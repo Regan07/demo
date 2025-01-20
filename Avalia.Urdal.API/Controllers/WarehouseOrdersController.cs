@@ -139,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             WarehouseOrderPaginationRequest paginationRequest)
         {
             var myWarehouses = await warehousServices.GetMyWarehouses();
-            if (myWarehouses != null && myWarehouses.Count() > 0)
+            if (myWarehouses != null && myWarehouses.Any())
             {
                 if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
