@@ -37,5 +37,6 @@
 {"title":"Customer reference","name":"customerid"},
 {"title":"Invoice to customer reference","name":"invoiceto"},
 {"title":"Order type","name":"Ordertype"},
-{"title":"Overviews","name":"overviewItems"}
+{"title":"Overviews","name":"overviewItems"},
+{"title":"Faktura nummer","name":"Invoice_Number"}
 ]
