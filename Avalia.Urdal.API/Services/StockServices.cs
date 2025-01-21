@@ -702,24 +702,23 @@ namespace Avalia.Urdal.API.Services
             return inventoryRecord;
         }
 
-        public async Task<List<ProductUsageResponse>> GetProductUsageData(List<int> groupIds)
+        public async Task<List<ProductUsageResponse>> GetProductUsageData(ProductUsageReportRequestModel reportRequestModel)
         {
-            var allProductWareHouseLocations = await _productWarehouseLocationsManipulations.GetAll();
-            var allWarehouses = await _warehouseManipulations.GetAll();
+            List<int> groupIds = reportRequestModel.ProductGroupIds;
 
             var unitMatrices = await _unitMatrixManipulations.GetAll();
             var getProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>(x => x.StockItem == true);
             var allStockProductsAsync = await _stockManipulations.GetMultiple(x => x.OnStock > 0);
             var allStockProducts = allStockProductsAsync.GroupBy(x => x.ProductId).ToList();
-            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
-            DateTime last12MonthDate = DateTime.Now;
-            last12MonthDate = last12MonthDate.AddMonths(-12);
+            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => ((x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0) || (x.ReceivedQty == 0 && x.AdjustedQty != 0));
+
+            DateTime last12MonthDate = reportRequestModel.FromDate;
             var unitsList = await _unitManipulations.GetAll();
             var getRecordsAsync = await _stockHistoryManipulations.GetMultiple(x => x.Type == Constants.CUSTOMER && x.ReceivedDate >= last12MonthDate && x.ReceivedDate <= DateTime.Now);
             var getRecords = getRecordsAsync.GroupBy(x => x.ProductId).ToList();
             if (groupIds != null && groupIds.Count > 0)
             {
-                var getFilteredProductsAsync = getProducts.Where(x => groupIds.Contains(x.Group_Id ?? 0)); //  await _productManipulations.GetMultiple(x => groupIds.Contains(x.Group_Id ?? 0));
+                var getFilteredProductsAsync = getProducts.Where(x => groupIds.Contains(x.Group_Id ?? 0));
                 var getFilteredProducts = getFilteredProductsAsync.Select(x => x.Id).ToList();
                 if (getFilteredProducts == null)
                 {
@@ -727,7 +726,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (getFilteredProducts != null && getFilteredProducts.Count > 0)
                 {
-                    var recordsAsync = await _stockHistoryManipulations.GetMultiple(x => getFilteredProducts.Contains(x.ProductId) && x.Type == Constants.CUSTOMER && x.ReceivedDate >= last12MonthDate && x.ReceivedDate <= DateTime.Now);
+                    var recordsAsync = getRecordsAsync.Where(x => getFilteredProducts.Contains(x.ProductId));
                     getRecords = recordsAsync.GroupBy(x => x.ProductId).ToList();
 
                     allStockProducts = allStockProducts.Where(x => getFilteredProducts.Contains(x.Key)).ToList();
@@ -736,7 +735,21 @@ namespace Avalia.Urdal.API.Services
 
             var getCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             var getGroups = await _productGroupManipulations.GetAll();
-            var getProductSupplier = await _productSupplierManipulations.GetAll();
+
+            List<int> supplierIds = reportRequestModel.SupplierIds;
+
+            var getProductSupplier = new List<DTO_ProductSupplierSimplifiedModel>();
+            if (supplierIds != null && supplierIds.Any())
+            {
+                var listOfSuppliers = await _productSupplierManipulations.GetMultipleWithProjection<DTO_ProductSupplierSimplifiedModel>(x => supplierIds.Contains(x.SupplierId) && x.IsMain == true);
+                getProductSupplier = listOfSuppliers.ToList();
+            }
+            else
+            {
+                var listOfSuppliers = await _productSupplierManipulations.GetMultipleWithProjection<DTO_ProductSupplierSimplifiedModel>(x => x.IsMain == true);
+                getProductSupplier = listOfSuppliers.ToList();
+            }
+
             List<ProductUsageResponse> usageList = new List<ProductUsageResponse>();
 
             var productIds = getRecords.Select(x => x.Key).ToList();
@@ -752,7 +765,6 @@ namespace Avalia.Urdal.API.Services
                 var productId = item.Key;
                 var getProduct = getProducts.FirstOrDefault(x => x.Id == productId);
                 var getSaleUnit = unitMatrices.FirstOrDefault(x => x.ProductId == productId && x.IsSaleUnit == true);
-                var productWarehouses = allProductWareHouseLocations.Where(x => x.ProductId == productId);
                 var getUnits = unitMatrices.Where(x => x.ProductId == productId && x.IsSupplier == true).ToList();
                 if (getUnits != null && getUnits.Any())
                 {
@@ -785,13 +797,14 @@ namespace Avalia.Urdal.API.Services
                             var getGroup = getGroups.FirstOrDefault(x => x.Id == getProduct.Group_Id);
                             usage.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
 
-                            var getSupplierRecord = getProductSupplier.FirstOrDefault(x => x.ProductId == getProduct.Id && x.IsMain);
+                            var getSupplierRecord = getProductSupplier.FirstOrDefault(x => x.ProductId == getProduct.Id);
                             if (getSupplierRecord != null)
                             {
                                 var getSupplierObj = getCustomers.FirstOrDefault(x => x.Id == getSupplierRecord.SupplierId);
                                 if (getSupplierObj != null)
                                 {
                                     usage.MainSupplierName = getSupplierObj.Name;
+                                    usage.MainSupplierId = getSupplierObj.Id;
                                 }
                             }
                             usage.ProductGroupName = getGroup != null ? getGroup.Name : string.Empty;
@@ -821,28 +834,14 @@ namespace Avalia.Urdal.API.Services
                             var model = CommonHelper.Clone(usage);
 
                             usageList.Add(model);
-
-
-                            //foreach (var productWarehouse in productWarehouses)
-                            //{
-                            //    var model = CommonHelper.Clone(usage);
-
-                            //    var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == productWarehouse.WarehouseId);
-                            //    if (warehouseObj != null)
-                            //    {
-                            //        model.WarehouseName = warehouseObj.Name;
-                            //    }
-                            //    model.MinimumQty = productWarehouse.MinQty ?? 0;
-                            //    model.OrderQty = productWarehouse.OrderQty ?? 0;
-
-                            //    var usageQty = item.Where(x => x.WarehouseId == productWarehouse.WarehouseId).Sum(x => x.Qty);
-                            //    model.MonthsUsage = usageQty;
-
-                            //    usageList.Add(model);
-                            //}
                         }
                     }
                 }
+            }
+
+            if (supplierIds != null && supplierIds.Any())
+            {
+                return usageList.Where(x => supplierIds.Contains(x.MainSupplierId)).OrderBy(x => x.ProductNumber).ToList();
             }
             return usageList.OrderBy(x => x.ProductNumber).ToList();
         }
@@ -992,9 +991,9 @@ namespace Avalia.Urdal.API.Services
             return worksheet;
         }
 
-        public async Task<string> ExportMonthUsageData(List<int> productGroupIds)
+        public async Task<string> ExportMonthUsageData(ProductUsageReportRequestModel reportRequestModel)
         {
-            var data = await GetProductUsageData(productGroupIds);
+            var data = await GetProductUsageData(reportRequestModel);
             return ConstructMonthUsageDataXlsx(data);
         }
 
@@ -1051,7 +1050,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"J{row}"].Value = item.OrderQty;
                     worksheet.Cells[$"K{row}"].Value = item.Available;
                     float monthsUsage = (float)Math.Round(item.MonthsUsage, 2, MidpointRounding.AwayFromZero);
-                    var monthsUsageValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(monthsUsage, 2, MidpointRounding.AwayFromZero));
+                    var monthsUsageValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(monthsUsage, 2, MidpointRounding.AwayFromZero), true);
                     worksheet.Cells[$"L{row}"].Value = monthsUsageValue;
                     worksheet.Cells[$"L{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                 }

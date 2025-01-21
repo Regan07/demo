@@ -133,6 +133,13 @@ namespace Avalia.Urdal.BLL.Models
         public List<InventoryRecord> InventoryRecords { get; set; }
     }
 
+    public class ProductUsageReportRequestModel
+    {
+        public List<int> SupplierIds { get; set; }
+        public List<int> ProductGroupIds { get; set; }
+        public DateTime FromDate { get; set; }
+    }
+
     public class InventoryRecord
     {
         public string ProductNumber { get; set; }
@@ -190,6 +197,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductDescription { get; set; }
         public string ProductGroupName { get; set; }
         public string MainSupplierName { get; set; }
+        public int MainSupplierId { get; set; }
         public string WarehouseName { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
