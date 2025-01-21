@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -20,7 +21,12 @@ namespace Avalia.Urdal.API.Controllers
             _historyRepository = historyRepository;
         }
 
+        [HttpGet]
+        [Route("get_by_product/{product_id}")]
+        public async Task<> GetByProduct(int product_id)
+        {
 
+        }
 
     }
 }
