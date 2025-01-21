@@ -8619,4 +8619,30 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DigiQuipId { get; set; }
         public virtual string DigiQuipActionDocumentId { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the CCSheetCountHistory table.
+    /// </summary>
+    [Table("CCSheetCountHistory", Schema = "dbo")]
+    public partial class CCSheetCountHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int ProductId { get; set; }
+        public virtual int CCSheetItemId { get; set; }
+        public virtual int CCSheetId { get; set; }
+        public virtual int LocationId { get; set; }
+        public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Counted { get; set; }
+
+        public virtual int? CountedBy { get; set; }
+        public virtual DateTime? CountedOn { get; set; }
+    }
 }
