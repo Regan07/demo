@@ -1,10 +1,13 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -16,16 +19,22 @@ namespace Avalia.Urdal.API.Controllers
     public class CCSheetCountHistoriesController : ControllerBase
     {
         private readonly IDBRepository<CCSheetCountHistory> _historyRepository;
-        public CCSheetCountHistoriesController(IDBRepository<CCSheetCountHistory> historyRepository) 
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+        public CCSheetCountHistoriesController(IDBRepository<CCSheetCountHistory> historyRepository,
+            IDBProcedureRepository dBProcedureRepository) 
         {
             _historyRepository = historyRepository;
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
         [HttpGet]
         [Route("get_by_product/{product_id}")]
-        public async Task<> GetByProduct(int product_id)
+        public async Task<IEnumerable<CCSheetCountHistoryModel>> GetByProduct(int product_id)
         {
-
+            DynamicParameters dynamicParameters = new DynamicParameters();
+            dynamicParameters.Add("@productId", product_id);
+            var result = await _dBProcedureRepository.GetCCSheetCountHistory(dynamicParameters);
+            return result;
         }
 
     }
