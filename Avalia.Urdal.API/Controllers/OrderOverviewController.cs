@@ -399,6 +399,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.ShopifyFulFillmentOrderId = null;
             orderOverViewClone.ShopifyFulfillmentOrderLineItemId = null;
             orderOverViewClone.NotifiedUserForPicking = null;
+            orderOverViewClone.CommercialInvoiceId = null;
             return orderOverViewClone;
         }
 
@@ -755,6 +756,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.ShopifyFulFillmentOrderId = null;
             newOrderlineObj.ShopifyFulfillmentOrderLineItemId = null;
             newOrderlineObj.NotifiedUserForPicking = null;
+            newOrderlineObj.CommercialInvoiceId = null;
             return newOrderlineObj;
         }
 

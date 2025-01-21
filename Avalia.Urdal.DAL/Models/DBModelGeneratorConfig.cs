@@ -2376,6 +2376,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyFulfillmentOrderLineItemId { get; set; }
         public virtual int? OrderChecklistId { get; set; }
         public virtual bool? NotifiedUserForPicking { get; set; }
+        public virtual int? CommercialInvoiceId { get; set; }
 
     }
 
@@ -8670,5 +8671,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int InspectionId { get; set; }
         public virtual string DigiQuipId { get; set; }
         public virtual string DigiQuipActionDocumentId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CommercialInvoice table.
+    /// </summary>
+    [Table("CommercialInvoice", Schema = "dbo")]
+    public partial class CommercialInvoice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
     }
 }

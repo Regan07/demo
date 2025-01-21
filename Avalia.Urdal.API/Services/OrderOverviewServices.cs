@@ -4926,6 +4926,7 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.ShopifyFulFillmentOrderId = null;
                         newOrderLine.ShopifyFulfillmentOrderLineItemId = null;
                         newOrderLine.NotifiedUserForPicking = null;
+                        newOrderLine.CommercialInvoiceId = null;
 
                         newOrderLine.FieldOfExpertiseId = userFieldOfExpertiseId;
 

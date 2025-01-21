@@ -1966,7 +1966,19 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'qtyAndInvoiceQtyWarning', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?')
 END;
 
+<<<<<<<< HEAD:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_159_1.sql
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'qtyAndInvoiceQtyWarningAtPackage')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'qtyAndInvoiceQtyWarningAtPackage', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed!', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed', N'OQty and InvoiceQty mismatch found under contents!, fix it fully to proceed')
 END;
+========
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableCommercialInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableCommercialInvoice', N'Enable commercial invoice', N'Enable commercial invoice', N'Enable commercial invoice', N'Enable commercial invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'commercialInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'commercialInvoice', N'Commercial Invoice', N'Commercial Inv.', N'Commercial Invoice', N'Commercial Invoice')
+END;
+>>>>>>>> feature/24971_commercial_invoice:Avalia.Urdal.API/LanguageMigrations/029_translations_added_by_subash_160_3.sql
