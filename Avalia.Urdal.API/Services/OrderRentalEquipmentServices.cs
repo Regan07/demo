@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentRepository;
         private readonly IDBRepository<RentalPauseAndResume> _rentalResumeAndPauseRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
         public OrderRentalEquipmentServices(
@@ -61,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository,
             IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
+            IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBProcedureRepository dBProcedureRepository,
             IOrderOverviewServices orderOverviewServices)
         {
@@ -86,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
             _systemConfigRepository = systemConfigRepository;
             _orderOverviewServices = orderOverviewServices;
+            _productWorkflowRepository = productWorkflowRepository;
         }
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
@@ -299,7 +302,7 @@ namespace Avalia.Urdal.API.Services
                                                     && rentalEquipmentIds.Contains(x.RentalId));
 
             var rentalApprovals = await _orderRentalApprovalsRepository.GetMultiple(x => !x.IsApproved);
-
+            var productWorkflows = await _productWorkflowRepository.GetAll();
 
 
             var allHolidays = await _holidaysRepository.GetAll();
@@ -432,7 +435,7 @@ namespace Avalia.Urdal.API.Services
                                     stockableProducts.Any(product => product.Id == line.Product_Id &&
                                         (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
-                                var batchProducts = stockableProducts.Where(x => x.BatchRequired).ToList();
+                                var batchProducts = stockableProducts.Where(x => (x.BatchRequired && x.IsPackage != true) || (x.IsPackage == true && x.Workflow_Id != null && _orderOverviewServices.IsWINPackage(systemConfig, x, productWorkflows.ToList()))).ToList();
                                 if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
                                 bool isMissingBatch = linesFromOrderOverviews.Any(line =>
                                     batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
