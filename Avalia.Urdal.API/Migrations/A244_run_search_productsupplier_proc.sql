@@ -75,3 +75,19 @@ ALTER TABLE ProductStockHistory
 	
 ALTER TABLE ProductStockHistory 
 	ALTER COLUMN DiscountedNOK decimal(18, 3) null;
+
+-- product
+
+ALTER TABLE Product 
+	ALTER COLUMN CostPrice decimal(18, 3) null;
+
+ALTER TABLE Product 
+	ALTER COLUMN SalesPrice decimal(18, 3) null;
+
+	
+ALTER TABLE Product 
+	ALTER COLUMN SalesPriceIncVat decimal(18, 3) null;
+
+
+ALTER TABLE Product 
+	ALTER COLUMN BasePrice decimal(18, 3) null;
