@@ -965,8 +965,8 @@ namespace Avalia.Urdal.API.Controllers
                 return false;
             }
 
-            var productSupplier = await _productSupplierRepository.GetSingle(x => x.SupplierId == customer.Id);
-            if (productSupplier != null)
+            var productSupplierCount = await _productSupplierRepository.GetTotalCount(x =>x.SupplierId == customer.Id);
+            if(productSupplierCount > 0)
             {
                 throw new Exception("Supplier is used in products as supplier.");
             }
@@ -975,12 +975,6 @@ namespace Avalia.Urdal.API.Controllers
             if(supplierOrdersCount > 0)
             {
                 throw new Exception("Supplier is used on supplier order.");
-            }
-
-            var warehouseOrders = await _warehouseOrdersRepository.GetTotalCount(x => x.SupplierId != customer.Id);
-            if(warehouseOrders > 0)
-            {
-                return false;
             }
 
             return true;
