@@ -307,9 +307,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_product_usage_report")]
-        public async Task<List<ProductUsageResponse>> GetProductUsageReport([FromBody] List<int> productGroupIds)
+        public async Task<List<ProductUsageResponse>> GetProductUsageReport(ProductUsageReportRequestModel reportRequestModel)
         {
-            return await _stockServices.GetProductUsageData(productGroupIds);
+            return await _stockServices.GetProductUsageData(reportRequestModel);
         }
 
         [HttpPost]
@@ -329,9 +329,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_excel_monthusage")]
-        public async Task<string> GenerateMonthUsageReport([FromBody] List<int> productGroupIds)
+        public async Task<string> GenerateMonthUsageReport(ProductUsageReportRequestModel reportRequestModel)
         {
-            var filePath = await _stockServices.ExportMonthUsageData(productGroupIds);
+            var filePath = await _stockServices.ExportMonthUsageData(reportRequestModel);
             return Path.GetFileName(filePath);
         }
 
