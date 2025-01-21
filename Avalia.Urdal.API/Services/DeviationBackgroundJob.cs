@@ -167,7 +167,7 @@ namespace Avalia.Urdal.API.Services
                         IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
                         
                         //log the mail sent history
-                        await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, deviation.Id, _smtpConfiguration.From, to, null, null, subject, bodyContent, mailId, 0);
+                        await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.EVENT, deviation.Id, _smtpConfiguration.From, to, null, null, subject, bodyContent, mailId, 0);
                     }
                 }
             }

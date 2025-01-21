@@ -482,12 +482,7 @@ namespace Avalia.Urdal.API.Controllers
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
             if (nokCurrency == null) nokCurrency = new CurrencyList();
 
-            var sameNumberedOffer = await _offerRepository.GetSingle(x => x.Number == obj.Number);
-            if (sameNumberedOffer != null)
-            {
-                throw new Exception("Offer med samme nummer eksisterer allerede!");
-            }
-
+            
             var userId = _authServices.GetUserId();
             obj.Updated_By = userId;
             obj.Updated_On = DateTime.Now;
@@ -499,6 +494,11 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Number = await getNumber();
             }
 
+            var sameNumberedOffer = await _offerRepository.GetSingle(x => x.Number == obj.Number);
+            if (sameNumberedOffer != null)
+            {
+                throw new Exception("Offer med samme nummer eksisterer allerede!");
+            }
 
             if (obj.Customer_Id != null && obj.Customer_Id > 0)
             {

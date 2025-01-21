@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.ReportServices
             var rates = await _orderOverviewsRepository.GetMultiple(x => x.Product_Id != null && x.Is_Rate != null && (bool)x.Is_Rate
                                             && x.Created_On >= filter.StartDate && x.Created_On <= filter.TillDate);
 
-            var users = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithDepartment>();
+            var users = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModelWithDepartment>(x => x.IsSystemUser == null || x.IsSystemUser == false);
             if (filter.Employees != null && filter.Employees.Count > 0)
             {
                 users = users.Where(x => filter.Employees.Contains(x.Id)).ToList();

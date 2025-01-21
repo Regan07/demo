@@ -612,18 +612,6 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     moduleFieldValues["projectresponsible"] = projectResponsibleName;
-
-                                    // Project Leader
-                                    //string projectLeaderName = string.Empty;
-                                    //if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
-                                    //{
-                                    //    var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
-                                    //    if (leadObj != null)
-                                    //    {
-                                    //        projectLeaderName = leadObj.Name;
-                                    //    }
-                                    //}
-                                    //moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
 
@@ -697,6 +685,21 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["Ordertype"] = orderTypeName;
 
+                            // invoiceNumber
+                            string invoiceNumber = string.Empty;
+                            var invoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == obj.Id && x.Number != null && x.Number > 0);
+                            if (invoices != null && invoices.Any())
+                            {
+                                var recentInvoice = invoices.OrderByDescending(x => x.Id).FirstOrDefault();
+                                if (recentInvoice != null)
+                                {
+                                    if (recentInvoice.Number != null && recentInvoice.Number > 0)
+                                    {
+                                        invoiceNumber = recentInvoice.Number.ToString();
+                                    }
+                                }
+                            }
+                            moduleFieldValues["Invoice_Number"] = invoiceNumber;
 
                             // orderItems
                             var orderItemHtml = string.Empty;
@@ -2604,11 +2607,14 @@ namespace Avalia.Urdal.API.Services
                                 [Order].OrderDate,
                                 [User].Name as ResponsibleName,
                                 [Order].VismaBusiness_Id As Visma_Order_Number,
-                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged
+                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged,
+                                [OrderType].Name as TypeName,
+                                [Order].[DeliveryDate]
                                 from [Order]
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
                                 LEFT JOIN [User] ON [User].Id = [Order].Responsible_Id
+                                LEFT JOIN [OrderType] ON [OrderType].Id = [Order].[Type_Id]
                                 where [Order].Id = @recordId";
                             }
 

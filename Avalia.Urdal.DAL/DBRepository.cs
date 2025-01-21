@@ -35,7 +35,7 @@ namespace Avalia.Urdal.DAL
         private readonly string _dbName;
         private readonly int _userId = -1;
 
-        private readonly List<string> _tablesToDoDBAuditLog = new List<string> { nameof(Order), nameof(Customer) };
+        private readonly List<string> _tablesToDoDBAuditLog = new List<string> { nameof(Order), nameof(Customer), nameof(Offer) };
 
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider,
@@ -94,7 +94,7 @@ namespace Avalia.Urdal.DAL
                 if (!dontTriggerDBBackgroundAction)
                 {
                     //perform db background action
-                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                    await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.INSERT);
                 }
 
                 return obj;
@@ -114,7 +114,7 @@ namespace Avalia.Urdal.DAL
                     if (!dontTriggerDBBackgroundAction)
                     {
                         //perform db background action
-                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.UPDATE);
+                        await _backgroundActionsManager.ProcessAction(_dbName, _connectionStringId, obj, DBOperationTypeEnum.INSERT);
                     }
 
                     result.Add(obj);

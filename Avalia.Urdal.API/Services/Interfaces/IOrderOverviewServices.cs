@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         Task SetOrderIndexForNewRows(OrderOverview orderOverview);
+        Task<bool> DeleteOrderOverviews(IEnumerable<OrderOverview> objs, bool delete_fixed_row_with_content = false, bool delete_only_parent_row = false);
 
         Task<bool> ImportFromEHFXml(int orderId, string filePath, int userId);
 
@@ -44,6 +45,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<bool> DoBulkCostPriceToSalePriceUpdate(int orderId, List<int> ids);
         Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids);
+        Task<bool> DoBulkEarningAndDiscountUpdate(int orderId, List<int> ids, OrderOverviewEarningAndDiscountBulkUpdate model);
         Task<bool> DoVatReCalculation(int orderId, List<int> ids);
         Task ModifyOrderOverviewRowsFromChecklist(int orderId, int orderchecklist_id, List<ChecklistOrderOverviewModel> checklistOrderOverviews);
         Task<OrderProduct> AddOrderProductWithWWarehouseDetails(OrderProduct orderProduct, List<Warehouse> allWarehouses,

@@ -186,6 +186,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IBookingMailContentServices, BookingMailContentServices>();
             services.AddScoped<IServiceContractServices, ServiceContractServices>();
 
+            services.AddScoped<IDigiQuipServices, DigiQuipServices>();
+
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();

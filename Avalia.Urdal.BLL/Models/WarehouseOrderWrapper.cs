@@ -75,12 +75,22 @@ namespace Avalia.Urdal.BLL.Models
 
         public int? SaleOrderNumber { get; set; }
         public string SaleOrderName { get; set; }
+        public string SaleProjectName { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? AvailableByWarehouse { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SupplierOrderCurrencyExchangeRate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Stock_OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Stock_OnOrder { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Stock_Reserved { get; set; }
     }
 
     public class WarehouseOrderItemsModelForWeb : WarehouseOrderItemsModel

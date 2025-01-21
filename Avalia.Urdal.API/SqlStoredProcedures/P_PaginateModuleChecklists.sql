@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateModuleChecklists]
+﻿CREATE OR ALTER  PROCEDURE [dbo].[P_PaginateModuleChecklists]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -82,6 +82,8 @@ BEGIN
 		Results.DrainFill_DrainProductNumber,
 		Results.DrainFill_FillProductNumber,
 		Results.ControlTypeId,
+		Results.LastInspected,
+		Results.NextInspection,
 		Deviation.AutoNumber as DeviationNumber,
 		Deviation.Title as DeviationTitle,
 		CreatedByUser.Name as Created_By_Name,
@@ -167,7 +169,9 @@ BEGIN
 					0 as DrainFill_FillQty,
 					'''' as DrainFill_DrainProductNumber,
 					'''' as DrainFill_FillProductNumber,
-					0 as ControlTypeId
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
 
 					FROM OrderChecklist
 					where (@module = 0 OR @module = 1 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = OrderChecklist.Order_Id))
@@ -207,7 +211,9 @@ BEGIN
 					0 as DrainFill_FillQty,
 					'''' as DrainFill_DrainProductNumber,
 					'''' as DrainFill_FillProductNumber,
-					0 as ControlTypeId
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
 
 					FROM OfferChecklist
 					where (@module = 0 OR @module = 4 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = OfferChecklist.Offer_Id))
@@ -248,16 +254,23 @@ BEGIN
 					[DrainFill].FillQty as DrainFill_FillQty,
 					DrainProduct.Number as DrainFill_DrainProductNumber,
 					FillProduct.Number as DrainFill_FillProductNumber,
-					0 as ControlTypeId
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
 
 					FROM EquipmentChecklist
 					OUTER APPLY (SELECT TOP 1 * FROM DrainFill WHERE DrainFill.ChecklistId = EquipmentChecklist.Id AND DrainFill.[ModuleId] = 3 ORDER BY DrainFill.Id) DrainFill
 					LEFT JOIN [Product] as DrainProduct on DrainProduct.Id = [DrainFill].DrainProductId
 					LEFT JOIN [Product] as FillProduct on FillProduct.Id = [DrainFill].FillProductId
 					where (@module = 0 OR
-						(@module = 3 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = EquipmentChecklist.Equipment_Id)) OR
-						(@module = 1 AND (Equipment_Id IN (SELECT Equipment_Id FROM [OrderEquipment] Where Order_Id = @module_record_id))) OR --  AND [EquipmentChecklist].Order_Id = @module_record_id
-						(@module = 4 AND (Equipment_Id IN (SELECT Equipment_Id FROM [OfferEquipment] Where Offer_Id = @module_record_id))) -- AND [EquipmentChecklist].Offer_Id = @module_record_id
+						(@module = 3 AND 
+							((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = EquipmentChecklist.Equipment_Id)) OR
+						(@module = 1 AND
+							(Equipment_Id IN (SELECT Equipment_Id FROM [OrderEquipment] Where Order_Id = @module_record_id)
+							AND (EquipmentChecklist.Order_Id = 0 OR EquipmentChecklist.Order_Id = @module_record_id))) OR
+						(@module = 4 AND 
+							(Equipment_Id IN (SELECT Equipment_Id FROM [OfferEquipment] Where Offer_Id = @module_record_id)
+							AND (EquipmentChecklist.Offer_Id = 0 OR EquipmentChecklist.Offer_Id = @module_record_id)))
 					)
  
 				UNION ALL
@@ -295,7 +308,9 @@ BEGIN
 					0 as DrainFill_FillQty,
 					'''' as DrainFill_DrainProductNumber,
 					'''' as DrainFill_FillProductNumber,
-					0 as ControlTypeId
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
 
 					FROM HseChecklist
 					where (@module = 11)
@@ -335,7 +350,9 @@ BEGIN
 					[DrainFill].FillQty as DrainFill_FillQty,
 					DrainProduct.Number as DrainFill_DrainProductNumber,
 					FillProduct.Number as DrainFill_FillProductNumber,
-					Inspection.TypeId as ControlTypeId
+					Inspection.TypeId as ControlTypeId,
+					Inspection.Date as LastInspected,
+					Inspection.NextInspection as NextInspection
 
 					FROM InspectionChecklist
 					LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0

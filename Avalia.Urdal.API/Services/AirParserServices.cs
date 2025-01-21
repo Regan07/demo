@@ -226,7 +226,7 @@ namespace Avalia.Urdal.API.Services
             if (order.Number == null || order.Number == 0)
             {
                 var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-                order.Number = OrderHelper.GetNextOrderNumber(orders);
+                order.Number = OrderHelper.GetNextOrderNumber(orders, tenantDomain);
             }
 
             var newOrderObj = await _orderRepository.Add(order);
@@ -254,7 +254,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct = new OrderProduct();
                     }
                     orderProduct.OrderId = newOrderObj.Id;
-                    orderProduct.Cost = line.Price;
+                    orderProduct.Cost = line.Cost;
                     orderProduct.Price = line.Price;
                     orderProduct.Product_Text = line.Product_Text;
                     orderProduct.Qty = line.Qty;

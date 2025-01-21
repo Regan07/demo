@@ -904,6 +904,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ReceiveSystemNotification { get; set; }
         public virtual bool? CanSetAsProjectLead { get; set; }
         public virtual string EquipmentCategoryIds { get; set; }
+        public virtual string DigiQuipId { get; set; }
     }
 
     /// <summary>
@@ -1673,6 +1674,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? EnableLoggedHours { get; set; }
         public virtual bool? UseOfferSenderSystemEmail { get; set; }
         public virtual string Certificate_Info { get; set; }
+        public virtual bool? SetLoggedInUserInResponsibleAndProjectLeader { get; set; }
     }
 
     /// <summary>
@@ -2848,6 +2850,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? UseOrderStartAndEndTime { get; set; }
         public virtual bool? Default_Sender_Email_For_Inspection_And_Checklist { get; set; }
         public virtual string Email_For_Inspection_And_Checklist { get; set; }
+        public virtual bool? Show_Last_Inspection_Report_On_QrDetailPage { get; set; }
+
 
     }
 
@@ -3067,6 +3071,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ReceivedQty { get; set; }
+        public virtual DateTime? ReceivedOn { get; set; }
         public virtual string Comments { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -3946,6 +3951,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal Qty { get; set; }
         public virtual DateTime Date { get; set; }
+        public virtual DateTime? ReceivedDate { get; set; }
         public virtual int? OrderItemId { get; set; }
         public virtual int? FromLocation { get; set; }
         public virtual string LocationName { get; set; }
@@ -4809,6 +4815,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ServiceContractId { get; set; }
         public virtual string VismaBusinessOrg7Id { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
+        public virtual string DigiQuipId { get; set; }
+        public virtual string QrCodeSource { get; set; }
     }
 
     /// <summary>
@@ -7761,8 +7769,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ResponsibleSignature { get; set; }
         public virtual int? TypeId { get; set; }
         public virtual DateTime? LastMailSent { get; set; }
-
     }
+
     /// <summary>
     /// A class which represents the InspectionChecklist table.
     /// </summary>
@@ -8596,5 +8604,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OldValueName { get; set; }
         public virtual string NewValueName { get; set; }
 
+    }
+
+    /// <summary>
+    /// A class which represents the InspectionDigiQuip table.
+    /// </summary>
+    [Table("InspectionDigiQuip", Schema = "dbo")]
+    public partial class InspectionDigiQuip
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InspectionId { get; set; }
+        public virtual string DigiQuipId { get; set; }
+        public virtual string DigiQuipActionDocumentId { get; set; }
     }
 }

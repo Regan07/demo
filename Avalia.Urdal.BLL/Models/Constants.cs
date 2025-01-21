@@ -326,6 +326,7 @@ namespace Avalia.Urdal.BLL.Models
         //public const string EARNING = "earning";
         public const string PRICING_MARGIN = "margin";
         public const string DISCOUNT = "discount";
+        public const string EARNING = "earning";
         public const string PRODUCT = "product";
         public const string HOUR = "hour";
 
@@ -541,6 +542,7 @@ namespace Avalia.Urdal.BLL.Models
 
         // ENABLE/DISABLE MODULE
         public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
+        public static string PRINT_ONLY_PACKAGE_FOR_PACKING = "PrintOnlyPackageForPacking";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
 
         //Customer paymentmethod

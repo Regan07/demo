@@ -63,5 +63,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task RemoveTheHourEntry(List<Hour> hour);
 
         Task MakeSureEquipmentExtraDimension(Equipment equipment);
+
+        Task SyncInspectionToDigiQuip(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain);
     }
 }
