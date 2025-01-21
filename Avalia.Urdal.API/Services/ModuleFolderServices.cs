@@ -612,18 +612,6 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     moduleFieldValues["projectresponsible"] = projectResponsibleName;
-
-                                    // Project Leader
-                                    //string projectLeaderName = string.Empty;
-                                    //if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
-                                    //{
-                                    //    var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
-                                    //    if (leadObj != null)
-                                    //    {
-                                    //        projectLeaderName = leadObj.Name;
-                                    //    }
-                                    //}
-                                    //moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
 
@@ -697,6 +685,21 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["Ordertype"] = orderTypeName;
 
+                            // invoiceNumber
+                            string invoiceNumber = string.Empty;
+                            var invoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == obj.Id && x.Number != null && x.Number > 0);
+                            if (invoices != null && invoices.Any())
+                            {
+                                var recentInvoice = invoices.OrderByDescending(x => x.Id).FirstOrDefault();
+                                if (recentInvoice != null)
+                                {
+                                    if (recentInvoice.Number != null && recentInvoice.Number > 0)
+                                    {
+                                        invoiceNumber = recentInvoice.Number.ToString();
+                                    }
+                                }
+                            }
+                            moduleFieldValues["Invoice_Number"] = invoiceNumber;
 
                             // orderItems
                             var orderItemHtml = string.Empty;
