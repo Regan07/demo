@@ -63,111 +63,122 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
                 {
                     try
                     {
-                        List<StockPickReportForMail> stockPickReportForMail = new List<StockPickReportForMail>();
-                        var productsToBePicked = await GenerateReportToBePickedFromBackOrder(tenant.DBName, new StockPickFilter(), true);
-
                         IDBRepository<Warehouse> _warehouseManipulations = new DBRepository<Warehouse>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<User> _userRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                         IDBRepository<OrderOverview> _orderOverviewRepository = new DBRepository<OrderOverview>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<CommonSetting> _commonConfigRepository = new DBRepository<CommonSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                        IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository = new DBRepository<SystemConfiguration_V2>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                        var allWarehouses = await _warehouseManipulations.GetAll();
-                        var allUsers = await _userRepository.GetAll();
+                        var systemConfig = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.SENDNOTIFICATION_ABOUT_SALEORDER);
+                        bool canSendNotification = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
 
-                        List<int> overviewIds = new List<int>();
-
-                        if (productsToBePicked != null && productsToBePicked.Any())
+                        if (canSendNotification)
                         {
-                            foreach (var saleOrderObj in productsToBePicked)
-                            {
-                                foreach (var productObj in saleOrderObj.Products)
-                                {
-                                    StockPickReportForMail pickReportForMail = _mapper.Map<StockPickReportForMail>(saleOrderObj);
-                                    _mapper.Map(productObj, pickReportForMail);
+                            List<StockPickReportForMail> stockPickReportForMail = new List<StockPickReportForMail>();
+                            var productsToBePicked = await GenerateReportToBePickedFromBackOrder(tenant.DBName, new StockPickFilter(), true);
 
-                                    var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == productObj.WarehouseId);
-                                    if (warehouseObj != null)
+
+                            var allWarehouses = await _warehouseManipulations.GetAll();
+                            var allUsers = await _userRepository.GetAll();
+                            var commonConfig = await _commonConfigRepository.GetSingle(x => x.Id != 0);
+
+                            List<int> overviewIds = new List<int>();
+
+                            if (productsToBePicked != null && productsToBePicked.Any())
+                            {
+                                foreach (var saleOrderObj in productsToBePicked)
+                                {
+                                    foreach (var productObj in saleOrderObj.Products)
                                     {
-                                        pickReportForMail.WarehouseResponsibleMail = warehouseObj.NotificationMail;
-                                        if (warehouseObj.ResponsibleId != 0)
+                                        StockPickReportForMail pickReportForMail = _mapper.Map<StockPickReportForMail>(saleOrderObj);
+                                        _mapper.Map(productObj, pickReportForMail);
+
+                                        var warehouseObj = allWarehouses.FirstOrDefault(x => x.Id == productObj.WarehouseId);
+                                        if (warehouseObj != null)
                                         {
-                                            var responsibleObj = allUsers.FirstOrDefault(x => x.Id == warehouseObj.ResponsibleId);
-                                            if (responsibleObj != null)
+                                            pickReportForMail.WarehouseResponsibleMail = warehouseObj.NotificationMail;
+                                            if (warehouseObj.ResponsibleId != 0)
                                             {
-                                                pickReportForMail.WarehouseNotificationMail = responsibleObj.Email;
+                                                var responsibleObj = allUsers.FirstOrDefault(x => x.Id == warehouseObj.ResponsibleId);
+                                                if (responsibleObj != null)
+                                                {
+                                                    pickReportForMail.WarehouseNotificationMail = responsibleObj.Email;
+                                                }
                                             }
                                         }
-                                    }
 
-                                    stockPickReportForMail.Add(pickReportForMail);
+                                        stockPickReportForMail.Add(pickReportForMail);
+                                    }
                                 }
                             }
-                        }
 
 
-                        if (stockPickReportForMail != null && stockPickReportForMail.Count > 0)
-                        {
-                            Dictionary<string, List<string>> emailContents = new Dictionary<string, List<string>>();
-
-                            var byWarehouse = stockPickReportForMail.GroupBy(x => x.WarehouseId);
-                            foreach (var item in byWarehouse)
+                            if (stockPickReportForMail != null && stockPickReportForMail.Count > 0)
                             {
-                                var warehouseData = item.FirstOrDefault();
+                                Dictionary<string, List<string>> emailContents = new Dictionary<string, List<string>>();
 
-                                HashSet<string> warehouseEmailSet = new HashSet<string>();
-
-                                if (!string.IsNullOrEmpty(warehouseData.WarehouseNotificationMail))
+                                var byWarehouse = stockPickReportForMail.GroupBy(x => x.WarehouseId);
+                                foreach (var item in byWarehouse)
                                 {
-                                    warehouseEmailSet.Add(warehouseData.WarehouseNotificationMail);
-                                }
-                                if (!string.IsNullOrEmpty(warehouseData.WarehouseResponsibleMail))
-                                {
-                                    warehouseEmailSet.Add(warehouseData.WarehouseResponsibleMail);
-                                }
+                                    var warehouseData = item.FirstOrDefault();
 
-                                if (warehouseEmailSet.Any())
-                                {
-                                    string warehouseContent = emailContentConstruction(item.ToList());
+                                    HashSet<string> warehouseEmailSet = new HashSet<string>();
 
-                                    var itemIds = item.Select(x => x.OrderItemId).ToList();
-                                    overviewIds.AddRange(itemIds); // Adding this because, same product shouldn't be sent again!
-
-                                    foreach (var email in warehouseEmailSet)
+                                    if (!string.IsNullOrEmpty(warehouseData.WarehouseNotificationMail))
                                     {
-                                        if (!emailContents.ContainsKey(email))
-                                        {
-                                            emailContents[email] = new List<string>();
-                                        }
+                                        warehouseEmailSet.Add(warehouseData.WarehouseNotificationMail);
+                                    }
+                                    if (!string.IsNullOrEmpty(warehouseData.WarehouseResponsibleMail))
+                                    {
+                                        warehouseEmailSet.Add(warehouseData.WarehouseResponsibleMail);
+                                    }
 
-                                        emailContents[email].Add(warehouseContent);
+                                    if (warehouseEmailSet.Any())
+                                    {
+                                        string warehouseContent = emailContentConstruction(item.ToList());
+
+                                        var itemIds = item.Select(x => x.OrderItemId).ToList();
+                                        overviewIds.AddRange(itemIds); // Adding this because, same product shouldn't be sent again!
+
+                                        foreach (var email in warehouseEmailSet)
+                                        {
+                                            if (!emailContents.ContainsKey(email))
+                                            {
+                                                emailContents[email] = new List<string>();
+                                            }
+
+                                            emailContents[email].Add(warehouseContent);
+                                        }
                                     }
                                 }
-                            }
 
-                            foreach (var emailEntry in emailContents)
-                            {
-                                string email = emailEntry.Key;
-                                if (!string.IsNullOrEmpty(email))
+                                foreach (var emailEntry in emailContents)
                                 {
-                                    string warehouseContent = htmlHeadContent();
-                                    warehouseContent += string.Join("<br />", emailEntry.Value);
-                                    warehouseContent += htmlFootContent();
+                                    string email = emailEntry.Key;
+                                    if (!string.IsNullOrEmpty(email))
+                                    {
+                                        string warehouseContent = htmlHeadContent();
+                                        warehouseContent += string.Join("<br />", emailEntry.Value);
+                                        warehouseContent += htmlFootContent();
 
-                                    string subject = "Ordre klare for plukk";
+                                        string companyName = commonConfig != null ? commonConfig.PartyName : string.Empty;
+                                        string subject = $"{companyName} Ordre klare for plukk";
 
-                                    MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { email }, null, null, subject, warehouseContent, null);
+                                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string> { email }, null, null, subject, warehouseContent, null);
 
-                                    _logger.LogInfo($"Ordre klare for plukk sent TO: {email}");
+                                        _logger.LogInfo($"Ordre klare for plukk sent TO: {email}");
+                                    }
                                 }
-                            }
 
-                            // update orderoverviewitem that, mail has been sent!
-                            if (overviewIds.Any())
-                            {
-                                var orderOverviewRecords = await _orderOverviewRepository.GetMultiple(x => overviewIds.Contains(x.Id));
-                                foreach (var item in orderOverviewRecords)
+                                // update orderoverviewitem that, mail has been sent!
+                                if (overviewIds.Any())
                                 {
-                                    item.NotifiedUserForPicking = true;
-                                    await _orderOverviewRepository.Update(item);
+                                    var orderOverviewRecords = await _orderOverviewRepository.GetMultiple(x => overviewIds.Contains(x.Id));
+                                    foreach (var item in orderOverviewRecords)
+                                    {
+                                        item.NotifiedUserForPicking = true;
+                                        await _orderOverviewRepository.Update(item);
+                                    }
                                 }
                             }
                         }
