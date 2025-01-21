@@ -84,11 +84,11 @@ namespace Avalia.Urdal.API.Services
             string url = $"outputmanagement/apiomni/v1/invoices/channels/{actionId}";
 
             var result = new List<string>();
-            var response = await MakeAPIRequest("GET", $"{url}", null);
+            StralforsResponse response = await MakeAPIRequest("GET", $"{url}", null);
 
-            if (!string.IsNullOrEmpty(response))
+            if (response.Status)
             {
-                result = JsonConvert.DeserializeObject<List<string>>(response);
+                result = JsonConvert.DeserializeObject<List<string>>(response.Text);
             }
                 
             return result;
@@ -700,8 +700,28 @@ namespace Avalia.Urdal.API.Services
                 document.Invoice = invoice;
                 root.Document = document;
 
-                await MakeAPIRequest("POST", $"{url}", root);
-                return true;
+                StralforsResponse response = await MakeAPIRequest("POST", $"{url}", root);
+                if (!response.Status)
+                {
+                    string errorJson = response.Text;
+                    List<string> errors = decodeStralforsErrorMessage(errorJson);
+
+                    _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + errorJson);
+
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                    var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
+
+                    string subject = $"{_authServices.GetDomain()}: Stralfors EHF generation failed!";
+                    string mailBody = $"Hi, the Stralfors EHF generation for the invoice {getInvoice.InvoiceEHF.Number} failed with following error: <br/><br/>";
+                    foreach (var error in errors)
+                    {
+                        mailBody += error + "<br/>";
+                    }
+                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
+                        supportTeams, null, null, subject, mailBody, null);
+                }
+
+                return response.Status;
             } catch (Exception ex)
             {
                 var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
@@ -751,7 +771,7 @@ namespace Avalia.Urdal.API.Services
             return string.Empty;
         }
 
-        private async Task<string> MakeAPIRequest(string method, string url, object formData)
+        private async Task<StralforsResponse> MakeAPIRequest(string method, string url, object formData)
         {
             try
             {
@@ -807,32 +827,34 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var responseText = await response.Content.ReadAsStringAsync();
-                if (response.IsSuccessStatusCode)
-                {
-                    return responseText;
-                }
-                else
-                {
-                    var error = JsonConvert.DeserializeObject<StralforsErrorResponse>(responseText);
 
-                    List<string> messages = new List<string>();
-                    messages.Add(error.message);
-
-                    error.compositeFault.faults.ForEach(x =>
-                    {
-                        x.paramValues.ForEach(y =>
-                        {
-                            messages.Add($"{y.param} - {y.value}");
-                        });
-                    });
-
-                    throw new Exception(string.Join(", ", messages));
-                }
+                var stralforsResponse = new StralforsResponse();
+                stralforsResponse.Status = response.IsSuccessStatusCode;
+                stralforsResponse.Text = responseText;
+                return stralforsResponse;
             }
             catch (WebException ex)
             {
                 throw new Exception("Stralfors error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
+        }
+
+        private List<string> decodeStralforsErrorMessage (string text)
+        {
+            var error = JsonConvert.DeserializeObject<StralforsErrorResponse>(text);
+
+            List<string> messages = new List<string>();
+            messages.Add(error.message);
+
+            error.compositeFault.faults.ForEach(x =>
+            {
+                x.paramValues.ForEach(y =>
+                {
+                    messages.Add($"{y.param} - {y.value}");
+                });
+            });
+
+            return messages;
         }
 
         private static dynamic loadChannel(string name, Customer customer, CustomerAddress customerAddress)

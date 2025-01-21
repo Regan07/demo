@@ -1623,6 +1623,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetOrderNrOnInvoiceReference { get; set; }
         public virtual bool? ShowEmployeeKickback { get; set; }
         public virtual bool? EnableLoggedHours { get; set; }
+        public virtual bool? InvoiceUseStralforsAPI { get; set; }
     }
 
     /// <summary>

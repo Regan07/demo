@@ -38,4 +38,10 @@ namespace Avalia.Urdal.BLL.Models
         public string param { get; set; }
         public string value { get; set; }
     }
+
+    public class StralforsResponse
+    {
+        public bool Status { get; set; }
+        public string Text { get; set; }
+    }
 }
