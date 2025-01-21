@@ -74,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             _buildingsRepository = buildingsRepository;
             _equipmentsRepository = equipmentsRepository;
             _productSupplierRepository = productSupplierRepository;
+            _warehouseOrdersRepository = warehouseOrdersRepository;
             _syncForIntegrations = syncForIntegrations;
             _customerServiceRepository = customerServiceRepository;
             _customerHistoryRepository = customerHistoryRepository; 
@@ -963,16 +964,16 @@ namespace Avalia.Urdal.API.Controllers
                 return false;
             }
 
-            var productSupplier = await _productSupplierRepository.GetSingle(x => x.SupplierId == customer.Id);
-            if (productSupplier != null)
+            var productSupplierCount = await _productSupplierRepository.GetTotalCount(x =>x.SupplierId == customer.Id);
+            if(productSupplierCount > 0)
             {
-                return false;
+                throw new Exception("Supplier is used in products as supplier.");
             }
 
-            var warehouseOrders = await _warehouseOrdersRepository.GetTotalCount(x => x.SupplierId != customer.Id);
-            if(warehouseOrders > 0)
+            var supplierOrdersCount = await _warehouseOrdersRepository.GetTotalCount(x => x.SupplierId != 0 && x.SupplierId == customer.Id);
+            if(supplierOrdersCount > 0)
             {
-                return false;
+                throw new Exception("Supplier is used on supplier order.");
             }
 
             return true;
