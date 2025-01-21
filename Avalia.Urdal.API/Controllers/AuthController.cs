@@ -83,6 +83,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
+                CreateIdentifier("foriegnid", "typevalue", "BarcodeVal", "https://qr.digiquip.com/d/VH2XV9J", "urdal");
+
                 var val = EncryptDecryptHelper.Decrypt("84rUrSE4roLybyOrcMgh+yecPZQ/mHhVAm53IhuBXIE=");
 
                 // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
@@ -115,6 +117,31 @@ namespace Avalia.Urdal.API.Controllers
 
 
             return true;
+        }
+
+        private void CreateIdentifier(string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain)
+        {
+
+            DigiQuipIdentifier identifier = new DigiQuipIdentifier();
+            string qrCodeUrl = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}";
+            if (string.IsNullOrEmpty(qrCodeSource))
+            {
+                qrCodeSource = "Digitool";
+            }
+            if (qrCodeSource.StartsWith("https"))
+            {
+                qrCodeUrl = qrCodeSource;
+                if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == "qr.digiquip.com")
+                {
+                    qrCodeSource = "digiquip_qr";
+                }
+            }
+            identifier.source = qrCodeSource;
+            identifier.foreign_id = foreingId;
+            identifier.type = type;
+            identifier.identity = identityValue;
+            identifier.external_content = JsonConvert.SerializeObject(new DigiQuipIdentifierExternalContent { Url = qrCodeUrl });
+            string url = $"identifiers/";
         }
 
         [AllowAnonymous]
