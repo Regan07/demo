@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Controllers
                //(
                //    issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
                //     : _configuration["Audience"],
-               //    expires: DateTime.UtcNow.AddDays(6),
+               //    expires: DateTime.UtcNow.AddYears(1),
                //    notBefore: DateTime.UtcNow,
                //    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                //            SecurityAlgorithms.HmacSha256)
@@ -516,7 +516,7 @@ namespace Avalia.Urdal.API.Controllers
                     issuer: _configuration["Issuer"],
                     audience: _configuration["Audience"],
                     claims: claims,
-                    expires: DateTime.UtcNow.AddDays(6),
+                    expires: DateTime.UtcNow.AddYears(1),
                     notBefore: DateTime.UtcNow,
                     signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                             SecurityAlgorithms.HmacSha256)
@@ -807,7 +807,7 @@ namespace Avalia.Urdal.API.Controllers
                     issuer: _configuration["Issuer"],
                     audience: _configuration["Audience"],
                     claims: claims,
-                    expires: DateTime.UtcNow.AddDays(6),
+                    expires: DateTime.UtcNow.AddYears(1),
                     notBefore: DateTime.UtcNow,
                     signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                             SecurityAlgorithms.HmacSha256)
@@ -1299,7 +1299,7 @@ namespace Avalia.Urdal.API.Controllers
                     issuer: _configuration["Issuer"],
                     audience: _configuration["Audience"],
                     claims: claims,
-                    expires: DateTime.UtcNow.AddDays(6),
+                    expires: DateTime.UtcNow.AddYears(1),
                     notBefore: DateTime.UtcNow,
                     signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                             SecurityAlgorithms.HmacSha256)
@@ -1595,7 +1595,7 @@ namespace Avalia.Urdal.API.Controllers
                     issuer: _configuration["Issuer"],
                     audience: _configuration["Audience"],
                     claims: claims,
-                    expires: DateTime.UtcNow.AddDays(6),
+                    expires: DateTime.UtcNow.AddYears(1),
                     notBefore: DateTime.UtcNow,
                     signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
                             SecurityAlgorithms.HmacSha256)
