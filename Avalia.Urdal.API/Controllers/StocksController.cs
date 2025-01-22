@@ -1260,13 +1260,42 @@ namespace Avalia.Urdal.API.Controllers
             _logger.LogInfo("prepare groupby: " + DateTime.Now);
 
             // Pre-cache data to avoid repetitive LINQ queries
-            var stockDataLookup = getStockData.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
-            var productUnitMatrixesLookup = productUnitMatices.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
+            var stockDataLookup = new Dictionary<int, List<Stock>>();
+            if (getStockData != null && getStockData.Any())
+            {
+                stockDataLookup = getStockData.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
+            }
+
+            var productUnitMatrixesLookup = new Dictionary<int?, List<UnitMatrix>>();
+            if (productUnitMatices != null && productUnitMatices.Any())
+            {
+                productUnitMatrixesLookup = productUnitMatices.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
+            }
             var onOrderQuantitiesLookup = onOrderQuantities.ToDictionary(x => x.Key, x => x.Value);
-            var orderMaterialsLookup = orderMaterials.GroupBy(x => x.Product_Id).ToDictionary(g => g.Key, g => g.ToList());
-            var allWorkflowsLookup = allWorkflows.ToDictionary(x => x.Id, x => x);
-            var productUnitsLookup = productUnits.ToDictionary(x => x.Id, x => x);
-            var productSuppliersLookup = getProductSuppliers.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.FirstOrDefault());
+
+            var orderMaterialsLookup = new Dictionary<int?, List<DTO_OrderOverviewSimplifiedModelForLowStock>>();
+            if (orderMaterials != null && orderMaterials.Any())
+            {
+                orderMaterialsLookup = orderMaterials.GroupBy(x => x.Product_Id).ToDictionary(g => g.Key, g => g.ToList());
+            }
+
+            var allWorkflowsLookup = new Dictionary<int, ProductWorkFlow>();
+            if (allWorkflows != null && allWorkflows.Any())
+            {
+                allWorkflowsLookup = allWorkflows.ToDictionary(x => x.Id, x => x);
+            }
+
+            var productUnitsLookup = new Dictionary<int, ProductUnit>();
+            if (allWorkflows != null && allWorkflows.Any())
+            {
+                productUnitsLookup = productUnits.ToDictionary(x => x.Id, x => x);
+            }
+
+            var productSuppliersLookup = new Dictionary<int?, DTO_ProductSupplierSimplifiedModelForLowStock>();
+            if (getProductSuppliers != null && getProductSuppliers.Any())
+            {
+                productSuppliersLookup = getProductSuppliers.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.FirstOrDefault());
+            }
 
             _logger.LogInfo("before all loop: " + DateTime.Now);
 
