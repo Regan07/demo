@@ -441,11 +441,11 @@ namespace Avalia.Urdal.API.Controllers
             int order_id, int product_id)
         {
             decimal vat = 0;
-            var defaultVat = await productTaxRepository.GetSingle(x =>x.IsDefault != null && (bool)x.IsDefault);
+            var defaultVat = await productTaxRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var productObj = await productRepository.GetById(product_id);
-            if(productObj != null)
+            if (productObj != null)
             {
-                if(productObj.VATId != null)
+                if (productObj.VATId != null)
                 {
                     vat = (decimal)productObj.VATId;
                 }
@@ -471,6 +471,14 @@ namespace Avalia.Urdal.API.Controllers
             if (orderObj != null && orderObj.CustomerId != 0)
             {
                 var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                if (orderObj.InvoiceTo != 0)
+                {
+                    if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    {
+                        customerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
+                    }
+                }
+
                 if (customerObj != null && customerObj.SaleTypeId != null)
                 {
                     customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);

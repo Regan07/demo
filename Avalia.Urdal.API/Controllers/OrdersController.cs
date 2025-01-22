@@ -1344,7 +1344,6 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Order>> Put(
-            [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
             [FromServices] IDBRepository<ToDo> tasksRepository,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
             int id, Order order, bool isfromequipmentrental,
@@ -1354,6 +1353,11 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var oldObjClone = CommonHelper.Clone(obj);
+
+                var orderObjForValidation = JsonConvert.SerializeObject(order);
+                DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo modelObj = JsonConvert.DeserializeObject<DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo>(orderObjForValidation);
+                // check if Order customer and Invoice customer are different!
+                bool areDifferent = await isCustomerAndInvoiceToDifferent(modelObj);
 
                 var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
                 var oldProjectId = obj.Project_Id;
@@ -1593,16 +1597,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (updateSettingIfCustomerChanged)
                     {
-                        // var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == newObj.Id);
-                        var customerObj = await _customerRepository.GetById(newObj.CustomerId);
-                        if (customerObj != null)
-                        {
-                            newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                            newObj.IsHourlyBased = customerObj.IsHourlyBased;
-                            newObj = await _dBRepository.Update(newObj);
-                        }
-                        await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                        await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
+                        await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
                     }
 
                     //then need to change customer in all tasks of this order
@@ -1614,6 +1609,14 @@ namespace Avalia.Urdal.API.Controllers
                             item.CustomerId = newObj.CustomerId;
                             await tasksRepository.Update(item);
                         }
+                    }
+                }
+                
+                if (areDifferent)
+                {
+                    if (newObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    {
+                        await updatePriceSettingForSelectedCustomer(newObj, newObj.InvoiceTo);
                     }
                 }
 
@@ -1634,6 +1637,46 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private async Task updatePriceSettingForSelectedCustomer(Order newObj, int customerId)
+        {
+            var customerObj = await _customerRepository.GetById(customerId);
+            if (customerObj != null)
+            {
+                newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                newObj = await _dBRepository.Update(newObj);
+            }
+            await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, customerId);
+            await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, customerId);
+        }
+
+        private async Task<bool> isCustomerAndInvoiceToDifferent(DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo toBeUpdatedObj)
+        {
+            var oldOrder = await _dBRepository.GetSingle(x => x.Id == toBeUpdatedObj.Id);
+            if (oldOrder == null)
+            {
+                return toBeUpdatedObj.InvoiceTo != 0 && toBeUpdatedObj.CustomerId != toBeUpdatedObj.InvoiceTo;
+            }
+            // Compare the new and old values
+            bool isInvoiceToChanged = oldOrder.InvoiceTo != toBeUpdatedObj.InvoiceTo;
+            bool isCustomerIdMismatch = toBeUpdatedObj.CustomerId != toBeUpdatedObj.InvoiceTo;
+
+            if (oldOrder.InvoiceTo != 0 && toBeUpdatedObj.InvoiceTo == 0)
+            {
+                if (toBeUpdatedObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER) return true;
+                else return false;
+            }
+            return isInvoiceToChanged && isCustomerIdMismatch;
+        }
+
+        [HttpPost]
+        [Route("is_customer_invoiceto_vary")]
+        public async Task<ActionResult<bool>> IsCustomerInvoiceToVary(DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo orderObj)
+        {
+            bool result = await isCustomerAndInvoiceToDifferent(orderObj);
+            return Ok(result);
         }
 
         [HttpPut]

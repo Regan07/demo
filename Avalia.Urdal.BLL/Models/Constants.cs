@@ -551,5 +551,9 @@ namespace Avalia.Urdal.BLL.Models
         //Offer History Type
         public const string OFFER_HISTORY_TYPE_MAIL = "Mail";
         public const string OFFER_HISTORY_TYPE_SMS = "Sms";
+
+        //Order earning and discount and saletypefrom!
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER = "customer";
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER = "invoiceto_customer";
     }
 }

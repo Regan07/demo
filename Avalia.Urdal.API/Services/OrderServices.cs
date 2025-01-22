@@ -2429,6 +2429,12 @@ namespace Avalia.Urdal.API.Services
                 obj.InvoiceCurrencyId = nokCurrency.Id;
             }
 
+            Customer invoiceCustomerObj = null;
+            if (obj.InvoiceTo > 0)
+            {
+                invoiceCustomerObj = await _customersRepository.GetSingle(x => x.Id == obj.InvoiceTo);
+            }
+
             //sync to sharepoint
             obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
@@ -2679,14 +2685,25 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (newObj.CustomerId > 0)
                 {
-                    if (customerObj != null)
+                    // Check if the Order is selected with Customer/InvoiceToCustomer!
+                    Customer customerToDecideOnPrices = null;
+                    if (newObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
                     {
-                        newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                        newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                        customerToDecideOnPrices = invoiceCustomerObj;
+                    }
+                    else
+                    {
+                        customerToDecideOnPrices = customerObj;
+                    }
+
+                    if (customerToDecideOnPrices != null)
+                    {
+                        newObj.HasFixedPrice = customerToDecideOnPrices.HasFixedPrice;
+                        newObj.IsHourlyBased = customerToDecideOnPrices.IsHourlyBased;
                         newObj = await _ordersRepository.Update(newObj);
                     }
-                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
+                    await CloneEarningAndDiscountsFromCustomer(newObj.Id, customerToDecideOnPrices.Id);
+                    await CloneFixedPricingFromCustomerIntoOrder(newObj.Id, customerToDecideOnPrices.Id);
                 }
             }
 
