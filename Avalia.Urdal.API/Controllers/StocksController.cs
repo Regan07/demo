@@ -1161,10 +1161,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
             [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
             [FromServices] IDBRepository<UnitMatrix> unitmatricesRepository,
-            [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
-            [FromServices] IDBRepository<CurrencyList> currencyListRepository,
-            [FromServices] IDBRepository<OrderOverview> orderMaterialsRepository,
-            [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<ProductUnit> productUnitsRepository,
             [FromServices] IMapper mapper,
             [FromBody] List<int> supplierIds, int warehouseId)
@@ -1176,9 +1172,13 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Warehouse not found...");
             }
 
+            _logger.LogInfo("Low stock proposal started: " + DateTime.Now);
+
             var productDefaultWarehouses = await productWarehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseObj.Id);
 
             var productIdsFromDefaultWarehoseLocations = productDefaultWarehouses.Select(x => x.ProductId).ToList();
+
+            _logger.LogInfo("finished productDefaultWarehouses: " + DateTime.Now);
 
             var getProductSuppliers = await _dBProcedureRepository.GetAllMainProductSuppliers();
             var getAllProductSuppliers = CommonHelper.Clone(getProductSuppliers);
@@ -1187,8 +1187,16 @@ namespace Avalia.Urdal.API.Controllers
                 getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();
             }
 
+            _logger.LogInfo("finished getProductSuppliers: " + DateTime.Now);
+
             var allProducts = await productsRepository.GetMultiple(x => x.StockItem == true && productIdsFromDefaultWarehoseLocations.Contains(x.Id));
+
+            _logger.LogInfo("finished allProducts: " + DateTime.Now);
+
             var allWorkflows = await productWorkflowRepository.GetAll();
+
+            _logger.LogInfo("finished allWorkflows: " + DateTime.Now);
+
             List<int> allProductIds = new List<int>();
             List<int> totalProductIds = new List<int>();
 
@@ -1210,12 +1218,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var orderMaterialsList = await _dBProcedureRepository.GetMaterialsForLowStockProposal();
                 orderMaterials = orderMaterialsList.Where(x => (allProductIds.Contains((int)x.Product_Id) || productsWithNoSupplier.Contains((int)x.Product_Id)));
+
+                _logger.LogInfo("finished orderMaterialsList: " + DateTime.Now);
             }
             IEnumerable<UnitMatrix> productUnitMatices = new List<UnitMatrix>();
             if (allProductIds.Any() || productsWithNoSupplier.Any())
             {
                 var productUnitMaticesList = await unitmatricesRepository.GetAll();
                 productUnitMatices = productUnitMaticesList.Where(x => (allProductIds.Contains((int)x.ProductId) || productsWithNoSupplier.Contains((int)x.ProductId)));
+
+                _logger.LogInfo("finished productUnitMaticesList: " + DateTime.Now);
             }
 
             var getAllSupplierProducts = new List<Product>();
@@ -1225,16 +1237,27 @@ namespace Avalia.Urdal.API.Controllers
                     && (allProductIds.Contains(x.Id) || productsWithNoSupplier.Contains(x.Id)) && ((x.IsPackage) || !x.IsPackage)).ToList();
             }
 
+            _logger.LogInfo("finished getAllSupplierProducts: " + DateTime.Now);
+
             var allOrderItems = await _dBProcedureRepository.GetWarehouseOrderItems();
+
+            _logger.LogInfo("finished allOrderItems: " + DateTime.Now);
 
             var productUnits = await productUnitsRepository.GetAll();
 
+            _logger.LogInfo("finished productUnits: " + DateTime.Now);
+
             var getStockData = await _commonManipulations.GetMultiple(x => (allProductIds.Contains(x.ProductId) || productsWithNoSupplier.Contains(x.ProductId)));
+
+            _logger.LogInfo("finished getStockData: " + DateTime.Now);
 
             var onOrderQuantities = allOrderItems.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty * (x.UnitQty ?? 0) - ((x.ReceivedQty ?? 0 * (x.UnitQty ?? 0)))));
 
+            _logger.LogInfo("finished onOrderQuantities: " + DateTime.Now);
+
             List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
 
+            _logger.LogInfo("before all loop: " + DateTime.Now);
             for (int i = 0; i < getAllSupplierProducts.Count; i++)
             {
                 var productSerialize = JsonConvert.SerializeObject(getAllSupplierProducts[i]);
@@ -1324,6 +1347,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             getProductWithMinStock = getProductWithMinStock.OrderBy(x => x.SupplierName).ToList();
+
+            _logger.LogInfo("after all loop: " + DateTime.Now);
             return getProductWithMinStock;
         }
 
