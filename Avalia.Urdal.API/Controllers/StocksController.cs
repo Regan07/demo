@@ -1257,27 +1257,45 @@ namespace Avalia.Urdal.API.Controllers
 
             List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
 
+            _logger.LogInfo("prepare groupby: " + DateTime.Now);
+
+            // Pre-cache data to avoid repetitive LINQ queries
+            var stockDataLookup = getStockData.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
+            var productUnitMatrixesLookup = productUnitMatices.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
+            var onOrderQuantitiesLookup = onOrderQuantities.ToDictionary(x => x.Key, x => x.Value);
+            var orderMaterialsLookup = orderMaterials.GroupBy(x => x.Product_Id).ToDictionary(g => g.Key, g => g.ToList());
+            var allWorkflowsLookup = allWorkflows.ToDictionary(x => x.Id, x => x);
+            var productUnitsLookup = productUnits.ToDictionary(x => x.Id, x => x);
+            var productSuppliersLookup = getProductSuppliers.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.FirstOrDefault());
+
             _logger.LogInfo("before all loop: " + DateTime.Now);
-            for (int i = 0; i < getAllSupplierProducts.Count; i++)
+
+            // Process each product
+            foreach (var product in getAllSupplierProducts)
             {
-                var productSerialize = JsonConvert.SerializeObject(getAllSupplierProducts[i]);
-                ProductWithWorkflowWIN productObj = JsonConvert.DeserializeObject<ProductWithWorkflowWIN>(productSerialize);
-                PackageProductWithSupplierName packageProduct = new PackageProductWithSupplierName();
-                var stockObjs = getStockData.Where(x => x.ProductId == getAllSupplierProducts[i].Id);
-                decimal availableStockCount = stockObjs.Sum(x => x.OnStock);
-                decimal onOrderQty = onOrderQuantities.TryGetValue(getAllSupplierProducts[i].Id, out var orderedQty) ? orderedQty : 0;
+                decimal availableStockCount = 0;
+                decimal onOrderQty = 0;
                 decimal minStock = 0;
 
-                packageProduct.UnitMatrices = new List<UnitMatrixViewModel>();
-
-                var productUnitMatrixes = productUnitMatices.Where(x => x.ProductId == getAllSupplierProducts[i].Id);
-                if (productUnitMatrixes != null && productUnitMatrixes.Any())
+                // Get stock data
+                if (stockDataLookup.TryGetValue(product.Id, out var stockObjs))
                 {
-                    foreach (var item in productUnitMatrixes)
+                    availableStockCount = stockObjs.Sum(x => x.OnStock);
+                }
+
+                // Get on order quantity
+                onOrderQty = onOrderQuantitiesLookup.TryGetValue(product.Id, out var orderedQty) ? orderedQty : 0;
+
+                // Create package product
+                var packageProduct = new PackageProductWithSupplierName { UnitMatrices = new List<UnitMatrixViewModel>() };
+
+                // Get unit matrices
+                if (productUnitMatrixesLookup.TryGetValue(product.Id, out var unitMatrixes))
+                {
+                    foreach (var item in unitMatrixes)
                     {
                         var matrixViewModel = mapper.Map<UnitMatrixViewModel>(item);
-                        var productUnitObj = productUnits.FirstOrDefault(x => x.Id == matrixViewModel.UnitId);
-                        if (productUnitObj != null)
+                        if (productUnitsLookup.TryGetValue(matrixViewModel.UnitId ?? 0, out var productUnitObj))
                         {
                             matrixViewModel.ProductUnit_Name = productUnitObj.Name;
                         }
@@ -1285,63 +1303,63 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                // Process supplier unit
                 var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.IsSupplier == true);
                 if (unitObj != null)
                 {
                     decimal qty = unitObj.Qty ?? 0;
-                    
                     decimal minqty = unitObj.MinQty ?? 0;
                     minStock = qty * minqty;
-
-                    productObj.MinQty = unitObj.MinQty;
-                    productObj.OrderQty = unitObj.OrderQty;
-
-                    productObj.UnitId = unitObj.UnitId;
-                    productObj.UnitQty = unitObj.Qty;
-                    productObj.UnitMatrixId = unitObj.Id;
-
                 }
-                var onCustomerOrderQty = getOnCustomerStockValuePerProduct(getAllSupplierProducts[i].Id, orderMaterials.Where(x => x.Product_Id == getAllSupplierProducts[i].Id));
+
+                // Get customer order quantity
+                decimal onCustomerOrderQty = 0;
+                if (orderMaterialsLookup.TryGetValue(product.Id, out var productOrders))
+                {
+                    onCustomerOrderQty = getOnCustomerStockValuePerProduct(product.Id, productOrders);
+                }
+
+                // Calculate final stock
                 decimal finalStockValue = availableStockCount;
                 if (onCustomerOrderQty != 0 || onOrderQty != 0)
                 {
-                    availableStockCount = availableStockCount - onCustomerOrderQty;
+                    availableStockCount -= onCustomerOrderQty;
                     finalStockValue = (finalStockValue + onOrderQty) - onCustomerOrderQty;
                 }
+
+                // Check stock against minimum stock
                 if (minStock != 0 && finalStockValue < minStock)
                 {
-                    packageProduct.OnOrderQty = onOrderQty;
-                    packageProduct.OnCustomerOrder = onCustomerOrderQty;
-                    var isGenerateWIN = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
-                    if (isGenerateWIN != null && isGenerateWIN.Is_Generate_WIN != null && (bool)isGenerateWIN.Is_Generate_WIN)
-                    {
-                        productObj.ProductWorkflow_Is_Generate_Win = true;
-                    }
-                    else
-                    {
-                        productObj.ProductWorkflow_Is_Generate_Win = false;
-                    }
+                    var workflow = allWorkflowsLookup.TryGetValue(product.Workflow_Id ?? 0, out var isGenerateWIN) ? isGenerateWIN.Is_Generate_WIN : false;
+
+                    var productObj = mapper.Map<ProductWithWorkflowWIN>(product);
+                    productObj.MinQty = unitObj?.MinQty;
+                    productObj.OrderQty = unitObj?.OrderQty;
+                    productObj.UnitId = unitObj?.UnitId;
+                    productObj.UnitQty = unitObj?.Qty;
+                    productObj.UnitMatrixId = unitObj?.Id;
+                    productObj.ProductWorkflow_Is_Generate_Win = workflow == true;
+
                     packageProduct.Product = productObj;
+                    packageProduct.OnOrderQty = onOrderQty;
                     packageProduct.OnCustomerOrder = onCustomerOrderQty;
                     packageProduct.Product.Available = availableStockCount;
 
-                    var getSupplier = getProductSuppliers.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id);
-                    if (getSupplier != null)
+                    // Get supplier data
+                    if (productSuppliersLookup.TryGetValue(product.Id, out var supplier))
                     {
-                        packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
-                        packageProduct.CostPriceNok = getSupplier.RealCostNOK ?? 0;
-                        packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
-                        packageProduct.SupplierCurrency = getSupplier.CurrencyName;
-                        packageProduct.SupplierCurrencyId = getSupplier.CurrencyId;
-
-                        packageProduct.SupplierId = getSupplier.SupplierId;
-                        packageProduct.SupplierName = getSupplier.SupplierName;
+                        packageProduct.SupplierDiscount = supplier.Discounted ?? 0;
+                        packageProduct.CostPriceNok = supplier.RealCostNOK ?? 0;
+                        packageProduct.SupplierArticleNumber = supplier.ArticleNumber;
+                        packageProduct.SupplierCurrency = supplier.CurrencyName;
+                        packageProduct.SupplierCurrencyId = supplier.CurrencyId;
+                        packageProduct.SupplierId = supplier.SupplierId;
+                        packageProduct.SupplierName = supplier.SupplierName;
                     }
                     else
                     {
                         packageProduct.SupplierName = "No supplier";
                     }
-
 
                     getProductWithMinStock.Add(packageProduct);
                 }
