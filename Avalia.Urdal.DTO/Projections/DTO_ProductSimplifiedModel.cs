@@ -111,6 +111,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual bool IsPackage { get; set; }
 
         public virtual bool? StockItem { get; set; }
+        public virtual int? Workflow_Id { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithPriceAndGroup : DTO_ProductSimplifiedModelWithPriceAndVat

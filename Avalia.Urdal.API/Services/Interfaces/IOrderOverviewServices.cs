@@ -75,5 +75,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
         Task<bool> CheckIfNetPriceOptionIsEnabled();
         Task<bool> QuickPickHandler(QuickPickModel quickPickModel);
+        bool IsWINPackage(SystemConfiguration systemConfig, DTO_ProductSimplifiedModelWithPriceAndVat productObj, List<ProductWorkFlow> allWorkflows);
     }
 }
