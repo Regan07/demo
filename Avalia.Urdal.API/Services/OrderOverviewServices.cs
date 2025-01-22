@@ -3229,7 +3229,7 @@ namespace Avalia.Urdal.API.Services
                 orderMaterial.Qty = item.Qty;
                 orderMaterials.Add(orderMaterial);
             }
-            return orderMaterials;
+            return orderMaterials.OrderBy(x => x.Order_Index).ToList();
         }
 
         //private async Task addOrUpdateProductTaxRow(OrderOverview orderOverview, decimal tax)
