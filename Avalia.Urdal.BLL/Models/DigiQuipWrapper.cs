@@ -67,6 +67,7 @@ namespace Avalia.Urdal.BLL.Models
     public class DigiQuipIdentifierExternalContent
     {
         public string Url { get; set; }
+        public string Source { get; set; }
     }
 
     public class DigiQuipPerson
