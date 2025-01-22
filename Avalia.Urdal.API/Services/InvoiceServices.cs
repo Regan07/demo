@@ -1661,6 +1661,8 @@ namespace Avalia.Urdal.API.Services
                 //#### THIS MUST BE CALLED BEFORE DOING FOLLOWING BUSINESS LOGIC, RIGHT AFTER SAVING InvoiceItems.
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
 
+                response.Invoice = invoiceObj;
+
                 //if it is credit note, then release invoiceitems of its respective invoice
                 bool isPartialCredit = invoiceObj.IsPartialCredit == true;
                 if (isPartialCredit)
@@ -1712,10 +1714,6 @@ namespace Avalia.Urdal.API.Services
                         await ReleaseInvoicedHoursAndOrderlines(relatedInvoiceObj, creditedInvoiceItems);
                     }
                 }
-
-                //sync to tripletex
-                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
-                response.Invoice = invoiceObj;
             }
             response.InvoiceItems = result;
             return response;

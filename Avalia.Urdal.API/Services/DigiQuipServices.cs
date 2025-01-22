@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Services
             identifier.foreign_id = foreingId;
             identifier.type = type;
             identifier.identity = identityValue;
-            identifier.external_content = JsonConvert.SerializeObject(new DigiQuipIdentifierExternalContent { Url = qrCodeUrl });
+            identifier.external_content = JsonConvert.SerializeObject(new DigiQuipIdentifierExternalContent { Url = qrCodeUrl, Source = qrCodeSource });
             string url = $"identifiers/";
             string accessToken = await GetAccessToken();
             var response = await MakeAPIRequest("POST", accessToken, url, identifier);
