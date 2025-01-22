@@ -64,6 +64,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PaymentMethodBankDetail> _paymentMethodBankRepository;
         private readonly IDBRepository<PackingList> _packingListsRepository;
         private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
+        private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -120,6 +121,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.DeliveryTerm> deliveryTermRepository,
             IDBRepository<PaymentMethodBankDetail> paymentMethodBankRepository,
             IDBRepository<PaymentMethod> paymentMethodRepository,
+            IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IOrderProductServices orderProductServices
            )
         {
@@ -166,6 +168,7 @@ namespace Avalia.Urdal.API.Services
             _packingListsRepository = packingListsRepository;
             _ehfServices = ehfServices;
             _paymentMethodRepository = paymentMethodRepository;
+            _productWorkflowRepository = productWorkflowRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -2529,29 +2532,28 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception("Row with 0 qty found!");
                 }
 
-                if (specificOrderLines != null && specificOrderLines.Count > 0)
+                // check for the material is selected with Warehouse, Location and if Batch
+                if (systemConfig != null && systemConfig.WarehouseEnabled == true)
                 {
-                    // check for the material is selected with Warehouse, Location and if Batch
-                    if (systemConfig != null && systemConfig.WarehouseEnabled == true)
+                    var productWorkflows = await _productWorkflowRepository.GetAll();
+
+                    var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
+                    var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && x.StockItem == true && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                    bool isMissingWarehouseLocation = orderOverviews.Any(line =>
+                                    products.Any(product => product.Id == line.Product_Id &&
+                                        (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
+
+                    var batchProducts = products.Where(x => (x.BatchRequired && x.IsPackage != true) || (x.IsPackage == true && x.Workflow_Id != null && _orderOverviewServices.IsWINPackage(systemConfig, x, productWorkflows.ToList()))).ToList();
+                    if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+
+                    bool isMissingBatch = orderOverviews.Any(line =>
+                        batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
+
+                    bool missingSelection = (isMissingBatch);
+                    if (missingSelection)
                     {
-                        var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
-                        var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && x.StockItem == true && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
-
-                        bool isMissingWarehouseLocation = orderOverviews.Any(line =>
-                                        products.Any(product => product.Id == line.Product_Id &&
-                                            (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
-
-                        var batchProducts = products.Where(x => x.BatchRequired && x.IsPackage != true).ToList();
-                        if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
-
-                        bool isMissingBatch = orderOverviews.Any(line =>
-                            batchProducts.Any(product => product.Id == line.Product_Id && string.IsNullOrEmpty(line.BatchNumber)));
-
-                        bool missingSelection = (isMissingBatch);
-                        if (missingSelection)
-                        {
-                            throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
-                        }
+                        throw new Exception("One of the row(s) are missing with either Warehouse/Location/If batch!");
                     }
                 }
                 return true;
