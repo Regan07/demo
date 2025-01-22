@@ -28,5 +28,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> DoBulkEarningAndDiscountCalculation(int offerId, List<int> ids);
         Task<bool> DoVatReCalculation(int offerId, List<int> ids);
         Task<bool> DoBulkEarningAndDiscountUpdate(int offerId, List<int> ids, OrderOverviewEarningAndDiscountBulkUpdate model);
+        Task<List<OrderMaterialParentRow>> GetOrderMaterialParentRows(int offerId);
     }
 }

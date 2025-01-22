@@ -3229,7 +3229,7 @@ namespace Avalia.Urdal.API.Services
                 orderMaterial.Qty = item.Qty;
                 orderMaterials.Add(orderMaterial);
             }
-            return orderMaterials;
+            return orderMaterials.OrderBy(x => x.Order_Index).ToList();
         }
 
         //private async Task addOrUpdateProductTaxRow(OrderOverview orderOverview, decimal tax)
@@ -4326,6 +4326,9 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null)
                 {
                     var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+
+                    var productWorkflows = await _productWorkflowRepository.GetAll();
+
                     // Register only packqty items!
                     var packModels = models.Where(x => x.PackQty > 0);
                     if (packModels != null && packModels.Any())
@@ -4344,7 +4347,8 @@ namespace Avalia.Urdal.API.Services
                                         allProducts.Any(product => product.Id == line.Product_Id &&
                                             (line.WarehouseId == null || line.WarehouseId == 0 || line.LocationId == null || line.LocationId == 0)));
 
-                        var batchProducts = allProducts.Where(x => x.BatchRequired && x.IsPackage != true).ToList();
+
+                        var batchProducts = allProducts.Where(x => (x.BatchRequired && x.IsPackage != true) || (x.IsPackage == true && x.Workflow_Id != null && IsWINPackage(systemConfig, x, productWorkflows.ToList()))).ToList();
                         if (batchProducts == null) batchProducts = new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                         bool isMissingBatch = validationOnWarehouseLines.Any(line =>
@@ -4563,6 +4567,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return packingList;
+        }
+
+        public bool IsWINPackage(SystemConfiguration systemConfig, DTO_ProductSimplifiedModelWithPriceAndVat productObj, List<ProductWorkFlow> allWorkflows)
+        {
+            var getWorkflow = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+            if (getWorkflow != null)
+            {
+                bool isWINPackage = systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkflow.Is_Generate_WIN != null && (bool)getWorkflow.Is_Generate_WIN);
+                return isWINPackage;
+            }
+            return false;
         }
 
         private async Task<int> getNextPackingListNumber()
