@@ -3526,3 +3526,23 @@ BEGIN
 		[Sw_Value] = 'Invoicing failed during synchronization to "{erpName}" with the message: \n {errorMessage} \n \n The invoice draft has been saved. Please correct the error and try invoicing again.'
 	where [SectionKey] = 'invoice' AND [Key] = 'invoiceFailedDuringSyncErrorMessage'
 END;
+
+-----------
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'ccSheetHistory')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'ccSheetHistory', N'CCSheet history', N'CCSheet history', N'CCSheet history', N'CCSheet history')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'countedOn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'countedOn', N'Counted on', N'Counted on', N'Counted on', N'Counted on')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'countedBy')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'countedBy', N'Counted by', N'Counted by', N'Counted by', N'Counted by')
+END;
