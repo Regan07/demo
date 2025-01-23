@@ -425,11 +425,7 @@ namespace Avalia.Urdal.API.Services
 
                 digiQuipAction.status_ok = true;
                 digiQuipAction.status_finalized = true;
-
-                if (inspection.Status == Constants.INSPECTION_STATUS_APPROVED || inspection.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                {
-                    digiQuipAction.status_use_ok = true;
-                }
+                digiQuipAction.status_use_ok = true;
 
                 if (inspection.Status == Constants.INSPECTION_STATUS_NOT_APPROVED)
                 {
