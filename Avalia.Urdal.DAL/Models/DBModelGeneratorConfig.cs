@@ -2659,6 +2659,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AllowFlexibleHeaderAndFooter { get; set; }
         public virtual int? HeaderId { get; set; }
         public virtual int? FooterId { get; set; }
+        public virtual string CheckPointLabels { get; set; }
 
         public virtual bool? ShowCompleteActionOnInspection { get; set; }
     }
