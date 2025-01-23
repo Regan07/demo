@@ -169,15 +169,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task CreateIdentifier(string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain)
         {
-            DigiQuipIdentifier identifier = new DigiQuipIdentifier();
-            string qrCodeUrl = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}";
+            DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
             if (string.IsNullOrEmpty(qrCodeSource))
             {
                 qrCodeSource = _digiQuipAppSettings.Source;
             }
             if(qrCodeSource.StartsWith("https"))
             {
-                qrCodeUrl = qrCodeSource;
                 if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == "qr.digiquip.com")
                 {
                     qrCodeSource = "digiquip_qr";
@@ -187,7 +185,7 @@ namespace Avalia.Urdal.API.Services
             identifier.foreign_id = foreingId;
             identifier.type = type;
             identifier.identity = identityValue;
-            identifier.external_content = JsonConvert.SerializeObject(new DigiQuipIdentifierExternalContent { Url = qrCodeUrl });
+            identifier.external_content = new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}", Source = _digiQuipAppSettings.Source };
             string url = $"identifiers/";
             string accessToken = await GetAccessToken();
             var response = await MakeAPIRequest("POST", accessToken, url, identifier);
