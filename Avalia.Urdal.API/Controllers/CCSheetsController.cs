@@ -229,7 +229,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("add_new")]
         public async Task<ActionResult<CCSheetItem>> AddNew(CCSheetItem items)
         {
-            return await _ccServices.AddNew(items);
+            var newObj = await _ccServices.AddNew(items);
+            await _ccServices.AddCCSheetCountHistory(newObj);
+            return newObj;
         }
 
         [HttpPost]
@@ -260,6 +262,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Updated_On = DateTime.Now;
                 obj.Updated_By = authServices.GetUserId();
                 var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
+
+                await _ccServices.AddCCSheetCountHistory(updatedObj);
+
                 CCSheetSaveCountedModel result = new CCSheetSaveCountedModel();
                 result.CCSheetItem = updatedObj;
                 var anyNotCountedRecords = await ccItemsManipulations.GetMultiple(x => x.CCSheetId == obj.CCSheetId && (x.Counted == null || x.LocationId == 0));
@@ -299,6 +304,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Updated_On = DateTime.Now;
                 obj.Updated_By = authServices.GetUserId();
                 var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
+
+                await _ccServices.AddCCSheetCountHistory(updatedObj);
+
                 return updatedObj;
             }
             else
