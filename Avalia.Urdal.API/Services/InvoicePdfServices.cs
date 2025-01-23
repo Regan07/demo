@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ICurrencyServices _currencyServices;
         private readonly ILoggerManager _logger;
 
-        private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IOrderOverviewUtilityServices _orderOverviewServices;
 
         private readonly bool _isAdmin = false;
         private readonly int _userId = -1;
@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Services
             IWebHostEnvironment hostingEnvironment,
             ICurrencyServices currencyServices,
             ILoggerManager logger,
-            IOrderOverviewServices orderOverviewServices
+            IOrderOverviewUtilityServices orderOverviewServices
            )
         {
             _authServices = authServices;
@@ -876,10 +876,17 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_SKAU_BRANNSERVICE)
                 {
+                    IEnumerable<Building> buildings = new List<Building>();
                     var orderBuildings = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                    var buildingIds = orderBuildings.Select(building => building.Building_Id).ToArray();
-                    var result = await _buildingRepository.GetMultiple(x => buildingIds.Contains(x.Id));
-                    base64Content = await SkauBrannserviceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, (List<Building>)result);
+                    if(orderBuildings != null && orderBuildings.Any())
+                    {
+                        var buildingIds = orderBuildings.Select(building => building.Building_Id).ToArray();
+                        if(buildingIds != null && buildingIds.Any())
+                        {
+                            buildings = await _buildingRepository.GetMultiple(x => buildingIds.Contains(x.Id));
+                        }
+                    }
+                    base64Content = await SkauBrannserviceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, buildings);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM)
                 {
@@ -3805,7 +3812,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<string> SkauBrannserviceInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-         InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, List<Building> buildings)
+         InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, IEnumerable<Building> buildings)
         {
             try
             {
@@ -3823,6 +3830,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         getHeaders += $"<th class='th-fontsize' width='{head.ReportWidth}'>{head.Text}</th>";
                     }
+                }
+                if(buildings == null)
+                {
+                    buildings = new List<Building>();
                 }
                 foreach(var building in buildings)
                 {
@@ -5865,6 +5876,7 @@ namespace Avalia.Urdal.API.Services
                 if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSettingForInvoiceRendering();
                 if (payload.CommonSettingDataForInvoiceDetails == null) payload.CommonSettingDataForInvoiceDetails = new CommonSettingDataForInvoiceDetails();
                 if (payload.InvoiceEquipmentModel == null) payload.InvoiceEquipmentModel = new InvoiceEquipmentModel();
+                if (payload.ProjectAddressObjData == null) payload.ProjectAddressObjData = new CustomerAddress();
 
                 decimal sumExVat = payload.TotalValues.Sum;
                 sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
@@ -6300,6 +6312,8 @@ namespace Avalia.Urdal.API.Services
             if (payload.OurReferenceObjData == null) payload.OurReferenceObjData = new User();
             if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSettingForInvoiceRendering();
             if (payload.CommonSettingDataForInvoiceDetails == null) payload.CommonSettingDataForInvoiceDetails = new CommonSettingDataForInvoiceDetails();
+            if (payload.ProjectAddressObjData == null) payload.ProjectAddressObjData = new CustomerAddress();
+
             decimal sumExVat = payload.TotalValues.Sum;
             sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
             decimal sumMva = payload.TotalValues.Mva;
@@ -6751,6 +6765,7 @@ namespace Avalia.Urdal.API.Services
                 if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSettingForInvoiceRendering();
                 if (payload.CommonSettingDataForInvoiceDetails == null) payload.CommonSettingDataForInvoiceDetails = new CommonSettingDataForInvoiceDetails();
                 if (payload.InvoiceEquipmentModel == null) payload.InvoiceEquipmentModel = new InvoiceEquipmentModel();
+                if (payload.ProjectAddressObjData == null) payload.ProjectAddressObjData = new CustomerAddress();
 
                 decimal sumExVat = payload.TotalValues.Sum;
                 sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
@@ -7054,6 +7069,7 @@ namespace Avalia.Urdal.API.Services
             if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSettingForInvoiceRendering();
             if (payload.CommonSettingDataForInvoiceDetails == null) payload.CommonSettingDataForInvoiceDetails = new CommonSettingDataForInvoiceDetails();
             if (payload.ProjectObjData == null) payload.ProjectObjData = new ProjectSimplifiedModel();
+            if (payload.ProjectAddressObjData == null) payload.ProjectAddressObjData = new CustomerAddress();
             decimal sumExVat = payload.TotalValues.Sum;
             sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
             decimal sumMva = payload.TotalValues.Mva;
@@ -7073,7 +7089,7 @@ namespace Avalia.Urdal.API.Services
                 payload.InvoiceCurrencyId = defaultCurrencyObj.Id;
             }
 
-            nokInvoiceItems = await _orderOverviewServices.calculateInvoiceMVANOK(nokInvoiceItems, (int)payload.InvoiceCurrencyId);
+            nokInvoiceItems = await _orderOverviewServices.CalculateInvoiceMVANOK(nokInvoiceItems, (int)payload.InvoiceCurrencyId);
             decimal totalAmountMVANOK = 0m;
             if (payload.CurrencyRate != null && payload.CurrencyRate > 0)
             {

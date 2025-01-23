@@ -312,10 +312,10 @@ namespace Avalia.Urdal.API.Services
         // If you do the change here, we need to copy the same under IVismaLakksDbActionServices
         public async Task<bool> SyncOrderLines(Order order)
         {
-            var vismaConfig = await getVismaLakksConfiguration();
             var vismaOrderNumber = CommonHelper.ParseStringToInt(order.VismaBusiness_Id);
             if (vismaOrderNumber > 0)
             {
+                var vismaConfig = await getVismaLakksConfiguration();
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order.Id);
                 if (orderOverviews != null && orderOverviews.Any())
                 {
