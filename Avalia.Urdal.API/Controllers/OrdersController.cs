@@ -2488,6 +2488,15 @@ namespace Avalia.Urdal.API.Controllers
             return ordersTotal;
         }
 
+        [HttpGet]
+        [Route("get_tabs_count/{order_id}")]
+        public async Task<OrderTabsCountModel> GetOrderTabsCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int order_id)
+        {
+            return await dBProcedureRepository.GetOrderTabsCount(order_id);
+        }
+
         [HttpGet("get_order_by_number/{number}")]
         public async Task<ActionResult<Order>> GetOrderByNumber(int number)
         {
