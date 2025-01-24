@@ -2651,6 +2651,13 @@ namespace Avalia.Urdal.API.Controllers
                 return false;
             }
         }
+        
+        [HttpPost]
+        [Route("update_price_from_source/{order_id}/{source}")]
+        public async Task<ActionResult<bool>> UpdatePriceFromSource(int order_id, string source)
+        {
+            return await _orderServices.UpdatePriceFromSource(order_id, source);
+        }
 
         [HttpPost]
         [Route("send_the_offer")]
