@@ -902,7 +902,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     base64Content = await godtVarmtInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
                 }
-                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_NOSO)
+                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA)
                 {
                     base64Content = await urdKlimaInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
                 }
@@ -997,6 +997,10 @@ namespace Avalia.Urdal.API.Services
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_Noso.txt";
             }
+            else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA)
+            {
+                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_UrdKlima.txt";
+            }
 
             var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateHeaderFileName;
             var headerText = string.Empty;
@@ -1074,6 +1078,37 @@ namespace Avalia.Urdal.API.Services
             }
 
             string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber, systemConfig);
+
+            var footerText = await getFooterText(Invoice_Pdf_Template_File_Id, systemConfig, locale, commonSettingForInvoiceRendering,
+                commonSettingForInvoiceDetails, invoiceObj, comments, dueDate, kidNumber);
+
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageHeaderHtml = headerText,
+                PageFooterHtml = footerText
+            });
+
+            invoiceHTMLWithHeaderFooter.FilePath = filePath;
+            invoiceHTMLWithHeaderFooter.BodyContent = htmlContent;
+            invoiceHTMLWithHeaderFooter.FooterContent = footerText;
+            invoiceHTMLWithHeaderFooter.HeaderContent = headerText;
+
+            return invoiceHTMLWithHeaderFooter;
+        }
+
+        private async Task<string> getFooterText(int Invoice_Pdf_Template_File_Id, 
+                SystemConfiguration systemConfig, string locale,
+                CommonSettingForInvoiceRendering commonSettingForInvoiceRendering,
+                CommonSettingDataForInvoiceDetails commonSettingForInvoiceDetails, 
+                Invoice invoiceObj,
+                string comments,
+                string dueDate, 
+                string kidNumber)
+        {
             string invoiceTemplateFooterFileName = "PdfFooterTemplate.txt";
             if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN
@@ -1093,6 +1128,10 @@ namespace Avalia.Urdal.API.Services
             else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_NOSO)
             {
                 invoiceTemplateFooterFileName = "PdfFooterTemplate_Noso.txt";
+            }
+            else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA)
+            {
+                invoiceTemplateFooterFileName = "PdfFooterTemplate_TruckTech.txt";
             }
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
@@ -1147,9 +1186,9 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{currency_code}}", currencyCode);
             if (systemConfig.DontGenerateKidInInvoice == true)
             {
-                footerText = footerText.Replace("{{kidNumber}}", "");
                 footerText = footerText.Replace("{{show_kid}}", " hide-element");
                 footerText = footerText.Replace("{{show_kid_title}}", " hide-element");
+                footerText = footerText.Replace("{{kidNumber}}", "");
             }
             else
             {
@@ -1159,8 +1198,17 @@ namespace Avalia.Urdal.API.Services
             }
 
             footerText = footerText.Replace("{{organization_number}}", commonSettingForInvoiceRendering.OrganizationNumber);
-            if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", commonSettingForInvoiceRendering.OrganizationNumberPostFix);
+            if (systemConfig.CanAppendOrganizationNumberPostfix ?? false)
+            {
+                footerText = footerText.Replace("{{organization_number_postfix}}", commonSettingForInvoiceRendering.OrganizationNumberPostFix);
+            }
+
             footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
+
+            footerText = footerText.Replace("{{company_name}}", commonSettingForInvoiceRendering.PartyName ?? string.Empty);
+            footerText = footerText.Replace("{{website}}", commonSettingForInvoiceRendering.WebSite_Url ?? string.Empty);
+            footerText = footerText.Replace("{{IBAN}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty);
+            footerText = footerText.Replace("{{SWIFT}}", commonSettingForInvoiceDetails.Swift ?? string.Empty);
 
             if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM
@@ -1172,10 +1220,6 @@ namespace Avalia.Urdal.API.Services
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_POWERMEC) //3-trucktech template, 4- Df Rental template from trucktech
             {
-                footerText = footerText.Replace("{{company_name}}", commonSettingForInvoiceRendering.PartyName ?? string.Empty);
-                footerText = footerText.Replace("{{website}}", commonSettingForInvoiceRendering.WebSite_Url ?? string.Empty);
-                footerText = footerText.Replace("{{IBAN}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty);
-                footerText = footerText.Replace("{{SWIFT}}", commonSettingForInvoiceDetails.Swift ?? string.Empty);
                 footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(standardInvoiceText) ? string.Empty : "bordertop");
             }
 
@@ -1220,23 +1264,8 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{lang_powermecfootersubtext}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.powermecfootersubtext != null) ? invoicePdfFooterTranslations.powermecfootersubtext : "Please visit our website www.powermec.no, for our General purchasing conditions.");
             footerText = footerText.Replace("{{lang_orgnumbershort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.orgnumbershort != null) ? invoicePdfFooterTranslations.orgnumbershort : "Org.nr");
             footerText = footerText.Replace("{{lang_mvano}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.vatnr != null) ? invoicePdfFooterTranslations.vatnr : "VAT-No");
-            
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"],
-                PageHeaderHtml = headerText,
-                PageFooterHtml = footerText
-            });
 
-            invoiceHTMLWithHeaderFooter.FilePath = filePath;
-            invoiceHTMLWithHeaderFooter.BodyContent = htmlContent;
-            invoiceHTMLWithHeaderFooter.FooterContent = footerText;
-            invoiceHTMLWithHeaderFooter.HeaderContent = headerText;
-
-            return invoiceHTMLWithHeaderFooter;
+            return footerText;
         }
 
 
@@ -6496,7 +6525,12 @@ namespace Avalia.Urdal.API.Services
                                 </tbody>
                               </table>
                               <div class='row'>
-                                " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div>") + 
+                                <div class='col-xs-12 padding-top'>
+                                    <strong>" + TranslationHelper.GetTextByTranslationKey("message.order.projectAddress", locale, allTranslations) + @": </strong>
+                                " + payload.ProjectAddressString + @"
+                                </div>" 
+                                
+                                + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div>") + 
                                 
                                 @"<div class='col-xs-12 padding-top word-wrapper'>
                                     <strong>" + TranslationHelper.GetTextByTranslationKey("message.invoice.done", locale, allTranslations) + @": </strong>
