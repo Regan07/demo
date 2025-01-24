@@ -1245,13 +1245,22 @@ namespace Avalia.Urdal.API.Services
         private async Task updateGlobalCostPriceWhenStockMatchesWithCount(CCSheet sheet, List<DTO_ProductSimplifiedModelWithPriceAndVat> allProducts)
         {
             var allExistingItems = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheet.Id && x.OnStock == x.Counted); // Only equal records so that we can update the cost price on global cost price!
+            var systemConfig = await _systemConfigRepo.GetSingle(x => x.Id != 0);
+            var allWorkflows = await _workFlowManipulations.GetAll();
             if (allExistingItems != null && allExistingItems.Any())
             {
                 foreach (var sheetItem in allExistingItems)
                 {
                     IEnumerable<WarehouseReceivedOrder> getExistingItems = null;
                     var productObj = allProducts.FirstOrDefault(x => x.Id == sheetItem.ProductId);
+                    var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
                     if (productObj != null && productObj.BatchRequired)
+                    {
+                        getExistingItems = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && x.ProductId == sheetItem.ProductId
+                                                                        && x.LocationId == sheetItem.LocationId && !string.IsNullOrEmpty(x.BatchNumber)
+                                                                        && x.BatchNumber == sheetItem.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+                    }
+                    else if (systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN)))
                     {
                         getExistingItems = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId && x.ProductId == sheetItem.ProductId
                                                                         && x.LocationId == sheetItem.LocationId && !string.IsNullOrEmpty(x.BatchNumber)

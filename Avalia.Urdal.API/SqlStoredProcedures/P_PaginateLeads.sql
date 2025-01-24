@@ -147,13 +147,7 @@ BEGIN
 								OR secondaryResponsible.Name LIKE ''%''+@search+''%''
 								OR ls.Name LIKE ''%''+@search+''%''
 								OR UpcomingAppointment.Name LIKE ''%''+@search+''%''
-								OR leadSecondaryStatus.Name LIKE ''%''+@search+''%''
-								OR lcon.ContactName LIKE ''%''+@search+''%''
-								OR lcon.Phone_Dialcode LIKE ''%''+@search+''%''
-								OR lcon.MobilePhone LIKE ''%''+@search+''%''
-								OR lcon.Email LIKE ''%''+@search+''%''
-								OR LastStatusChangedHistory.OldStatusName LIKE ''%''+@search+''%''
-								OR COALESCE(FORMAT(LeadLastNote.CreatedOn, ''dd.MM.yyyy HH:mm:ss''), null) LIKE ''%'' + @search + ''%'')
+								OR leadSecondaryStatus.Name LIKE ''%''+@search+''%'')
 							';
 	-- NEXT VISIT FILTER
 	 SET @NextVisitFilterQuery = ' 
@@ -163,92 +157,102 @@ BEGIN
 
 
 	-- QUERY TO RETURN RECORDS
-	SET @SqlQuery = 'select * from (
-			select *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum
-				from (
-					(SELECT  DISTINCT 
-						[Lead].Id,
-						[Lead].Name,
-						[Lead].OrganizationNumber,
-						[Lead].Responsible,
-						[Lead].Email,
-						[Lead].Status,
-						[Lead].SecondaryStatus,
-						[Lead].Phone_Dialcode,
-						[Lead].Phone,
-						[Lead].Address,
-						[Lead].PostCode,
-						[Lead].City,
-						[Lead].NoOfEmployees,
-						[Lead].CompanyFrom,
-						[Lead].IndustryCode,
-						[Lead].IndustryText,
-						CONCAT_WS('' - '', NULLIF([Lead].IndustryCode, ''''), NULLIF([Lead].IndustryText, '''')) AS IndustryCodeWithText,
-						[Lead].Description,
-						[Lead].CreatedOn,
-						[Lead].CreatedBy,
-						[Lead].UpdatedOn,
-						[Lead].UpdatedBy,
-						[Lead].IntervalVisit,
-						[Lead].HadAnyMailSent,
-						[Lead].SecondaryResponsibleId,
-						ISNULL(us.Name, ''TILGJENGELIG'') as ResponsibleName,
-						secondaryResponsible.Name as SecondaryResponsibleName,
-						ls.Name as LeadStatus,
-						ls.Color as StatusColor,
-						leadSecondaryStatus.Name as Secondary_Status_Name,
-						leadSecondaryStatus.Color as Secondary_Status_Color,
-						DATEADD(WEEK, IIF([Lead].IntervalVisit is null, 0, [Lead].IntervalVisit), IIF(NextVisit.date is null, NULL, NextVisit.date)) as NextVisitDate,
+	SET @SqlQuery = 'select finalResults.*,
+					lcon.ContactName,
+					lcon.Phone_Dialcode as ContactDialCode,
+					lcon.MobilePhone as ContactMobile,
+					lcon.Email as ContactEmail,
+					LeadLastNote.CreatedOn As LastNoteAddedAt,
+					LeadLastNote.Content As LeadNoteContent,
+					LastStatusChangedHistory.OldStatusName as OldStatusName,
+					LastStatusChangedHistory.OldStatusColor as OldStatusColor
+
+	                 from 
+					(
+							select * from 
+								(
+								select *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum
+									from (
+											(
+												SELECT  DISTINCT 
+												[Lead].Id,
+												[Lead].Name,
+												[Lead].OrganizationNumber,
+												[Lead].Responsible,
+												[Lead].Email,
+												[Lead].Status,
+												[Lead].SecondaryStatus,
+												[Lead].Phone_Dialcode,
+												[Lead].Phone,
+												[Lead].Address,
+												[Lead].PostCode,
+												[Lead].City,
+												[Lead].NoOfEmployees,
+												[Lead].CompanyFrom,
+												[Lead].IndustryCode,
+												[Lead].IndustryText,
+												CONCAT_WS('' - '', NULLIF([Lead].IndustryCode, ''''), NULLIF([Lead].IndustryText, '''')) AS IndustryCodeWithText,
+												[Lead].Description,
+												[Lead].CreatedOn,
+												[Lead].CreatedBy,
+												[Lead].UpdatedOn,
+												[Lead].UpdatedBy,
+												[Lead].IntervalVisit,
+												[Lead].HadAnyMailSent,
+												[Lead].SecondaryResponsibleId,
+												ISNULL(us.Name, ''TILGJENGELIG'') as ResponsibleName,
+												secondaryResponsible.Name as SecondaryResponsibleName,
+												ls.Name as LeadStatus,
+												ls.Color as StatusColor,
+												leadSecondaryStatus.Name as Secondary_Status_Name,
+												leadSecondaryStatus.Color as Secondary_Status_Color,
+												DATEADD(WEEK, IIF([Lead].IntervalVisit is null, 0, [Lead].IntervalVisit), IIF(NextVisit.date is null, NULL, NextVisit.date)) as NextVisitDate,
 						
-						lcon.ContactName,
-						lcon.Phone_Dialcode as ContactDialCode,
-						lcon.MobilePhone as ContactMobile,
-						lcon.Email as ContactEmail,
+												UpcomingAppointment.Id as NextAppointmentId,
+												UpcomingAppointment.Name as NextAppointmentName,
+												UpcomingAppointment.[Status] as NextAppointmentStatus,
+												UpcomingAppointment.[Date] as NextAppointmentStartDate,
+												CASE
+														WHEN UpcomingAppointment.[Date] = CAST(GETDATE() AS Date) THEN ''yellow''
+														WHEN UpcomingAppointment.[Date] < CAST(GETDATE() AS Date) THEN ''red''
+														ELSE ''''
+														END AS AppointmentColor,
+												UpcomingAppointment.StartAt as NextAppointmentStartAt,
+												UpcomingAppointment.EndAt as NextAppointmentEndAt,
 
-						UpcomingAppointment.Id as NextAppointmentId,
-						UpcomingAppointment.Name as NextAppointmentName,
-						UpcomingAppointment.[Status] as NextAppointmentStatus,
-						UpcomingAppointment.[Date] as NextAppointmentStartDate,
-						CASE
-								WHEN UpcomingAppointment.[Date] = CAST(GETDATE() AS Date) THEN ''yellow''
-								WHEN UpcomingAppointment.[Date] < CAST(GETDATE() AS Date) THEN ''red''
-								ELSE ''''
-								END AS AppointmentColor,
-						UpcomingAppointment.StartAt as NextAppointmentStartAt,
-						UpcomingAppointment.EndAt as NextAppointmentEndAt,
-
-						LeadLastNote.CreatedOn As LastNoteAddedAt,
-						LeadLastNote.Content As LeadNoteContent,
-						LastStatusChangedHistory.OldStatusName as OldStatusName,
-						LastStatusChangedHistory.OldStatusColor as OldStatusColor,
-
-						IIF([Lead].LastMailSentAt is not null, LastMailSentAt, IIF([Lead].HadAnyMailSent = 1, GETDATE(), Null)) AS LastMailSentAt
-						FROM [Lead]
-						OUTER APPLY
+												IIF([Lead].LastMailSentAt is not null, LastMailSentAt, IIF([Lead].HadAnyMailSent = 1, GETDATE(), Null)) AS LastMailSentAt
+												FROM [Lead]
+												
+												LEFT JOIN [User] AS us On us.Id = [Lead].[Responsible]
+												LEFT JOIN [User] AS secondaryResponsible On secondaryResponsible.Id = [Lead].[SecondaryResponsibleId]
+												LEFT JOIN LeadStatus AS ls On ls.Id = [Lead].[Status]
+												LEFT JOIN LeadSecondaryStatus AS leadSecondaryStatus On leadSecondaryStatus.Id = [Lead].[SecondaryStatus]
+												LEFT JOIN Appointment AS a ON a.LeadId = [Lead].Id
+												LEFT JOIN LeadContact ON LeadContact.LeadId = [Lead].Id AND IsMain = 1
+												LEFT JOIN #NextAppointments as NextVisit ON NextVisit.LeadId = Lead.Id
+												LEFT JOIN #UpcomingAppointments as UpcomingAppointment ON UpcomingAppointment.LeadId = Lead.Id
+												' + @CommonSearchQuery + '
+											)
+										 ) as Lead_Results_2
+										' + @NextVisitFilterQuery +'
+								) as Lead_Results_3
+								WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+					) as finalResults
+					OUTER APPLY
 						(
 							SELECT  TOP 1 lc.Id, CONCAT(lc.FirstName, '' '', lc.LastName) as ContactName, lc.Phone_Dialcode, lc.MobilePhone, lc.Email
 							FROM LeadContact as lc
-							WHERE lc.LeadId = [Lead].Id AND lc.IsMain = 1
+							WHERE lc.LeadId = finalResults.Id AND lc.IsMain = 1
 						) lcon -- LEAD NEXT APPOINTMENT
-						LEFT JOIN [User] AS us On us.Id = [Lead].[Responsible]
-						LEFT JOIN [User] AS secondaryResponsible On secondaryResponsible.Id = [Lead].[SecondaryResponsibleId]
-						LEFT JOIN LeadStatus AS ls On ls.Id = [Lead].[Status]
-						LEFT JOIN LeadSecondaryStatus AS leadSecondaryStatus On leadSecondaryStatus.Id = [Lead].[SecondaryStatus]
-						LEFT JOIN Appointment AS a ON a.LeadId = [Lead].Id
-						LEFT JOIN LeadContact ON LeadContact.LeadId = [Lead].Id AND IsMain = 1
-						LEFT JOIN #NextAppointments as NextVisit ON NextVisit.LeadId = Lead.Id
-						LEFT JOIN #UpcomingAppointments as UpcomingAppointment ON UpcomingAppointment.LeadId = Lead.Id
-						OUTER APPLY (SELECT TOP 1 Note.LeadId, Note.CreatedOn, Note.Content FROM Note WHERE Note.LeadId = Lead.Id ORDER BY Note.CreatedOn DESC) AS LeadLastNote
-						OUTER APPLY (
+						
+						OUTER APPLY (SELECT TOP 1 Note.LeadId, Note.CreatedOn, Note.Content FROM Note WHERE Note.LeadId != 0 AND Note.LeadId = finalResults.Id ORDER BY Note.CreatedOn DESC) AS LeadLastNote
+						OUTER APPLY 
+						(
 							SELECT TOP 1 LeadHistory.LeadId, LeadHistory.CreatedOn, LeadHistory.OldStatus, oldLeadStatus.Name as OldStatusName, oldLeadStatus.Color as OldStatusColor FROM LeadHistory
 							LEFT JOIN LeadStatus AS oldLeadStatus On oldLeadStatus.Id = LeadHistory.OldStatus
-							WHERE [Type] = ''status_changed'' AND LeadHistory.LeadId = [Lead].Id ORDER BY LeadHistory.CreatedOn DESC
+							WHERE [Type] = ''status_changed'' AND LeadHistory.LeadId = finalResults.Id ORDER BY LeadHistory.CreatedOn DESC
 
-						) AS LastStatusChangedHistory
-						' + @CommonSearchQuery + '
-					)) as Lead_Results_2
-					' + @NextVisitFilterQuery +') as Lead_Results_3
-					WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)';
+						) AS LastStatusChangedHistory';
 
 	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @statusIds varchar(MAX), @responsibleIds varchar(MAX), @appointmentFrom datetime, @appointmentTill datetime, @nextVisitFrom datetime, @nextVisitTill datetime, @secondaryResponsibleIds varchar(MAX),
 									@zipfrom int, @zipto int, @cites varchar(max), @industryCodes varchar(max),@secondaryStatusIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @employeescountfrom int, @employeescounttill int, @lastUpdatedOnFrom datetime, @lastUpdatedOnTill datetime',

@@ -169,20 +169,26 @@ namespace Avalia.Urdal.API.Services
 
         public async Task CreateIdentifier(string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain)
         {
-            DigiQuipIdentifier identifier = new DigiQuipIdentifier();
+            DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
             if (string.IsNullOrEmpty(qrCodeSource))
             {
                 qrCodeSource = _digiQuipAppSettings.Source;
+            }
+            if(qrCodeSource.StartsWith("https"))
+            {
+                if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == "qr.digiquip.com")
+                {
+                    qrCodeSource = "digiquip_qr";
+                }
             }
             identifier.source = qrCodeSource;
             identifier.foreign_id = foreingId;
             identifier.type = type;
             identifier.identity = identityValue;
-            identifier.external_content = JsonConvert.SerializeObject(new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}"});
+            identifier.external_content = new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}", Source = _digiQuipAppSettings.Source };
             string url = $"identifiers/";
             string accessToken = await GetAccessToken();
             var response = await MakeAPIRequest("POST", accessToken, url, identifier);
-            // var newAssetObj = JsonConvert.DeserializeObject<DigiQuipAsset>(response);
         }
 
         public async Task<T> GetEntity<T>(string url)
@@ -419,11 +425,7 @@ namespace Avalia.Urdal.API.Services
 
                 digiQuipAction.status_ok = true;
                 digiQuipAction.status_finalized = true;
-
-                if (inspection.Status == Constants.INSPECTION_STATUS_APPROVED || inspection.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                {
-                    digiQuipAction.status_use_ok = true;
-                }
+                digiQuipAction.status_use_ok = true;
 
                 if (inspection.Status == Constants.INSPECTION_STATUS_NOT_APPROVED)
                 {

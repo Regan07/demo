@@ -293,6 +293,13 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpGet]
+        [Route("get_parent_materials/{offerId}")]
+        public async Task<ActionResult<List<OrderMaterialParentRow>>> GetOrderProductsForListView(int offerId)
+        {
+            return await _offerOverviewServices.GetOrderMaterialParentRows(offerId);
+        }
+
         [HttpPost]
         [Route("copy_overviews")]
         public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds)

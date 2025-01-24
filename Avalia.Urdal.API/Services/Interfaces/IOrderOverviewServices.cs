@@ -63,8 +63,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task UpdateCalculationOnRelatedParentData(Order orderObj, OrderOverview orderOverview);
         Task UpdateDataOnChildrenAndNestedChildren(Order orderObj, OrderOverview orderOverview);
         Task CalculateTotalSalePriceForFixedPriceRow(List<OrderOverview> allOrderOverviews, int fixedRowId);
-        Task<List<InvoiceItem>> calculateInvoiceMVANOK(List<InvoiceItem> invoiceItems, int invoiceCurrencyId);
-        InvoiceItem DoAllSummingForInvoiceItem(InvoiceItem invoiceItem, decimal previousCurrencyExchangeRate, decimal activeCurrencyExchangeRate);
+       // Task<List<InvoiceItem>> calculateInvoiceMVANOK(List<InvoiceItem> invoiceItems, int invoiceCurrencyId);
 
         //Task<bool> BulkAddProductsToOrderOverview(int id, List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync);
         //OrderProduct CurrencyCalculationBeforeAdd(Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency);
@@ -75,5 +74,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
         Task<bool> CheckIfNetPriceOptionIsEnabled();
         Task<bool> QuickPickHandler(QuickPickModel quickPickModel);
+        bool IsWINPackage(SystemConfiguration systemConfig, DTO_ProductSimplifiedModelWithPriceAndVat productObj, List<ProductWorkFlow> allWorkflows);
     }
 }

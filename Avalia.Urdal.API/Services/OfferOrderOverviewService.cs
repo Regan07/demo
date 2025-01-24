@@ -1194,6 +1194,26 @@ namespace Avalia.Urdal.API.Services
             return orderOverview.CostEarning_Percentage;
         }
 
+        public async Task<List<OrderMaterialParentRow>> GetOrderMaterialParentRows(int offerId)
+        {
+            var getAllUnits = await _unitsRepository.GetAll();
+            List<OrderMaterialParentRow> orderMaterials = new List<OrderMaterialParentRow>();
+            var getAllMaterials = await _offerOrderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
+            foreach (var item in getAllMaterials)
+            {
+                var unitObj = getAllUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+                OrderMaterialParentRow orderMaterial = new OrderMaterialParentRow();
+                orderMaterial.ProductId = item.Product_Id ?? 0;
+                orderMaterial.Number = item.Number;
+                orderMaterial.ProductText = item.Description;
+                orderMaterial.UnitName = unitObj != null ? unitObj.Name : string.Empty;
+                orderMaterial.Qty = item.Qty;
+                orderMaterial.Order_Index = item.Order_Index;
+                orderMaterials.Add(orderMaterial);
+            }
+            return orderMaterials.OrderBy(x => x.Order_Index).ToList();
+        }
+
         private async Task<OfferOrderOverview> getSalePriceFromNetPriceUnderCustomer(Offer offerObj, OfferOrderOverview orderOverview, Product productObj)
         {
             if (orderOverview.Product_Id != null && orderOverview.Product_Id > 0 && productObj != null)

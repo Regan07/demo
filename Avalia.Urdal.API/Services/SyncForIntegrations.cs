@@ -2166,12 +2166,13 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
                     order = await _ordersRepository.Update(order);
+                }
 
-                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                    {
-                        // sync order lines
-                        await _vismaLakksServices.SyncOrderLines(order);
-                    }
+                //sync order lines
+                if (!string.IsNullOrEmpty(order.VismaBusiness_Id) && (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                {
+                    // sync order lines
+                    await _vismaLakksServices.SyncOrderLines(order);
                 }
             }
 
@@ -2228,12 +2229,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
                     await _ordersRepository.Update(order);
+                }
 
-                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                    {
-                        // sync order lines
-                        await _vismaLakksServices.SyncOrderLines(order);
-                    }
+                if (!string.IsNullOrEmpty(order.VismaBusiness_Id) && (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                {
+                    // sync order lines
+                    await _vismaLakksServices.SyncOrderLines(order);
                 }
             }
 
@@ -2283,7 +2284,7 @@ namespace Avalia.Urdal.API.Services
 
         #region OrderMaterial
 
-        public async Task SyncOrderProducts(int orderId, List<OrderOverview> items)
+        public async Task SyncOrderProducts(Order order)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -2302,6 +2303,15 @@ namespace Avalia.Urdal.API.Services
                 //}
             }
 
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                // Make sure that we can write to the live, then enable this!
+                if (!string.IsNullOrEmpty(order.VismaBusiness_Id) && (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                {
+                    // sync order lines
+                    await _vismaLakksServices.SyncOrderLines(order);
+                }
+            }
         }
 
         #endregion
@@ -2364,7 +2374,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (!string.IsNullOrEmpty(invoice.Tripletex_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
                         if (invoicesCount > 0)
@@ -2379,7 +2389,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (!string.IsNullOrEmpty(invoice.External_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.External_Id));
                         if (invoicesCount > 0)
@@ -2393,7 +2403,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (invoice.UniMicro_Id != 0)
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.UniMicro_Id == 0);
                         if (invoicesCount > 0)
@@ -2407,7 +2417,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (!string.IsNullOrEmpty(invoice.Fiken_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Fiken_Id));
                         if (invoicesCount > 0)
@@ -2421,7 +2431,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
                         if (invoicesCount > 0)
@@ -2442,7 +2452,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (invoice.TwentyFour7Id != null && invoice.TwentyFour7Id != 0)
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
                         if (invoicesCount > 0)
@@ -2456,7 +2466,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (invoice.Duett_Voucher_Id != null && invoice.Duett_Voucher_Id != 0)
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
                         if (invoicesCount > 0)
@@ -2470,7 +2480,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
                         {
-                            throw new Exception(actionNotAllowedErrorMessage);
+                            throw new Exception(alreadySyncedMessage);
                         }
                         var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
                         if (invoicesCount > 0)
