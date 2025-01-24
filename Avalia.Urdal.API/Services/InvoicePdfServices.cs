@@ -626,6 +626,7 @@ namespace Avalia.Urdal.API.Services
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER
+                    || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN) // or 4 condition since Template 4 created from 3
@@ -1131,7 +1132,7 @@ namespace Avalia.Urdal.API.Services
             }
             else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA)
             {
-                invoiceTemplateFooterFileName = "PdfFooterTemplate_TruckTech.txt";
+                invoiceTemplateFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
             }
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
