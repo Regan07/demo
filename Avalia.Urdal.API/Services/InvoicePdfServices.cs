@@ -6426,7 +6426,7 @@ namespace Avalia.Urdal.API.Services
                       <body>
                         <div class='container-fluid mt-3'>
                           <div class='row mb-3'>
-                            <div class='col-xs-6 pr-2 pl-0'>
+                            <div class='col-xs-8 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
                                     <h4><strong>" + payload.CustomerObjData.Name + @"</strong></h4>
@@ -6442,7 +6442,7 @@ namespace Avalia.Urdal.API.Services
                                 </div>
                                </div>
                             </div>
-                            <div class='col-xs-6 pr-2'>
+                            <div class='col-xs-4 pr-2'>
                             </div>
                           </div>
                           <div class='row'>
