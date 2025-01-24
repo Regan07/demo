@@ -884,7 +884,7 @@ namespace Avalia.Urdal.API.Services
                             buildings = await _buildingRepository.GetMultiple(x => buildingIds.Contains(x.Id));
                         }
                     }
-                    base64Content = await SkauBrannserviceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, buildings);
+                    base64Content = await SkauBrannserviceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, buildings, locale, allTranslations);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM)
                 {
@@ -4250,7 +4250,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<string> SkauBrannserviceInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-         InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, IEnumerable<Building> buildings)
+         InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, IEnumerable<Building> buildings, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
         {
             try
             {
