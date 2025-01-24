@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
         private readonly IDigiQuipAppSettings _digiQuipAppSettings;
+        private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
 
         public EquipmentHangfireServices(ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
@@ -43,7 +44,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
             IMapper mapper,
-            IDigiQuipAppSettings digiQuipAppSettings)
+            IDigiQuipAppSettings digiQuipAppSettings,
+            ISecondarySharePointGraphServices secondarySharePointGraphServices)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
             _digiQuipAppSettings = digiQuipAppSettings;
+            _secondarySharePointGraphServices = secondarySharePointGraphServices;
         }
 
         private async Task<Tenant> getTenantByDbName(string dbName)
@@ -2363,7 +2366,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         if(equipment_ids.Count == 1)
                         {
-                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant);
+                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices);
                             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                             IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -2426,7 +2429,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 if (allEquipments.Any())
                 {
-                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant);
+                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices);
 
                     foreach (var equipment in allEquipments)
                     {

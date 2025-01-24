@@ -7,6 +7,8 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
+using Azure.Storage.Files.Shares.Models;
+using Azure.Storage.Files.Shares;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.Graph;
@@ -148,5 +150,6 @@ namespace Avalia.Urdal.API.Services
 
             return htmlContent;
         }
+
     }
 }
