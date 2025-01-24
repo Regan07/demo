@@ -2166,12 +2166,13 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
                     order = await _ordersRepository.Update(order);
+                }
 
-                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                    {
-                        // sync order lines
-                        await _vismaLakksServices.SyncOrderLines(order);
-                    }
+                //sync order lines
+                if (!string.IsNullOrEmpty(order.VismaBusiness_Id) && (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                {
+                    // sync order lines
+                    await _vismaLakksServices.SyncOrderLines(order);
                 }
             }
 
@@ -2228,12 +2229,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
                     await _ordersRepository.Update(order);
+                }
 
-                    if (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
-                    {
-                        // sync order lines
-                        await _vismaLakksServices.SyncOrderLines(order);
-                    }
+                if (!string.IsNullOrEmpty(order.VismaBusiness_Id) && (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                {
+                    // sync order lines
+                    await _vismaLakksServices.SyncOrderLines(order);
                 }
             }
 
@@ -2283,7 +2284,7 @@ namespace Avalia.Urdal.API.Services
 
         #region OrderMaterial
 
-        public async Task SyncOrderProducts(int orderId, List<OrderOverview> items)
+        public async Task SyncOrderProducts(Order order)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -2302,6 +2303,15 @@ namespace Avalia.Urdal.API.Services
                 //}
             }
 
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                // Make sure that we can write to the live, then enable this!
+                if (!string.IsNullOrEmpty(order.VismaBusiness_Id) && (order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED || order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED))
+                {
+                    // sync order lines
+                    await _vismaLakksServices.SyncOrderLines(order);
+                }
+            }
         }
 
         #endregion

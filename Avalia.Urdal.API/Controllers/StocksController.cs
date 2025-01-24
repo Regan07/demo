@@ -1301,7 +1301,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var productUnitsLookup = new Dictionary<int, ProductUnit>();
-            if (allWorkflows != null && allWorkflows.Any())
+            if (productUnits != null && productUnits.Any())
             {
                 productUnitsLookup = productUnits.ToDictionary(x => x.Id, x => x);
             }

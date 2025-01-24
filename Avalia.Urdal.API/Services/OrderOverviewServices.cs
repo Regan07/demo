@@ -93,7 +93,9 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IOrderOverviewUtilityServices _orderOverviewUtilityServices;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IShopifyPickingServices _shopifyPickingServices;
         private readonly IRedisConnectionManager _redisConnectionManager;
         private readonly IMapper _mapper;
@@ -147,6 +149,8 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IMapper mapper,
             IWarehouseServices warehouseServices,
+            ISyncForIntegrations syncForIntegrations,
+            IOrderOverviewUtilityServices orderOverviewUtilityServices,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentRepository,
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
             IDBRepository<CustomerNetPrice> customerNetpricesRepository,
@@ -162,6 +166,8 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _authServices = authServices;
             _warehouseServices = warehouseServices;
+            _syncForIntegrations = syncForIntegrations;
+            _orderOverviewUtilityServices = orderOverviewUtilityServices;
             _mapper = mapper;
 
             _ordersRepository = ordersRepository;
@@ -223,6 +229,8 @@ namespace Avalia.Urdal.API.Services
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _logger = logger;
+
+            _orderOverviewUtilityServices = new OrderOverviewUtilityServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             _ordersRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customersRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -316,6 +324,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, HoseModel hoseModel, bool fromVismaLakksSync = false)
         {
+            Order orderObj = null;
             List<OrderOverview> results = new List<OrderOverview>();
             if (orderProducts != null && orderProducts.Any())
             {
@@ -323,7 +332,7 @@ namespace Avalia.Urdal.API.Services
                 int userFieldOfExpertiseId = await getCurrentUserFieldOfExpertiseId();
 
                 int orderId = orderProducts.FirstOrDefault().OrderId;
-                var orderObj = await _ordersRepository.GetById(orderId);
+                orderObj = await _ordersRepository.GetById(orderId);
                 CustomerSaleType customerSaleTypeObj = null;
 
                 if (orderObj != null && orderObj.CustomerId != 0)
@@ -519,6 +528,11 @@ namespace Avalia.Urdal.API.Services
 
             //make sure the products exists in stock
             await MakeSureTheProductExistsInStock(results);
+
+            if(_syncForIntegrations != null)
+            {
+                await _syncForIntegrations.SyncOrderProducts(orderObj);
+            }
 
             return results;
         }
@@ -2751,106 +2765,7 @@ namespace Avalia.Urdal.API.Services
 
             return orderOverview;
         }
-
-        public async Task<List<InvoiceItem>> calculateInvoiceMVANOK(List<InvoiceItem> invoiceItems, int invoiceCurrencyId)
-        {
-            decimal mvaNok = 0.0m;
-
-            decimal previousRate = 0;
-            if (invoiceCurrencyId != 0)
-            {
-                var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == invoiceCurrencyId);
-                var previousCurrencyList = previousRates.OrderByDescending(x => x.ValidFrom).ToList();
-                var prevExchangeRateObj = previousCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                if (prevExchangeRateObj != null)
-                {
-                    previousRate = prevExchangeRateObj.ExchangeRate;
-                }
-
-                // Get NOK currency rate
-                var nokCurrencyList = await _currencyListRepository.GetSingle(x => x.Name == "NOK");
-                if (nokCurrencyList != null)
-                {
-                    var nokCurrency = await _currencyRepository.GetMultiple(x => x.CurrencyId == nokCurrencyList.Id);
-                    var currencyList = nokCurrency.OrderByDescending(x => x.ValidFrom).ToList();
-                    var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                    if (currencyExchangeRate != null)
-                    {
-                        foreach (var invoiceItem in invoiceItems)
-                        {
-                            var item = CommonHelper.Clone(invoiceItem);
-                            item = DoAllSummingForInvoiceItem(invoiceItem, (decimal)previousRate, (decimal)currencyExchangeRate.ExchangeRate);
-                        }
-                    }
-                }
-
-            }
-            return invoiceItems;
-        }
-
-        public InvoiceItem DoAllSummingForInvoiceItem(InvoiceItem invoiceItem, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
-        {
-            decimal costPrice = invoiceItem.Net_Price ?? 0;
-
-            decimal salePrice = invoiceItem.Base_Price ?? 0;
-
-            // Currency logic should work only when we add Product
-            if ((invoiceItem.Id == 0 || previousCurrencyExchangeRate != 0) && activeCurrencyExchangeRate != 0)
-            {
-                // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
-                if (previousCurrencyExchangeRate != 0)
-                {
-                    costPrice *= previousCurrencyExchangeRate;
-                    salePrice *= previousCurrencyExchangeRate;
-                }
-                costPrice /= activeCurrencyExchangeRate;
-                salePrice /= activeCurrencyExchangeRate;
-
-                costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
-                salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
-                invoiceItem.Net_Price = costPrice;
-                invoiceItem.Base_Price = salePrice;
-            }
-
-            invoiceItem.Cost = invoiceItem.Qty * costPrice;
-
-            decimal qty = invoiceItem.Qty ?? 0;//to calculate the sum, must consider the to_invoice qty
-            decimal vat = invoiceItem.Vat ?? 0;
-            if (vat != 0)
-            {
-                vat = vat / 100;
-            }
-
-            if (invoiceItem.Discount == null)
-            {
-                invoiceItem.Discount = 0;
-            }
-
-            var sumExVat = Math.Round(qty * salePrice * (1 - (invoiceItem.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
-
-            var sumIncVat = sumExVat * (1 + vat);
-            var sumVat = sumExVat * vat;
-            invoiceItem.Sum_Ex_Vat = sumExVat;
-            invoiceItem.Price = sumIncVat;
-            if (invoiceItem.Cost != null)
-            {
-                invoiceItem.DB = invoiceItem.Sum_Ex_Vat - invoiceItem.Cost;
-            }
-            if (invoiceItem.DB != null)
-            {
-                if (sumExVat == 0)
-                {
-                    invoiceItem.DG = 0;
-                }
-                else
-                {
-                    invoiceItem.DG = invoiceItem.DB * 100 / sumExVat;
-                }
-            }
-
-            return invoiceItem;
-        }
-
+        
         public async Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews)
         {
             var allStocksEnum = await _stockRepository.GetAll();
