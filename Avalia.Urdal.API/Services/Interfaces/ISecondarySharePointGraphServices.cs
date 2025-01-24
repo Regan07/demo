@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
@@ -26,5 +27,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<Microsoft.Graph.Event>> ReadAllOccurrences(string accessToken, Microsoft.Graph.Event eventObj, string username);
         Task<List<SharePointDocument>> UploadFile(string accessToken, SharePointSetting sharePointSetting, string parent_id, List<string> filePaths,
             Dictionary<string, object> properties);
+
+        Task<string> GeSystemUser_SharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository);
     }
 }
