@@ -3822,3 +3822,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccshe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'countedBy', N'Counted by', N'Counted by', N'Counted by', N'Counted by')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'relateOrAddNewEquipment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'relateOrAddNewEquipment', N'Relate or add new equipment', N'Legg til eller opprett utstyr', N'Relate or add new equipment', N'Relate or add new equipment')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'notFoundCreateNew')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'notFoundCreateNew', N'Not found. Create new', N'Ikke funnet. Legg til ny', N'Not found. Create new', N'Not found. Create new')
+END;
