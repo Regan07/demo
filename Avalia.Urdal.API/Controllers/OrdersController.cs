@@ -2267,7 +2267,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateXlsxReport(OrderReportRequestModel filter)
         {
             var results = await _orderServices.GetReportResult(filter);
-            return Path.GetFileName(await _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+            var reportFile = await _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns);
+            return Path.GetFileName(reportFile);
         }
 
 

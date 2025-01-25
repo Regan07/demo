@@ -221,7 +221,7 @@ namespace Avalia.Urdal.BLL.Models
 
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
-        public decimal Total_Uninvoiced_Cost_Nok { get; set; }
+        public decimal UnInvoiced_Excl_Vat_Nok { get; set; }
 
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
