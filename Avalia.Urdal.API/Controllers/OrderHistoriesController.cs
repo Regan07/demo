@@ -42,45 +42,55 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpGet("{order_id}")]
-        public async Task<IEnumerable<OrderHistory>> Get(int order_id)
+        public async Task<IEnumerable<OrderHistoryViewModel>> Get(int order_id)
         {
             var lang = _authServices.GetSystemLang();
             var translations = await _translationRepository.GetAll();
+            var histories = new List<OrderHistoryViewModel>();
 
+            // order history
             var result = (await _orderHistoriesRepository.GetMultiple(x => x.OrderId == order_id)).ToList();
             if (result != null && result.Any())
             {
                 foreach (var item in result)
                 {
-                    if (item.Comments == "SentConfirmation" && !string.IsNullOrEmpty(item.MailId))
+                    var history = JsonConvert.DeserializeObject<OrderHistoryViewModel>(JsonConvert.SerializeObject(item));
+                    if (history.Comments == "SentConfirmation" && !string.IsNullOrEmpty(history.MailId))
                     {
-                        MailSentHistory msh = await _mailSentHistoryRepo.GetSingle(x => x.MailId == item.MailId);
+                        MailSentHistory msh = await _mailSentHistoryRepo.GetSingle(x => x.MailId == history.MailId);
                         if (msh != null && !string.IsNullOrEmpty(msh.To))
                         {
                             List<string> emails = JsonConvert.DeserializeObject<List<string>>(msh.To);
                             string message = TranslationHelper.GetTextByTranslationKey("message.common.emailSentTo", lang, translations);
                             message = message.Replace("{email}", string.Join(", ", emails));
-                            item.Comments = message;
+                            history.Comments = message;
                         }
                     }
+
+                    histories.Add(history);
                 }
             }
-
+            
+            // order db logs
             var orderDbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == "Order" && x.RecordId == order_id);
             if (orderDbAuditLog != null && orderDbAuditLog.Any()) 
             {
                 foreach (var auditLog in orderDbAuditLog)
                 {
-                    OrderHistory orderHistory = new OrderHistory();
+                    OrderHistoryViewModel orderHistory = new OrderHistoryViewModel();
                     orderHistory.Id = auditLog.Id;
                     orderHistory.OrderId = auditLog.RecordId;
                     orderHistory.UpdatedOn = auditLog.DateOn;
                     orderHistory.UpdatedBy = auditLog.UserId;
-                    orderHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{(!string.IsNullOrEmpty(auditLog.OldValueName) ? auditLog.OldValueName : "--")}</b>   to   <b>{(!string.IsNullOrEmpty(auditLog.NewValueName) ? auditLog.NewValueName : "--")}</b>";
-                    result.Add(orderHistory);
+                    orderHistory.IsPropertyUpdate = true;
+                    orderHistory.PropertyName = auditLog.PropertyName;
+                    orderHistory.PropertyOldValue = !string.IsNullOrEmpty(auditLog.OldValueName) ? auditLog.OldValueName : "--";
+                    orderHistory.PropertyNewValue = !string.IsNullOrEmpty(auditLog.NewValueName) ? auditLog.NewValueName : "--";
+                    orderHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{orderHistory.PropertyOldValue}</b>   to   <b>{orderHistory.PropertyNewValue}</b>";
+                    histories.Add(orderHistory);
                 }
             }
-            return result.OrderByDescending(x => x.UpdatedOn);
+            return histories.OrderByDescending(x => x.UpdatedOn);
         }
     }
 }
