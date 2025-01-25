@@ -103,6 +103,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Stock> _stocksRepository;
         private readonly IDBRepository<OrderType> _orderTypeListRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IChecklistApiServices _checklistApiServices;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -195,6 +196,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Stock> stocksRepository,
             IDBRepository<OrderType> orderTypeListRepository,
+            IDBRepository<Currency> currencyRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -306,6 +308,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentInspectionRepository = equipmentInspectionRepository;
             _checklistApiServices = checklistApiServices;
             _packingListItemRepository = packingListItemRepository;
+            _currencyRepository = currencyRepository;
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -410,10 +413,11 @@ namespace Avalia.Urdal.API.Services
 
                     var currentOrders = allOrders.Where(x => x.Project_Id != null && x.Project_Id == project.Id);
 
+                    var exchangeRate = 1;
+
                     foreach (var order in currentOrders)
                     {
-                        var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee,
-                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, packingListItem, allOrderBalances, hourCostMatrices, true, request);
+                        var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, exchangeRate, orderOverviewItems, getAllHours, allSupplierInvoices, allInvoices, packingListItem, allOrderBalances, hourCostMatrices, true, request);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -438,6 +442,34 @@ namespace Avalia.Urdal.API.Services
             }
 
             return results;
+        }
+
+        private decimal getExchangeRate(int invoiceCurrencyId, IEnumerable<Currency> allCurrencies)
+        {
+            // Get currency exchange rate & apply the calculation!
+            decimal exchangeRate = 1;
+            if (invoiceCurrencyId > 0)
+            {
+                var currencyList = allCurrencies.Where(x => x.CurrencyId == invoiceCurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRateObj != null)
+                {
+                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                }
+            }
+            return exchangeRate;
+        }
+
+        private decimal getNOKPriceWithExchangeRate (decimal exchangeRate, decimal price)
+        {
+            if (exchangeRate != 1 && exchangeRate != 0)
+            {
+                price /= exchangeRate;
+
+                price = Math.Round(price, 2, MidpointRounding.AwayFromZero);
+            }
+
+            return price;
         }
 
         public async Task<List<OrderReportResult>> GetReportResult(OrderReportRequestModel request)
@@ -537,6 +569,9 @@ namespace Avalia.Urdal.API.Services
 
             if (getAllOrders != null && getAllOrders.Any())
             {
+
+                var currencies = await _currencyRepository.GetAll();
+
                 var getAllHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
                 var workTypes = await _workTypesRepository.GetAll();
                 var allInvoices = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus>();
@@ -576,10 +611,13 @@ namespace Avalia.Urdal.API.Services
                     reportItem.Id = order.Id;
 
                     var currency = currencyList.FirstOrDefault(x => x.Id == order.InvoiceCurrencyId);
+                   
                     if (currency != null)
                     {
                         reportItem.Currency = currency.Name;
                     }
+
+                    decimal exchangeRate = getExchangeRate(order.InvoiceCurrencyId ?? 0, currencies);
 
                     reportItem.CreatedBy = order.Created_By ?? 0;
                     var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
@@ -629,8 +667,7 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Customer_Name = customerObj.Name;
                     }
 
-                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours,
-                                                            getHourCostFromEmployee, allUsers, workTypes,
+                    reportItem = calculateReportForOrder(reportItem, order, exchangeRate, orderOverviewItems, getAllHours,
                                                             allSupplierInvoices, allInvoices, packingListItem,
                                                             allOrderBalances, hourCostMatrices, false, request);
 
@@ -740,12 +777,14 @@ namespace Avalia.Urdal.API.Services
             return orderList.Contains(orderId);
         }
 
-        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, DTO_OrderSimplifiedModelForOrderReport order, IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,
-                                                            IEnumerable<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId> getAllHours,
-                                                            bool getHourCostFromEmployee, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, IEnumerable<WorkType> workTypes,
-                                                            IEnumerable<DTO_TripletexSupplierInvoiceSimplifiedModel> allSupplierInvoices, IEnumerable<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus> allInvoices,
-                                                            IEnumerable<PackingListItem> allPackingListItems,
-                                                            IEnumerable<OrderBalance> allOrderBalances, IEnumerable<HourCostMatrix> hourCostMatrices, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
+        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, DTO_OrderSimplifiedModelForOrderReport order, decimal exchangeRate,                                                                                                IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,
+                                                    IEnumerable<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId> getAllHours,
+                                                    IEnumerable<DTO_TripletexSupplierInvoiceSimplifiedModel> allSupplierInvoices, IEnumerable<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus> allInvoices,
+                                                     IEnumerable<PackingListItem> allPackingListItems,
+                                                     IEnumerable<OrderBalance> allOrderBalances,
+                                                     IEnumerable<HourCostMatrix> hourCostMatrices, 
+                                                     bool isFromProjectAndDontCalculateSupplierInvCost, 
+                                                     OrderReportRequestModel request)
         {
             decimal materialCost = 0;
             decimal pickedmaterialCost = 0;
@@ -769,18 +808,6 @@ namespace Avalia.Urdal.API.Services
 
             //total invoiced
             var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
-            //if (request.StartDate != null && request.EndDate != null)
-            //{
-            //    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate && x.Invoice_Date <= request.EndDate);
-            //}
-            //else if (request.StartDate != null)
-            //{
-            //    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate);
-            //}
-            //else if (request.EndDate != null)
-            //{
-            //    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.EndDate);
-            //}
 
             if (request.OrderItemInvoicedFrom != null || request.OrderItemInvoicedTo != null)
             {
@@ -1035,6 +1062,21 @@ namespace Avalia.Urdal.API.Services
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
             reportItem.UnInvoiced_Excl_Vat = unInvoicedExcludingVat;
             reportItem.KickBack = orderOverviewItems.Where(x => x.Order_Id == order.Id).Sum(x => (x.KickBack ?? 0));
+
+            reportItem.Earning = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
+
+            //
+            reportItem.Total_Cost_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Total_Cost);
+
+            reportItem.Invoiced_Excl_Vat_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Invoiced_Excl_Vat);
+
+            reportItem.Earning_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Earning);
+
+            reportItem.Invoiced_Incl_Vat_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Invoiced_Incl_Vat);
+
+            reportItem.Total_Uninvoiced_Cost_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Total_Uninvoiced_Cost);
+
+
             return reportItem;
         }
 

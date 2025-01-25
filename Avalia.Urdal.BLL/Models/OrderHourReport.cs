@@ -179,6 +179,8 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Cost { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Earning { get; set; }
 
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -207,6 +209,26 @@ namespace Avalia.Urdal.BLL.Models
         public int? ProjectNumber { get; set; }
         public int? Project_Id { get; set; }
         public string Currency {  get; set; }
+
+        //
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Invoiced_Excl_Vat_Nok { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Invoiced_Incl_Vat_Nok { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Total_Uninvoiced_Cost_Nok { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Total_Cost_Nok { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Earning_Nok { get; set; }
     }
 
     public class OrderProductRequest
