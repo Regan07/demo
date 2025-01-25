@@ -22,8 +22,6 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
-using ProcessDrive.Libs.PDOData.Models;
-using System.ServiceModel.Channels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -1084,7 +1082,7 @@ namespace Avalia.Urdal.API.Services
 
             reportItem.Invoiced_Incl_Vat_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Invoiced_Incl_Vat);
 
-            reportItem.Total_Uninvoiced_Cost_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Total_Uninvoiced_Cost);
+            reportItem.UnInvoiced_Excl_Vat_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.UnInvoiced_Excl_Vat);
 
 
             return reportItem;
@@ -1193,6 +1191,21 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "createdbyinitial":
                                 title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
+                                break;
+                            case "total_cost_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations) + " (NOK)";
+                                break;
+                            case "earning_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.earning", lang, translations) + " (NOK)";
+                                break;
+                            case "invoiced_excl_vat_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValExVat", lang, translations) + " (NOK)";
+                                break;
+                            case "invoiced_incl_vat_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValIncVat", lang, translations) + " (NOK)";
+                                break;
+                            case "uninvoiced_excl_vat_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUninvoicedPrice", lang, translations) + " (NOK)";
                                 break;
                         }
 
@@ -1402,6 +1415,61 @@ namespace Avalia.Urdal.API.Services
                                 case "createdbyinitial":
                                     value = item.CreatedByInitial;
                                     break;
+                                case "total_cost_nok":
+                                    {
+                                        var total_cost_nok = Math.Round(item.Total_Cost_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (total_cost_nok != 0)
+                                        {
+                                            value = total_cost_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "earning_nok":
+                                    {
+                                        var earning_nok = Math.Round(item.Earning_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (earning_nok != 0)
+                                        {
+                                            value = earning_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "invoiced_excl_vat_nok":
+                                    {
+                                        var invoiced_excl_vat_nok = Math.Round(item.Invoiced_Excl_Vat_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (invoiced_excl_vat_nok != 0)
+                                        {
+                                            value = invoiced_excl_vat_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "invoiced_incl_vat_nok":
+                                    {
+                                        var invoiced_incl_vat_nok = Math.Round(item.Invoiced_Incl_Vat_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (invoiced_incl_vat_nok != 0)
+                                        {
+                                            value = invoiced_incl_vat_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "uninvoiced_excl_vat_nok":
+                                    {
+                                        var uninvoiced_excl_vat_nok = Math.Round(item.UnInvoiced_Excl_Vat_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (uninvoiced_excl_vat_nok != 0)
+                                        {
+                                            value = uninvoiced_excl_vat_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
                             }
 
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
@@ -1474,6 +1542,21 @@ namespace Avalia.Urdal.API.Services
                             case "currency":
                                 break;
                             case "createdbyinitial":
+                                break;
+                            case "total_cost_nok":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Cost_Nok, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "earning_nok":
+                                value = recordsList.Sum(x => Math.Round(x.Earning_Nok, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "invoiced_excl_vat_nok":
+                                value = recordsList.Sum(x => Math.Round(x.Invoiced_Excl_Vat_Nok, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "invoiced_incl_vat_nok":
+                                value = recordsList.Sum(x => Math.Round(x.Invoiced_Incl_Vat_Nok, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "uninvoiced_excl_vat_nok":
+                                value = recordsList.Sum(x => Math.Round(x.UnInvoiced_Excl_Vat_Nok, 2, MidpointRounding.AwayFromZero));
                                 break;
                         }
 
