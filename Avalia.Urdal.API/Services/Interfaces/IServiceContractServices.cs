@@ -8,6 +8,7 @@ namespace Avalia.Urdal.API.Services
     public interface IServiceContractServices
     {
         Task<List<Equipment>> GetExistingEquipments(int? customerId, int? buildingId);
-        Task<bool> relateEquipmentToServiceContract(int id);
+        Task<bool> relateExistingEquipmentToServiceContract(int id);
+        Task<bool> relateSelectedEquipmentToServiceContract(ServiceContractRelateEquipmentRequest request);
     }
 }

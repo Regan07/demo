@@ -356,7 +356,7 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = orderOverviewsAsync.ToList();
                 var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
-                decimal exchangeRate = await getExchangeRate(orderObj);
+                decimal exchangeRate = await getExchangeRate(orderObj.InvoiceCurrencyId ?? 0);
 
                 var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
 
@@ -591,16 +591,19 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
-        private async Task<decimal> getExchangeRate(Order orderObj)
+        private async Task<decimal> getExchangeRate(int invoiceCurrencyId)
         {
             // Get currency exchange rate & apply the calculation!
-            var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
-            var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
-            var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
             decimal exchangeRate = 1;
-            if (currencyExchangeRateObj != null)
+            if (invoiceCurrencyId > 0)
             {
-                exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == invoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRateObj != null)
+                {
+                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                }
             }
             return exchangeRate;
         }
@@ -4897,7 +4900,7 @@ namespace Avalia.Urdal.API.Services
 
                         if (productObj.OpenStructure == true || parentModel.IsFixedPriceRow == true) // If only it is open structure/fixedpricerow then we have to do the parent calculation!
                         {
-                            var exchangeRate = await getExchangeRate(orderObj);
+                            var exchangeRate = await getExchangeRate(orderObj.InvoiceCurrencyId ?? 0);
                             var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
 
                             orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate); // update current children!
@@ -4929,7 +4932,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
 
-                var exchangeRate = await getExchangeRate(orderObj);
+                var exchangeRate = await getExchangeRate(orderObj.InvoiceCurrencyId ?? 0);
                 orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate);
                 orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
