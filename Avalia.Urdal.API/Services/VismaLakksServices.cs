@@ -312,6 +312,8 @@ namespace Avalia.Urdal.API.Services
         // If you do the change here, we need to copy the same under IVismaLakksDbActionServices
         public async Task<bool> SyncOrderLines(Order order)
         {
+            _logger.LogInfo("SyncOrderLines():" + JsonConvert.SerializeObject(order));
+
             var vismaOrderNumber = CommonHelper.ParseStringToInt(order.VismaBusiness_Id);
             if (vismaOrderNumber > 0)
             {
@@ -342,8 +344,9 @@ namespace Avalia.Urdal.API.Services
                         lakksOrderLine.Quantity = orderOverview.To_Invoice ?? 0;
                         lakksOrderLine.PriceInCurrency = orderOverview.Sum_Ex_Vat ?? 0;
                         lakksOrderLine.DiscountPercent1 = orderOverview.Discount ?? 0;
+                        lakksOrderLine.VatRate = orderOverview.Vat;
 
-                        var url = $"api/OrderLine/{vismaOrderNumber}";
+                        var url = $"api/OrderLine?orderNo={vismaOrderNumber}";
                         var method = "POST";
                         if (vismaLineNumber > 0)
                         {
@@ -351,7 +354,10 @@ namespace Avalia.Urdal.API.Services
                             method = "PUT";
                         }
 
+                        _logger.LogInfo("Orderlines payload: " + JsonConvert.SerializeObject(lakksOrderLine));
                         var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrderLine).Result;
+                        _logger.LogInfo("orderlines response:" + responseString);   
+
                         var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrderLine>>(responseString);
 
                         if (response.Item != null && response.Item.Any())

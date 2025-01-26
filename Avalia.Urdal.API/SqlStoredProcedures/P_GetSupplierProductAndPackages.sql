@@ -24,11 +24,11 @@ BEGIN
     Product.MinStock,
     Product.Available,
     Product.BatchRequired,
-    ROUND(([ProductSupplier].RealCostNOK), 2) AS ProductCostPriceNOK,
+    ROUND(([ProductSupplier].RealCostNOK), 3) AS ProductCostPriceNOK,
 	ProductWorkFlow.Is_Generate_WIN as ProductWorkflow_Is_Generate_Win,
     --ROUND(([ProductSupplier].Discounted / (Select IIF(UnitMatrix.Qty is null, 1, UnitMatrix.Qty) FROM UnitMatrix where UnitMatrix.Id = ProductSupplier.UnitId)), 2) AS Discounted,
-	ROUND(([ProductSupplier].Discounted), 2) AS Discounted,
-	ROUND(([ProductSupplier].RealCostNOK), 2) AS CostPriceNOK,
+	ROUND(([ProductSupplier].Discounted), 3) AS Discounted,
+	ROUND(([ProductSupplier].RealCostNOK), 3) AS CostPriceNOK,
     [ProductSupplier].SupplierId,
 	[ProductSupplier].ArticleNumber As SupplierArticleNumber,
     CurrencyList.Name AS CurrencyName,
@@ -53,5 +53,7 @@ BEGIN
 	ProductSupplier.SupplierId = @supplierid AND ProductSupplier.Active = 1
 	AND 
 	Product.StockItem = 1 AND Product.IsActive = 1
+
+    EXEC sp_recompile P_GetSupplierProductAndPackages
 
 END

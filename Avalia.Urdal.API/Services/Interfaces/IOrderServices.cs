@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId);
         Task CloneFixedPricingFromAnotherOrder(int targetOrderId, int? sourceOrderId);
         Task CloneEarningAndDiscountsFromAnotherOrder(int targetOrderId, int sourceOrderId);
-
+        Task<bool> UpdatePriceFromSource(int orderId, string source);
         Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId);
         Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId);
         Task<List<int>> CreateOrderFromEquipments(CreateOrderFromEquipmentsModel model);

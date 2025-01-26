@@ -20,10 +20,18 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> MonthIds { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
+        public DateTime? LastOrderStartDateFrom { get; set; }
+        public DateTime? LastOrderStartDateTo { get; set; }
     }
 
     public class ServiceContractMaxCount
     {
         public int? Count { get; set; }
+    }
+
+    public class ServiceContractRelateEquipmentRequest
+    {
+        public int ServiceContractId { get; set; }
+        public int EquipmentId { get; set; }
     }
 }

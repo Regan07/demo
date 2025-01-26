@@ -516,7 +516,7 @@ namespace Avalia.Urdal.API.Controllers
                         var netPrice = supplierProductPackage.CostPriceNOK ?? 0;
                         netPrice /= supplierOrderExchangeRate;
 
-                        netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                        netPrice = Math.Round(netPrice, 3, MidpointRounding.AwayFromZero);
                         supplierProductPackage.Discounted = netPrice;
                     }
                     supplierProductPackage.SupplierOrderCurrencyExchangeRate = supplierOrderExchangeRate;
