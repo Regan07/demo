@@ -1458,21 +1458,13 @@ namespace Avalia.Urdal.API.Services
 
                 outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString(), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
                 outgoingInvoice.CustomerReference = invoiceObj.Your_Reference ?? String.Empty;
-                if (invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
-                {
-                    var userObj = await _usersRepository.GetById((int)invoiceObj.Our_Reference);
-                    if (userObj != null && userObj.PowerOfficeCode != null && userObj.PowerOfficeCode != 0)
-                    {
-                        outgoingInvoice.OurReferenceEmployeeCode = (long)userObj.PowerOfficeCode;
-                    }
-                }
 
                 if (invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
                 {
-                    var userObj = await _usersRepository.GetById((int)invoiceObj.Our_Reference);
-                    if (userObj != null && userObj.PowerOfficeCode != null && userObj.PowerOfficeCode != 0)
+                    var userRefObj = await _userIntegrationReferenceRepository.GetSingle(x => x.UserId == (int)invoiceObj.Our_Reference);
+                    if (userRefObj != null && !string.IsNullOrEmpty(userRefObj.PowerOfficeId))
                     {
-                        outgoingInvoice.OurReferenceEmployeeCode = (long)userObj.PowerOfficeCode;
+                        outgoingInvoice.OurReferenceEmployeeCode = CommonHelper.ParseStringToLong(userRefObj.PowerOfficeId);
                     }
                 }
 
