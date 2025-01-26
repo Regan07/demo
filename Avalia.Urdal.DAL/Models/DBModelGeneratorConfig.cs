@@ -8619,4 +8619,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DigiQuipId { get; set; }
         public virtual string DigiQuipActionDocumentId { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the UserIntegrationReference table.
+    /// </summary>
+    [Table("UserIntegrationReference", Schema = "dbo")]
+    public partial class UserIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
+    }
 }
