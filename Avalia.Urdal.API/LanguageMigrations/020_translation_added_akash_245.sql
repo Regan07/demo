@@ -3623,3 +3623,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'earning', N'Earning', N'Earning', N'Earning', N'Earning')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'equipmentDeleteWarningMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentDeleteWarningMsg', N'Equipment will be deleted with all the history. Do you want to proceed?', N'Utstyr blir slettet. Vil du fortsette?', N'Equipment will be deleted with all the history. Do you want to proceed?', N'Equipment will be deleted with all the history. Do you want to proceed?')
+END;
