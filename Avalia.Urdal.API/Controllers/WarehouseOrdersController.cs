@@ -888,6 +888,118 @@ namespace Avalia.Urdal.API.Controllers
             return saleOrder;
         }
 
+        [HttpGet]
+        [Route("get_supplier_order_info/{id}")]
+        public async Task<ActionResult<SupplierOrderReportInfo>> getSaleOrderInfo(
+            [FromServices] IDBRepository<Order> _saleOrderManipulations,
+            [FromServices] IDBRepository<User> _userRepo,
+            [FromServices] IDBRepository<CommonSetting> _commonSettingRepo,
+            [FromServices] IDBRepository<CustomerAddress> _customerAddressRepo,
+            [FromServices] IDBRepository<Customer> _customersRepository,
+            [FromServices] IDBRepository<Contact> _contactRepository,
+            [FromServices] IDBRepository<WarehouseOrder> _warehouseOrderRepository,
+            [FromServices] IDBRepository<CustomerAddress> _customerAddressRepository,
+            int id) // supplier id
+        {
+            var reportInfo = new SupplierOrderReportInfo();
+            var warehouseOrderObj = await _warehouseOrderRepository.GetSingle(x => x.Id ==  id);
+            if (warehouseOrderObj != null)
+            {
+                var orderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.CustomerOrderId != null && x.CustomerOrderId > 0));
+                var saleOrderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.SaleOrderId != null && x.SaleOrderId > 0));
+                var relatedSaleOrderId = orderItem != null && orderItem.CustomerOrderId != null ? orderItem.CustomerOrderId : 0;
+
+                if (relatedSaleOrderId == 0 && saleOrderItem != null && saleOrderItem.SaleOrderId > 0) relatedSaleOrderId = saleOrderItem.SaleOrderId;
+
+                Order saleOrder = new Order();
+                if (relatedSaleOrderId > 0)
+                {
+                    saleOrder = await _saleOrderManipulations.GetById((int)relatedSaleOrderId);
+                    if (saleOrder != null)
+                    {
+                        reportInfo.Order = saleOrder;
+
+                        var customerObj = await _customersRepository.GetById(saleOrder.CustomerId);
+                        if (customerObj != null) 
+                        {
+                            reportInfo.Customer = customerObj;
+                            if (saleOrder.DeliveryAddress != 0)
+                            {
+                                reportInfo.Customer_Address = await _customerAddressRepository.GetById(saleOrder.DeliveryAddress);
+                            }
+
+
+
+                            if (reportInfo.Customer_Address == null)
+                            {
+                                var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                if (customerAddress != null)
+                                {
+                                    var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                    if (defaultAddress != null)
+                                    {
+                                        reportInfo.Customer_Address = defaultAddress;
+                                    }
+                                    else
+                                    {
+                                        reportInfo.Customer_Address = customerAddress.FirstOrDefault();
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                    }
+                }
+
+                var supplierObj = await _customersRepository.GetById(warehouseOrderObj.SupplierId);
+                if (supplierObj != null)
+                {
+                    reportInfo.Supplier = supplierObj;
+
+
+                    var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == supplierObj.Id);
+                    if (customerAddress != null)
+                    {
+                        var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultAddress != null)
+                        {
+                            reportInfo.Supplier_Address = defaultAddress;
+                        }
+                        else
+                        {
+                            reportInfo.Supplier_Address = customerAddress.FirstOrDefault();
+                        }
+                    }
+                }
+
+                var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id != 0);
+                if (commonSetting != null)
+                {
+                    reportInfo.CommonSetting = commonSetting;
+                }
+
+                var contact = await _contactRepository.GetById(warehouseOrderObj.SupplierContactId ?? 0);
+                if (contact != null)
+                {
+                    reportInfo.Contact = contact;
+                }
+
+                var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
+                if (deliverAddress != null)
+                {
+                    reportInfo.Delivery_Address = deliverAddress;
+                }
+
+                var ourConttact = await _userRepo.GetById(warehouseOrderObj.Responsible ?? 0);
+                if (ourConttact != null)
+                {
+                    reportInfo.OurContactInitial = ourConttact.Initial ?? string.Empty;
+                }
+            }
+            return reportInfo;
+        }
+
         [HttpPost]
         [Route("share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
