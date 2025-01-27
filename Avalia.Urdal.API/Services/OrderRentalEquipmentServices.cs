@@ -13,6 +13,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -34,7 +35,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalsRepository;
         private readonly IDBRepository<Holiday> _holidaysRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
-        private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentRepository;
         private readonly IDBRepository<RentalPauseAndResume> _rentalResumeAndPauseRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
@@ -58,7 +58,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
             IDBRepository<Holiday> holidaysRepository,
             IDBRepository<OrderOverview> orderOverviewsRepository,
-            IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository,
             IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
@@ -82,7 +81,6 @@ namespace Avalia.Urdal.API.Services
             _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
             _holidaysRepository = holidaysRepository;
             _orderOverviewsRepository = orderOverviewsRepository;
-            _orderProductsRepository = orderProductsRepository;
             _rentalAttachmentRepository = rentalAttachmentRepository;
             _rentalResumeAndPauseRepository = rentalResumeAndPauseRepository;
             _dBProcedureRepository = dBProcedureRepository;
