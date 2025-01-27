@@ -125,6 +125,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_pogo_hlt_report")]
+        public async Task<ActionResult<string>> GeneratePogoHLTReport(
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            OrderHourReportFilter filter)
+        {
+            var hourRecords = await GetStandardReportResultPerEmployee(filter);
+            var filePath = await powerOfficeServices.PrepareHourReportHLTFile(hourRecords);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
         [Route("preview_per_customer")]
         public async Task<ActionResult<List<HourReportsByCustomer>>> PreviewPerCustomer(OrderHourReportFilter filter)
         {

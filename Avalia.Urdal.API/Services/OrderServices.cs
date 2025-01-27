@@ -462,7 +462,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (exchangeRate != 1 && exchangeRate != 0)
             {
-                price /= exchangeRate;
+                price = price * exchangeRate;
 
                 price = Math.Round(price, 2, MidpointRounding.AwayFromZero);
             }
