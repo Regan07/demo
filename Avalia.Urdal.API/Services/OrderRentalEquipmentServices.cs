@@ -13,6 +13,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -34,7 +35,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalsRepository;
         private readonly IDBRepository<Holiday> _holidaysRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
-        private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentRepository;
         private readonly IDBRepository<RentalPauseAndResume> _rentalResumeAndPauseRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
@@ -58,7 +58,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
             IDBRepository<Holiday> holidaysRepository,
             IDBRepository<OrderOverview> orderOverviewsRepository,
-            IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository,
             IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
@@ -82,7 +81,6 @@ namespace Avalia.Urdal.API.Services
             _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
             _holidaysRepository = holidaysRepository;
             _orderOverviewsRepository = orderOverviewsRepository;
-            _orderProductsRepository = orderProductsRepository;
             _rentalAttachmentRepository = rentalAttachmentRepository;
             _rentalResumeAndPauseRepository = rentalResumeAndPauseRepository;
             _dBProcedureRepository = dBProcedureRepository;
@@ -536,6 +534,7 @@ namespace Avalia.Urdal.API.Services
 
             var rentalEquipments = await _dBProcedureRepository.GetOrderRentalEquipmentReport(parameters);
 
+            var allOrderRentalProducts = await _orderRentalEquipmentProductRepository.GetAllWithProjection<DTO_OrderRentalEquipmentProductSimplifiedModel>();
 
             var allRentalPauseAndResumes = await _rentalResumeAndPauseRepository.GetAll();
 
@@ -554,6 +553,9 @@ namespace Avalia.Urdal.API.Services
                 DateTime rentalEndDate = rentalEquipment.ReportEndDate.Value;
 
                 DateTime? orderlinesAddedTill = null;
+                decimal oneTimePriceValueAlreadyAddedToOverview = 0;
+                decimal totalRecurringSumFromOrderLines = 0;
+                decimal totalRecurringQtyFromOrderLines = 0;
 
                 var currentRentalOrderLines = allOrderLines.Where(x => x.EquipmentRentalId == rentalEquipment.Id);
                 if(currentRentalOrderLines != null && currentRentalOrderLines.Any())
@@ -562,16 +564,49 @@ namespace Avalia.Urdal.API.Services
                     if(lastDateOfOrderLine != null && lastDateOfOrderLine != DateTime.MinValue)
                     {
                         orderlinesAddedTill = lastDateOfOrderLine;
-                        if (lastDateOfOrderLine < rentalEndDate)
-                        {
 
+                        //CALCULATE ONE TIME PRICE VALUE
+                        var oneTimeRentalProductsInCurrentOrder = allOrderRentalProducts.Where(x => x.RentalId == rentalEquipment.Id && (x.IsRecurring == null || x.IsRecurring == false));
+                        if(oneTimeRentalProductsInCurrentOrder != null && oneTimeRentalProductsInCurrentOrder.Any())
+                        {
+                            var oneTimeRentalProductsInCurrentOrderIds = oneTimeRentalProductsInCurrentOrder.Select(x => x.Id).ToList();
+                            var oneTimeProductOrderLines = currentRentalOrderLines.Where(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
+                                                                                            && oneTimeRentalProductsInCurrentOrderIds.Contains((int)x.EquipmentRentalProductId));
+                            if(oneTimeProductOrderLines != null && oneTimeProductOrderLines.Any())
+                            {
+                                //sum the price of all onetime products added to overview
+                                oneTimePriceValueAlreadyAddedToOverview = oneTimeProductOrderLines.Sum(x => x.Sum_Ex_Vat ?? 0);
+                                //deduct it from priceonetime set on Equipment rental, so it gets deducted from onetime price on overview
+                                decimal remainingPriceAfterAddedToOrderOverview = (rentalEquipment.PriceOneTime ?? 0) - oneTimePriceValueAlreadyAddedToOverview;
+                                rentalEquipment.PriceOneTime = oneTimePriceValueAlreadyAddedToOverview + remainingPriceAfterAddedToOrderOverview;
+                            }
+                        }
+
+                        //CALCULATE TOTAL OF Recurring lines
+                        var recurringRentalProductsInCurrentOrder = allOrderRentalProducts.Where(x => x.RentalId == rentalEquipment.Id && (x.IsRecurring != null && x.IsRecurring == true));
+                        if(recurringRentalProductsInCurrentOrder != null && recurringRentalProductsInCurrentOrder.Any())
+                        {
+                            var recurringRentalProductsInCurrentOrderIds = recurringRentalProductsInCurrentOrder.Select(x => x.Id).ToList();
+                            var recurringProductOrderLines = currentRentalOrderLines.Where(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
+                                                                                            && recurringRentalProductsInCurrentOrderIds.Contains((int)x.EquipmentRentalProductId));
+                            if (recurringProductOrderLines != null && recurringProductOrderLines.Any())
+                            {
+                                //sum the price of all onetime products added to overview
+                                var sumOfRecurringLines = recurringProductOrderLines.Sum(x => x.Sum_Ex_Vat ?? 0);
+                                totalRecurringSumFromOrderLines = sumOfRecurringLines;
+
+                                //calcualte qty
+                                var totalQtyOfRecurringLines = recurringProductOrderLines.Sum(x => x.Qty ?? 0);
+                                totalRecurringQtyFromOrderLines = totalQtyOfRecurringLines;
+                            }
                         }
                     }
                 }
 
                 if(orderlinesAddedTill != null && orderlinesAddedTill < rentalEndDate)
                 {
-                    rentals
+                    //if some orderlines were added, then set the rentalstartdate to next day of the orderline's date, so the next calculation will start from there.
+                    rentalStartDate = orderlinesAddedTill.Value.AddDays(1);
                 }
 
 
@@ -630,9 +665,9 @@ namespace Avalia.Urdal.API.Services
                     rentalEquipment.RentalDays = CommonHelper.GetQtyForRental(rentalStartDate.Date, rentalEndDate.Date, Constants.RENTAL_PRICE_PERIOD_MONTH);
                 }
 
-                rentalEquipment.RentalDays = rentalEquipment.RentalDays == null || rentalEquipment.RentalDays == 0 ? 1 : rentalEquipment.RentalDays;
+                rentalEquipment.RentalDays = totalRecurringQtyFromOrderLines + ( rentalEquipment.RentalDays == null || rentalEquipment.RentalDays == 0 ? 1 : rentalEquipment.RentalDays);
 
-                rentalEquipment.Total = ((rentalEquipment.PricePerRental ?? 0) * (rentalEquipment.RentalDays ?? 1)); // + (rentalEquipment.PriceOneTime ?? 0); // Don't include one time price on rental #22525
+                rentalEquipment.Total = totalRecurringSumFromOrderLines +  ((rentalEquipment.PricePerRental ?? 0) * (rentalEquipment.RentalDays ?? 1)); // + (rentalEquipment.PriceOneTime ?? 0); // Don't include one time price on rental #22525
             }
 
             return rentalEquipments;
