@@ -240,6 +240,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<User>, DBRepository<User>>();
             services.AddScoped<IPDOData<User>, PDOData<User>>();
 
+            services.AddScoped<IDBRepository<UserIntegrationReference>, DBRepository<UserIntegrationReference>>();
+            services.AddScoped<IPDOData<UserIntegrationReference>, PDOData<UserIntegrationReference>>();
+
             services.AddScoped<IDBRepository<UserAccess>, DBRepository<UserAccess>>();
             services.AddScoped<IPDOData<UserAccess>, PDOData<UserAccess>>();
 

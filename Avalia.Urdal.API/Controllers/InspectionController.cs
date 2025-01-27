@@ -423,7 +423,14 @@ namespace Avalia.Urdal.API.Controllers
                     userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
                 }
 
-                obj.InspectorSignature = userSignatureObj.SignatureUrl ?? userSignatureObj.Signature;
+                if(!string.IsNullOrEmpty(userSignatureObj.SignatureUrl))
+                {
+                    obj.InspectorSignature = userSignatureObj.SignatureUrl;
+                }
+                else
+                {
+                    obj.InspectorSignature = userSignatureObj.Signature;
+                }
             }
 
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();

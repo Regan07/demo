@@ -884,7 +884,6 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost_Per_Hour { get; set; }
         public virtual string AzureSharePath { get; set; }
-        public virtual long? PowerOfficeCode { get; set; }
         public virtual int? PcKasse_Id { get; set; }
         public virtual bool? IsExternalEmployee { get; set; }
         public virtual DateTime? LastLoggedInAt { get; set; }
@@ -8674,6 +8673,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int InspectionId { get; set; }
         public virtual string DigiQuipId { get; set; }
         public virtual string DigiQuipActionDocumentId { get; set; }
+    }
+
+    
+    /// A class which represents the UserIntegrationReference table.
+    /// </summary>
+    [Table("UserIntegrationReference", Schema = "dbo")]
+    public partial class UserIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
     }
 
     /// <summary>
