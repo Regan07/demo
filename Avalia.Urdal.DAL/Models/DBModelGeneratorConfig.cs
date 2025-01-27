@@ -880,7 +880,6 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost_Per_Hour { get; set; }
         public virtual string AzureSharePath { get; set; }
-        public virtual long? PowerOfficeCode { get; set; }
         public virtual int? PcKasse_Id { get; set; }
         public virtual bool? IsExternalEmployee { get; set; }
         public virtual DateTime? LastLoggedInAt { get; set; }

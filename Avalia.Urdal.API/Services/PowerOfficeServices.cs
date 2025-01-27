@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<UserIntegrationReference> _userIntegrationReferenceRepository;
+        private readonly IDBRepository<HourCostMatrix> _hourCostMatrixRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
         public PowerOfficeServices(
@@ -79,6 +80,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<UserIntegrationReference> userIntegrationReferenceRepository,
+            IDBRepository<HourCostMatrix> hourCostMatrixRepository,
             IPricesCalculationServices pricesCalculationServices
             )
         {
@@ -105,6 +107,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentRepository = equipmentRepository;
             _projectsRepository = projectsRepository;
             _userIntegrationReferenceRepository = userIntegrationReferenceRepository;
+            _hourCostMatrixRepository = hourCostMatrixRepository;
             _pricesCalculationServices = pricesCalculationServices;
 
             //TestPO();
@@ -326,6 +329,7 @@ namespace Avalia.Urdal.API.Services
             var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
             var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
+            var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
             StringBuilder stringBuilder = new StringBuilder();
             foreach (HourReportsByEmployee hourReport in hours)
             {
@@ -399,16 +403,22 @@ namespace Avalia.Urdal.API.Services
                         currentLine.Append(HLT_FileHelper.FormatDecimalWithoutDecimalPlaces(hourEntry.Amount ?? 0, 10, '0'));
 
                         //costprice, length = 10
-                     //   var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hour.User_Id && x.WorktypeId == hour.Work_Id);
-                     //   if (hourCostMartix != null)
-                     //   {
-                     //       orderOverview.Net_Price = hourCostMartix.CostPrice;
-                     //   }
-                     //   currentLine.Append(HLT_FileHelper.FormatDecimalWithoutDecimalPlaces(hourEntry.wo ?? 0, 10, '0'));
+                        decimal? costPrice = 0;
+                        var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
+                        if (hourCostMartix != null)
+                        {
+                            costPrice = hourCostMartix.CostPrice;
+                        }
+                        currentLine.Append(HLT_FileHelper.FormatDecimalWithoutDecimalPlaces(costPrice ?? 0, 10, '0'));
+                        stringBuilder.AppendLine(currentLine.ToString());
                     }
                 }
                 
             }
+
+            // Append StringBuilder content to the file
+            File.AppendAllText(filePath, stringBuilder.ToString(), Encoding.UTF8);
+
             return filePath;
         }
 
@@ -1448,21 +1458,13 @@ namespace Avalia.Urdal.API.Services
 
                 outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString(), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
                 outgoingInvoice.CustomerReference = invoiceObj.Your_Reference ?? String.Empty;
-                if (invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
-                {
-                    var userObj = await _usersRepository.GetById((int)invoiceObj.Our_Reference);
-                    if (userObj != null && userObj.PowerOfficeCode != null && userObj.PowerOfficeCode != 0)
-                    {
-                        outgoingInvoice.OurReferenceEmployeeCode = (long)userObj.PowerOfficeCode;
-                    }
-                }
 
                 if (invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
                 {
-                    var userObj = await _usersRepository.GetById((int)invoiceObj.Our_Reference);
-                    if (userObj != null && userObj.PowerOfficeCode != null && userObj.PowerOfficeCode != 0)
+                    var userRefObj = await _userIntegrationReferenceRepository.GetSingle(x => x.UserId == (int)invoiceObj.Our_Reference);
+                    if (userRefObj != null && !string.IsNullOrEmpty(userRefObj.PowerOfficeId))
                     {
-                        outgoingInvoice.OurReferenceEmployeeCode = (long)userObj.PowerOfficeCode;
+                        outgoingInvoice.OurReferenceEmployeeCode = CommonHelper.ParseStringToLong(userRefObj.PowerOfficeId);
                     }
                 }
 
