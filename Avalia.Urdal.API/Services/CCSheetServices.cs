@@ -34,6 +34,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IWarehouseServices _warehouseServices;
         private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
         private readonly IDBRepository<ProductStockHistory> _stockHistoryManipulations;
+        private readonly IDBRepository<CCSheetCountHistory> _ccSheetCountHistoryRepository;
+
         public CCSheetServices(IDBRepository<CCSheet> cCSheetManipulations,
             IDBRepository<CCSheetItem> cCSheetItemManipulations,
             IDBRepository<Stock> stockManipulations,
@@ -51,7 +53,8 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             IAuthServices authServices,
             IFIFOCostCalculationServices fifoCostCalculationServices,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IDBRepository<CCSheetCountHistory> ccSheetCountHistoryRepository)
         {
             _cCSheetManipulations = cCSheetManipulations;
             _cCSheetItemManipulations = cCSheetItemManipulations;
@@ -71,6 +74,7 @@ namespace Avalia.Urdal.API.Services
             _warehouseServices = warehouseServices;
             _fifoCostCalculationServices = fifoCostCalculationServices;
             _stockHistoryManipulations = stockHistoryManipulations;
+            _ccSheetCountHistoryRepository = ccSheetCountHistoryRepository;
         }
 
         public async Task<CCSheet> CreateCCSheet(CCSheet sheet)
@@ -627,7 +631,9 @@ namespace Avalia.Urdal.API.Services
                                 param.Add("counted", itemObjBatch.Counted);
                                 itemObjBatch.Updated_By = userId;
                                 itemObjBatch.Updated_On = DateTime.Now;
-                                await _cCSheetItemManipulations.Update(itemObjBatch, param);
+                                var updatedObj = await _cCSheetItemManipulations.Update(itemObjBatch, param);
+                                
+                                await AddCCSheetCountHistory(updatedObj);
                             }
                             else if (!productObj.BatchRequired && itemObj != null)
                             {
@@ -644,13 +650,17 @@ namespace Avalia.Urdal.API.Services
                                 param.Add("counted", itemObj.Counted);
                                 itemObj.Updated_By = userId;
                                 itemObj.Updated_On = DateTime.Now;
-                                await _cCSheetItemManipulations.Update(itemObj, param);
+                                var updatedObj = await _cCSheetItemManipulations.Update(itemObj, param);
+
+                                await AddCCSheetCountHistory(updatedObj);
                             }
                             else
                             {
                                 item.Created_By = userId;
                                 item.Created_On = DateTime.Now;
-                                await _cCSheetItemManipulations.Add(item);
+                                var updatedObj = await _cCSheetItemManipulations.Add(item);
+
+                                await AddCCSheetCountHistory(updatedObj);
                             }
                         }
                         else
@@ -981,6 +991,34 @@ namespace Avalia.Urdal.API.Services
             else 
             {
                 throw new Exception("Ccsheet contains no items!"); 
+            }
+        }
+
+        public async Task AddCCSheetCountHistory(CCSheetItem ccsheetItem)
+        {
+            if(ccsheetItem.Id != 0 && ccsheetItem.Counted != null)
+            {
+                CCSheetCountHistory cCSheetCountHistory = await _ccSheetCountHistoryRepository.GetSingle(x => x.CCSheetItemId == ccsheetItem.Id);
+                if (cCSheetCountHistory == null)
+                {
+                    cCSheetCountHistory = new CCSheetCountHistory();
+                }
+                cCSheetCountHistory.ProductId = ccsheetItem.ProductId;
+                cCSheetCountHistory.CCSheetId = ccsheetItem.CCSheetId;
+                cCSheetCountHistory.LocationId = ccsheetItem.LocationId;
+                cCSheetCountHistory.BatchNumber = ccsheetItem.BatchNumber;
+                cCSheetCountHistory.Counted = ccsheetItem.Counted;
+                cCSheetCountHistory.OnStock = ccsheetItem.OnStock;
+                cCSheetCountHistory.CountedBy = _authServices.GetUserId();
+                cCSheetCountHistory.CountedOn = DateTime.Now;
+                if (cCSheetCountHistory.Id == 0)
+                {
+                    await _ccSheetCountHistoryRepository.Add(cCSheetCountHistory);
+                }
+                else
+                {
+                    await _ccSheetCountHistoryRepository.Update(cCSheetCountHistory);
+                }
             }
         }
 

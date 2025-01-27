@@ -3588,7 +3588,7 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'ccSheetHistory')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'ccSheetHistory', N'CCSheet history', N'CCSheet history', N'CCSheet history', N'CCSheet history')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'ccSheetHistory', N'CCSheet history', N'Varetelling historikk', N'CCSheet history', N'CCSheet history')
 END;
 
 
