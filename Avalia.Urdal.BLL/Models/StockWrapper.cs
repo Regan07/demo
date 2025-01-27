@@ -138,6 +138,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> SupplierIds { get; set; }
         public List<int> ProductGroupIds { get; set; }
         public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
     }
 
     public class InventoryRecord
