@@ -21,9 +21,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<ProductInStockModel>> GetProductStock(int product_id, int? warehouse_id, int? location_id, int order_id, int orderoverview_id);
         Task<List<ProductInStockModel>> GetLocationByOverview(int product_id, int warehouse_id, int order_id, int orderoverview_id, string search_term = "", bool forpwa = false, int existing_location_id = 0);
         Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder(List<int> supplierIds);
-        Task<bool> TransferOrderToMyWarehouse(TransferToOwnWarehouse payload);
         Task ReverseReceivedQtyFromSupplierOrder(int receivedId);
-
+        Task<bool> TransferOrderToMyWarehouse(TransferToOwnWarehouse payload);
         // Task<bool> UpdateAvailableQtyOnExistingProducts(List<int> productId, List<Product> products);
         // bool checkIsProductionOrder(List<Order> orders, OrderOverview material);
     }

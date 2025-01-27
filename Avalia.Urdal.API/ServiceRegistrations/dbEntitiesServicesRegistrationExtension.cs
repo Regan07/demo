@@ -1135,7 +1135,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<CommercialInvoice>, DBRepository<CommercialInvoice>>();
             services.AddScoped<IPDOData<CommercialInvoice>, PDOData<CommercialInvoice>>();
-            
             services.AddScoped<IDBRepository<CCSheetCountHistory>, DBRepository<CCSheetCountHistory>>();
             services.AddScoped<IPDOData<CCSheetCountHistory>, PDOData<CCSheetCountHistory>>();
         }

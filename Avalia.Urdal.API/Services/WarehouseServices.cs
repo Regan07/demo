@@ -147,8 +147,8 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _invoiceRepository = invoiceRepository;
             _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
-            _productUnitRepo = productUnitRepo;
             _projectRepository = projectRepository;
+            _productUnitRepo = productUnitRepo;
 
             _configuration = configuration;
             _logger = logger;

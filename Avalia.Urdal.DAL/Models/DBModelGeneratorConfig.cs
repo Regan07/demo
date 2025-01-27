@@ -8675,7 +8675,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DigiQuipActionDocumentId { get; set; }
     }
 
-    
+    /// <summary>
     /// A class which represents the UserIntegrationReference table.
     /// </summary>
     [Table("UserIntegrationReference", Schema = "dbo")]
@@ -8689,6 +8689,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the CommercialInvoice table.
+    /// </summary>
+    [Table("CommercialInvoice", Schema = "dbo")]
+    public partial class CommercialInvoice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
     /// A class which represents the CCSheetCountHistory table.
     /// </summary>
     [Table("CCSheetCountHistory", Schema = "dbo")]
@@ -8711,19 +8724,5 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? CountedBy { get; set; }
         public virtual DateTime? CountedOn { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the CCSheetCountHistory table.
-    /// </summary>
-    [Table("CommercialInvoice", Schema = "dbo")]
-    public partial class CommercialInvoice
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int OrderId { get; set; }
-        public virtual DateTime? CreatedOn { get; set; }
-        public virtual int? CreatedBy { get; set; }
     }
 }
