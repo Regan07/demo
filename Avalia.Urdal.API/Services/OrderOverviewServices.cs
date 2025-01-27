@@ -4345,17 +4345,6 @@ namespace Avalia.Urdal.API.Services
                             {
                                 if (orderLine.IsPackage != true)
                                 {
-                                    orderLine.Qty = model.Qty;
-                                    orderLine.Comments = model.Comments;
-                                    decimal actualQty = orderLine.Qty ?? 0;
-                                    decimal restQty = 0;
-                                    if (orderLine.Qty != model.PackQty)
-                                    {
-                                        restQty = (orderLine.Qty ?? 0) - model.PackQty;
-
-                                    }
-                                    orderLine.To_Invoice = orderLine.Qty;
-                                    orderLine = DoAllSummingForOrderOverview(orderLine, 0, exchangeRate);
                                     orderLine.IsPacked = true;
                                     orderLine = await _orderOverviewRepository.Update(orderLine);
 
@@ -4365,7 +4354,7 @@ namespace Avalia.Urdal.API.Services
                                     packingListItem.PackingListId = packingList.Id;
                                     packingListItem.OrderOverviewId = orderLine.Id;
                                     packingListItem.PackedQty = model.PackQty;
-                                    packingListItem.Qty = actualQty;
+                                    packingListItem.Qty = orderLine.Qty;
                                     // packingListItem.RestQty = restQty;
                                     var addedItem = await _packingListItemsRepository.Add(packingListItem);
                                     var serialized = JsonConvert.SerializeObject(addedItem);
