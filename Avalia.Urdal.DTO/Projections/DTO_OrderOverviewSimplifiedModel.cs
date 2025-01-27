@@ -30,6 +30,13 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? Cost { get; set; }
     }
 
+    public class DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat
+    {
+        public virtual int? EquipmentRentalId { get; set; }
+        public virtual int? EquipmentRentalProductId { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+    }
+
     public class DTO_OrderOverviewSimplifiedModelWithModifiedOn : DTO_IdEntity
     {
         public virtual DateTime? Modified_On { get; set; }
