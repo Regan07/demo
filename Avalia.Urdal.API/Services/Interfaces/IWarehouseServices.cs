@@ -26,5 +26,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients, string actionFor, string toStatus);
         string FindOrderStatusTextByValue(string status);
         string FindOrderStatusTranslationByValue(string status);
+        Task<ProductsViewWithStock> GetProductView(string productCode);
     }
 }
