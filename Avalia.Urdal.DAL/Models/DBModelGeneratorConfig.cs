@@ -5336,6 +5336,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
         public virtual int? CategoryId { get; set; }
+        public virtual int? DefaultChecklistId { get; set; }
         public virtual bool? HasParts { get; set; }
     }
 
