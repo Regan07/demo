@@ -3862,3 +3862,15 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'custo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'relatedEquipmentDeactivateWarningMsg', N'Related equipment will be deactivated as well. Would you like to continue?', N'Relatert utstyr vil også bli deaktivert. Vil du fortsette?', N'Related equipment will be deactivated as well. Would you like to continue?', N'Related equipment will be deactivated as well. Would you like to continue?')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'hidePrices')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'hidePrices', N'Hide prices', N'Skjul priser', N'Hide prices', N'Hide prices')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'asPriceEnquiry')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'asPriceEnquiry', N'As price inquiry', N'Skjul priser', N'Som pris forespørsel', N'As price inquiry')
+END;
