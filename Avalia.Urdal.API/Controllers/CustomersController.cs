@@ -101,12 +101,32 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (string.IsNullOrEmpty(obj.SharePoint_Id))
-                {
-                    // sync to sharepoint
-                    obj = await _moduleFolderServices.SyncCustomerFolder(obj);
-                }
                 return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [PublicEndpoint]
+        [HttpGet("get_view/{id}")]
+        public async Task<ActionResult<CustomerViewModel>> GetView(
+            [FromServices] IDBRepository<Equipment> equipmentRepo,
+            int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var result = JsonConvert.DeserializeObject<CustomerViewModel>(JsonConvert.SerializeObject(obj));
+
+                var customerActiveEquipments = await equipmentRepo.GetSingle(x => x.Customer_Id == obj.Id && x.IsActive == true);
+                if (customerActiveEquipments != null)
+                {
+                    result.HaveActiveEquipments = true;
+                }
+
+                return result;
             }
             else
             {
@@ -405,7 +425,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Customer>> Put(
             [FromServices] ICustomerService customerServices,
             [FromServices] IDBRepository<Contact> contactRepo,
-            [FromBody] Dictionary<string, object> parameters, int id)
+            [FromServices] IDBRepository<Equipment> equipmentRepo,
+            [FromBody] Dictionary<string, object> parameters, int id, bool deacitvateEqupments)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -463,6 +484,19 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 newObj = await _dBRepository.Update(newObj);
+
+                if (deacitvateEqupments)
+                {
+                    var customerActiveEquipments = await equipmentRepo.GetMultiple(x => x.Customer_Id == newObj.Id && x.IsActive == true);
+                    if (customerActiveEquipments != null && customerActiveEquipments.Any())
+                    {
+                        foreach (var equipment in customerActiveEquipments)
+                        {
+                            equipment.IsActive = false;
+                            await equipmentRepo.Update(equipment);
+                        }
+                    }
+                }
 
                 //sync to integrations
                 newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
