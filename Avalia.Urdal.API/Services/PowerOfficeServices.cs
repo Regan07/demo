@@ -320,9 +320,9 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours)
         {
             string tempPath = CommonHelper.GetTempFolderPath();
-            string filePath = Path.Combine(tempPath, $"timer_pogo_export_{DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss")}.HLT");
-            
-            if(hours == null || hours.Count == 0)
+            string filePath = Path.Combine(tempPath, $"timer_pogo_export_{DateTime.Now.ToString("dd_MM_yyyy HH_mm_ss")}.HLT");
+
+            if (hours == null || hours.Count == 0)
             {
                 throw new Exception("No hours records found!");
             }
@@ -413,7 +413,13 @@ namespace Avalia.Urdal.API.Services
                         stringBuilder.AppendLine(currentLine.ToString());
                     }
                 }
-                
+            }
+
+            // Check if the file exists
+            if (!File.Exists(filePath))
+            {
+                // Create the file
+                File.WriteAllText(filePath, string.Empty, Encoding.UTF8); // Empty content initially
             }
 
             // Append StringBuilder content to the file

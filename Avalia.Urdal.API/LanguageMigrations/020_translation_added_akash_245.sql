@@ -3588,7 +3588,7 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'ccSheetHistory')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'ccSheetHistory', N'CCSheet history', N'CCSheet history', N'CCSheet history', N'CCSheet history')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'ccSheetHistory', N'CCSheet history', N'Varetelling historikk', N'CCSheet history', N'CCSheet history')
 END;
 
 
@@ -3623,3 +3623,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'earning', N'Earning', N'Earning', N'Earning', N'Earning')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'showReportForPoweroffice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'showReportForPoweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice')
+END;
+

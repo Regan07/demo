@@ -188,5 +188,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         #endregion
 
         Task<Dictionary<string, string>> GetPlaceHolders(IEnumerable<Placeholder> placeholders, string paramName, int paramIdValue);
+
+        Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters);
     }
 }

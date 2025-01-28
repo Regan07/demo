@@ -383,6 +383,17 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
+                        // check if the OrderQty <> InvoiceQty
+                        // If yes, then make a split!
+                        if (item.Qty != item.To_Invoice)
+                        {
+                            decimal restQty = (item.Qty - item.To_Invoice) ?? 0;
+                            await splitNewRowFromUnPacked(order, item, restQty, exchangeRate);
+                            item.Qty = item.To_Invoice;
+                            item = _orderOverviewServices.DoAllSummingForOrderOverview(item, 0, exchangeRate);
+                        }
+
+
                         //NOTE: any business logic changes here must be implemented in 
                         var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts, enabledIntegrations);
 
@@ -2537,7 +2548,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var productWorkflows = await _productWorkflowRepository.GetAll();
 
-                    var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
+                    var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT).Select(x => x.Product_Id).ToList();
                     var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && x.StockItem == true && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                     bool isMissingWarehouseLocation = orderOverviews.Any(line =>
