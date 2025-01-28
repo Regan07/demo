@@ -415,15 +415,8 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            // Check if the file exists
-            if (!File.Exists(filePath))
-            {
                 // Create the file
-                File.WriteAllText(filePath, string.Empty, Encoding.UTF8); // Empty content initially
-            }
-
-            // Append StringBuilder content to the file
-            File.AppendAllText(filePath, stringBuilder.ToString(), Encoding.UTF8);
+            File.WriteAllText(filePath, stringBuilder.ToString(), Encoding.UTF8);
 
             return filePath;
         }
