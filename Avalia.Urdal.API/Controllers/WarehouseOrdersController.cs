@@ -35,20 +35,26 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _commonManipulations;
         private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
         private readonly IDBRepository<Currency> _currenciesRepository;
+        private readonly IDBRepository<Warehouse> _warehouseRepository;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IStockServices _stockServices;
 
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
             IDBRepository<Currency> currenciesRepository,
+            IDBRepository<Warehouse> warehouseRepository,
+            IDBRepository<WarehouseLocation> warehouseLocationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IStockServices stockServices)
         {
             _authServices = authServices;
             _commonManipulations = commonManipulations;
@@ -58,6 +64,9 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _warehouseServices = warehouseServices;
             _documentManagementServices = documentManagementServices;
+            _warehouseRepository = warehouseRepository;
+            _warehouseLocationRepository = warehouseLocationRepository;
+            _stockServices = stockServices;
         }
 
         [HttpGet]
@@ -158,6 +167,50 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new WarehouseOrderPaginationResponse();
             }
+        }
+
+        [HttpGet]
+        [Route("has_own_warehouse")]
+        public async Task<ActionResult<bool>> HasOwnWarehouse()
+        {
+            var userId = _authServices.GetUserId();
+            var myWarehouse = await _warehouseRepository.GetSingle(x => x.ResponsibleId == userId);
+            return myWarehouse != null;
+        }
+
+        [HttpGet("get_product_with_stock/{value}")]
+        public async Task<ActionResult<ProductsViewWithStock>> GetProductWithStock(string value)
+        {
+            return await _warehouseServices.GetProductView(value);
+        }
+
+        [HttpGet]
+        [Route("get_own_default_location/{warehouseId}")]
+        public async Task<ActionResult<int>> GetOwnLocation(int warehouseId)
+        {
+            var userId = _authServices.GetUserId();
+            var myLocations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseId);
+            var myLocationList = myLocations.ToList();
+            if (myLocationList.Any())
+            {
+                var defaultLocation = myLocationList.FirstOrDefault(x => x.IsDefault == true);
+                if (defaultLocation != null)
+                {
+                    return defaultLocation.Id;
+                }
+                else
+                {
+                    return myLocationList[0].Id;
+                }
+            }
+            return 0;
+        }
+
+        [HttpPost]
+        [Route("transfer_to_my_warehouse")]
+        public async Task<ActionResult<bool>> TransferProductsToMyWarehouse([FromBody] TransferToOwnWarehouse payload)
+        {
+            return await _stockServices.TransferOrderToMyWarehouse(payload);
         }
 
         [HttpPost]
@@ -833,6 +886,118 @@ namespace Avalia.Urdal.API.Controllers
                 saleOrder = await _saleOrderManipulations.GetById((int)orderItem.CustomerOrderId);
             }
             return saleOrder;
+        }
+
+        [HttpGet]
+        [Route("get_supplier_order_info/{id}")]
+        public async Task<ActionResult<SupplierOrderReportInfo>> getSaleOrderInfo(
+            [FromServices] IDBRepository<Order> _saleOrderManipulations,
+            [FromServices] IDBRepository<User> _userRepo,
+            [FromServices] IDBRepository<CommonSetting> _commonSettingRepo,
+            [FromServices] IDBRepository<CustomerAddress> _customerAddressRepo,
+            [FromServices] IDBRepository<Customer> _customersRepository,
+            [FromServices] IDBRepository<Contact> _contactRepository,
+            [FromServices] IDBRepository<WarehouseOrder> _warehouseOrderRepository,
+            [FromServices] IDBRepository<CustomerAddress> _customerAddressRepository,
+            int id) // supplier id
+        {
+            var reportInfo = new SupplierOrderReportInfo();
+            var warehouseOrderObj = await _warehouseOrderRepository.GetSingle(x => x.Id ==  id);
+            if (warehouseOrderObj != null)
+            {
+                var orderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.CustomerOrderId != null && x.CustomerOrderId > 0));
+                var saleOrderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.SaleOrderId != null && x.SaleOrderId > 0));
+                var relatedSaleOrderId = orderItem != null && orderItem.CustomerOrderId != null ? orderItem.CustomerOrderId : 0;
+
+                if (relatedSaleOrderId == 0 && saleOrderItem != null && saleOrderItem.SaleOrderId > 0) relatedSaleOrderId = saleOrderItem.SaleOrderId;
+
+                Order saleOrder = new Order();
+                if (relatedSaleOrderId > 0)
+                {
+                    saleOrder = await _saleOrderManipulations.GetById((int)relatedSaleOrderId);
+                    if (saleOrder != null)
+                    {
+                        reportInfo.Order = saleOrder;
+
+                        var customerObj = await _customersRepository.GetById(saleOrder.CustomerId);
+                        if (customerObj != null) 
+                        {
+                            reportInfo.Customer = customerObj;
+                            if (saleOrder.DeliveryAddress != 0)
+                            {
+                                reportInfo.Customer_Address = await _customerAddressRepository.GetById(saleOrder.DeliveryAddress);
+                            }
+
+
+
+                            if (reportInfo.Customer_Address == null)
+                            {
+                                var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                if (customerAddress != null)
+                                {
+                                    var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                    if (defaultAddress != null)
+                                    {
+                                        reportInfo.Customer_Address = defaultAddress;
+                                    }
+                                    else
+                                    {
+                                        reportInfo.Customer_Address = customerAddress.FirstOrDefault();
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                    }
+                }
+
+                var supplierObj = await _customersRepository.GetById(warehouseOrderObj.SupplierId);
+                if (supplierObj != null)
+                {
+                    reportInfo.Supplier = supplierObj;
+
+
+                    var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == supplierObj.Id);
+                    if (customerAddress != null)
+                    {
+                        var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultAddress != null)
+                        {
+                            reportInfo.Supplier_Address = defaultAddress;
+                        }
+                        else
+                        {
+                            reportInfo.Supplier_Address = customerAddress.FirstOrDefault();
+                        }
+                    }
+                }
+
+                var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id != 0);
+                if (commonSetting != null)
+                {
+                    reportInfo.CommonSetting = commonSetting;
+                }
+
+                var contact = await _contactRepository.GetById(warehouseOrderObj.SupplierContactId ?? 0);
+                if (contact != null)
+                {
+                    reportInfo.Contact = contact;
+                }
+
+                var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
+                if (deliverAddress != null)
+                {
+                    reportInfo.Delivery_Address = deliverAddress;
+                }
+
+                var ourConttact = await _userRepo.GetById(warehouseOrderObj.Responsible ?? 0);
+                if (ourConttact != null)
+                {
+                    reportInfo.OurContactInitial = ourConttact.Initial ?? string.Empty;
+                }
+            }
+            return reportInfo;
         }
 
         [HttpPost]
