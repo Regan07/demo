@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
                 var scope = _uniMicroAPIConfiguration.Uni_Scope;
                 var state = "0000000000000000000000000";
 
-                string authUrl = _uniMicroAPIConfiguration.Uni_BaseUrl;
+                string authUrl = _uniMicroAPIConfiguration.Uni_AuthUrl;
 
                 if(obj.IsDnB != null && (bool)obj.IsDnB)
                 {

@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
 
-                var val = EncryptDecryptHelper.Decrypt("84rUrSE4roLybyOrcMgh+yecPZQ/mHhVAm53IhuBXIE=");
+                var val = EncryptDecryptHelper.Decrypt("gPJ3K/x91BD9Rh8TXGcgnuM+evdiCAS8y4cE9DEKSys=");
 
                 // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
