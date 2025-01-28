@@ -11,6 +11,11 @@ namespace Avalia.Urdal.BLL.Models
         public List<CustomerAddress> CustomerAddresses { get; set; }
     }
 
+    public class CustomerViewModel : Customer
+    {
+        public bool HaveActiveEquipments { get; set; }
+    }
+
     public class CustomerExistsModel
     {
         public string OrganizationNumber { get; set; }
