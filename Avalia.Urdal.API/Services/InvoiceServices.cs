@@ -2571,7 +2571,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var productWorkflows = await _productWorkflowRepository.GetAll();
 
-                    var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0).Select(x => x.Product_Id).ToList();
+                    var allProductIds = orderOverviews.Where(x => x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT).Select(x => x.Product_Id).ToList();
                     var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && x.StockItem == true && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
 
                     bool isMissingWarehouseLocation = orderOverviews.Any(line =>
