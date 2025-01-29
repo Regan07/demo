@@ -216,7 +216,7 @@ namespace Avalia.Urdal.API.Services
 
                 List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
                 var allUnits = await _unitsRepository.GetAll();
-                var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+                var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithType>();
 
                 List<int> invoicedProductIdsForAutoAddingProductAttachments = new List<int>();
 
@@ -385,14 +385,26 @@ namespace Avalia.Urdal.API.Services
 
                         // check if the OrderQty <> InvoiceQty
                         // If yes, then make a split!
-                        if (item.Qty != item.To_Invoice)
+                        if (item.Product_Id != null && item.Product_Id != 0)
                         {
-                            decimal restQty = (item.Qty - item.To_Invoice) ?? 0;
-                            await splitNewRowFromUnPacked(order, item, restQty, exchangeRate);
-                            item.Qty = item.To_Invoice;
-                            item = _orderOverviewServices.DoAllSummingForOrderOverview(item, 0, exchangeRate);
+                            var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                            if (productObj != null && productObj.StockItem == true)
+                            {
+                                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
+                                {
+                                    if (item.Qty != item.To_Invoice)
+                                    {
+                                        decimal restQty = (item.Qty - item.To_Invoice) ?? 0;
+                                        if (restQty > 0)
+                                        {
+                                            await splitNewRowFromUnPacked(order, item, restQty, exchangeRate);
+                                            item.Qty = item.To_Invoice;
+                                            item = _orderOverviewServices.DoAllSummingForOrderOverview(item, 0, exchangeRate);
+                                        }
+                                    }
+                                }
+                            }
                         }
-
 
                         //NOTE: any business logic changes here must be implemented in 
                         var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts, enabledIntegrations);

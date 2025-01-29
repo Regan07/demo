@@ -213,7 +213,7 @@ namespace Avalia.Urdal.API.Controllers
             int order_id,
             [FromBody] MultipleIntIds ids)
         {
-            List<OrderOverview> records = await availableRecords(order_id);
+            List<OrderOverview> records = await availableRecordsWithStockItem(order_id);
 
             if (ids != null && ids.ids.Any())
             {
@@ -318,6 +318,24 @@ namespace Avalia.Urdal.API.Controllers
             var allRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId &&
                 (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
                 (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
+            return allRecords.ToList();
+        }
+
+        private async Task<List<OrderOverview>> availableRecordsWithStockItem(int orderId)
+        {
+            var allRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && x.Product_Id != null && x.Product_Id != 0 &&
+                (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
+                (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
+
+            if (!allRecords.Any()) return new List<OrderOverview>();
+
+            var allProductIds = allRecords.Select(x => x.Product_Id).Distinct().ToList();
+            var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && (bool)x.StockItem && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+            
+            var stockableProducts = allProducts.Select(x => x.Id).ToList();
+
+            allRecords = allRecords.Where(x => stockableProducts.Contains(x.Product_Id ?? 0));
+
             return allRecords.ToList();
         }
 
