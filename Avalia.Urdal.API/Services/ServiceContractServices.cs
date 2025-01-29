@@ -1,15 +1,18 @@
 ﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using OfficeOpenXml;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using static MsgReader.Outlook.Storage;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -17,10 +20,30 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
-        public ServiceContractServices(IDBRepository<ServiceContract> serviceContractRepository, IDBRepository<Equipment> equipmentRepository)
+        private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
+        private readonly IDBRepository<ServiceContractHourPricing> _serviceContractHourPricingManipulations;
+        private readonly IDBRepository<ServiceContractHourPricingHistory> _serviceContractHourPricingHistoryManipulations;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementManipulations;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreementHistory> _serviceContractFixedPriceAgreementHistoryManipulations;
+        private readonly IAuthServices _authServices;
+        public ServiceContractServices(
+            IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
+            IDBRepository<ServiceContractHourPricing> serviceContractHourPricingManipulations,
+            IDBRepository<ServiceContractHourPricingHistory> serviceContractHourPricingHistoryManipulations,
+            IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
+            IDBRepository<ServiceContractFixedPriceAgreementHistory> serviceContractFixedPriceAgreementHistoryManipulations,
+            IAuthServices authServices)
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
+            _serviceContractSettingRepository = serviceContractSettingRepository;
+            _serviceContractHourPricingManipulations = serviceContractHourPricingManipulations;
+            _serviceContractHourPricingHistoryManipulations = serviceContractHourPricingHistoryManipulations;
+            _serviceContractFixedPriceAgreementManipulations = serviceContractFixedPriceAgreementManipulations;
+            _serviceContractFixedPriceAgreementHistoryManipulations = serviceContractFixedPriceAgreementHistoryManipulations;
+            _authServices = authServices;
         }
 
         public async Task<List<Equipment>> GetExistingEquipments(int? customerId, int? buildingId)
@@ -70,6 +93,138 @@ namespace Avalia.Urdal.API.Services
                 await _equipmentRepository.Update(equipment);
             }
             return true;
+        }
+
+        public async Task<bool> recalculatePriceIndexAndPercentage (ServiceContractRecalculateRequest request)
+        {
+            ServiceContractSetting serviceContractSettingObj = await _serviceContractSettingRepository.GetSingle(x => x.Id != 0);
+
+            int intFromSmallInt = Convert.ToInt16(1);
+            List<ServiceContract> serviceContracts = (List<ServiceContract>) await _serviceContractRepository.GetMultiple(x => x.Status == Constants.SERVICECONTRACT_STATUS_ACTIVE);
+            if (request.AdjustmentBy == 1)
+            {
+                serviceContracts = (List<ServiceContract>) serviceContracts.Where(x => x.StartIndex > 0).ToList();
+            }
+
+            foreach (ServiceContract serviceContract in serviceContracts)
+            {
+                if (request.AdjustmentBy == 1) serviceContract.CurrentIndex = request.CurrentIndex;
+                if (request.AdjustmentBy == 2) serviceContract.ContractPercentage = request.Percentage;
+                var newObj = await _serviceContractRepository.Update(serviceContract);
+
+                List<ServiceContractFixedPriceAgreement> listAgreements = (List<ServiceContractFixedPriceAgreement>) await _serviceContractFixedPriceAgreementManipulations.GetMultiple(x => x.ServiceContractId == newObj.Id);
+                List<ServiceContractHourPricing> listHoursAndProducts = (List<ServiceContractHourPricing>) await _serviceContractHourPricingManipulations.GetMultiple(x => x.ServiceContractId == newObj.Id);
+
+                decimal startIndex = (decimal) (serviceContract.StartIndex == null ? 0 : serviceContract.StartIndex);
+                decimal currentIndex = (decimal) (serviceContract.CurrentIndex == null ? 0 : serviceContract.CurrentIndex);
+                int contractPercentage = serviceContract.ContractPercentage ?? 0;
+
+                foreach (ServiceContractFixedPriceAgreement obj in listAgreements)
+                {
+                    var beforeObj = CommonHelper.Clone(obj);
+                    decimal currentPrice = (decimal) (obj.CurrentPrice == null ? 0 : obj.CurrentPrice);
+                    decimal originalPrice = (decimal) (obj.OriginalPrice == null ? 0 : obj.OriginalPrice);
+
+                    decimal newPrice = 0;
+                    if (request.AdjustmentBy == 1) newPrice = (currentIndex / startIndex) * originalPrice;
+                    if (request.AdjustmentBy == 2) newPrice = (currentPrice * (100 + contractPercentage)) / 100;
+
+                    obj.CurrentPrice = RoundToNearestMultiple(newPrice, (double)request.RoundBy);
+                    await _serviceContractFixedPriceAgreementManipulations.Update(obj);
+                    await addHistoryForFixedPriceAgreement(obj, beforeObj, "update");
+                }
+
+                foreach (ServiceContractHourPricing obj in listHoursAndProducts)
+                {
+                    var beforeObj = CommonHelper.Clone(obj);
+                    decimal currentPrice = (decimal) (obj.SalePrice == null ? 0 : obj.SalePrice);
+                    decimal originalPrice = (decimal) (obj.OriginalPrice == null ? 0 : obj.OriginalPrice);
+
+                    decimal newPrice = 0;
+                    if (request.AdjustmentBy == 1) newPrice = (currentIndex / startIndex) * originalPrice;
+                    if (request.AdjustmentBy == 2) newPrice = (currentPrice * (100 + contractPercentage)) / 100;
+
+                    obj.SalePrice = RoundToNearestMultiple(newPrice, (double)request.RoundBy);
+                    await _serviceContractHourPricingManipulations.Update(obj);
+                    await addHistoryForHourPricing(obj, beforeObj, "update");
+                }
+            }
+
+            return true;
+        }
+
+        public async Task<bool> addHistoryForFixedPriceAgreement(ServiceContractFixedPriceAgreement obj, ServiceContractFixedPriceAgreement beforeObj, string action)
+        {
+            ServiceContract serviceContractObj = await _serviceContractRepository.GetById(obj.ServiceContractId);
+            ServiceContractSetting serviceContractSettingObj = await _serviceContractSettingRepository.GetSingle(x => x.Id != 0);
+            ServiceContractFixedPriceAgreementHistory history = new ServiceContractFixedPriceAgreementHistory();
+
+            if (action == "update" && beforeObj != null && obj.OrderType == beforeObj.OrderType && obj.CurrentPrice == beforeObj.CurrentPrice && obj.OriginalPrice == beforeObj.OriginalPrice)
+            {
+                // No changes
+                return true;
+            }
+
+            history.ServiceContractId = obj.ServiceContractId;
+            history.ServiceContractFixedPriceAgreementId = obj.Id;
+            history.ProductId = obj.ProductId;
+            history.BeforeOrderType = beforeObj?.OrderType;
+            history.OrderType = obj.OrderType;
+            history.BeforeCurrentPrice = beforeObj?.CurrentPrice;
+            history.CurrentPrice = obj.CurrentPrice;
+            history.BeforeOriginalPrice = beforeObj?.OriginalPrice;
+            history.OriginalPrice = obj.OriginalPrice;
+            history.Action = action;
+            history.UserId = _authServices.GetUserId();
+            history.DateTime = DateTime.Now;
+            history.IndexStartDate = serviceContractObj?.IndexStartDate;
+            history.StartIndex = serviceContractObj?.StartIndex;
+            history.CurrentIndex = serviceContractObj?.CurrentIndex;
+            history.ContractPercentage = serviceContractObj?.ContractPercentage;
+            history.AdjustmentBy = serviceContractSettingObj?.AdjustmentBy;
+            await _serviceContractFixedPriceAgreementHistoryManipulations.Add(history);
+
+            return true;
+        }
+
+        public async Task<bool> addHistoryForHourPricing(ServiceContractHourPricing obj, ServiceContractHourPricing beforeObj, string action)
+        {
+            ServiceContract serviceContractObj = await _serviceContractRepository.GetById(obj.ServiceContractId);
+            ServiceContractSetting serviceContractSettingObj = await _serviceContractSettingRepository.GetSingle(x => x.Id != 0);
+            ServiceContractHourPricingHistory history = new ServiceContractHourPricingHistory();
+
+            if (action == "update" && beforeObj != null && obj.SalePrice == beforeObj.SalePrice && obj.OriginalPrice == beforeObj.OriginalPrice)
+            {
+                // No changes
+                return true;
+            }
+
+            history.ServiceContractId = obj.ServiceContractId;
+            history.ServiceContractHourPricingHistoryId = obj.Id;
+            history.Type = obj.Type;
+            history.ProductId = obj.ProductId;
+            history.WorkTypeId = obj.WorkTypeId;
+            history.BeforeSalePrice = beforeObj?.SalePrice;
+            history.SalePrice = obj.SalePrice;
+            history.BeforeOriginalPrice = beforeObj?.OriginalPrice;
+            history.OriginalPrice = obj.OriginalPrice;
+            history.Action = action;
+            history.UserId = _authServices.GetUserId();
+            history.DateTime = DateTime.Now;
+            history.IndexStartDate = serviceContractObj?.IndexStartDate;
+            history.StartIndex = serviceContractObj?.StartIndex;
+            history.CurrentIndex = serviceContractObj?.CurrentIndex;
+            history.ContractPercentage = serviceContractObj?.ContractPercentage;
+            history.AdjustmentBy = serviceContractSettingObj?.AdjustmentBy;
+            await _serviceContractHourPricingHistoryManipulations.Add(history);
+
+            return true;
+        }
+
+        public static decimal RoundToNearestMultiple(decimal value, double multiple)
+        {
+            if (multiple == 0) return 0;
+            return Math.Round(value / (decimal)multiple) * (decimal)multiple;
         }
     }
 }

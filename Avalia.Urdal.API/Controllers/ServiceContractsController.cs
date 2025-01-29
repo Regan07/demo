@@ -188,6 +188,13 @@ namespace Avalia.Urdal.API.Controllers
             return await _serviceContractService.relateSelectedEquipmentToServiceContract(request);
         }
 
+        [HttpPost]
+        [Route("recalculate")]
+        public async Task<ActionResult<bool>> RecalculatePriceIndexAndPercentage(ServiceContractRecalculateRequest request)
+        {
+            return await _serviceContractService.recalculatePriceIndexAndPercentage(request);
+        }
+
         private async Task<int> GetNextServiceContractNumber()
         {
             ServiceContractSetting settingObj = await _serviceContractSettingRepository.GetById(1);
