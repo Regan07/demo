@@ -370,7 +370,15 @@ namespace Avalia.Urdal.API.Controllers
                                 actualStartDate = rentalApproval.StartDate.Value.Date;
                                 actualEndDate = rentalApproval.EndDate.Value.Date;
                             }
-                            orderProduct.Comments = $"{equipmentInfo} \n Periode: {actualStartDate.ToString("dd.MM.yyyy")} - {actualEndDate.ToString("dd.MM.yyyy")}. {item.Comments ?? string.Empty}";
+
+                            if (!string.IsNullOrEmpty(equipmentInfo))
+                            {
+                                orderProduct.Comments = $"{equipmentInfo} \n Periode: {actualStartDate.ToString("dd.MM.yyyy")} - {actualEndDate.ToString("dd.MM.yyyy")}. {item.Comments ?? string.Empty}";
+                            }
+                            else
+                            {
+                                orderProduct.Comments = $"Periode: {actualStartDate.ToString("dd.MM.yyyy")} - {actualEndDate.ToString("dd.MM.yyyy")}. {item.Comments ?? string.Empty}";
+                            }
                         }
                         else
                         {
@@ -499,7 +507,15 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 endDate = rentalApproval.EndDate.Value;
                             }
-                            comments = $"{equipmentInfo} \n Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {endDate.Date.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
+                            
+                            if (!string.IsNullOrEmpty(equipmentInfo))
+                            {
+                                comments = $"{equipmentInfo} \n Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {endDate.Date.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
+                            }
+                            else
+                            {
+                                comments = $"Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {endDate.Date.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
+                            }
                         }
                         else
                         {
@@ -538,6 +554,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var tenantDomain = _authServices.GetDomain();
                 List<string> tenantsDontWantAllEquipmentData = new List<string>() { "dfbergen_no", "scanlift", "scanliftmaskin_no" };
+                List<string> tenantsDontWantEquipmentDataAtAll = new List<string>() { "dfgroup_as" };//as asked here #24667
                 if (!tenantsDontWantAllEquipmentData.Contains(tenantDomain))//DONT INCLUDEANY EQUIPMENT INFO EXCEPT NUMBER FOR DFRENTAL AS ASKED BY VITALI HERE #19760, on 4.1.2024 Kent also wants the same for scanlift tenant
                 {
                     equipmentInfos.Add(rentalEquipment.SerialNumber);
@@ -587,7 +604,14 @@ namespace Avalia.Urdal.API.Controllers
                         equipmentInfo = $"Maskin: {String.Join(" \n ", equipmentInfos.ToArray())}";
                     }
                 }
+
+                if (tenantsDontWantEquipmentDataAtAll.Contains(tenantDomain))
+                {
+                    //AS PER #24667, make the equipmentinfo empty
+                    equipmentInfo = null;
+                }
             }
+
             return equipmentInfo;
         }
 
