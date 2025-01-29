@@ -10,5 +10,8 @@ namespace Avalia.Urdal.API.Services
         Task<List<Equipment>> GetExistingEquipments(int? customerId, int? buildingId);
         Task<bool> relateExistingEquipmentToServiceContract(int id);
         Task<bool> relateSelectedEquipmentToServiceContract(ServiceContractRelateEquipmentRequest request);
+        Task<bool> recalculatePriceIndexAndPercentage(ServiceContractRecalculateRequest request);
+        Task<bool> addHistoryForFixedPriceAgreement(ServiceContractFixedPriceAgreement obj, ServiceContractFixedPriceAgreement beforeObj, string action);
+        Task<bool> addHistoryForHourPricing(ServiceContractHourPricing obj, ServiceContractHourPricing beforeObj, string action);
     }
 }
