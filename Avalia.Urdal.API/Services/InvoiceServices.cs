@@ -385,22 +385,19 @@ namespace Avalia.Urdal.API.Services
 
                         // check if the OrderQty <> InvoiceQty
                         // If yes, then make a split!
-                        if (item.Product_Id != null && item.Product_Id != 0)
+                        if (item.Product_Id != null && item.Product_Id != 0 && (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL))
                         {
                             var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
                             if (productObj != null && productObj.StockItem == true)
                             {
-                                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
+                                if (item.Qty != item.To_Invoice)
                                 {
-                                    if (item.Qty != item.To_Invoice)
+                                    decimal restQty = (item.Qty - item.To_Invoice) ?? 0;
+                                    if (restQty > 0)
                                     {
-                                        decimal restQty = (item.Qty - item.To_Invoice) ?? 0;
-                                        if (restQty > 0)
-                                        {
-                                            await splitNewRowFromUnPacked(order, item, restQty, exchangeRate);
-                                            item.Qty = item.To_Invoice;
-                                            item = _orderOverviewServices.DoAllSummingForOrderOverview(item, 0, exchangeRate);
-                                        }
+                                        await splitNewRowFromUnPacked(order, item, restQty, exchangeRate);
+                                        item.Qty = item.To_Invoice;
+                                        item = _orderOverviewServices.DoAllSummingForOrderOverview(item, 0, exchangeRate);
                                     }
                                 }
                             }
@@ -629,7 +626,7 @@ namespace Avalia.Urdal.API.Services
 
             //#22255 - set order nr on the invoice reference
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if(systemConfig != null && systemConfig.SetOrderNrOnInvoiceReference != null && (bool)systemConfig.SetOrderNrOnInvoiceReference)
+            if (systemConfig != null && systemConfig.SetOrderNrOnInvoiceReference != null && (bool)systemConfig.SetOrderNrOnInvoiceReference)
             {
                 invoice.ReferenceComment = $"{order.Number} {order.InvoiceReference ?? string.Empty}";
             }
@@ -708,7 +705,8 @@ namespace Avalia.Urdal.API.Services
             {
                 ourReferenceUserId = (int)order.ProjectLead_Id;
             }
-            else {
+            else
+            {
                 ourReferenceUserId = _authServices.GetUserId();
             }
             var ourReferenceUserObj = await _usersRepository.GetById(ourReferenceUserId);
@@ -1311,7 +1309,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 invoiceActivity.ErrorMessage = ex.Message;
             }
@@ -1675,7 +1673,7 @@ namespace Avalia.Urdal.API.Services
 
                             creditedInvoiceItems.Add(parentInvoiceItemObj.Id);
                         }
-                        if(parentOverview != null)
+                        if (parentOverview != null)
                         {
                             newInvoiceItemObj.ParentOrderOverviewId = parentOverview.Id;
                         }
@@ -1823,7 +1821,7 @@ namespace Avalia.Urdal.API.Services
 
 
                     var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == refObj.Id);
-                    if(invoiceItems != null && invoiceItems.Any())
+                    if (invoiceItems != null && invoiceItems.Any())
                     {
                         foreach (var item in invoiceItems)
                         {
@@ -2500,7 +2498,7 @@ namespace Avalia.Urdal.API.Services
 
             //validate invoice common setting details
             var order = await _orderRepository.GetById(order_id);
-            if(order == null)
+            if (order == null)
             {
                 throw new Exception("Order not found!");
             }
@@ -2528,7 +2526,7 @@ namespace Avalia.Urdal.API.Services
                 var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
                 InvoiceHelper.ValidateCommonSettingDataForInvoiceDetails(commonSetting, locale);
             }
-            
+
             //check the orderoverview records
             var orderOverviewsResult = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                                                 && (x.Invoice_Id == null || x.Invoice_Id == 0)
@@ -3206,11 +3204,11 @@ namespace Avalia.Urdal.API.Services
                         {
                             value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
                         }
-                        
+
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
                         if (value != 0)
                         {
-                           worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
 
@@ -3431,7 +3429,7 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     string invoicePeriod = string.Empty;
-                    if(item.Invoice_Date != null)
+                    if (item.Invoice_Date != null)
                     {
                         invoicePeriod = $"{item.Invoice_Date.Value.ToString("yyyy/MM")}";
                     }
@@ -3442,7 +3440,7 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     string responsibleName = string.Empty;
-                    if(item.Order_Responsible_Id != null)
+                    if (item.Order_Responsible_Id != null)
                     {
                         var userObj = usersList.FirstOrDefault(x => x.Id == item.Order_Responsible_Id);
                         if (userObj != null)
@@ -3450,7 +3448,7 @@ namespace Avalia.Urdal.API.Services
                             responsibleName = userObj.Name;
                         }
                     }
-                    
+
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = responsibleName;
 
                     columnIndex += 1;
@@ -3982,7 +3980,7 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"E{row}"].Value = orderNumber;
                             worksheet.Cells[$"F{row}"].Value = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                             worksheet.Cells[$"G{row}"].Value = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-            
+
                             worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Total_Sum);
                             worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                             worksheet.Cells[$"I{row}"].Value = invoice.Grand_Total == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Grand_Total);
