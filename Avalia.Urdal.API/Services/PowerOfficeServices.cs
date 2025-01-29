@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no" || tenantDomain == "tpn_as") && customer.IsSupplier == true)
                 {
                     return null;
                 }
@@ -166,7 +166,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no" || tenantDomain == "tpn_as") && customer.IsSupplier == true)
                 {
                     return null;
                 }
@@ -194,7 +194,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no" || tenantDomain == "tpn_as") && customer.IsSupplier == true)
                 {
                     return true;
                 }
@@ -222,7 +222,7 @@ namespace Avalia.Urdal.API.Services
             var tenantDomain = _authServices.GetDomain();
 
             List<DAL.Models.Customer> recordsTobeDeleted = customers;
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no" || tenantDomain == "tpn_as")
             {
                 recordsTobeDeleted = customers.Where(x => x.IsSupplier != true).ToList();
             }

@@ -557,10 +557,6 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var rentalEquipment in rentalEquipments)
             {
-                if (rentalEquipment.Id != 318)
-                {
-                    continue;
-                }
                 if (rentalEquipment.ReportEndDate == null) rentalEquipment.ReportEndDate = DateTime.Now;
 
                 DateTime rentalStartDate = rentalEquipment.ReportStartDate.Value;
@@ -640,6 +636,8 @@ namespace Avalia.Urdal.API.Services
                 rentalEquipment.RentalDays = totalRecurringQtyFromOrderLines + calcualtedTotalDaysOfRental;
 
                 rentalEquipment.Total = totalRecurringSumFromOrderLines + ((rentalEquipment.PricePerRental ?? 0) * calcualtedTotalDaysOfRental); // + (rentalEquipment.PriceOneTime ?? 0); // Don't include one time price on rental #22525
+
+                rentalEquipment.PricePerRental = Math.Round((rentalEquipment.Total ?? 0)/ (rentalEquipment.RentalDays ?? 1), 2);
             }
 
             return rentalEquipments;
