@@ -541,7 +541,7 @@ namespace Avalia.Urdal.API.Services
             var allRentalPauseAndResumes = await _rentalResumeAndPauseRepository.GetAll();
 
             var allOrderLines = await _orderOverviewsRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(x => x.EquipmentRentalId != null && x.EquipmentRentalId != 0
-                                                                                                 && x.Created_On != null && x.Created_On >= filter.RentFrom && x.Created_On <= filter.RentTill);
+                                                                                                 && x.Created_On != null && x.Created_On.Value.Date >= filter.RentFrom && x.Created_On.Value.Date <= filter.RentTill);
 
             IEnumerable<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId> oneTimeRentalOrderLines = new List<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>();
 
@@ -557,10 +557,6 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var rentalEquipment in rentalEquipments)
             {
-                if (rentalEquipment.Id != 318)
-                {
-                    continue;
-                }
                 if (rentalEquipment.ReportEndDate == null) rentalEquipment.ReportEndDate = DateTime.Now;
 
                 DateTime rentalStartDate = rentalEquipment.ReportStartDate.Value;
@@ -622,7 +618,7 @@ namespace Avalia.Urdal.API.Services
 
                                 //calcualte qty
                                 //to calculate the qty, sum all qty and find average
-                                totalRecurringQtyFromOrderLines = calculateRentalQty(rentalEquipment, rentalStartDate, orderlinesAddedTill.Value.Date, allRentalPauseAndResumes, allHolidays);
+                                totalRecurringQtyFromOrderLines = calculateRentalQty(rentalEquipment, rentalStartDate.Date, orderlinesAddedTill.Value.Date, allRentalPauseAndResumes, allHolidays);
                             }
                         }
                     }
@@ -640,6 +636,8 @@ namespace Avalia.Urdal.API.Services
                 rentalEquipment.RentalDays = totalRecurringQtyFromOrderLines + calcualtedTotalDaysOfRental;
 
                 rentalEquipment.Total = totalRecurringSumFromOrderLines + ((rentalEquipment.PricePerRental ?? 0) * calcualtedTotalDaysOfRental); // + (rentalEquipment.PriceOneTime ?? 0); // Don't include one time price on rental #22525
+
+                rentalEquipment.PricePerRental = Math.Round((rentalEquipment.Total ?? 0)/ (rentalEquipment.RentalDays ?? 1), 2);
             }
 
             return rentalEquipments;
