@@ -3006,6 +3006,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Receive_Certificate { get; set; }
         public virtual long? ShopifyId { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
+        public virtual string Building_Ids { get; set; }
+
     }
 
     /// <summary>

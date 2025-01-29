@@ -405,6 +405,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBRepository<Translation> translationRepo,
             [FromServices] IDBRepository<Contact> contactRepo,
+            [FromServices] IDBRepository<Equipment> equipmentRepo,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             Inspection obj)
         {
@@ -438,16 +439,29 @@ namespace Avalia.Urdal.API.Controllers
             // sync to sharepoint
             obj = await _moduleFolderServices.SyncInspectionFolder(obj);
 
-            if (obj.CustomerId != null && obj.CustomerId > 0)
+            var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
+            Contact contact = null;
+            if (equipmentObj != null && equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
             {
-                var customerContacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.CustomerId);
-                if (customerContacts != null && customerContacts.Any())
+                if (equipmentObj.Customer_Id != null && equipmentObj.Customer_Id > 0)
                 {
-                    var customerContact = customerContacts.OrderByDescending(x => x.IsMain).FirstOrDefault();
+                    var allContacts = await contactRepo.GetMultiple(x => x.Customer_Id == equipmentObj.Customer_Id);
 
-                    if (customerContact != null)
+                    allContacts = allContacts.OrderBy(x => x.FirstName);
+
+                    if (equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
                     {
-                        obj.ContactId = customerContact.Id;
+                        contact = allContacts.OrderBy(x => x.FirstName).FirstOrDefault(x => !string.IsNullOrEmpty(x.Building_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Building_Ids).Contains(equipmentObj.Building_Id ?? 0));
+                    }
+
+                    if (contact == null)
+                    {
+                        contact = allContacts.OrderByDescending(x => x.IsMain).FirstOrDefault();
+                    }
+
+                    if (contact != null)
+                    {
+                        obj.ContactId = contact.Id;
                     }
                 }
             }
