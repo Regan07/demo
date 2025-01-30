@@ -254,6 +254,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_total_eq_count_by_customer/{customer_id}")]
+        public async Task<int> GetCountByCustomer(int customer_id)
+        {
+            return await _dBRepository.GetTotalCount(x => x.Customer_Id != null && x.Customer_Id == customer_id);
+        }
+
+        [HttpGet]
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
