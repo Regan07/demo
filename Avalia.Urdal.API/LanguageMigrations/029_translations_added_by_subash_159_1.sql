@@ -1964,9 +1964,18 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'qtyAndInvoiceQtyWarning')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'qtyAndInvoiceQtyWarning', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?')
-END;
+    END
+ELSE 
+    BEGIN
+        UPDATE [dbo].[Translation] Set [No_Value] = 'Faktura inkluderer varer hvor Antall og faktura antall er forskjellig. Disse vil bli delt i flere linjer. Vil du fortsette?' where [SectionKey] = 'overview' AND [Key] = 'qtyAndInvoiceQtyWarning'
+    END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'qtyAndInvoiceQtyWarningAtPackage')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'qtyAndInvoiceQtyWarningAtPackage', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed!', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed', N'OQty and InvoiceQty mismatch found under contents!, fix it fully to proceed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'transferredSuccess')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'transferredSuccess', N'Products transfered', N'Varer flyttet', N'Products transfered', N'Products transfered')
 END;

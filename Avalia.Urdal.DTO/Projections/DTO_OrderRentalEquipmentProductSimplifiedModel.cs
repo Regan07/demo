@@ -11,5 +11,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int RentalId { get; set; }
         public virtual string RentalType { get; set; }
         public virtual bool? IsRecurring { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual decimal? PriceExVat { get; set; }
     }
 }
