@@ -110,9 +110,10 @@ namespace Avalia.Urdal.API.Services
                 baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
             }
             var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
-            var resposnseText = await result.Content.ReadAsStringAsync();
-            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
-            if (string.IsNullOrEmpty(tokenObj.access_token))
+            var responseText = await result.Content.ReadAsStringAsync();
+            _logger.LogInfo("Uni response: " + responseText);
+            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(responseText);
+            if (tokenObj == null || string.IsNullOrEmpty(tokenObj.access_token))
             {
                 throw new Exception("UniMicro: Login Failed");
             }

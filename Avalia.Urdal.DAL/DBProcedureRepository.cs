@@ -1876,7 +1876,6 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
-
         public async Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -1885,6 +1884,30 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 return await _con.QueryAsync<CCSheetCountHistoryModel>("P_GetCCSheetCountHistories", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        #region TabsCount
+        public async Task<OrderTabsCountModel> GetOrderTabsCount(int orderId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"SELECT
+                (SELECT COUNT(*) FROM Invoice WHERE Order_Id = @orderId) AS InvoicesCount,
+				(SELECT COUNT(*) FROM OrderEquipment WHERE Order_Id = @orderId) AS EquipmentsCount,
+				(SELECT COUNT(*) FROM OrderBuilding WHERE Order_Id = @orderId) AS BuildingsCount,
+				(SELECT COUNT(*) FROM OrderImage WHERE Order_Id = @orderId) AS OrderImagesCount,
+				(Select COUNT(*) from OrderRentalEquipment WHERE OrderId = @orderId) AS RentalCount,
+				(Select COUNT(*) from Todo WHERE Todo.ProjectId = @orderId) AS TasksCount;";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@orderId", orderId);
+                var result = await _con.QueryAsync<OrderTabsCountModel>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        #endregion
 
         #region PlaceHolder
 

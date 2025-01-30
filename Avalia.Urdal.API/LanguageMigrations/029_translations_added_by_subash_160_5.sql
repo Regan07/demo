@@ -2001,6 +2001,16 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'printOnlyPackageForPacking', N'Show only package for packing report', N'Show only package for packing report', N'Show only package for packing report', N'Show only package for packing report')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableCommercialInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableCommercialInvoice', N'Enable commercial invoice', N'Enable commercial invoice', N'Enable commercial invoice', N'Enable commercial invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'commercialInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'commercialInvoice', N'Commercial Invoice', N'Commercial Inv.', N'Commercial Invoice', N'Commercial Invoice')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'by_gross_margin')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'by_gross_margin', N'By gross margin', N'By gross margin', N'By gross margin', N'By gross margin')

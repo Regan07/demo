@@ -2378,6 +2378,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderChecklistId { get; set; }
         public virtual bool? NotifiedUserForPicking { get; set; }
         public virtual int? CommercialInvoiceId { get; set; }
+        public virtual bool? UserEditedCostPrice { get; set; }
 
     }
 
