@@ -108,8 +108,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("filter_stock_for_order")]
         public async Task<ActionResult<List<StockWrapper>>> FilterStockForOrder(StockListFilterForOrder paginationRequest)
         {
-            var productIds = paginationRequest.ProductIds;
-            if (productIds != null && productIds.Any())
+            var productIdsList = paginationRequest.ProductIds;
+            if (productIdsList != null && productIdsList.Any())
             {
                 List<int> listOfWarehouseIds = new List<int>();
                 List<int> listOfLocationIds = new List<int>();
@@ -126,13 +126,18 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
                 }
+                string productIds = string.Empty;
+                if (productIdsList != null && productIdsList.Count > 0)
+                {
+                    productIds = JsonConvert.SerializeObject(productIdsList);
+                }
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@searchterm", string.Empty);
                 parameters.Add("@warehouseIds", warehouseIds);
                 parameters.Add("@locationIds", locationIds);
                 parameters.Add("@offset", 0);
                 parameters.Add("@limit", Int32.MaxValue);
-                parameters.Add("@productid", 0);
+                parameters.Add("@productIds", productIds);
                 parameters.Add("@sortcolumn", "productnumber");
                 parameters.Add("@sortOrder", "ASC");
                 parameters.Add("@exclusiveSearch", true);
@@ -142,7 +147,7 @@ namespace Avalia.Urdal.API.Controllers
                 var stocksResponse = await _dBProcedureRepository.GetStocksPagination(parameters);
                 var stocks = stocksResponse.ToList();
                 var stockRecords = await _stockServices.GetStockIndex(paginationRequest, stocks);
-                var productList = stockRecords.Where(x => productIds.Contains(x.ProductId)).ToList();
+                var productList = stockRecords.Where(x => productIdsList.Contains(x.ProductId)).ToList();
                 return productList;
             }
             return null;
@@ -280,10 +285,18 @@ namespace Avalia.Urdal.API.Controllers
             {
                 locationIds = JsonConvert.SerializeObject(paginationRequest.LocationIds);
             }
+
+            string productIds = string.Empty;
+            if (paginationRequest.ProductId != null && paginationRequest.ProductId != 0)
+            {
+                List<int> productIdsList = new List<int>() { paginationRequest.ProductId ?? 0 };
+                productIds = JsonConvert.SerializeObject(productIdsList);
+            }
+
             parameters.Add("@searchterm", searchTerm);
             parameters.Add("@warehouseIds", warehouseIds);
             parameters.Add("@locationIds", locationIds);
-            parameters.Add("@productid", paginationRequest.ProductId ?? 0);
+            parameters.Add("@productIds", productIds);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);
 
@@ -951,13 +964,21 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     locationIds = JsonConvert.SerializeObject(listOfLocationIds);
                 }
+
+                string productIds = string.Empty;
+                if (filter.ProductId != null && filter.ProductId != 0)
+                {
+                    List<int> productIdsList = new List<int>() { filter.ProductId ?? 0 };
+                    productIds = JsonConvert.SerializeObject(productIdsList);
+                }
+
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@searchterm", string.Empty);
                 parameters.Add("@warehouseIds", warehouseIds);
                 parameters.Add("@locationIds", locationIds);
                 parameters.Add("@offset", 0);
                 parameters.Add("@limit", Int32.MaxValue);
-                parameters.Add("@productid", filter.ProductId ?? 0);
+                parameters.Add("@productIds", productIds);
                 parameters.Add("@sortcolumn", "productnumber");
                 parameters.Add("@sortOrder", "ASC");
                 parameters.Add("@exclusiveSearch", isExclusiveSearchByWarehouse);
