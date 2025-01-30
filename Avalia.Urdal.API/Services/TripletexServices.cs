@@ -2054,6 +2054,13 @@ namespace Avalia.Urdal.API.Services
                 {
                     //update product suppliers
                     await syncAllProductSuppliersFromTripletex(digitoolProduct.Id, tripletexObj.resaleProduct.id, tripletexConfig, allCustomers);
+
+                    digitoolProduct.IsActive = true;
+                    if (tripletexObj.isInactive)
+                    {
+                        digitoolProduct.IsActive = false;
+                    }
+                    await _productsRepository.Update(digitoolProduct);
                 }
 
                 return;
@@ -2089,6 +2096,12 @@ namespace Avalia.Urdal.API.Services
             }
             productObj.Tripletex_Id = tripletexId;
             productObj.Tripletex_Url = tripletexUrl;
+
+            productObj.IsActive = true;
+            if (tripletexObj.isInactive)
+            {
+                productObj.IsActive = false;
+            }
 
             if (tripletexObj.resaleProduct == null)//if only the product passed in webhook is not a supplier product, then fill in these fields, because we found that the value from supplier product are wrong especially for prices.
             {
