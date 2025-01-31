@@ -129,7 +129,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_customers_with_address")]
         public async Task<IEnumerable<CustomQuery_CustomerWithAddress>> GetCustomersWithAddress(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            string searchTerm, int id)
+            string searchTerm, int id, bool onlyCustomers)
         {
 
             DynamicParameters parameters = new DynamicParameters();
@@ -148,11 +148,12 @@ namespace Avalia.Urdal.API.Controllers
 			                                Customer.Address
 		                                FROM [dbo].Customer
 		                                WHERE 
-		                                (@id = 0 AND (
+		                                ((@id = 0 AND (
                                             Customer.Name LIKE '%'+@term+'%'
                                             OR Customer.Custom_Number LIKE '%'+@term+'%'
-                                        ))
-		                                OR (@id != 0 AND @id = Customer.Id)
+                                         ))
+		                                 OR (@id != 0 AND @id = Customer.Id))
+                                        AND (@onlyCustomers = 0 OR Customer.IsCustomer = 1)
 		                                ORDER BY Customer.Name
                                     ) As Customers
                                     LEFT JOIN ( 
@@ -174,6 +175,7 @@ namespace Avalia.Urdal.API.Controllers
                                     ) ca ON Customers.Id = ca.Customer_Id";
 
             parameters.Add("@id", id);
+            parameters.Add("@onlyCustomers", onlyCustomers ? 1 : 0);
             parameters.Add("@term", searchTerm);
 
             var results = await dBProcedureRepository.ExecuteCustomScript<CustomQuery_CustomerWithAddress>(query, parameters);
