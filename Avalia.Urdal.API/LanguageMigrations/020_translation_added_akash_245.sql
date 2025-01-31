@@ -3908,3 +3908,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'reasonForChange', N'Reason for change', N'Beskriv grunn til endring', N'Reason for change', N'Reason for change')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'lockForEditing')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'lockForEditing', N'Lock for editing', N'lås for redigering', N'Lock for editing', N'Lock for editing')
+END;
+
