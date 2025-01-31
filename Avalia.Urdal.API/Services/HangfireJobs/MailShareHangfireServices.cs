@@ -298,8 +298,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await sharePdf(share, orderObj, tenant, userId, pdfPath);
                 }
 
-                var isForPdfShare = model.IsforPdfShare ?? false;
-                if (isForPdfShare || share != null)
+                if (model.IsforPdfShare ?? false)
                 {
                     //
                 } 
