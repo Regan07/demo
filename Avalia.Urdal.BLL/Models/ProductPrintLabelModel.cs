@@ -14,6 +14,7 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<double>))]
         public double height { get; set; }
         public PrinterSize size { get; set; }
+        public bool with_price { get; set; }
     }
 
     public enum PrinterSize
