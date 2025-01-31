@@ -290,6 +290,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (booking.ModuleId == (int)ModuleIdConstants.CUSTOMER)
+            {
+                List<BookingCustomerModel> customers = await GetCustomers(queryFrom, booking.ZipStart, booking.ZipEnd, queryIds);
+                foreach (var customer in customers)
+                {
+                    records.Add(new BookingRecordModel()
+                    {
+                        Id = customer.Id,
+                        CustomerId = (int)customer.Id,
+                        AddressName = customer.AddressName
+                    });
+                }
+            }
+
             // Filter records based on the selected streets
             if (booking.Streets != null)
             {
@@ -820,6 +834,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (obj.ModuleId == (int)ModuleIdConstants.CUSTOMER)
+            {
+                List<BookingCustomerModel> csutomers = await GetCustomers(obj.QueryFrom, obj.ZipStart, obj.ZipEnd, obj.QueryIds);
+                foreach (var csutomer in csutomers)
+                {
+                    records.Add(new BookingRecordModel()
+                    {
+                        Id = csutomer.Id,
+                        CustomerId = (int)csutomer.Id,
+                        AddressName = csutomer.AddressName
+                    });
+                }
+            }
+
             // Filter records based on the selected streets
             if (obj.Streets != null)
             {
@@ -960,6 +988,7 @@ namespace Avalia.Urdal.API.Services
                     string recordName = string.Empty;
                     if ((int)booking.ModuleId == (int)ModuleIdConstants.ORDER) recordName = (!string.IsNullOrEmpty(item.OrderNumber.ToString()) ? item.OrderNumber + " - " : "") + item.OrderName;
                     if ((int)booking.ModuleId == (int)ModuleIdConstants.EQUIPMENT) recordName = (!string.IsNullOrEmpty(item.EquipmentSerialNumber) ? item.EquipmentSerialNumber + " - " : "") + item.EquipmentName;
+                    if ((int)booking.ModuleId == (int)ModuleIdConstants.CUSTOMER) recordName = item.CustomerName;
                     worksheet.Cells[$"D{row}"].Value = recordName;
 
                     string accepted = string.Empty;
@@ -1195,6 +1224,56 @@ namespace Avalia.Urdal.API.Services
 
             return orders;
         }
+
+        private async Task<List<BookingCustomerModel>> GetCustomersByAddress(string zipStart, string zipEnd)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [Customer].*,
+                            [Customer].Address AS AddressName
+                            from [Customer]
+                            where (@from IS NOT NULL and @from != '' and Try_Cast([Customer].PostCode As int) >= @from)
+                            and (@to IS NOT NULL and @to != '' and Try_Cast([Customer].PostCode As int) <= @to)"
+            ;
+            parameters.Add("@from", zipStart);
+            parameters.Add("@to", zipEnd);
+
+            List<BookingCustomerModel> customers = (List<BookingCustomerModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingCustomerModel>(query, parameters);
+            return customers;
+        }
+
+        private async Task<List<BookingCustomerModel>> GetCustomersByIds(List<string> ids)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select [Customer].*,
+                            [Customer].Address AS AddressName
+                            from [Customer]
+                            where [Customer].Id IN (SELECT value FROM OPENJSON(@ids))"
+            ;
+            var stringIds = JsonConvert.SerializeObject(ids);
+            parameters.Add("@ids", stringIds);
+
+            List<BookingCustomerModel> customers = (List<BookingCustomerModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingCustomerModel>(query, parameters);
+            return customers;
+        }
+
+        private async Task<List<BookingCustomerModel>> GetCustomers(string queryFrom, string zipStart, string zipEnd, List<string> ids)
+        {
+            // Get order ids from Customers
+            List<BookingCustomerModel> customers = null;
+
+            if (!string.IsNullOrEmpty(queryFrom) && ids != null && ids.Count > 0)
+            {
+                customers = await GetCustomersByIds(ids);
+            }
+            else
+            {
+                customers = await GetCustomersByAddress(zipStart, zipEnd);
+            }
+
+            return customers;
+        }
+
 
         private async Task<CustomerBooking> CreateCustomerBooking (Booking bookingObj, int customerId, int equipmentId)
         {
