@@ -185,4 +185,9 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string AddressName { get; set; }
     }
+
+    public class BookingCustomerModel : Customer
+    {
+        public string AddressName { get; set; }
+    }
 }
