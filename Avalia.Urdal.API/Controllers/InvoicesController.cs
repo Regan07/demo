@@ -1227,6 +1227,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share/{invoice_id}")]
         public async Task<ActionResult<InvoiceCompleteActionResult>> Share(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
             [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettings,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
@@ -1317,6 +1318,21 @@ namespace Avalia.Urdal.API.Controllers
                     share.To = new List<string> { _configuration["AvaliaPrintServiceEmailAddress"] };
                     share.Cc = null;
                     share.Bcc = null;
+                }
+
+                var userId = _authServices.GetUserId();
+
+                if (share.RecordId != null && share.RecordId > 0)
+                {
+                    if (!string.IsNullOrEmpty(share.Body))
+                    {
+                        share.Body = await defaultMailContentServices.ReplacePlaceHoldersValues(share.Body, (int)ModuleIdConstants.INVOICE, share.RecordId ?? 0, userId);
+                    }
+
+                    if (!string.IsNullOrEmpty(share.Subject))
+                    {
+                        share.Subject = await defaultMailContentServices.ReplacePlaceHoldersValues(share.Subject, (int)ModuleIdConstants.INVOICE, share.RecordId ?? 0, userId);
+                    }
                 }
 
                 //12.3.2024: doing this for live update 
