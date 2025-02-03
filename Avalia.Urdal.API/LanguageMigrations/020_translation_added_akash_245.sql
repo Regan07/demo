@@ -3629,3 +3629,8 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'showReportForPoweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'noFilters')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'noFilters', N'No filters', N'No filters', N'No filters', N'No filters')
+END;
+
