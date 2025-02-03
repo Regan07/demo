@@ -150,9 +150,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("get_next_inspection_number")]
-        public async Task<ActionResult<string>> GetNextInspectionNumber([FromServices] IDBProcedureRepository dBProcedureRepository)
+        public async Task<ActionResult<string>> GetNextInspectionNumber([FromServices] IDBProcedureRepository dBProcedureRepository, DateTime? inspectionDate)
         {
-            return  await dBProcedureRepository.GetNextInspectionNumber();
+            return  await dBProcedureRepository.GetNextInspectionNumber(inspectionDate);
         }
 
         [HttpPost]
@@ -402,6 +402,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Inspection>> Post(
+            [FromServices] IDBRepository<Equipment> equipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBRepository<Translation> translationRepo,
             [FromServices] IDBRepository<Contact> contactRepo,
@@ -416,21 +417,39 @@ namespace Avalia.Urdal.API.Controllers
             obj.ModifiedAt = DateTime.Now;
             obj.InspectedBy = _authServices.GetUserId();
 
-            var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
-            if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+            if (obj.IsCorrectedInspection == true)
             {
-                if(string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
-                {
-                    userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
-                }
+                obj.InspectedBy = 0;
 
-                if(!string.IsNullOrEmpty(userSignatureObj.SignatureUrl))
+                if (obj.CustomerId == null || obj.CustomerId == 0)
                 {
-                    obj.InspectorSignature = userSignatureObj.SignatureUrl;
+                    var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
+                    if (equipmentObj != null && equipmentObj.Customer_Id != null && equipmentObj.Customer_Id > 0)
+                    {
+                        obj.CustomerId = equipmentObj.Customer_Id;
+                    }
                 }
-                else
+                
+            }
+
+            if (obj.InspectedBy != null && obj.InspectedBy > 0)
+            {
+                var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
+                if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
                 {
-                    obj.InspectorSignature = userSignatureObj.Signature;
+                    if(string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                    {
+                        userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                    }
+
+                    if(!string.IsNullOrEmpty(userSignatureObj.SignatureUrl))
+                    {
+                        obj.InspectorSignature = userSignatureObj.SignatureUrl;
+                    }
+                    else
+                    {
+                        obj.InspectorSignature = userSignatureObj.Signature;
+                    }
                 }
             }
 
@@ -486,6 +505,11 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var newObj = await _dbRepository.Add(obj);
+
+            if (newObj.IsCorrectedInspection == true && !string.IsNullOrEmpty(newObj.Status) && newObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
+            {
+                newObj = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+            }
 
             // create checklist if selected
             if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
@@ -602,6 +626,11 @@ namespace Avalia.Urdal.API.Controllers
 
                 newObj = await _dbRepository.Update(newObj);
 
+                if (newObj.IsCorrectedInspection == true && !string.IsNullOrEmpty(newObj.Status) && newObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
+                {
+                    newObj = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+                }
+
                 await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
 
                 return newObj;
@@ -628,13 +657,20 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _dbRepository.GetById(id);
             if (existingObj != null)
             {
+                if (existingObj.IsCorrectedInspection == true)
+                {
+                    var newObj = await updateInspectionStatusAsFinanlized(existingObj, overwriteStatus);
+
+                    DynamicParameters parameters = new DynamicParameters();
+                    parameters.Add("@id", newObj.Id);
+                    return await dBProcedureRepository.GetInspectionDetailView(parameters);
+                }
+
+
                 // check if inspection has checklist
                 var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
                 if (inspectionChecklists != null && inspectionChecklists.Any())
                 {
-                    /*var notCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2 && x.MachineServiceRadioStatus != 2).ToList();
-                    if (notCompletedChecklists.Count() > 0) return StatusCode(205);*/
-
                     /* Updated status to completed to unlocked checklists */
                     var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.Status != 2 || x.Is_Approved != true).ToList(); // x.MachineServiceRadioStatus == "Ja" && 
                     Dictionary<string, object> updateProperty = new Dictionary<string, object>();
@@ -651,7 +687,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     var userId = _authServices.GetUserId();
-                    existingObj.isFinalized = true;
                     // Set status based on the checklist's defect status
                     // var inpsectionChecklits = inspectionChecklists.Where(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
                     string inspectionStatus = string.Empty;
@@ -703,13 +738,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    // If at all there is no defects or defects are approved then check if there are checklist's status not completed. // as discussion with Ruban/Vitali on 21.02.2024, don't consider Yes/No for Inspection Status change, just consider defects solved/not.
-                    /*var statusNotCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2);
-                    if ((inspectionStatus == Constants.INSPECTION_STATUS_APPROVED || inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED) && statusNotCompletedChecklists.Count() > 0)
-                    {
-                        inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
-                    }*/
-
                     var statusNotCompletedChecklists = inspectionChecklists.Any(x => string.IsNullOrEmpty(x.MachineServiceRadioStatus) || (string.Equals(x.MachineServiceRadioStatus, "Nei", StringComparison.OrdinalIgnoreCase)));
                     if (statusNotCompletedChecklists)
                     {
@@ -728,26 +756,47 @@ namespace Avalia.Urdal.API.Controllers
                         inspectionStatus = overwriteStatus;
                     }
 
-                    existingObj.Status = inspectionStatus;
-
-                    if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                    {
-                        existingObj.ApprovedBy = userId;
-                        existingObj.ApprovedAt = DateTime.Now;
-                    }
-                    existingObj.ModifiedBy = userId;
-                    existingObj.ModifiedAt = DateTime.Now;
-                    UpdateEquipmentNextInspectionDate(existingObj, existingObj.EquipmentId ?? 0);
-                    var newObj = await _dbRepository.Update(existingObj);
+                    var newObj = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", newObj.Id);
                     return await dBProcedureRepository.GetInspectionDetailView(parameters);
-                } else return StatusCode(204); // No checklist found for the inspection.
+
+                } 
+                else
+                {
+                    return StatusCode(204); // No checklist found for the inspection.
+                }
             }
             else
             {
                 return NotFound();
             }
+        }
+
+        private async Task<Inspection> updateInspectionStatusAsFinanlized (Inspection existingObj, string inspectionStatus)
+        {
+            var userId = _authServices.GetUserId();
+
+            existingObj.Status = inspectionStatus;
+
+            if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+            {
+                existingObj.ApprovedBy = userId;
+                existingObj.ApprovedAt = DateTime.Now;
+            }
+            existingObj.ModifiedBy = userId;
+            existingObj.ModifiedAt = DateTime.Now;
+
+            if (existingObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
+            {
+                existingObj.isFinalized = true;
+            }
+
+            UpdateEquipmentNextInspectionDate(existingObj, existingObj.EquipmentId ?? 0);
+
+            var newObj = await _dbRepository.Update(existingObj);
+
+            return newObj;
         }
 
         [HttpPut("update_by_property/{id}")]

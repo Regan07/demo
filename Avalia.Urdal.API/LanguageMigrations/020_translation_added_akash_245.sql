@@ -2953,9 +2953,13 @@ END;
 --
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'newInspection')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newInspection', N'New inspection', N'Ny inspeksjon', N'New inspection', N'New inspection')
-END;
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newInspection', N'New inspection', N'Ny inspeksjon', N'New inspection', N'New inspection')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Ny inspeksjon' where [SectionKey] = 'inspection' AND [Key] = 'newInspection'
+    END;
 -----------
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'duedate')
 BEGIN
@@ -3018,9 +3022,13 @@ END;
 
  
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'generate')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'generate', N'Generate', N'Generate', N'Generate', N'Generate')
-END;
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'generate', N'Generate', N'Generate', N'Generate', N'Generate')
+    END
+ELSE
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Generer' where [SectionKey] = 'common' AND [Key] = 'generate'
+    END;;
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'controlNumberExistsWarning')
@@ -3650,3 +3658,52 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'canCreateForSuppliers', N'Can create for suppliers', N'Can create for suppliers', N'Can create for suppliers', N'Can create for suppliers')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'newCorrectedInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newCorrectedInspection', N'Correct Insp. and dates', N'Korriger datoer', N'Correct Insp. and dates', N'Correct Insp. and dates')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'newInspectionDate')
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newInspectionDate', N'New inspection date', N'Ny kontrolldato', N'New inspection date', N'New inspection date')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Ny kontrolldato' where [SectionKey] = 'inspection' AND [Key] = 'newInspectionDate'
+    END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'newInspectionDue')
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newInspectionDue', N'New inspection due', N'Ny frist', N'New inspection due', N'New inspection due')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Ny frist' where [SectionKey] = 'inspection' AND [Key] = 'newInspectionDue'
+    END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'sourceForChange')
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'sourceForChange', N'Source for change', N'Kontrollert av eller dokumentasjon fra', N'Source for change', N'Source for change')
+    END
+ELSE 
+    BEGIN
+        Update [dbo].[Translation] SET [No_Value] = 'Kontrollert av eller dokumentasjon fra' where [SectionKey] = 'inspection' AND [Key] = 'sourceForChange'
+    END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'reasonForChange')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'reasonForChange', N'Reason for change', N'Beskriv grunn til endring', N'Reason for change', N'Reason for change')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'correction')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'correction', N'Correction', N'Korrigert', N'Correction', N'Correction')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'newControl')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newControl', N'New inspection', N'Ny kontroll', N'New inspection', N'New inspection')
+END;
