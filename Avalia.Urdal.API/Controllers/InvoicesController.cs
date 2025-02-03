@@ -1295,6 +1295,21 @@ namespace Avalia.Urdal.API.Controllers
 
                 attachment.PhysicalPath = filePath;
                 attachments.Add(attachment);
+
+                var userId = _authServices.GetUserId();
+                if (share.RecordId != null && share.RecordId > 0)
+                {
+                    if (!string.IsNullOrEmpty(share.Body))
+                    {
+                        share.Body = await defaultMailContentServices.ReplacePlaceHoldersValues(share.Body, (int)ModuleIdConstants.INVOICE, share.RecordId ?? 0, userId);
+                    }
+
+                    if (!string.IsNullOrEmpty(share.Subject))
+                    {
+                        share.Subject = await defaultMailContentServices.ReplacePlaceHoldersValues(share.Subject, (int)ModuleIdConstants.INVOICE, share.RecordId ?? 0, userId);
+                    }
+                }
+
                 string getBody = string.Empty;
                 if (!string.IsNullOrEmpty(share.Body))
                 {
@@ -1331,20 +1346,7 @@ namespace Avalia.Urdal.API.Controllers
                     share.Bcc = null;
                 }
 
-                var userId = _authServices.GetUserId();
-
-                if (share.RecordId != null && share.RecordId > 0)
-                {
-                    if (!string.IsNullOrEmpty(share.Body))
-                    {
-                        share.Body = await defaultMailContentServices.ReplacePlaceHoldersValues(share.Body, (int)ModuleIdConstants.INVOICE, share.RecordId ?? 0, userId);
-                    }
-
-                    if (!string.IsNullOrEmpty(share.Subject))
-                    {
-                        share.Subject = await defaultMailContentServices.ReplacePlaceHoldersValues(share.Subject, (int)ModuleIdConstants.INVOICE, share.RecordId ?? 0, userId);
-                    }
-                }
+                
 
                 //12.3.2024: doing this for live update 
                 share.Send_Invoice_Link_With_Tracking = false;
