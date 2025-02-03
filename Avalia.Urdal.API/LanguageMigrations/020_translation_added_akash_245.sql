@@ -3634,3 +3634,7 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'noFilters', N'No filters', N'No filters', N'No filters', N'No filters')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'relatedEquipmentDeactivateWarningMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'relatedEquipmentDeactivateWarningMsg', N'Related equipment will be deactivated as well. Would you like to continue?', N'Relatert utstyr vil også bli deaktivert. Vil du fortsette?', N'Related equipment will be deactivated as well. Would you like to continue?', N'Related equipment will be deactivated as well. Would you like to continue?')
+END;
