@@ -43,6 +43,7 @@ BEGIN
 			Inspection.CreatedAt,
 			Inspection.ModifiedAt,
 			Inspection.LastMailSent,
+			Inspection.IsCorrectedInspection,
 			Equipment.Number as Equipment_Number,
 			Equipment.Serial_Number as Equipment_Serial_Number,
 			Equipment.Machine as Equipment_Name,
