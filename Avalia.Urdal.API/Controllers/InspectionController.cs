@@ -150,9 +150,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("get_next_inspection_number")]
-        public async Task<ActionResult<string>> GetNextInspectionNumber([FromServices] IDBProcedureRepository dBProcedureRepository)
+        public async Task<ActionResult<string>> GetNextInspectionNumber([FromServices] IDBProcedureRepository dBProcedureRepository, DateTime? inspectionDate)
         {
-            return  await dBProcedureRepository.GetNextInspectionNumber();
+            return  await dBProcedureRepository.GetNextInspectionNumber(inspectionDate);
         }
 
         [HttpPost]
@@ -402,6 +402,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Inspection>> Post(
+            [FromServices] IDBRepository<Equipment> equipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBRepository<Translation> translationRepo,
             [FromServices] IDBRepository<Contact> contactRepo,
@@ -416,21 +417,39 @@ namespace Avalia.Urdal.API.Controllers
             obj.ModifiedAt = DateTime.Now;
             obj.InspectedBy = _authServices.GetUserId();
 
-            var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
-            if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+            if (obj.IsCorrectedInspection == true)
             {
-                if(string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
-                {
-                    userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
-                }
+                obj.InspectedBy = 0;
 
-                if(!string.IsNullOrEmpty(userSignatureObj.SignatureUrl))
+                if (obj.CustomerId == null || obj.CustomerId == 0)
                 {
-                    obj.InspectorSignature = userSignatureObj.SignatureUrl;
+                    var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
+                    if (equipmentObj != null && equipmentObj.Customer_Id != null && equipmentObj.Customer_Id > 0)
+                    {
+                        obj.CustomerId = equipmentObj.Customer_Id;
+                    }
                 }
-                else
+                
+            }
+
+            if (obj.InspectedBy != null && obj.InspectedBy > 0)
+            {
+                var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
+                if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
                 {
-                    obj.InspectorSignature = userSignatureObj.Signature;
+                    if(string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                    {
+                        userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                    }
+
+                    if(!string.IsNullOrEmpty(userSignatureObj.SignatureUrl))
+                    {
+                        obj.InspectorSignature = userSignatureObj.SignatureUrl;
+                    }
+                    else
+                    {
+                        obj.InspectorSignature = userSignatureObj.Signature;
+                    }
                 }
             }
 
