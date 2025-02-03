@@ -406,7 +406,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBRepository<Translation> translationRepo,
             [FromServices] IDBRepository<Contact> contactRepo,
-            [FromServices] IDBRepository<Equipment> equipmentRepo,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             Inspection obj)
         {
