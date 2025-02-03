@@ -416,13 +416,14 @@ namespace Avalia.Urdal.API.Controllers
             obj.ModifiedAt = DateTime.Now;
             obj.InspectedBy = _authServices.GetUserId();
 
+            var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
             if (obj.IsCorrectedInspection == true)
             {
                 obj.InspectedBy = 0;
 
                 if (obj.CustomerId == null || obj.CustomerId == 0)
                 {
-                    var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
+                    // var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
                     if (equipmentObj != null && equipmentObj.Customer_Id != null && equipmentObj.Customer_Id > 0)
                     {
                         obj.CustomerId = equipmentObj.Customer_Id;
@@ -456,8 +457,6 @@ namespace Avalia.Urdal.API.Controllers
 
             // sync to sharepoint
             obj = await _moduleFolderServices.SyncInspectionFolder(obj);
-
-            var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
             Contact contact = null;
             if (equipmentObj != null && equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
             {
