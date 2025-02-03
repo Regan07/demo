@@ -311,62 +311,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 model.InspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(obj.Id);
 
-                /*var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
-                if (defaultInspectionType != null)
-                {
-                    var equipmentInspectionDetail = await equipmentInspectionDetailRepository.GetSingle(x => x.ControlTypeId == defaultInspectionType.Id && x.EquipmentId == obj.Id);
-                    if (equipmentInspectionDetail != null)
-                    {
-                        var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                        if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
-                        {
-                            // Get Equipment inspection status
-                            var allInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId == id && x.Date != null && x.TypeId == equipmentInspectionDetail.ControlTypeId);
-                            if (allInspections != null && allInspections.Any())
-                            {
-                                var inspectionForStatus = new Inspection();
-
-                                var notApprovedInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_APPROVED);
-                                if (notApprovedInspection != null) inspectionForStatus = notApprovedInspection;
-                                else
-                                {
-                                    var notControlledInspection = allInspections.FirstOrDefault(x => x.Status == Constants.INSPECTION_STATUS_NOT_CONTROLLED);
-                                    if (notControlledInspection != null) inspectionForStatus = notControlledInspection;
-                                    else // Find last completed inspection status and set, it can be either approved or repaired_approved
-                                    {
-                                        var lastCompletedInspection = allInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                                        if (lastCompletedInspection != null) inspectionForStatus = lastCompletedInspection;
-                                    }
-                                }
-                                if (inspectionForStatus != null)
-                                {
-                                    model.EquipmentInspectionStatus = inspectionForStatus.Status;
-                                    model.EquipmentInspectionId = inspectionForStatus.Id;
-                                }
-                            }
-
-                            if (equipmentInspectionDetail.CalculatedNextVisitDate == null && equipmentInspectionDetail.CalculatedLastVisitDate != null)
-                            {
-                                equipmentInspectionDetail.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate.Value.AddMonths(equipmentInspectionDetail.ServiceInterval ?? 0);
-                            }
-
-                            model.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
-                            model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
-
-                            // Check if Equipment next inspection date is in past days, then set status to overdue
-                            if (equipmentInspectionDetail.CalculatedNextVisitDate != null && equipmentInspectionDetail.CalculatedNextVisitDate < DateTime.Today)
-                            {
-                                model.EquipmentInspectionStatus = Constants.INSPECTION_STATUS_OVERDUE;
-                                model.EquipmentInspectionId = 0; // Do I need to set Upcoming first inspection record id ?, and should I need to show Scheduled date in the detail page
-                            }
-                        }
-                        else
-                        {
-                            model.CalculatedLastVisitDate = equipmentInspectionDetail.CalculatedLastVisitDate;
-                            model.CalculatedNextVisitDate = equipmentInspectionDetail.CalculatedNextVisitDate;
-                        }
-                    }
-                }*/
+                var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
+                model.DefaultControlTypeId = defaultInspectionType != null ? defaultInspectionType.Id : 0;
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
