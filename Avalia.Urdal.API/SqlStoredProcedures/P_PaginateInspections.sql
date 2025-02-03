@@ -102,6 +102,7 @@ BEGIN
 		CreatedAt,
 		ModifiedAt,
 		LastMailSent,
+		IsCorrectedInspection,
 		Equipment_Name,
 		Equipment_Number,
 		Equipment_Serial_Number,
