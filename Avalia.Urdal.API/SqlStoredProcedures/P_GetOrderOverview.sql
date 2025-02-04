@@ -129,6 +129,7 @@ BEGIN
 	OrderOverview.ShopifyFulfillmentOrderLineItemId,
 	OrderOverview.ShopifyId,
 	OrderOverview.CommercialInvoiceId,
+	OrderOverview.UserEditedCostPrice,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
