@@ -95,9 +95,9 @@ BEGIN
 						LEFT JOIN [dbo].[Order] ChildOrder ON ChildOrder.Id = [Offer].ChildOrderId
 						WHERE 
 						(@customerid = 0 OR @customerid = [Offer].Customer_Id) -- customer filter
-						AND (@leadId = 0 OR @leadId = [Offer].LeadId) -- lead filter
-						AND (@typeId = 0 OR @typeId = [Offer].Type) -- type filter
-						AND (@servicecontractid = 0 OR @servicecontractid = [Offer].ServiceContractId) -- service contract filter
+						AND (@leadId = 0 OR @leadId IS NULL OR @leadId = [Offer].LeadId) -- lead filter
+						AND (@typeId = 0 OR @typeId IS NULL OR @typeId = [Offer].Type) -- type filter
+						AND (@servicecontractid = 0 OR @servicecontractid IS NULL OR @servicecontractid = [Offer].ServiceContractId) -- service contract filter
 						AND (@status = '''' OR ([Offer].Status IN (SELECT value FROM OPENJSON(@status))))
 						AND (@projectLeadIds = '''' OR ([Offer].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectLeadIds))))
 						AND (@createdOnFrom IS NULL OR [Offer].Created_On >= @createdOnFrom)
