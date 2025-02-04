@@ -195,6 +195,13 @@ namespace Avalia.Urdal.API.Controllers
             return await _serviceContractService.recalculatePriceIndexAndPercentage(request);
         }
 
+        [HttpPost]
+        [Route("copy/{id}")]
+        public async Task<ActionResult<ServiceContract>> Copy(int id)
+        {
+            return await _serviceContractService.cloneServiceContract(id);
+        }
+
         private async Task<int> GetNextServiceContractNumber()
         {
             ServiceContractSetting settingObj = await _serviceContractSettingRepository.GetById(1);
