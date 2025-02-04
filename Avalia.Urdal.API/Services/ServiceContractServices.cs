@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
+        private readonly IDBRepository<ServiceContractEarningAndDiscount> _serviceContractEarningAndDiscountManipulations;
         private readonly IDBRepository<ServiceContractHourPricing> _serviceContractHourPricingManipulations;
         private readonly IDBRepository<ServiceContractHourPricingHistory> _serviceContractHourPricingHistoryManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementManipulations;
@@ -30,6 +31,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
+            IDBRepository<ServiceContractEarningAndDiscount> serviceContractEarningAndDiscountManipulations,
             IDBRepository<ServiceContractHourPricing> serviceContractHourPricingManipulations,
             IDBRepository<ServiceContractHourPricingHistory> serviceContractHourPricingHistoryManipulations,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
@@ -39,6 +41,7 @@ namespace Avalia.Urdal.API.Services
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
             _serviceContractSettingRepository = serviceContractSettingRepository;
+            _serviceContractEarningAndDiscountManipulations = serviceContractEarningAndDiscountManipulations;
             _serviceContractHourPricingManipulations = serviceContractHourPricingManipulations;
             _serviceContractHourPricingHistoryManipulations = serviceContractHourPricingHistoryManipulations;
             _serviceContractFixedPriceAgreementManipulations = serviceContractFixedPriceAgreementManipulations;
@@ -225,6 +228,52 @@ namespace Avalia.Urdal.API.Services
         {
             if (multiple == 0) return 0;
             return Math.Round(value / (decimal)multiple) * (decimal)multiple;
+        }
+
+        public async Task<ServiceContract> cloneServiceContract(int id)
+        {
+            ServiceContract obj = await _serviceContractRepository.GetById(id);
+            if (obj != null)
+            {
+                ServiceContract cloneObj = CommonHelper.Clone(obj);
+                cloneObj.Name = "Copy of " + cloneObj.Name;
+                cloneObj.CustomerId = null;
+                cloneObj.FacilityId = null;
+                cloneObj.StartDate = DateTime.Now;
+                cloneObj.EndDate = cloneObj.EndDate != null ? DateTime.Now : null;
+
+                ServiceContract newObj = await _serviceContractRepository.Add(cloneObj);
+
+                List<ServiceContractEarningAndDiscount> eads = (List<ServiceContractEarningAndDiscount>) await _serviceContractEarningAndDiscountManipulations.GetMultiple(x => x.ServiceContractId == obj.Id);
+                foreach(ServiceContractEarningAndDiscount ead in eads)
+                {
+                    ServiceContractEarningAndDiscount cloneEad = CommonHelper.Clone(ead);
+                    cloneEad.ServiceContractId = newObj.Id;
+                    await _serviceContractEarningAndDiscountManipulations.Add(cloneEad);
+                }
+
+                List<ServiceContractFixedPriceAgreement> fpas = (List<ServiceContractFixedPriceAgreement>) await _serviceContractFixedPriceAgreementManipulations.GetMultiple(x => x.ServiceContractId == obj.Id);
+                foreach (ServiceContractFixedPriceAgreement fpa in fpas)
+                {
+                    ServiceContractFixedPriceAgreement cloneFpa = CommonHelper.Clone(fpa);
+                    cloneFpa.ServiceContractId = newObj.Id;
+                    await _serviceContractFixedPriceAgreementManipulations.Add(cloneFpa);
+                    await addHistoryForFixedPriceAgreement(cloneFpa, null, "create");
+                }
+
+                List<ServiceContractHourPricing> hps = (List<ServiceContractHourPricing>) await _serviceContractHourPricingManipulations.GetMultiple(x => x.ServiceContractId == obj.Id);
+                foreach (ServiceContractHourPricing hp in hps)
+                {
+                    ServiceContractHourPricing cloneHp = CommonHelper.Clone(hp);
+                    cloneHp.ServiceContractId = newObj.Id;
+                    await _serviceContractHourPricingManipulations.Add(cloneHp);
+                    await addHistoryForHourPricing(cloneHp, null, "create");
+                }
+
+                return newObj;
+            }
+
+            return null;
         }
     }
 }
