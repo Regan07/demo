@@ -2999,6 +2999,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Receive_Certificate { get; set; }
         public virtual long? ShopifyId { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
+        public virtual string Building_Ids { get; set; }
+
     }
 
     /// <summary>
@@ -7772,6 +7774,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ResponsibleSignature { get; set; }
         public virtual int? TypeId { get; set; }
         public virtual DateTime? LastMailSent { get; set; }
+        public virtual bool? IsCorrectedInspection { get; set; }
+        public virtual string SourceForChange { get; set; }
+        public virtual string ReasonForChange { get; set; }
     }
 
     /// <summary>

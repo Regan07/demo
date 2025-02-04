@@ -718,11 +718,18 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<string> GetNextInspectionNumber()
+        public async Task<string> GetNextInspectionNumber(DateTime? inspectionDate = null)
         {
             using (var _con = new SqlConnection(_connString))
             {
+
                 string currentDate = DateTime.Now.ToString("yyyyMMdd");
+
+                if (inspectionDate != null)
+                {
+                    currentDate = inspectionDate.Value.ToString("yyyyMMdd");
+                }
+
                 int nextNumber = 1;
                await _con.OpenAsync();
                 try
