@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Dapper;
 using OfficeOpenXml;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using System;
@@ -27,6 +29,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreementHistory> _serviceContractFixedPriceAgreementHistoryManipulations;
         private readonly IAuthServices _authServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         public ServiceContractServices(
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Equipment> equipmentRepository,
@@ -36,7 +39,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractHourPricingHistory> serviceContractHourPricingHistoryManipulations,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
             IDBRepository<ServiceContractFixedPriceAgreementHistory> serviceContractFixedPriceAgreementHistoryManipulations,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBProcedureRepository dBProcedureRepository)
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
@@ -47,6 +51,7 @@ namespace Avalia.Urdal.API.Services
             _serviceContractFixedPriceAgreementManipulations = serviceContractFixedPriceAgreementManipulations;
             _serviceContractFixedPriceAgreementHistoryManipulations = serviceContractFixedPriceAgreementHistoryManipulations;
             _authServices = authServices;
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
         public async Task<List<Equipment>> GetExistingEquipments(int? customerId, int? buildingId)
@@ -237,6 +242,7 @@ namespace Avalia.Urdal.API.Services
             {
                 ServiceContract cloneObj = CommonHelper.Clone(obj);
                 cloneObj.Name = "Copy of " + cloneObj.Name;
+                cloneObj.Number = await GetNextServiceContractNumber();
                 cloneObj.CustomerId = null;
                 cloneObj.FacilityId = null;
                 cloneObj.StartDate = DateTime.Now;
@@ -274,6 +280,18 @@ namespace Avalia.Urdal.API.Services
             }
 
             return null;
+        }
+
+        private async Task<int> GetNextServiceContractNumber()
+        {
+            ServiceContractSetting settingObj = await _serviceContractSettingRepository.GetById(1);
+            string query = @"SELECT ISNULL(MAX(Number), 0) AS Count FROM ServiceContract";
+
+            DynamicParameters parameters = new DynamicParameters();
+            List<ServiceContractMaxCount> records = (List<ServiceContractMaxCount>)await _dBProcedureRepository.ExecuteCustomScript<ServiceContractMaxCount>(query, parameters);
+            ServiceContractMaxCount record = records.Count > 0 ? records.First() : null;
+
+            return (int)(record != null && record.Count > 0 ? record.Count + 1 : (settingObj != null ? settingObj.StartingNumber : 1));
         }
     }
 }
