@@ -100,6 +100,11 @@ namespace Avalia.Urdal.API.Controllers
                 var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 var mailTemplateObj = await _dBRepository.GetSingle(x => x.Id == share.MailTemplateId);
 
+                if (share.RecordId == 0 && share.RecordIds.Any())
+                {
+                    share.RecordId = share.RecordIds.FirstOrDefault();
+                }
+
                 var mailSentHistory = await sendMail(mailTemplateObj, share, _smtpConfiguration);
 
                 return mailSentHistory?.Id;

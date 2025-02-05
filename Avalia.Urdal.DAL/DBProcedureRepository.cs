@@ -718,11 +718,18 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<string> GetNextInspectionNumber()
+        public async Task<string> GetNextInspectionNumber(DateTime? inspectionDate = null)
         {
             using (var _con = new SqlConnection(_connString))
             {
+
                 string currentDate = DateTime.Now.ToString("yyyyMMdd");
+
+                if (inspectionDate != null)
+                {
+                    currentDate = inspectionDate.Value.ToString("yyyyMMdd");
+                }
+
                 int nextNumber = 1;
                await _con.OpenAsync();
                 try
@@ -1876,6 +1883,38 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<CCSheetCountHistoryModel>("P_GetCCSheetCountHistories", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        #region TabsCount
+        public async Task<OrderTabsCountModel> GetOrderTabsCount(int orderId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"SELECT
+                (SELECT COUNT(*) FROM Invoice WHERE Order_Id = @orderId) AS InvoicesCount,
+				(SELECT COUNT(*) from (select DISTINCT Order_Id, Equipment_Id FROM OrderEquipment WHERE Order_Id = @orderId) as DT) AS EquipmentsCount,
+				(SELECT COUNT(*) from (select DISTINCT Order_Id, Building_Id FROM OrderBuilding WHERE Order_Id = @orderId) as OB) AS BuildingsCount,
+				(SELECT COUNT(*) FROM OrderImage WHERE Order_Id = @orderId) AS OrderImagesCount,
+				(Select COUNT(*) from OrderRentalEquipment WHERE OrderId = @orderId) AS RentalCount,
+				(Select COUNT(*) from Todo WHERE Todo.ProjectId = @orderId) AS TasksCount;";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@orderId", orderId);
+                var result = await _con.QueryAsync<OrderTabsCountModel>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        #endregion
 
         #region PlaceHolder
 

@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Order> On_OrderUpdate(Order order);
         Task<Order> On_OrderDelete(Order order);
 
-        Task SyncOrderProducts(int orderId, List<OrderOverview> items);
+        Task SyncOrderProducts(Order order);
 
         Task<Invoice> SyncInvoice(Invoice invoice);
         Task<DTO_InvoiceSimpliedModelWithErrorMessage> NotSyncedInvoiceExists();

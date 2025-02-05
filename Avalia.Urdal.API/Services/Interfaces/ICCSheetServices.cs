@@ -17,5 +17,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<CCSheetListModel>> GetAvailableSheetForPWA();
         Task<bool> CheckIfWeHaveAnOpenCCSheet(int productId, int warehouseId);
         Task<string> GenerateExcel(int ccsheet_id, Excel_File_Options excel_File_Options);
+        Task AddCCSheetCountHistory(CCSheetItem ccsheetItem);
     }
 }

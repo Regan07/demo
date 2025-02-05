@@ -160,10 +160,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("products_available_for_invoice/{order_id}")]
         public async Task<ActionResult<bool>> ProductsAvailForInvoice(
-            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             int order_id)
         {
-            var records = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
             (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
             (x.Invoice_Id == null || x.Invoice_Id == 0));
             if (records != null && records.Count() > 0)
@@ -176,14 +175,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("partialpacked_products_available_for_invoice/{order_id}")]
         public async Task<ActionResult<bool>> PartialPackedAvailForInvoice(
-            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
             int order_id,
             [FromBody] MultipleIntIds ids)
         {
-            var records = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
             (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
-            (x.Invoice_Id == null || x.Invoice_Id == 0));
+            (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
 
             if (ids != null && ids.ids.Any())
             {
@@ -210,16 +208,70 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("qty_invoiceqty_mismatch_available_for_invoice/{order_id}")]
+        public async Task<ActionResult<bool>> QtyAndInvoiceQtyMisMatchAvailForInvoice(
+            int order_id,
+            [FromBody] MultipleIntIds ids)
+        {
+            List<OrderOverview> records = await availableRecordsWithStockItem(order_id);
+
+            if (ids != null && ids.ids.Any())
+            {
+                records = records.Where(x => ids.ids.Contains(x.Id)).ToList();
+            }
+
+            return records.Any(x => x.Qty != x.To_Invoice);
+        }
+
+        [HttpPost]
+        [Route("qty_invoiceqty_mismatch_at_package_available_for_invoice/{order_id}")]
+        public async Task<ActionResult<bool>> QtyAndInvoiceQtyMisMatchAtPackageAvailForInvoice(
+            int order_id,
+            [FromBody] MultipleIntIds ids)
+        {
+            var allRecords = await availableRecords(order_id);
+
+            var records = CommonHelper.Clone(allRecords);
+            if (ids != null && ids.ids.Any())
+            {
+                records = records.Where(x => ids.ids.Contains(x.Id)).ToList();
+            }
+
+            var finalList = records.ToList();
+
+            if (records.Any())
+            {
+                getChildrenForPackages(records.ToList(), allRecords, finalList);
+            }
+
+            var allProductIds = finalList.Select(x => x.Product_Id).ToList();
+            var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithType>(x => allProductIds.Contains(x.Id));
+
+            bool isRecordFound = false; // from package content!
+
+            foreach (var item in finalList)
+            {
+                if (isRecordFound)
+                {
+                    return true;
+                }
+                if ((item.PackageId != null && item.PackageId != 0) || (item.Parent_Row != null && item.Parent_Row != 0))
+                {
+                    isRecordFound = item.Qty != item.To_Invoice;
+                }
+            }
+
+            return isRecordFound;
+        }
+
+        [HttpPost]
         [Route("is_partial_contents_packed_for_package/{order_id}")]
         public async Task<ActionResult<bool>> CheckIfAllContentsArePackedForPackages(
-            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             [FromServices] IDBRepository<PackingListItem> packingListItemRepository,
             int order_id,
             [FromBody] MultipleIntIds ids)
         {
-            var allRecords = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
-            (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
-            (x.Invoice_Id == null || x.Invoice_Id == 0));
+            var allRecords = await availableRecords(order_id);
 
             var records = allRecords.Where(x => (x.PackageId == null || x.PackageId == 0) && (x.MainPackageId == null || x.MainPackageId == 0) && (x.Parent_Row == null || x.Parent_Row == 0));
 
@@ -232,15 +284,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (records.Any())
             {
-                foreach (var item in records)
-                {
-                    if (item.IsPackage == true)
-                    {
-                        List<OrderOverview> getChildRecords = new List<OrderOverview>();
-                        _orderOverviewServices.GetAllChildrenForParent(allRecords.ToList(), item, getChildRecords);
-                        finalList.AddRange(getChildRecords);
-                    }
-                }
+                getChildrenForPackages(records.ToList(), allRecords, finalList);
             }
 
             var allProductIds = finalList.Select(x => x.Product_Id).ToList();
@@ -267,6 +311,45 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return isRecordFound;
+        }
+
+        private async Task<List<OrderOverview>> availableRecords(int orderId)
+        {
+            var allRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId &&
+                (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
+                (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
+            return allRecords.ToList();
+        }
+
+        private async Task<List<OrderOverview>> availableRecordsWithStockItem(int orderId)
+        {
+            var allRecords = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && x.Product_Id != null && x.Product_Id != 0 &&
+                (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
+                (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Is_Excluded_From_Invoice != true && x.Is_Excluded != true);
+
+            if (!allRecords.Any()) return new List<OrderOverview>();
+
+            var allProductIds = allRecords.Select(x => x.Product_Id).Distinct().ToList();
+            var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => x.StockItem != null && (bool)x.StockItem && allProductIds.Contains(x.Id)) ?? new List<DTO_ProductSimplifiedModelWithPriceAndVat>();
+            
+            var stockableProducts = allProducts.Select(x => x.Id).ToList();
+
+            allRecords = allRecords.Where(x => stockableProducts.Contains(x.Product_Id ?? 0));
+
+            return allRecords.ToList();
+        }
+
+        private void getChildrenForPackages(List<OrderOverview> records, List<OrderOverview> allRecords, List<OrderOverview> finalList)
+        {
+            foreach (var item in records)
+            {
+                if (item.IsPackage == true)
+                {
+                    List<OrderOverview> getChildRecords = new List<OrderOverview>();
+                    _orderOverviewServices.GetAllChildrenForParent(allRecords.ToList(), item, getChildRecords);
+                    finalList.AddRange(getChildRecords);
+                }
+            }
         }
 
         [HttpPost]

@@ -147,7 +147,7 @@
                             <div class="col-9"><p class="mb-0 text-right">{{SWIFT}}</p></div>
                         </div>
                     </td>
-                    </tr
+                    </tr>
                 </tbody>
             </table>
         </form>

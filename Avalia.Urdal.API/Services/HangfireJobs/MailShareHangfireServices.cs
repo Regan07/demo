@@ -298,14 +298,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await sharePdf(share, orderObj, tenant, userId, pdfPath);
                 }
 
-                try
+                if (model.IsforPdfShare ?? false)
                 {
-                    await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
-                }
-                catch
+                    //
+                } 
+                else
                 {
-                    // fails
+                    try
+                    {
+                        await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
+                    }
+                    catch
+                    {
+                        // fails
+                    }
+
                 }
+
             }
 
             return resultModel;
@@ -1069,11 +1078,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 foreach (var item in _attachmentFiles)
                 {
-                    var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
-                    if (System.IO.File.Exists(filePathAttachment))
+                    try
                     {
-                        AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
-                        attachments.Add(spAttachment);
+                        var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                        if (System.IO.File.Exists(filePathAttachment))
+                        {
+                            AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
+                            attachments.Add(spAttachment);
+                        }
+                    } 
+                    catch (Exception ex)
+                    {
+                        // file might be deleted on dms or it uploaded on different dms
                     }
                 }
             }

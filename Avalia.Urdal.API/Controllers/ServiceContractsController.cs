@@ -175,10 +175,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("relate_equipments/{id}")]
-        public async Task<ActionResult<bool>> RelateEquipments(int id)
+        [Route("relate_existing_equipments/{id}")]
+        public async Task<ActionResult<bool>> RelateExistingEquipments(int id)
         {
-            return await _serviceContractService.relateEquipmentToServiceContract(id);
+            return await _serviceContractService.relateExistingEquipmentToServiceContract(id);
+        }
+
+        [HttpPost]
+        [Route("relate_selected_equipments")]
+        public async Task<ActionResult<bool>> RelateSelectedEquipments(ServiceContractRelateEquipmentRequest request)
+        {
+            return await _serviceContractService.relateSelectedEquipmentToServiceContract(request);
         }
 
         private async Task<int> GetNextServiceContractNumber()
@@ -240,6 +247,9 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@datefrom", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@dateto", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
+            
+            parameters.Add("@lastorderstartdatefrom", paginationRequest.LastOrderStartDateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastOrderStartDateFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@lastorderstartdateto", paginationRequest.LastOrderStartDateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastOrderStartDateTo) : "9999-01-01 00:00:00");
 
             bool filterFixedPriceAgreement = (paginationRequest.FixedPriceAgreement != null && paginationRequest.FixedPriceAgreement == true);
             parameters.Add("@fixedpriceagreement", filterFixedPriceAgreement);

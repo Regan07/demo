@@ -22,6 +22,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Barcode { get; set; }
         public int? EquipmentPnr { get; set; }
         public int? EquipmentCategoryId { get; set; }
+        public int? EquipmentBuilding_Id { get; set; }
         public string EquipmentFabricate_Name { get; set; }
         public string EquipmentModel_Name { get; set; }
         public bool? UserHavePermissionOnEquipmentCategory { get; set; }

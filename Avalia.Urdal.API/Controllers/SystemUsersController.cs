@@ -118,6 +118,12 @@ namespace Avalia.Urdal.API.Controllers
                 user.Is_Active = true;
                 user.Mobile = obj.Phone;
                 user.Name = obj.Name;
+
+                if (Constants.SuperAdmins.Contains(user.UserName))
+                {
+                    user.IsSystemUser = true;//if the user is a superadmin, then set him as system user by default to reduce we having go inside each tenant and set it always
+                }
+
                 IUserServices userServices = new UserServices(configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                 await userServices.Add(user);
             }
@@ -157,6 +163,11 @@ namespace Avalia.Urdal.API.Controllers
                     user.Is_Active = true;
                     user.Mobile = existingObj.Phone;
                     user.Name = existingObj.Name;
+
+                    if (Constants.SuperAdmins.Contains(user.UserName))
+                    {
+                        user.IsSystemUser = true;//if the user is a superadmin, then set him as system user by default to reduce we having go inside each tenant and set it always
+                    }
 
                     IUserServices userServices = new UserServices(configuration, _backgroundActionsManager, mapper, redisConnectionManager, _connectionStringProvider, tenant);
                     await usersRepository.Add(user);

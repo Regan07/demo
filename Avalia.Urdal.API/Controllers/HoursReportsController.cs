@@ -125,6 +125,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_pogo_hlt_report")]
+        public async Task<ActionResult<string>> GeneratePogoHLTReport(
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            OrderHourReportFilter filter)
+        {
+            var hourRecords = await GetStandardReportResultPerEmployee(filter);
+            var filePath = await powerOfficeServices.PrepareHourReportHLTFile(hourRecords);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
         [Route("preview_per_customer")]
         public async Task<ActionResult<List<HourReportsByCustomer>>> PreviewPerCustomer(OrderHourReportFilter filter)
         {
@@ -1691,7 +1702,9 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             //exlcude the entries of system users #24516
-            var systemUsers = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != null && x.IsSystemUser == true);
+            //and customer users #25257
+            var systemUsers = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => (x.IsSystemUser != null && x.IsSystemUser == true) 
+                                                                                                            || (x.IsCustomerUser != null && x.IsCustomerUser == true));
             if(systemUsers != null && systemUsers.Count() > 0)
             {
                 var systemUserIds = systemUsers.Select(x => x.Id).ToList();

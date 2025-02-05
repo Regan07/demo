@@ -237,6 +237,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<User>, DBRepository<User>>();
             services.AddScoped<IPDOData<User>, PDOData<User>>();
 
+            services.AddScoped<IDBRepository<UserIntegrationReference>, DBRepository<UserIntegrationReference>>();
+            services.AddScoped<IPDOData<UserIntegrationReference>, PDOData<UserIntegrationReference>>();
+
             services.AddScoped<IDBRepository<UserAccess>, DBRepository<UserAccess>>();
             services.AddScoped<IPDOData<UserAccess>, PDOData<UserAccess>>();
 
@@ -1093,6 +1096,11 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPDOData<DBAuditLog>, PDOData<DBAuditLog>>();
 
             services.AddScoped<IDBRepository<InspectionDigiQuip>, DBRepository<InspectionDigiQuip>>();
+
+            services.AddScoped<IDBRepository<CommercialInvoice>, DBRepository<CommercialInvoice>>();
+            services.AddScoped<IPDOData<CommercialInvoice>, PDOData<CommercialInvoice>>();
+            services.AddScoped<IDBRepository<CCSheetCountHistory>, DBRepository<CCSheetCountHistory>>();
+            services.AddScoped<IPDOData<CCSheetCountHistory>, PDOData<CCSheetCountHistory>>();
         }
     }
 }

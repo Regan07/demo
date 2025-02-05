@@ -41,7 +41,7 @@ namespace Avalia.Urdal.API.Services
             return equipments;
         }
 
-        public async Task<bool> relateEquipmentToServiceContract(int id)
+        public async Task<bool> relateExistingEquipmentToServiceContract(int id)
         {
             ServiceContract obj = await _serviceContractRepository.GetById(id);
             if (obj != null)
@@ -54,6 +54,20 @@ namespace Avalia.Urdal.API.Services
                     equipment.ServiceContractId = obj.Id;
                     await _equipmentRepository.Update(equipment);
                 }
+            }
+            return true;
+        }
+        
+        public async Task<bool> relateSelectedEquipmentToServiceContract(ServiceContractRelateEquipmentRequest request)
+        {
+            ServiceContract obj = await _serviceContractRepository.GetById(request.ServiceContractId);
+            if (obj != null)
+            {
+                int customerId = obj.CustomerId ?? 0;
+                int buildingId = obj.FacilityId ?? 0;
+                Equipment equipment = await _equipmentRepository.GetById(request.EquipmentId);
+                equipment.ServiceContractId = obj.Id;
+                await _equipmentRepository.Update(equipment);
             }
             return true;
         }

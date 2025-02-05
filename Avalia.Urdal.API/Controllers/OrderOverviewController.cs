@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
-            await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
+            await _syncForIntegrations.SyncOrderProducts(orderObj);
 
             await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
@@ -243,13 +243,12 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<OrderOverview>>> Bulk_Save_For_Fixed_Rows(List<OrderOverview> orderLines)
         {
             List<OrderOverview> orderOverviewsItems = new List<OrderOverview>();
-            int orderId = 0;
+            Order orderObj = null;
             if (orderLines != null && orderLines.Count > 0)
             {
-                var orderObj = await _ordersRepository.GetById(orderLines[0].Order_Id);
+                orderObj = await _ordersRepository.GetById(orderLines[0].Order_Id);
                 if (orderObj != null && orderObj.Id > 0)
                 {
-                    orderId = orderObj.Id;
                     foreach (OrderOverview orderLine in orderLines)
                     {
                         int userId = _authServices.GetUserId();
@@ -265,9 +264,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            if (orderId != 0 && orderOverviewsItems != null && orderOverviewsItems.Count > 0)
+            if (orderObj != null && orderOverviewsItems != null && orderOverviewsItems.Count > 0)
             {
-                await _syncForIntegrations.SyncOrderProducts(orderId, orderOverviewsItems);
+                await _syncForIntegrations.SyncOrderProducts(orderObj);
             }
             return orderOverviewsItems;
         }
@@ -398,6 +397,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.ShopifyId = null;
             orderOverViewClone.ShopifyFulFillmentOrderId = null;
             orderOverViewClone.ShopifyFulfillmentOrderLineItemId = null;
+            orderOverViewClone.CommercialInvoiceId = null;
             return orderOverViewClone;
         }
 
@@ -643,7 +643,6 @@ namespace Avalia.Urdal.API.Controllers
                                 await _dBRepository.Add(newOrderlineObj);
 
                                 orderOverview.CopiedToOrderId = targetOrderObj.Id;
-                                orderOverview.Is_Excluded_From_Invoice = true;
                                 await _dBRepository.Update(orderOverview);
                             }
                         }
@@ -753,6 +752,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.ShopifyId = null;
             newOrderlineObj.ShopifyFulFillmentOrderId = null;
             newOrderlineObj.ShopifyFulfillmentOrderLineItemId = null;
+            newOrderlineObj.CommercialInvoiceId = null;
             return newOrderlineObj;
         }
 
@@ -887,7 +887,7 @@ namespace Avalia.Urdal.API.Controllers
             var updatedItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             result = updatedItems.ToList();
 
-            await _syncForIntegrations.SyncOrderProducts(order_id, items);
+            await _syncForIntegrations.SyncOrderProducts(orderObj);
             await syncHourEntries(result);
             await syncDeviationEntries(result);
             if (orderObj != null && orderObj.IsFixedPriceOrder == true)
@@ -1043,7 +1043,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newObj = await _dBRepository.Update(item);
 
-                await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
+                var orderObj = await _ordersRepository.GetById(newObj.Order_Id);
+                await _syncForIntegrations.SyncOrderProducts(orderObj);
                 await syncHourEntries(new List<OrderOverview> { newObj });
                 await syncDeviationEntries(new List<OrderOverview> { newObj });
 
