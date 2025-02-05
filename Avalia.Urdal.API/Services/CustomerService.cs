@@ -8,15 +8,10 @@ using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.DAL;
-using Microsoft.Extensions.Configuration;
-using AutoMapper;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
-using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -168,125 +163,6 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<string> ExportCustomers(IEnumerable<CustomerPaginationModel> customers, string lang)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-
-            var allCompanyIds = customers.Select(x => x.Company_Id ?? 0);
-            var allCompanies = await _customerRepository.GetMultiple(x => allCompanyIds.Contains(x.Id));
-
-            var translations = await _translationRepository.GetAll();
-
-            string filePath = tempDir + "Kunder_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 0;
-                //headers
-                row++;
-                worksheet.Cells[$"A{row}"].Value = "Id";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-
-                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.name", lang, translations);
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumber", lang, translations);
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.unimicro.customerNumber", lang, translations);
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.agreementNumber", lang, translations);
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.category", lang, translations); ;
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.website", lang, translations);
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Faktura til";
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = "Faktura e-post";
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = "Betalingsmetode";
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = "Betalingsbetingelser";
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"N{row}"].Value = "Beskrivelse";
-                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"O{row}"].Value = "Rabatt timer";
-                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"P{row}"].Value = "Er leverandør";
-                worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"Q{row}"].Value = "Er kunde";
-                worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"R{row}"].Value = "Er Privatkunde";
-                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"S{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.isActive", lang, translations);
-                worksheet.Cells[$"S{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"T{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
-                worksheet.Cells[$"T{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"U{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
-                worksheet.Cells[$"U{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"V{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
-                worksheet.Cells[$"V{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"W{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.country", lang, translations);
-                worksheet.Cells[$"W{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"X{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerClub", lang, translations);
-                worksheet.Cells[$"X{row}"].Style.Font.Bold = true;
-
-                foreach (var item in customers)
-                {
-                    var phoneDialCode = !string.IsNullOrEmpty(item.Phone_Dialcode) ? item.Phone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE;
-                    var phoneWithDialCode = string.Empty;
-                    if (!string.IsNullOrEmpty(item.Phone))
-                    {
-                        phoneWithDialCode = phoneDialCode + " " + item.Phone;
-                    }
-
-                    row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Id;
-                    worksheet.Cells[$"B{row}"].Value = item.Name;
-                    worksheet.Cells[$"C{row}"].Value = item.OrganizationNumber ?? String.Empty;
-                    worksheet.Cells[$"D{row}"].Value = item.Custom_Number;
-                    worksheet.Cells[$"E{row}"].Value = item.Agreement_Number ?? String.Empty;
-                    worksheet.Cells[$"F{row}"].Value = item.Industry ?? String.Empty;
-                    worksheet.Cells[$"G{row}"].Value = phoneWithDialCode; // item.Phone;
-                    worksheet.Cells[$"H{row}"].Value = item.Email;
-                    worksheet.Cells[$"I{row}"].Value = item.Website;
-                    var companyObj = allCompanies.FirstOrDefault(x => x.Id == item.Company_Id);
-                    if (companyObj != null)
-                    {
-                        worksheet.Cells[$"J{row}"].Value = companyObj.Name; // need to set the invoice to
-                    }
-                    worksheet.Cells[$"K{row}"].Value = item.Invoice_Email ?? String.Empty;
-                    worksheet.Cells[$"L{row}"].Value = item.PaymentMethod;
-                    worksheet.Cells[$"M{row}"].Value = item.PaymentTerm;
-                    worksheet.Cells[$"N{row}"].Value = item.Description;
-                    worksheet.Cells[$"O{row}"].Value = item.Hours_Discount_Rate;
-                    worksheet.Cells[$"P{row}"].Value = item.IsSupplier;
-                    worksheet.Cells[$"Q{row}"].Value = item.IsCustomer;
-                    worksheet.Cells[$"R{row}"].Value = item.IsPrivateCustomer;
-                    worksheet.Cells[$"S{row}"].Value = item.IsActive;
-                    worksheet.Cells[$"T{row}"].Value = item.Address ?? String.Empty;
-                    worksheet.Cells[$"U{row}"].Value = item.PostCode ?? String.Empty;
-                    worksheet.Cells[$"V{row}"].Value = item.City ?? String.Empty;
-                    worksheet.Cells[$"W{row}"].Value = item.Country ?? string.Empty;
-                    worksheet.Cells[$"X{row}"].Value = item.CustomerClub;
-                }
-
-                for (int i = 1; i <= 9; i++)
-                {
-                    worksheet.Column(i).AutoFit();
-                }
-
-                package.Save(); //Save the workbook.
-            }
-            return filePath;
-        }
 
         public async Task ImportCustomers(string filePath, bool importOnlyNew)
         {
