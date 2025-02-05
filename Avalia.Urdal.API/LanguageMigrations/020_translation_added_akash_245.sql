@@ -3707,3 +3707,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newControl', N'New inspection', N'Ny kontroll', N'New inspection', N'New inspection')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'appointmentGeneralSettings')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'appointmentGeneralSettings', N'Appointment general settings', N'Appointment general settings', N'Appointment general settings', N'Appointment general settings')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'choosePlaceHoldersForAppointmentName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'choosePlaceHoldersForAppointmentName', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name')
+END;
