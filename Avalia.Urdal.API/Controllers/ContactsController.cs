@@ -80,21 +80,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             var equipmentObj = await equipmentRepo.GetById(equipment_id);
             var contacts = new List<Contact>();
-            if (equipmentObj != null && equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
+            if (equipmentObj != null && equipmentObj.Customer_Id != null && equipmentObj.Customer_Id > 0)
             {
-                if (equipmentObj.Customer_Id != null && equipmentObj.Customer_Id  > 0)
+                var allContacts = await _dBRepository.GetMultiple(x => x.Customer_Id == equipmentObj.Customer_Id);
+                if (equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
                 {
-                    var allContacts = await _dBRepository.GetMultiple(x => x.Customer_Id == equipmentObj.Customer_Id);
+                    contacts = allContacts.Where(x => !string.IsNullOrEmpty(x.Building_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Building_Ids).Contains(equipmentObj.Building_Id ?? 0)).ToList();
+                }
 
-                    if (equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
-                    {
-                        contacts = allContacts.Where(x => !string.IsNullOrEmpty(x.Building_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Building_Ids).Contains(equipmentObj.Building_Id ?? 0)).ToList();
-                    }
-
-                    if (!contacts.Any())
-                    {
-                        contacts = allContacts.ToList();
-                    }
+                if (!contacts.Any())
+                {
+                    contacts = allContacts.ToList();
                 }
             }
 
