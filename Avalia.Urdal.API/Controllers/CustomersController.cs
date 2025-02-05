@@ -101,12 +101,32 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (string.IsNullOrEmpty(obj.SharePoint_Id))
-                {
-                    // sync to sharepoint
-                    obj = await _moduleFolderServices.SyncCustomerFolder(obj);
-                }
                 return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [PublicEndpoint]
+        [HttpGet("get_view/{id}")]
+        public async Task<ActionResult<CustomerViewModel>> GetView(
+            [FromServices] IDBRepository<Equipment> equipmentRepo,
+            int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var result = JsonConvert.DeserializeObject<CustomerViewModel>(JsonConvert.SerializeObject(obj));
+
+                var customerActiveEquipments = await equipmentRepo.GetSingle(x => x.Customer_Id == obj.Id && x.IsActive == true);
+                if (customerActiveEquipments != null)
+                {
+                    result.HaveActiveEquipments = true;
+                }
+
+                return result;
             }
             else
             {
@@ -129,7 +149,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_customers_with_address")]
         public async Task<IEnumerable<CustomQuery_CustomerWithAddress>> GetCustomersWithAddress(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            string searchTerm, int id)
+            string searchTerm, int id, bool onlyCustomers)
         {
 
             DynamicParameters parameters = new DynamicParameters();
@@ -148,11 +168,12 @@ namespace Avalia.Urdal.API.Controllers
 			                                Customer.Address
 		                                FROM [dbo].Customer
 		                                WHERE 
-		                                (@id = 0 AND (
+		                                ((@id = 0 AND (
                                             Customer.Name LIKE '%'+@term+'%'
                                             OR Customer.Custom_Number LIKE '%'+@term+'%'
-                                        ))
-		                                OR (@id != 0 AND @id = Customer.Id)
+                                         ))
+		                                 OR (@id != 0 AND @id = Customer.Id))
+                                        AND (@onlyCustomers = 0 OR Customer.IsCustomer = 1)
 		                                ORDER BY Customer.Name
                                     ) As Customers
                                     LEFT JOIN ( 
@@ -174,6 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                                     ) ca ON Customers.Id = ca.Customer_Id";
 
             parameters.Add("@id", id);
+            parameters.Add("@onlyCustomers", onlyCustomers ? 1 : 0);
             parameters.Add("@term", searchTerm);
 
             var results = await dBProcedureRepository.ExecuteCustomScript<CustomQuery_CustomerWithAddress>(query, parameters);
@@ -405,7 +427,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Customer>> Put(
             [FromServices] ICustomerService customerServices,
             [FromServices] IDBRepository<Contact> contactRepo,
-            [FromBody] Dictionary<string, object> parameters, int id)
+            [FromServices] IDBRepository<Equipment> equipmentRepo,
+            [FromBody] Dictionary<string, object> parameters, int id, bool deacitvateEqupments)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
@@ -463,6 +486,19 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 newObj = await _dBRepository.Update(newObj);
+
+                if (deacitvateEqupments)
+                {
+                    var customerActiveEquipments = await equipmentRepo.GetMultiple(x => x.Customer_Id == newObj.Id && x.IsActive == true);
+                    if (customerActiveEquipments != null && customerActiveEquipments.Any())
+                    {
+                        foreach (var equipment in customerActiveEquipments)
+                        {
+                            equipment.IsActive = false;
+                            await equipmentRepo.Update(equipment);
+                        }
+                    }
+                }
 
                 //sync to integrations
                 newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
