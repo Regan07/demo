@@ -231,6 +231,7 @@ BEGIN
 			[Order].EndAt,
             [Order].Type_Id,
             [Order].OrderDate,
+			[Order].DeliveryDate,
             [Order].DeliveryTime,
             [Order].DeliveryTerm,
 			OrderType.Name AS Type,
