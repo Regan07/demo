@@ -509,6 +509,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? EnableSkipHolidays { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the AppointmentSettings table.
+    /// </summary>
+    [Table("AppointmentSettings", Schema = "dbo")]
+    public partial class AppointmentSettings
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AppointmentNamePlaceholders { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the CoBuilderConfiguration table.
     /// </summary>
