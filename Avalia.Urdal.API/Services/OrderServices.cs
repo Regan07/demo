@@ -22,6 +22,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
+using Spire.Doc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -5327,20 +5328,72 @@ namespace Avalia.Urdal.API.Services
                         if (projectLeader != null && !string.IsNullOrEmpty(projectLeader.Email))
                         {
                             var subject = $"Order status updated";
-                            string webUrl = _configuration["WebUrl"];
-                            string taskUrl = $"{webUrl}orders/{newOrderObj.Id}/detail";
+                            
+                           
                             string body = orderStatusObj.MailTemplate;
 
                             var moduleFieldValues = CommonHelper.ToDictionary<object>(newOrderObj);
                             body = ReplaceDocPlaceholdersWithValues(body, moduleFieldValues);
-                            body += $"<br /> <a href='{taskUrl}'> Click here to view </a>";
 
-                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
+                            body = constructOrderUpdateNotificationContent(body, newOrderObj.Id);
+
+                            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
                         }
                     }
                 }
             }
 
+        }
+
+        private string constructOrderUpdateNotificationContent(string content, int orderId)
+        {
+            string taskWebUrl = $"{_configuration["WebUrl"]}orders/{orderId}/detail";
+            string taskPwaUrl = $"{_configuration["PwaUrl"]}orders/{orderId}/detail";
+
+            string body = @"<!DOCTYPE html>
+                    <html lang='en'>
+                    <head>
+                    <meta charset='UTF-8'>
+                    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+                    <title>Notification</title>
+                    <style>
+                        /* Hide both links initially */
+                        .device-link {
+                            display: none;
+                        }
+
+                        /* Show the mobile link for devices with width 480px or less */
+                        @media screen and (max-width: 480px) {
+                            .mobile-link {
+                                display: block;
+                            }
+                        }
+
+                        /* Show the desktop link for devices with width 481px or more */
+                        @media screen and (min-width: 481px) {
+                            .desktop-link {
+                                display: block;
+                            }
+                        }
+                    </style>
+                    </head>
+                    <body>
+                        {{content}}
+                        <br>
+                        <!-- Mobile link -->
+                        <a class='device-link mobile-link' href='{{pwa_url}}' target='_blank'>Click here to view</a>
+
+                        <!-- Desktop link -->
+                        <a class='device-link desktop-link' href='{{web_url}}' target='_blank'>Click here to view</a>
+                    </body>
+                </html>";
+
+            body = body.Replace("{{web_url}}", taskWebUrl)
+                       .Replace("{{pwa_url}}", taskPwaUrl)
+                       .Replace("{{taskUrl}}", taskPwaUrl)
+                       .Replace("{{content}}", content);
+
+            return body;
         }
         private string ReplaceDocPlaceholdersWithValues(string content, Dictionary<string, object> properties)
         {
