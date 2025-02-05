@@ -423,6 +423,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (obj.CustomerId == null || obj.CustomerId == 0)
                 {
+                    // var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
                     if (equipmentObj != null && equipmentObj.Customer_Id != null && equipmentObj.Customer_Id > 0)
                     {
                         obj.CustomerId = equipmentObj.Customer_Id;
@@ -456,7 +457,6 @@ namespace Avalia.Urdal.API.Controllers
 
             // sync to sharepoint
             obj = await _moduleFolderServices.SyncInspectionFolder(obj);
-
             Contact contact = null;
             if (equipmentObj != null && equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
             {

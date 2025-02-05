@@ -3866,11 +3866,21 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'showReportForPoweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice', N'Show report for Poweroffice')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'noFilters')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'noFilters', N'No filters', N'No filters', N'No filters', N'No filters')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'relatedEquipmentDeactivateWarningMsg')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'relatedEquipmentDeactivateWarningMsg', N'Related equipment will be deactivated as well. Would you like to continue?', N'Relatert utstyr vil også bli deaktivert. Vil du fortsette?', N'Related equipment will be deactivated as well. Would you like to continue?', N'Related equipment will be deactivated as well. Would you like to continue?')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'equipmentDeleteWarningMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentDeleteWarningMsg', N'Equipment will be deleted with all the history. Do you want to proceed?', N'Utstyr blir slettet. Vil du fortsette?', N'Equipment will be deleted with all the history. Do you want to proceed?', N'Equipment will be deleted with all the history. Do you want to proceed?')
+END;
+----------------
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'hidePrices')
     BEGIN

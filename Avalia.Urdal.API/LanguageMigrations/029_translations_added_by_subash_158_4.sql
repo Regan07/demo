@@ -1955,12 +1955,15 @@ ELSE
     UPDATE [dbo].[Translation] set [En_value] = 'Shipment addon', [No_Value] = 'Frakt tillegg', [Po_Value] = 'Shipment addon', [Sw_Value] = 'Shipment addon' WHERE [SectionKey] = 'product' AND [Key] = 'shipmentAddon';
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'other')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
-    VALUES (N'product', N'other', N'Other', N'Other', N'Other', N'Other')
-END
+    BEGIN
+        INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) 
+        VALUES (N'product', N'other', N'Other', N'Other', N'Other', N'Other')
+    END
 ELSE 
-    UPDATE [dbo].[Translation] set [En_value] = 'Other', [No_Value] = 'Annet tillegg', [Po_Value] = 'Other', [Sw_Value] = 'Other' WHERE [SectionKey] = 'product' AND [Key] = 'other';
+    BEGIN
+        UPDATE [dbo].[Translation] set [En_value] = 'Other', [No_Value] = 'Annet tillegg', [Po_Value] = 'Other', [Sw_Value] = 'Other' WHERE [SectionKey] = 'product' AND [Key] = 'other'
+    END;
+    
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'notValidBatch')
 BEGIN
