@@ -1723,7 +1723,7 @@ namespace Avalia.Urdal.API.Services
                   <div class='container-fluid'>
                     <div class='row'>
                       <div class='col-xs-6 pl-0'>
-                        <div class='col-xs-12 customer-address'>
+                        <div class='col-xs-12 customer-address' style='margin-top: 15mm;'>
                           <br>
                           <div class='col-xs-12'>
                             <h4>" + payload.CustomerObjData.Name + @"</h4>
