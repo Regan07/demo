@@ -2997,6 +2997,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     //if only the responsible or the participant was set, we can allow this changing from Ongoing to completed 
                     newObj.Status = state;
+                    newObj.Updated_On = DateTime.Now;
+                    newObj.Updated_By = _authServices.GetUserId();
 
                     newObj = await _ordersRepository.Update(newObj);
 
