@@ -23,6 +23,10 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Interfaces;
+using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using System.Text.RegularExpressions;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -37,36 +41,54 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBRepository<Warehouse> _warehouseRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<CommonSetting> _settingsRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IWarehouseServices _warehouseServices;
         private readonly IStockServices _stockServices;
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IMapper _mapper;
 
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
             IDBRepository<Currency> currenciesRepository,
             IDBRepository<Warehouse> warehouseRepository,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<CommonSetting> settingsRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
+            IWebHostEnvironment hostingEnvironment,
             IWarehouseServices warehouseServices,
-            IStockServices stockServices)
+            IStockServices stockServices,
+            IMapper mapper)
         {
             _authServices = authServices;
             _commonManipulations = commonManipulations;
             _orderItemsManipulations = orderItemsManipulations;
             _currenciesRepository = currenciesRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _configuration = configuration;
+            _settingsRepository = settingsRepository;
+            _customersRepository = customersRepository;
+            _translationRepository = translationRepository;
             _warehouseServices = warehouseServices;
+            _hostingEnvironment = hostingEnvironment;
             _documentManagementServices = documentManagementServices;
             _warehouseRepository = warehouseRepository;
             _warehouseLocationRepository = warehouseLocationRepository;
             _stockServices = stockServices;
+            _mapper = mapper;
         }
 
         [HttpGet]
@@ -845,7 +867,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (requestModel.FileType == "pdf")
             {
-                return Path.GetFileName(GeneratePdfReport(requestModel.PdfContent.Content, orderObj.Number));
+                return Path.GetFileName(await GeneratePdfReport(requestModel.PdfContent.Content, orderObj));
             }
             if (requestModel.FileType == "excel")
             {
@@ -856,10 +878,138 @@ namespace Avalia.Urdal.API.Controllers
             return null;
         }
 
-        private string GeneratePdfReport(string content, string orderNumber)
+        private async Task<string> GeneratePdfReport(string content, WarehouseOrder warehouseOrder)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + $"Order_{orderNumber}_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            string filePath = tempDir + $"Order_{warehouseOrder.Number}_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+
+
+            string invoiceTemplateFooterFileName = "";
+
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            if (systemConfig == null)
+            {
+                systemConfig = new SystemConfiguration();
+            }
+
+            if (systemConfig.Supplier_Order_Pdf_Template_File_Id == 3) // powermec
+            {
+                invoiceTemplateFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            }
+            var footerText = string.Empty;
+            string headerString = string.Empty;
+
+
+            if (!string.IsNullOrEmpty(invoiceTemplateFooterFileName))
+            {
+                var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
+                //Read License template file 
+                using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+                {
+                    footerText = sr.ReadToEnd();
+                }
+
+                string lang = "No";
+
+
+                if (warehouseOrder != null && warehouseOrder.SupplierId > 0)
+                {
+                    var customerbj = await _customersRepository.GetById(warehouseOrder.SupplierId);
+                    if (customerbj != null && !string.IsNullOrEmpty(customerbj.Language))
+                    {
+                        lang = customerbj.Language;
+                    }
+                }
+
+                var translations = await _translationRepository.GetAll();
+
+                var commonSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+
+                var commonSettingForInvoiceRendering = _mapper.Map<CommonSettingForInvoiceRendering>(commonSetting);
+
+                var postAddress = string.Empty;
+                if (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Post_Address))
+                {
+                    postAddress = Regex.Replace(commonSettingForInvoiceRendering.Post_Address, @"\r\n?|\n", "<br />");
+                }
+
+                var commonSettingForInvoiceDetails = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(commonSetting, lang);
+
+
+                string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
+                string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
+
+
+                footerText = footerText.Replace("{{powermec_footer_website_info}}", ""); //powerMecFooterInfo
+                footerText = footerText.Replace("{{party_name}}", commonSettingForInvoiceRendering.PartyName);
+                // Get invoice total
+                footerText = footerText.Replace("{{standard_invoice_text}}", commonSettingForInvoiceRendering.Standard_Invoice_Text);
+                footerText = footerText.Replace("{{phone}}", commonSettingForInvoiceRendering.ContactTelephone);
+                footerText = footerText.Replace("{{company_information}}", commonSettingForInvoiceRendering.Company_Information);
+                footerText = footerText.Replace("{{post_address}}", postAddress);
+                footerText = footerText.Replace("{{email}}", commonSettingForInvoiceRendering.ContactEmail);
+                footerText = footerText.Replace("{{vat}}", commonSettingForInvoiceRendering.VAT);
+                footerText = footerText.Replace("{{account_number}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier);
+                footerText = footerText.Replace("{{organization_number}}", commonSettingForInvoiceRendering.OrganizationNumber);
+                if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", commonSettingForInvoiceRendering.OrganizationNumberPostFix);
+                footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
+                footerText = footerText.Replace("{{company_name}}", commonSettingForInvoiceRendering.PartyName ?? string.Empty);
+                footerText = footerText.Replace("{{website}}", commonSettingForInvoiceRendering.WebSite_Url ?? string.Empty);
+                footerText = footerText.Replace("{{IBAN}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty);
+                footerText = footerText.Replace("{{SWIFT}}", commonSettingForInvoiceDetails.Swift ?? string.Empty);
+                footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(commonSettingForInvoiceRendering.Standard_Invoice_Text) ? string.Empty : "bordertop");
+                //
+                //
+                footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
+                footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
+                footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
+                //
+                footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
+                footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+                footerText = footerText.Replace("{{lang_companyRegNumber}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegNo", lang, translations));
+                footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+                // Replace Footer label with placeholders to set label from translation
+
+                // var invoicePdfFooterTranslations = await getInvoicePDFFooterTranslations(lang, _translationRepository);
+                footerText = footerText.Replace("{{lang_sender}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.sender", lang, translations));
+                footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
+                footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+                footerText = footerText.Replace("{{lang_website}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.website", lang, translations));
+                footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.orgNumber", lang, translations));
+                footerText = footerText.Replace("{{lang_businessRegister}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.businessRegister", lang, translations));
+                footerText = footerText.Replace("{{lang_accountNo}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.accountNo", lang, translations));
+                footerText = footerText.Replace("{{lang_iban}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.iban", lang, translations));
+                footerText = footerText.Replace("{{lang_swift}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.swift", lang, translations));
+
+
+
+                // 
+                var orderConfirmationHeaderFileName = "offerHeader_pageNumber.txt";
+                var headerTemplatepath = _hostingEnvironment.WebRootPath + $"/HeaderTemplates/{orderConfirmationHeaderFileName}";
+
+                if (System.IO.File.Exists(headerTemplatepath))
+                {
+                    headerString = System.IO.File.ReadAllText(headerTemplatepath);
+                }
+                if (!string.IsNullOrEmpty(headerString))
+                {
+                    string customerName = string.Empty;
+                    string orderOfferNumber = string.Empty;
+
+                    headerString = headerString.Replace("{{order_offer_number}}", "");
+                    headerString = headerString.Replace("{{number_label}}", "");
+                    headerString = headerString.Replace("{{customer_name}}", "");
+                    headerString = headerString.Replace("{{Report_Logo}}", "");
+                    headerString = headerString.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+                    headerString = headerString.Replace("{{customer_or_lead}}", "");
+                }
+            }
+
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings
@@ -867,7 +1017,9 @@ namespace Avalia.Urdal.API.Controllers
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageFooterHtml = footerText,
+                PageHeaderHtml = headerString,
             });
 
             return filePath;
@@ -995,6 +1147,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (ourConttact != null)
                 {
                     reportInfo.OurContactInitial = ourConttact.Initial ?? string.Empty;
+                    reportInfo.OurContactName = ourConttact.Name ?? string.Empty;
                 }
             }
             return reportInfo;
