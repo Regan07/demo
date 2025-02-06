@@ -1392,7 +1392,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (order.OrderBudgetType == 2) // 2 = Per employee
                 {
-                    if (order.Budget_Employees.Count > 0)
+                    if (order.Budget_Employees != null && order.Budget_Employees.Any())
                     {
                         foreach (var budgetEmployee in order.Budget_Employees)
                         {
