@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Dapper;
 using OfficeOpenXml;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using System;
@@ -21,29 +23,35 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
+        private readonly IDBRepository<ServiceContractEarningAndDiscount> _serviceContractEarningAndDiscountManipulations;
         private readonly IDBRepository<ServiceContractHourPricing> _serviceContractHourPricingManipulations;
         private readonly IDBRepository<ServiceContractHourPricingHistory> _serviceContractHourPricingHistoryManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreementHistory> _serviceContractFixedPriceAgreementHistoryManipulations;
         private readonly IAuthServices _authServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         public ServiceContractServices(
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
+            IDBRepository<ServiceContractEarningAndDiscount> serviceContractEarningAndDiscountManipulations,
             IDBRepository<ServiceContractHourPricing> serviceContractHourPricingManipulations,
             IDBRepository<ServiceContractHourPricingHistory> serviceContractHourPricingHistoryManipulations,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
             IDBRepository<ServiceContractFixedPriceAgreementHistory> serviceContractFixedPriceAgreementHistoryManipulations,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBProcedureRepository dBProcedureRepository)
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
             _serviceContractSettingRepository = serviceContractSettingRepository;
+            _serviceContractEarningAndDiscountManipulations = serviceContractEarningAndDiscountManipulations;
             _serviceContractHourPricingManipulations = serviceContractHourPricingManipulations;
             _serviceContractHourPricingHistoryManipulations = serviceContractHourPricingHistoryManipulations;
             _serviceContractFixedPriceAgreementManipulations = serviceContractFixedPriceAgreementManipulations;
             _serviceContractFixedPriceAgreementHistoryManipulations = serviceContractFixedPriceAgreementHistoryManipulations;
             _authServices = authServices;
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
         public async Task<List<Equipment>> GetExistingEquipments(int? customerId, int? buildingId)
@@ -225,6 +233,65 @@ namespace Avalia.Urdal.API.Services
         {
             if (multiple == 0) return 0;
             return Math.Round(value / (decimal)multiple) * (decimal)multiple;
+        }
+
+        public async Task<ServiceContract> cloneServiceContract(int id)
+        {
+            ServiceContract obj = await _serviceContractRepository.GetById(id);
+            if (obj != null)
+            {
+                ServiceContract cloneObj = CommonHelper.Clone(obj);
+                cloneObj.Name = "Copy of " + cloneObj.Name;
+                cloneObj.Number = await GetNextServiceContractNumber();
+                cloneObj.CustomerId = null;
+                cloneObj.FacilityId = null;
+                cloneObj.StartDate = DateTime.Now;
+                cloneObj.EndDate = cloneObj.EndDate != null ? DateTime.Now : null;
+
+                ServiceContract newObj = await _serviceContractRepository.Add(cloneObj);
+
+                List<ServiceContractEarningAndDiscount> eads = (List<ServiceContractEarningAndDiscount>) await _serviceContractEarningAndDiscountManipulations.GetMultiple(x => x.ServiceContractId == obj.Id);
+                foreach(ServiceContractEarningAndDiscount ead in eads)
+                {
+                    ServiceContractEarningAndDiscount cloneEad = CommonHelper.Clone(ead);
+                    cloneEad.ServiceContractId = newObj.Id;
+                    await _serviceContractEarningAndDiscountManipulations.Add(cloneEad);
+                }
+
+                List<ServiceContractFixedPriceAgreement> fpas = (List<ServiceContractFixedPriceAgreement>) await _serviceContractFixedPriceAgreementManipulations.GetMultiple(x => x.ServiceContractId == obj.Id);
+                foreach (ServiceContractFixedPriceAgreement fpa in fpas)
+                {
+                    ServiceContractFixedPriceAgreement cloneFpa = CommonHelper.Clone(fpa);
+                    cloneFpa.ServiceContractId = newObj.Id;
+                    await _serviceContractFixedPriceAgreementManipulations.Add(cloneFpa);
+                    await addHistoryForFixedPriceAgreement(cloneFpa, null, "create");
+                }
+
+                List<ServiceContractHourPricing> hps = (List<ServiceContractHourPricing>) await _serviceContractHourPricingManipulations.GetMultiple(x => x.ServiceContractId == obj.Id);
+                foreach (ServiceContractHourPricing hp in hps)
+                {
+                    ServiceContractHourPricing cloneHp = CommonHelper.Clone(hp);
+                    cloneHp.ServiceContractId = newObj.Id;
+                    await _serviceContractHourPricingManipulations.Add(cloneHp);
+                    await addHistoryForHourPricing(cloneHp, null, "create");
+                }
+
+                return newObj;
+            }
+
+            return null;
+        }
+
+        private async Task<int> GetNextServiceContractNumber()
+        {
+            ServiceContractSetting settingObj = await _serviceContractSettingRepository.GetById(1);
+            string query = @"SELECT ISNULL(MAX(Number), 0) AS Count FROM ServiceContract";
+
+            DynamicParameters parameters = new DynamicParameters();
+            List<ServiceContractMaxCount> records = (List<ServiceContractMaxCount>)await _dBProcedureRepository.ExecuteCustomScript<ServiceContractMaxCount>(query, parameters);
+            ServiceContractMaxCount record = records.Count > 0 ? records.First() : null;
+
+            return (int)(record != null && record.Count > 0 ? record.Count + 1 : (settingObj != null ? settingObj.StartingNumber : 1));
         }
     }
 }
