@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
@@ -29,6 +30,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
         private readonly IDBRepository<Product> _productRepo;
         private readonly IAuthServices _authServices;
+        private readonly IServiceContractServices _serviceContractService;
 
         public ServiceContractHourPricingController(
             IDBRepository<ServiceContractHourPricing> commonManipulations,
@@ -36,7 +38,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
             IDBRepository<Product> productRepo,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IServiceContractServices serviceContractService)
         {
             _commonManipulations = commonManipulations;
             _commonHistoryManipulations = commonHistoryManipulations;
@@ -44,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
             _serviceContractSettingRepository = serviceContractSettingRepository;
             _productRepo = productRepo;
             _authServices = authServices;
+            _serviceContractService = serviceContractService;
         }
 
         [HttpGet]
@@ -176,7 +180,7 @@ namespace Avalia.Urdal.API.Controllers
                         var beforeObj = await _commonManipulations.GetById(list[i].Id);
                         var obj = await _commonManipulations.Update(list[i]);
                         result.Add(obj);
-                        await addToHistory(obj, beforeObj, "update");
+                        await _serviceContractService.addHistoryForHourPricing(obj, beforeObj, "update");
                     }
                     else
                     {
@@ -193,14 +197,14 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var obj = await _commonManipulations.Add(list[i]);
                                 result.Add(obj);
-                                await addToHistory(obj, null, "create");
+                                await _serviceContractService.addHistoryForHourPricing(obj, null, "create");
                             }
                             else
                             {
                                 existingObj.SalePrice = list[i].SalePrice;
                                 var obj = await _commonManipulations.Update(existingObj);
                                 result.Add(obj);
-                                await addToHistory(obj, beforeObj, "update");
+                                await _serviceContractService.addHistoryForHourPricing(obj, beforeObj, "update");
                             }
 
 
@@ -216,14 +220,14 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var obj = await _commonManipulations.Add(list[i]);
                                 result.Add(obj);
-                                await addToHistory(obj, null, "create");
+                                await _serviceContractService.addHistoryForHourPricing(obj, null, "create");
                             }
                             else
                             {
                                 existingObj.SalePrice = list[i].SalePrice;
                                 var obj = await _commonManipulations.Update(existingObj);
                                 result.Add(obj);
-                                await addToHistory(obj, beforeObj, "update");
+                                await _serviceContractService.addHistoryForHourPricing(obj, beforeObj, "update");
                             }
 
                         }
@@ -232,46 +236,12 @@ namespace Avalia.Urdal.API.Controllers
                             //
                             var obj = await _commonManipulations.Add(list[i]);
                             result.Add(obj);
-                            await addToHistory(obj, null, "create");
+                            await _serviceContractService.addHistoryForHourPricing(obj, null, "create");
                         }
                     }
                 }
             }
             return result;
-        }
-
-        private async Task<bool> addToHistory(ServiceContractHourPricing obj, ServiceContractHourPricing beforeObj, string action)
-        {
-            ServiceContract serviceContractObj = await _serviceContractRepository.GetById(obj.ServiceContractId);
-            ServiceContractSetting serviceContractSettingObj = await _serviceContractSettingRepository.GetSingle(x => x.Id != 0);
-            ServiceContractHourPricingHistory history = new ServiceContractHourPricingHistory();
-
-            if (action == "update" && beforeObj != null && obj.SalePrice == beforeObj.SalePrice && obj.OriginalPrice == beforeObj.OriginalPrice)
-            {
-                // No changes
-                return true;
-            }
-
-            history.ServiceContractId = obj.ServiceContractId;
-            history.ServiceContractHourPricingHistoryId = obj.Id;
-            history.Type = obj.Type;
-            history.ProductId = obj.ProductId;
-            history.WorkTypeId = obj.WorkTypeId;
-            history.BeforeSalePrice = beforeObj?.SalePrice;
-            history.SalePrice = obj.SalePrice;
-            history.BeforeOriginalPrice = beforeObj?.OriginalPrice;
-            history.OriginalPrice = obj.OriginalPrice;
-            history.Action = action;
-            history.UserId = _authServices.GetUserId();
-            history.DateTime = DateTime.Now;
-            history.IndexStartDate = serviceContractObj?.IndexStartDate ;
-            history.StartIndex = serviceContractObj?.StartIndex;
-            history.CurrentIndex = serviceContractObj?.CurrentIndex;
-            history.ContractPercentage = serviceContractObj?.ContractPercentage;
-            history.AdjustmentBy = serviceContractSettingObj?.AdjustmentBy;
-            await _commonHistoryManipulations.Add(history);
-
-            return true;
         }
     }
 }
