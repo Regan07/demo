@@ -1339,7 +1339,21 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (order.OrderBudgetType == 2) // 2 = Per employee
                 {
-                    if (order.Budget_Employees.Count > 0)
+                    // Get userid of responsible and participants, and delete old users
+                    List<int> budgetEmployeeUserIds = new List<int>();
+                    var responsibleList = !string.IsNullOrEmpty(newObj.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status) : null;
+                    var participantList = !string.IsNullOrEmpty(newObj.Participant_Status) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status) : null;
+                    if (responsibleList != null && responsibleList.userid != 0) budgetEmployeeUserIds.Add((int)responsibleList.userid);
+                    if (participantList != null)
+                    {
+                        foreach (var participantItem in participantList)
+                        {
+                            if (participantItem.userid != 0) budgetEmployeeUserIds.Add((int)participantItem.userid);
+                        }
+                    }
+                    await _orderEmployeeBudgetRepository.DeleteMultiple(x => x.OrderId == order.Id && !budgetEmployeeUserIds.Contains(x.UserId));
+
+                    if (order.Budget_Employees != null && order.Budget_Employees.Any())
                     {
                         foreach (var budgetEmployee in order.Budget_Employees)
                         {
