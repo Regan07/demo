@@ -482,6 +482,11 @@ namespace Avalia.Urdal.API.Controllers
                 var otp = CommonHelper.GenerateCode();
                 obj.Password = otp;
 
+                if (obj != null && !string.IsNullOrEmpty(obj.UserName) && Constants.SuperAdmins.Contains(obj.UserName))
+                {
+                    obj.IsSystemUser = true;//if the user is a superadmin, then set him as system user by default to reduce we having go inside each tenant and set it always
+                }
+
                 var userObj = await _userServices.Add(obj);
 
                 userObj = await SyncEmployeeFolder(userObj);

@@ -2080,7 +2080,7 @@ namespace Avalia.Urdal.API.Services
                   <div class='container-fluid'>
                     <div class='row'>
                       <div class='col-xs-6 pl-0'>
-                        <div class='col-xs-12 customer-address'>
+                        <div class='col-xs-12 customer-address' style='margin-top: 15mm;'>
                           <br>
                           <div class='col-xs-12'>
                             <h4>" + payload.CustomerObjData.Name + @"</h4>
@@ -2480,7 +2480,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3' style='margin-top: 15mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -2874,7 +2874,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3' style='margin-top: 15mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -3302,7 +3302,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3' style='margin-top: 15mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -4079,7 +4079,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3'  style='margin-top: 15mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -4466,7 +4466,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3' style='margin-top: 15mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -4843,7 +4843,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3'  style='margin-top: 15mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -5206,7 +5206,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='row'>
                             <div class='col-xs-6'>
                             <br>
-                            <div class='col-xs-12 p-0 section-border pb-2 customer-address'>
+                            <div class='col-xs-12 p-0 section-border pb-2 customer-address' style='margin-top: 15mm;'>
                                 <div class='col-xs-12 pl-3'>
                                 <h4>" + payload.CustomerObjData.Name + @"</h4>
                                 </div>
@@ -5612,7 +5612,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='row'>
                             <div class='col-xs-6'>
                             <br>
-                            <div class='col-xs-12 p-0 section-border pb-2 customer-address'>
+                            <div class='col-xs-12 p-0 section-border pb-2 customer-address' style='margin-top: 11mm;'>
                                 <div class='col-xs-12 pl-3'>
                                 <h4>" + payload.CustomerObjData.Name + @"</h4>
                                 </div>
@@ -6034,7 +6034,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3' style='margin-top: 15mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -6430,7 +6430,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3' style='margin-top: 15mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -6844,7 +6844,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3' style='margin-top: 15mm;'>
                             <div class='col-xs-8 pr-2 pl-0'>
                                 <div class='col-xs-12'>
                                     <h4><strong>" + payload.CustomerObjData.Name + @"</strong></h4>
@@ -7263,7 +7263,7 @@ namespace Avalia.Urdal.API.Services
                             </div>
                           </div>
                           <div class='row'>
-                            <div class='col-xs-6 noso_info'>
+                            <div class='col-xs-6 noso_info' style='margin-top: -1.45mm;'>
                               <h4>{TranslationHelper.GetTextByTranslationKey("message.orders.invoiceAddress", locale, allTranslations)}</h4>
                               <div class='information-box address-box'>
                                 <h4>{payload.CustomerName ?? "&nbsp;"}</h4>
@@ -7273,7 +7273,7 @@ namespace Avalia.Urdal.API.Services
                                 <h4>{payload.CustomerAddressObjData.Country ?? "&nbsp;"}</h4>
                               </div>
                             </div>
-                            <div class='col-xs-6 noso_info'>
+                            <div class='col-xs-6 noso_info' style='margin-top: -1.45mm;'>
                               <h4>{TranslationHelper.GetTextByTranslationKey("message.orders.deliveryAddress", locale, allTranslations)}</h4>
                               <div class='information-box address-box'>
                                 <h4>{payload.OrderCustomerName ?? "&nbsp;"}</h4>
@@ -7719,15 +7719,13 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                            <div class='row' style='margin-top: 5px;'>
+                            <div class='row'>
                                 <div class='col-xs-7'>
                                     <div class='row'>
                                     <div class='col-xs-7'>
-                                        <br />
                                         <img class='img-responsive logo_image_size' height='180' width='180' src='" + payload.CommonSettingObjData.Report_Logo + @"' alt='No logo'>
                                     </div>
                                     <div class='col-xs-12'>
-                                        <br/><br/><br/>
                                         <p>" + payload.CustomerObjData.Name + @"</p>
                                         <p>" + payload.CustomerAddressObjData.Address1 + @"</p>
                                         <p class='" + (string.IsNullOrEmpty(payload.CustomerAddressObjData.Address2) ? "hide-element" : "") + @"'>" + payload.CustomerAddressObjData.Address2 + @"</p>
@@ -8083,28 +8081,7 @@ namespace Avalia.Urdal.API.Services
                         <body>
                         <div class='container-fluid'>
                         <div class='row'>
-                            <div class='col-xs-6'></div>
-                            <div class='col-xs-6'>
-                                <br/>
-                                <table class='table table-condensed table-borderless mb-2 custinvord' style='width: 100%; border-top: 1px solid #7b7979;'>
-                                    <thead>
-                                        <tr>
-                                            <th style='padding-left: 0px !important;'>" + translation.customerNo + @".</th>
-                                            <th style='padding-left: 0px !important;'>" + translation.invoiced_date + @"</th>
-                                            <th style='padding-left: 0px !important;'>" + translation.orderNo + @".</th>
-                                        </tr>
-                                    <thead>
-                                    <tbody>
-                                    <tr>
-                                        <td style='padding-left: 0px !important;'>" + payload.CustomerObjData.Custom_Number + @"</td>
-                                        <td>" + (payload.Invoice_Date != null ? payload.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty) + @"</td>
-                                        <td>" + payload.Order_Number + @"</td>
-                                    </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class='col-xs-6'>
-                                <br>
+                            <div class='col-xs-6' style='margin-top: 19mm;'>
                                 <div class='col-xs-12 p-0 pb-2 customer-address'>
                                     <div class='col-xs-12 pl-3'>
                                     <b>" + translation.shipToAddress + @"</b>
@@ -8127,6 +8104,26 @@ namespace Avalia.Urdal.API.Services
                                     <div class='clearfix'></div>
                                 </div>
                             </div>
+                            <div class='col-xs-6'>
+                                <br/>
+                                <table class='table table-condensed table-borderless mb-2 custinvord' style='width: 100%; border-top: 1px solid #7b7979;'>
+                                    <thead>
+                                        <tr>
+                                            <th style='padding-left: 0px !important;'>" + translation.customerNo + @".</th>
+                                            <th style='padding-left: 0px !important;'>" + translation.invoiced_date + @"</th>
+                                            <th style='padding-left: 0px !important;'>" + translation.orderNo + @".</th>
+                                        </tr>
+                                    <thead>
+                                    <tbody>
+                                    <tr>
+                                        <td style='padding-left: 0px !important;'>" + payload.CustomerObjData.Custom_Number + @"</td>
+                                        <td>" + (payload.Invoice_Date != null ? payload.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty) + @"</td>
+                                        <td>" + payload.Order_Number + @"</td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class='col-xs-6'></div>
                             <div class='col-xs-6 invoice_details_container'>
                                 <br>
                                 <div class='col-xs-12 pl-0'>
