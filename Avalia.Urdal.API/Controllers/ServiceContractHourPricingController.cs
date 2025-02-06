@@ -1,4 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -9,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,14 +24,30 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class ServiceContractHourPricingController : ControllerBase
     {
-
         private readonly IDBRepository<ServiceContractHourPricing> _commonManipulations;
+        private readonly IDBRepository<ServiceContractHourPricingHistory> _commonHistoryManipulations;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
         private readonly IDBRepository<Product> _productRepo;
+        private readonly IAuthServices _authServices;
+        private readonly IServiceContractServices _serviceContractService;
 
-        public ServiceContractHourPricingController(IDBRepository<ServiceContractHourPricing> commonManipulations, IDBRepository<Product> productRepo)
+        public ServiceContractHourPricingController(
+            IDBRepository<ServiceContractHourPricing> commonManipulations,
+            IDBRepository<ServiceContractHourPricingHistory> commonHistoryManipulations,
+            IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
+            IDBRepository<Product> productRepo,
+            IAuthServices authServices,
+            IServiceContractServices serviceContractService)
         {
             _commonManipulations = commonManipulations;
+            _commonHistoryManipulations = commonHistoryManipulations;
+            _serviceContractRepository = serviceContractRepository;
+            _serviceContractSettingRepository = serviceContractSettingRepository;
             _productRepo = productRepo;
+            _authServices = authServices;
+            _serviceContractService = serviceContractService;
         }
 
         [HttpGet]
@@ -158,8 +177,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (list[i].Id != 0)
                     {
+                        var beforeObj = await _commonManipulations.GetById(list[i].Id);
                         var obj = await _commonManipulations.Update(list[i]);
                         result.Add(obj);
+                        await _serviceContractService.addHistoryForHourPricing(obj, beforeObj, "update");
                     }
                     else
                     {
@@ -167,6 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (list[i].WorkTypeId != null)
                         {
 
+                            var beforeObj = await _commonManipulations.GetById(list[i].Id);
                             var existingObj = existingRecordPricings.FirstOrDefault(x => x.ServiceContractId == list[i].ServiceContractId
                                                                                              && x.Type == list[i].Type
                                                                                              && x.WorkTypeId == list[i].WorkTypeId);
@@ -175,18 +197,21 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var obj = await _commonManipulations.Add(list[i]);
                                 result.Add(obj);
+                                await _serviceContractService.addHistoryForHourPricing(obj, null, "create");
                             }
                             else
                             {
                                 existingObj.SalePrice = list[i].SalePrice;
                                 var obj = await _commonManipulations.Update(existingObj);
                                 result.Add(obj);
+                                await _serviceContractService.addHistoryForHourPricing(obj, beforeObj, "update");
                             }
 
 
                         }
                         else if (list[i].ProductId != null)
                         {
+                            var beforeObj = await _commonManipulations.GetById(list[i].Id);
                             var existingObj = existingRecordPricings.FirstOrDefault(x => x.ServiceContractId == list[i].ServiceContractId
                                                                                              && x.Type == list[i].Type
                                                                                              && x.ProductId == list[i].ProductId);
@@ -195,12 +220,14 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var obj = await _commonManipulations.Add(list[i]);
                                 result.Add(obj);
+                                await _serviceContractService.addHistoryForHourPricing(obj, null, "create");
                             }
                             else
                             {
                                 existingObj.SalePrice = list[i].SalePrice;
                                 var obj = await _commonManipulations.Update(existingObj);
                                 result.Add(obj);
+                                await _serviceContractService.addHistoryForHourPricing(obj, beforeObj, "update");
                             }
 
                         }
@@ -209,6 +236,7 @@ namespace Avalia.Urdal.API.Controllers
                             //
                             var obj = await _commonManipulations.Add(list[i]);
                             result.Add(obj);
+                            await _serviceContractService.addHistoryForHourPricing(obj, null, "create");
                         }
                     }
                 }

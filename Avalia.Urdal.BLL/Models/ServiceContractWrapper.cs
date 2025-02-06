@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.Extensions;
 using Microsoft.Graph;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.BLL.Models
 {
@@ -33,5 +35,15 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int ServiceContractId { get; set; }
         public int EquipmentId { get; set; }
+    }
+
+    public class ServiceContractRecalculateRequest
+    {
+        public int AdjustmentBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrentIndex { get; set; }
+        public virtual int? Percentage { get; set; }
+        public virtual double? RoundBy { get; set; }
     }
 }

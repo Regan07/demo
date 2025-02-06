@@ -34,6 +34,8 @@ BEGIN
                 , [Customer].Name AS CustomerName
                 , IIF([Building].Short_Name is not null AND [Building].Short_Name != '', CONCAT([Building].Short_Name, ', ', [Building].Address), [Building].Address) AS BuildingName
                 ,[ServiceContractType].Name AS TypeName
+                , LastOrder.StartDate AS LastOrderStartDate
+                , FixedPriceAgreement.FixedPriceAgreementCurrentPriceTotal
             FROM [ServiceContract]
             LEFT JOIN [Customer] ON [Customer].Id = [ServiceContract].CustomerId
             LEFT JOIN [Building] ON [Building].Id = [ServiceContract].FacilityId
@@ -44,6 +46,11 @@ BEGIN
                 WHERE [Order].ServiceContractId IS NOT NULL
                 GROUP BY [Order].ServiceContractId
             ) LastOrder ON [ServiceContract].Id = LastOrder.ServiceContractId
+            LEFT JOIN (
+                SELECT [ServiceContractFixedPriceAgreement].ServiceContractId, SUM([ServiceContractFixedPriceAgreement].CurrentPrice) AS FixedPriceAgreementCurrentPriceTotal
+                FROM [ServiceContractFixedPriceAgreement]
+                GROUP BY [ServiceContractFixedPriceAgreement].ServiceContractId
+            ) FixedPriceAgreement ON [ServiceContract].Id = FixedPriceAgreement.ServiceContractId
             WHERE (  
 			        [ServiceContract].Number LIKE '%'+@search+'%'
 			        OR [ServiceContract].Name LIKE '%'+@search+'%'

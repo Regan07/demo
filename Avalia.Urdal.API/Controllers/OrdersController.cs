@@ -1660,6 +1660,7 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _dBRepository.Update(obj, parameters);
 
                 newObj.Updated_By = _authServices.GetUserId();
+                newObj.Updated_On = DateTime.Now;
                 //sync to sharepoint
                 newObj = await sharePointFolderServices.SyncOrderFolder(newObj);
                 newObj = await _dBRepository.Update(newObj);
