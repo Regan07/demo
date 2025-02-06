@@ -427,7 +427,7 @@ namespace Avalia.Urdal.DAL
         {
             using (var _con = new SqlConnection(_connString))
             {
-                _con.Open();
+                await _con.OpenAsync();
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@EquipmentId", equipmentId);
                 await _con.QueryAsync($"P_UpdateEquipmentLastVisit_FromInspection", parameters, commandType: CommandType.StoredProcedure);
