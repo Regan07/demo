@@ -779,19 +779,27 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     PdfButtonWidgetFieldWidget fieldWidget = field as PdfButtonWidgetFieldWidget;
                                     var signatureVal = checklistField.Value.ToString();
-                                    if (signatureVal.Contains("data:image/png;base64,"))
+                                    if (!string.IsNullOrEmpty(signatureVal))
                                     {
-                                        signatureVal = signatureVal.Replace("data:image/png;base64,", string.Empty);
-                                    }
-                                    var bytes = Convert.FromBase64String(signatureVal);
-                                    var contents = new StreamContent(new MemoryStream(bytes));
-                                    var signatureFilePath = SaveImage(signatureVal);
-                                    var image = PdfImage.FromFile(signatureFilePath);
+                                        if (signatureVal.StartsWith("https://"))
+                                        {
+                                            signatureVal = CommonHelper.ConvertFileToBase64FromUrl(signatureVal).Result;
+                                        }
 
-                                    float width = fieldWidget.Size.Width;// image.Width * 0.75f;
-                                    float height = fieldWidget.Size.Height;// image.Height * 0.75f;
-                                    var page = fieldWidget.Page;
-                                    page.Canvas.DrawImage(image, fieldWidget.Location.X, fieldWidget.Location.Y, width, height);
+                                        if (signatureVal.Contains("data:image/png;base64,"))
+                                        {
+                                            signatureVal = signatureVal.Replace("data:image/png;base64,", string.Empty);
+                                        }
+                                        var bytes = Convert.FromBase64String(signatureVal);
+                                        var contents = new StreamContent(new MemoryStream(bytes));
+                                        var signatureFilePath = SaveImage(signatureVal);
+                                        var image = PdfImage.FromFile(signatureFilePath);
+
+                                        float width = fieldWidget.Size.Width;// image.Width * 0.75f;
+                                        float height = fieldWidget.Size.Height;// image.Height * 0.75f;
+                                        var page = fieldWidget.Page;
+                                        page.Canvas.DrawImage(image, fieldWidget.Location.X, fieldWidget.Location.Y, width, height);
+                                    }
 
                                     fieldsToBeRemoved.Add(field);
                                 }
