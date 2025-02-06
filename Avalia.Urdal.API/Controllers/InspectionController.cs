@@ -30,6 +30,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Azure;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -516,6 +517,9 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
+
+            // #25124 fix
+            await dBProcedureRepository.UpdateEquipmentLastVisitFromInspection(newObj.EquipmentId ?? 0);
 
             return newObj;
         }

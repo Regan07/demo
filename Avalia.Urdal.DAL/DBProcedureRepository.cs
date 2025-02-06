@@ -422,6 +422,18 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+
+        public async Task UpdateEquipmentLastVisitFromInspection(int equipmentId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@EquipmentId", equipmentId);
+                await _con.QueryAsync($"P_UpdateEquipmentLastVisit_FromInspection", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task UpdateEquipmentPaginationView()
         {
             using (var _con = new SqlConnection(_connString))
