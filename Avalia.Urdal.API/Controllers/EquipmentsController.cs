@@ -340,6 +340,10 @@ namespace Avalia.Urdal.API.Controllers
                             model.UserCanCreateInspection = true;
                         }
                     }
+                } 
+                else
+                {
+                    model.UserCanCreateInspection = true;
                 }
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)

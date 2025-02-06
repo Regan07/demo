@@ -4818,7 +4818,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? AirVolume_Supply { get; set; }
         public virtual long? PowerOffice_Dimension_Id { get; set; }
         public virtual bool? HermeticallySealed { get; set; }
-        public virtual int? EquipmentAreaId{ get; set; }
+        public virtual int? EquipmentAreaId { get; set; }
         public virtual int? ServiceContractId { get; set; }
         public virtual string VismaBusinessOrg7Id { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
@@ -5576,7 +5576,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string VisibleColumns { get; set; }
         public virtual string Module { get; set; }
-        public virtual  int? UserId { get; set; }
+        public virtual int? UserId { get; set; }
     }
 
     /// <summary>
@@ -6277,6 +6277,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
+        public virtual int? OrderBudgetType { get; set; }
     }
 
     /// <summary>
@@ -8049,7 +8050,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
     }
-    
+
     /// A class which represents the Placeholder table.
     /// </summary>
     [Table("Placeholder", Schema = "dbo")]
@@ -8062,7 +8063,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string PlaceholderName { get; set; }
         public virtual string DataSource { get; set; }
     }
-  
+
     /// <summary>
     /// A class which represents the RelatedEquipmentParts table.
     /// </summary>
@@ -8164,7 +8165,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Processed { get; set; }
         public virtual string Purpose { get; set; }
     }
-    
+
     /// <summary>
     /// A class which represents the TaskAssignee table.
     /// </summary>
@@ -8513,6 +8514,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int StartingNumber { get; set; }
+        public virtual int? AdjustmentBy { get; set; }
     }
 
     /// <summary>
@@ -8543,6 +8545,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
+        public virtual DateTime? IndexStartDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? StartIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrentIndex { get; set; }
+        public virtual int? ContractPercentage { get; set; }
     }
 
     /// <summary>
@@ -8557,8 +8567,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ServiceContractId { get; set; }
         public virtual int? ProductId { get; set; }
         public virtual int? OrderType { get; set; }
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CurrentPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OriginalPrice { get; set; }
     }
 
     /// <summary>
@@ -8592,8 +8606,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual int? ProductId { get; set; }
         public virtual int? WorkTypeId { get; set; }
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SalePrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OriginalPrice { get; set; }
     }
 
     /// <summary>
@@ -8680,5 +8698,100 @@ namespace Avalia.Urdal.DAL.Models
 
         public virtual int? CountedBy { get; set; }
         public virtual DateTime? CountedOn { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractFixedPriceAgreement table.
+    /// </summary>
+    [Table("ServiceContractFixedPriceAgreementHistory", Schema = "dbo")]
+    public partial class ServiceContractFixedPriceAgreementHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual int ServiceContractFixedPriceAgreementId { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? BeforeOrderType { get; set; }
+        public virtual int? OrderType { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforeCurrentPrice { get; set; }
+        public virtual decimal? CurrentPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforeOriginalPrice { get; set; }
+        public virtual decimal? OriginalPrice { get; set; }
+        public virtual string Action { get; set; }
+        public virtual int? UserId { get; set; }
+        public virtual DateTime? DateTime { get; set; }
+        public virtual int? AdjustmentBy { get; set; }
+        public virtual DateTime? IndexStartDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? StartIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrentIndex { get; set; }
+        public virtual int? ContractPercentage { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractHourPricing table.
+    /// </summary>
+    [Table("ServiceContractHourPricingHistory", Schema = "dbo")]
+    public partial class ServiceContractHourPricingHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual int ServiceContractHourPricingHistoryId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforeSalePrice { get; set; }
+        public virtual decimal? SalePrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforeOriginalPrice { get; set; }
+        public virtual decimal? OriginalPrice { get; set; }
+        public virtual string Action { get; set; }
+        public virtual int? UserId { get; set; }
+        public virtual DateTime? DateTime { get; set; }
+        public virtual int? AdjustmentBy { get; set; }
+        public virtual DateTime? IndexStartDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? StartIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrentIndex { get; set; }
+        public virtual int? ContractPercentage { get; set; }
+    }
+
+    [Table("OrderEmployeeBudget", Schema = "dbo")]
+    public partial class OrderEmployeeBudget
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int UserId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool? DoNotPermitToAdd { get; set; }
     }
 }

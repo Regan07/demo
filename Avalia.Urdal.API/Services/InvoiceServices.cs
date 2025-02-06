@@ -1424,6 +1424,9 @@ namespace Avalia.Urdal.API.Services
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
+                        orderObj.Updated_On = DateTime.Now; 
+                        orderObj.Updated_By = _authServices.GetUserId();
+
                         orderObj = await _orderRepository.Update(orderObj);
                         //add history
                         await addOrderHistory(orderObj, "Invoice created");
@@ -1437,6 +1440,9 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
                     orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                    orderObj.Updated_On = DateTime.Now;
+                    orderObj.Updated_By = _authServices.GetUserId();
+
                     await _orderRepository.Update(orderObj);
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");
@@ -1583,6 +1589,9 @@ namespace Avalia.Urdal.API.Services
                     if (shouldSetOrderToInvoiced)
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = _authServices.GetUserId();
+
                         orderObj = await _orderRepository.Update(orderObj);
                         //add history
                         await addOrderHistory(orderObj, "Invoice created");
@@ -1596,6 +1605,9 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
                     orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                    orderObj.Updated_On = DateTime.Now;
+                    orderObj.Updated_By = _authServices.GetUserId();
+
                     await _orderRepository.Update(orderObj);
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");

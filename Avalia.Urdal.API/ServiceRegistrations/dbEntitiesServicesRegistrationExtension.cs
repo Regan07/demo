@@ -1101,6 +1101,15 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPDOData<CommercialInvoice>, PDOData<CommercialInvoice>>();
             services.AddScoped<IDBRepository<CCSheetCountHistory>, DBRepository<CCSheetCountHistory>>();
             services.AddScoped<IPDOData<CCSheetCountHistory>, PDOData<CCSheetCountHistory>>();
+
+            services.AddScoped<IDBRepository<ServiceContractFixedPriceAgreementHistory>, DBRepository<ServiceContractFixedPriceAgreementHistory>>();
+            services.AddScoped<IPDOData<ServiceContractFixedPriceAgreementHistory>, PDOData<ServiceContractFixedPriceAgreementHistory>>();
+
+            services.AddScoped<IDBRepository<ServiceContractHourPricingHistory>, DBRepository<ServiceContractHourPricingHistory>>();
+            services.AddScoped<IPDOData<ServiceContractHourPricingHistory>, PDOData<ServiceContractHourPricingHistory>>();
+
+            services.AddScoped<IDBRepository<OrderEmployeeBudget>, DBRepository<OrderEmployeeBudget>>();
+            services.AddScoped<IPDOData<OrderEmployeeBudget>, PDOData<OrderEmployeeBudget>>();
         }
     }
 }
