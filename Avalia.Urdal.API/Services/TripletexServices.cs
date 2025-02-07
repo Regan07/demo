@@ -1546,7 +1546,7 @@ namespace Avalia.Urdal.API.Services
             var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
             var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
 
-            var tripletexProduct = await mapProductToTripletexProduct(product, vatIdAndPercentageMappings);
+            var tripletexProduct = await mapProductToTripletexProduct(product, vatIdAndPercentageMappings, tripletexConfiguration);
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/product";
 
@@ -1581,7 +1581,7 @@ namespace Avalia.Urdal.API.Services
                                 tripletexSupplier = await makeSureTripletexCustomer(digitoolSupplierObj, _sessionToken, tripletexConfiguration);
                                 if (tripletexSupplier != null)
                                 {
-                                    if (supplierProducts != null && supplierProducts.Count > 0)
+                                    if (supplierProducts != null && supplierProducts.Any())
                                     {
                                         tripletexSupplierProduct = supplierProducts.FirstOrDefault(x => x.supplier != null && x.supplier.id == tripletexSupplier.id);
                                     }
@@ -1758,7 +1758,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<TripletexProduct> mapProductToTripletexProduct(Product product, List<VatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
+        private async Task<TripletexProduct> mapProductToTripletexProduct(Product product, List<VatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings, TripletexSetting tripletexSetting)
         {
             TripletexProduct tripletexProduct = new TripletexProduct();
             tripletexProduct.id = CommonHelper.ParseStringToInt(product.Tripletex_Id);
@@ -1767,7 +1767,17 @@ namespace Avalia.Urdal.API.Services
             tripletexProduct.name = product.Name;
             tripletexProduct.number = product.Number;
             tripletexProduct.priceExcludingVatCurrency = product.SalesPrice ?? 0;
-            tripletexProduct.ean = product.Barcode;
+
+            //as #24919 if this flag is set, dont set the barcode on product
+            if (tripletexSetting.DontSetEanOnProduct != null && (bool)tripletexSetting.DontSetEanOnProduct)
+            {
+                tripletexProduct.ean = null;
+            }
+            else
+            {
+                tripletexProduct.ean = product.Barcode;
+            }
+            
             tripletexProduct.isStockItem = product.StockItem ?? false;
             //tripletexProduct.isStockItem = product.StockItem ?? false;
             if (product.UnitId != null && product.UnitId != 0)

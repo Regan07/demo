@@ -3978,3 +3978,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'choosePlaceHoldersForAppointmentName', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name')
 END;
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'showOnlyRowsWithVat0')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'showOnlyRowsWithVat0', N'Show 0 VAT rows only', N'Vis kun linjer med 0% i mva', N'Show 0 VAT rows only', N'Show 0 VAT rows only')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'tripletex' AND [Key] = 'dontSetEanOnProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'tripletex', N'dontSetEanOnProduct', N'Dont set ean on product', N'Dont set ean on product', N'Dont set ean on product', N'Dont set ean on product')
+END;
+

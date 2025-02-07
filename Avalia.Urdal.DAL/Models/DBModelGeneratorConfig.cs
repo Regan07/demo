@@ -818,6 +818,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Employee_Token { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
         public virtual bool? SyncApprovedHoursToTripletex { get; set; }
+        public virtual bool? DontSetEanOnProduct { get; set; }
     }
 
     /// <summary>
@@ -7843,6 +7844,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Defect2TotalCount { get; set; }
         public virtual int? DefectCounts { get; set; } // Defects3TotalCount
         public virtual int? DefectsApproved { get; set; }
+        public virtual int? Defects1Approved { get; set; }
+        public virtual int? Defects2Approved { get; set; }
         public virtual bool? Is_Approved { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
     }
