@@ -712,7 +712,17 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (havingDefects1Or2)
                             {
-                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                var isAllDefects1Approved = inspectionChecklists.All(x => x.Defect1TotalCount == x.Defects1Approved);
+                                var isAllDefects2Approved = inspectionChecklists.All(x => x.Defects2Approved == x.Defects2Approved);
+
+                                if (isAllDefects1Approved && isAllDefects2Approved)
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                                }
+                                else
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                }
                             }
                         }
                     }
