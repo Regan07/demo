@@ -690,6 +690,11 @@ namespace Avalia.Urdal.API.Services
             {
                 customerEmail = customer.Email;
             }
+            if(string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+            {
+                //if it is empty, make it null to avoid empty element #25285
+                customerEmail = null;
+            }
             if (isEfaktura)
             {
                 data = new XElement(cacXmlns + "AccountingCustomerParty",

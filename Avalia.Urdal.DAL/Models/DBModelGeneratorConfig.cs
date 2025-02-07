@@ -801,6 +801,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Employee_Token { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
         public virtual bool? SyncApprovedHoursToTripletex { get; set; }
+        public virtual bool? DontSetEanOnProduct { get; set; }
     }
 
     /// <summary>

@@ -1758,7 +1758,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<TripletexProduct> mapProductToTripletexProduct(Product product, List<VatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
+        private async Task<TripletexProduct> mapProductToTripletexProduct(Product product, List<VatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings, TripletexSetting tripletexSetting)
         {
             TripletexProduct tripletexProduct = new TripletexProduct();
             tripletexProduct.id = CommonHelper.ParseStringToInt(product.Tripletex_Id);
@@ -1767,7 +1767,17 @@ namespace Avalia.Urdal.API.Services
             tripletexProduct.name = product.Name;
             tripletexProduct.number = product.Number;
             tripletexProduct.priceExcludingVatCurrency = product.SalesPrice ?? 0;
-            tripletexProduct.ean = product.Barcode;
+
+            //as #24919 if this flag is set, dont set the barcode on product
+            if (tripletexSetting.DontSetEanOnProduct != null && (bool)tripletexSetting.DontSetEanOnProduct)
+            {
+                tripletexProduct.ean = null;
+            }
+            else
+            {
+                tripletexProduct.ean = product.Barcode;
+            }
+            
             tripletexProduct.isStockItem = product.StockItem ?? false;
             //tripletexProduct.isStockItem = product.StockItem ?? false;
             if (product.UnitId != null && product.UnitId != 0)
