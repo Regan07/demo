@@ -1546,7 +1546,7 @@ namespace Avalia.Urdal.API.Services
             var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
             var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
 
-            var tripletexProduct = await mapProductToTripletexProduct(product, vatIdAndPercentageMappings);
+            var tripletexProduct = await mapProductToTripletexProduct(product, vatIdAndPercentageMappings, tripletexConfiguration);
             string response = string.Empty;
             string url = tripletexConfiguration.Api_Url + "/product";
 
@@ -1581,7 +1581,7 @@ namespace Avalia.Urdal.API.Services
                                 tripletexSupplier = await makeSureTripletexCustomer(digitoolSupplierObj, _sessionToken, tripletexConfiguration);
                                 if (tripletexSupplier != null)
                                 {
-                                    if (supplierProducts != null && supplierProducts.Count > 0)
+                                    if (supplierProducts != null && supplierProducts.Any())
                                     {
                                         tripletexSupplierProduct = supplierProducts.FirstOrDefault(x => x.supplier != null && x.supplier.id == tripletexSupplier.id);
                                     }
