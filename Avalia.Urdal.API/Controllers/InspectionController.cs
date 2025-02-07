@@ -715,21 +715,6 @@ namespace Avalia.Urdal.API.Controllers
                                 inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
                             }
                         }
-                        //inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
-
-                        //if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                        //{
-                        //    if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                        //    {
-                        //        var isHavingSmallDefects = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
-                        //                                                                || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
-
-                        //        if (isHavingSmallDefects)
-                        //        {
-                        //            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
-                        //        }
-                        //    }
-                        //}
                     }
                     else // No defects in checklists
                     {
