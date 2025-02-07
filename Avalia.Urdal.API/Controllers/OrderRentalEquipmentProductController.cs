@@ -462,7 +462,7 @@ namespace Avalia.Urdal.API.Controllers
                 
                 //if this has orderoverview and update it
                 var orderProducts = await _orderProductRepository.GetMultiple(x => x.EquipmentRentalProductId != null
-                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId != null && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
                 if (orderProducts != null)
                 {
                     foreach (var item in orderProducts)
@@ -486,7 +486,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null
-                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId != null && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
                 if (orderOverviews != null)
                 {
                     OrderRentalApproval rentalApproval = await _orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
