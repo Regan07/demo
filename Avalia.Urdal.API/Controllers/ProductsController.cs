@@ -12,7 +12,6 @@ using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -26,7 +25,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
-using NLog.Targets.Wrappers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -1012,7 +1010,7 @@ namespace Avalia.Urdal.API.Controllers
             return productEarningAndDiscount;
         }
 
-        private string printerSize51_26Content()
+        private string printerSize51_26Content(bool withPrice)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1024,12 +1022,12 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,45 
                         ^FO0,160
                         ^FB390,1,0,R,0
-                        ^FD{price}^FS
+                        " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
-        private string printerSize57_32Content()
+        private string printerSize57_32Content(bool withPrice)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1041,12 +1039,12 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,50 
                         ^FO20,205
                         ^FB430,1,0,R,0
-                        ^FD{price}^FS
+                        " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
-        private string printerSize106_32Content()
+        private string printerSize106_32Content(bool withPrice)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1058,7 +1056,7 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,65 
                         ^FO400,180
                         ^FB430,1,0,R,0
-                        ^FD{price}^FS
+                        " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
@@ -1078,17 +1076,17 @@ namespace Avalia.Urdal.API.Controllers
                 switch (model.size)
                 {
                     case PrinterSize.Small:
-                        content = printerSize51_26Content();
+                        content = printerSize51_26Content(model.with_price);
                         descriptionSize = 50;
                         numberSize = 30;
                         break;
                     case PrinterSize.Medium:
-                        content = printerSize57_32Content();
+                        content = printerSize57_32Content(model.with_price);
                         descriptionSize = 85;
                         numberSize = 32;
                         break;
                     case PrinterSize.Large:
-                        content = printerSize106_32Content();
+                        content = printerSize106_32Content(model.with_price);
                         descriptionSize = 90;
                         numberSize = 35;
                         break;

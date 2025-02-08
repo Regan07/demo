@@ -28,6 +28,8 @@ using Avalia.Urdal.DAL.AdminModels;
 using Azure.Core;
 using System.Net.Http;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -574,11 +576,14 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<CustomerPaginationModel>>> PaginateAndFilter(
          [FromServices] IDBProcedureRepository dBProcedureRepository,
+         [FromServices] ICustomerHangfireServices customerHangfireServices,
          CustomerPaginationRequest paginationRequest)
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
 
-            var parameters = constructPaginationParams(paginationRequest);
+            var userId = _authServices.GetUserId();
+
+            var parameters = customerHangfireServices.ConstructPaginationParams(paginationRequest, userId);
 
             PaginationResponse<CustomerPaginationModel> paginationResult = new PaginationResponse<CustomerPaginationModel>();
 
@@ -602,80 +607,18 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_paginate_filter_count")]
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] ICustomerHangfireServices customerHangfireServices,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             CustomerPaginationRequest paginationRequest)
         {
-            var parameters = constructPaginationParams(paginationRequest);
+
+            var userId = _authServices.GetUserId();
+
+            var parameters = customerHangfireServices.ConstructPaginationParams(paginationRequest, userId);
 
             return await dBProcedureRepository.GetPaginateCustomersCount(parameters);
         }
 
-        private DynamicParameters constructPaginationParams(CustomerPaginationRequest paginationRequest)
-        {
-            string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
-
-            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
-
-            int page = paginationRequest.page;
-            int rowsPerPage = paginationRequest.rowsPerPage;
-
-            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
-
-            int offset = (page * rowsPerPage) - rowsPerPage;
-            if (offset < 0) offset = 0;
-
-            DynamicParameters parameters = new DynamicParameters();
-
-            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "name";
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", rowsPerPage + 1);
-            parameters.Add("@search", searchTerm);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@sortOrder", sortOrder);
-
-            var customerTypes = string.Empty;
-
-            if (paginationRequest.ContactTypes != null && paginationRequest.ContactTypes.Any())
-            {
-                customerTypes = JsonConvert.SerializeObject(paginationRequest.ContactTypes);
-            }
-            parameters.Add("@customerTypes", customerTypes);
-
-            parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
-            parameters.Add("@status", paginationRequest.Status ?? -1);
-
-            parameters.Add("@meetingstatusid", paginationRequest.MeetingStatusId ?? 0);
-            parameters.Add("@meetingtypeid", paginationRequest.MeetingTypeId ?? 0);
-            parameters.Add("@havingWithPastIncompleteAppointment", paginationRequest.HavingWithPastIncompleteAppointment == true ? 1 : 0);
-
-            parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
-            parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
-
-            var responsibleIds = string.Empty;
-            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Any())
-            {
-                responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
-            }
-            parameters.Add("@responsibleIds", responsibleIds);
-
-            var secondaryResponsibleIds = string.Empty;
-            if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Count > 0)
-            {
-                secondaryResponsibleIds = JsonConvert.SerializeObject(paginationRequest.SecondaryResponsibleIds);
-            }
-            parameters.Add("@secondaryResponsibleIds", secondaryResponsibleIds);
-
-            parameters.Add("@showAvailable", (bool)paginationRequest.ShowAvailable);
-            parameters.Add("@showOnlyAvailable", (bool)paginationRequest.ShowOnlyAvailable);
-            parameters.Add("@showRecordsByResponsibleFor", paginationRequest.ShowRecordsByResponsibleFor ?? 0);
-            parameters.Add("@customerClub", paginationRequest.CustomerClub ?? -1);
-            parameters.Add("@globalsearchcustomername", (bool)paginationRequest.GlobalSearchCustomerName);
-
-            parameters.Add("@userId", _authServices.GetUserId());
-            return parameters;
-        }
 
         [HttpPost]
         [Route("sync_to_po")]
@@ -761,27 +704,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<string>> Export(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] ICustomerService customerServices,
+        public async Task<ActionResult<ProductExportResultModel>> Export(
+            [FromServices] ICustomerHangfireServices customerHangfireServices,
             CustomerPaginationRequest paginationRequest)
         {
+            var userId = _authServices.GetUserId();
 
             // to get all the records
             paginationRequest.rowsPerPage = 0;
             paginationRequest.page = 1;
-            //
-            var parameters = constructPaginationParams(paginationRequest);
-            var list = await dBProcedureRepository.PaginateCustomers(parameters);
+
             var lang = _authServices.GetSystemLang();
+            //
+            return await customerHangfireServices.ExportCustomersAsXlsx(_authServices.GetDbName(), userId, paginationRequest, lang);
 
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Any())
-            {
-                list = list.Where(x => paginationRequest.Ids.Contains(x.Id));
-            }
-
-            string filePath = await customerServices.ExportCustomers(list, lang);
-            return Path.GetFileName(filePath);
         }
 
         [HttpPost, DisableRequestSizeLimit]
