@@ -3978,6 +3978,11 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'choosePlaceHoldersForAppointmentName', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name')
 END;
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'sendCreditNote')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'sendCreditNote', N'Send credit note', N'Send credit note', N'Send credit note', N'Send credit note')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'showOnlyRowsWithVat0')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'showOnlyRowsWithVat0', N'Show 0 VAT rows only', N'Vis kun linjer med 0% i mva', N'Show 0 VAT rows only', N'Show 0 VAT rows only')
@@ -3989,3 +3994,14 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'tripletex', N'dontSetEanOnProduct', N'Dont set ean on product', N'Dont set ean on product', N'Dont set ean on product', N'Dont set ean on product')
 END;
 
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'appointmentGeneralSettings')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'appointmentGeneralSettings', N'Appointment general settings', N'Appointment general settings', N'Appointment general settings', N'Appointment general settings')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'choosePlaceHoldersForAppointmentName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'choosePlaceHoldersForAppointmentName', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name', N'Choose placeholders for appointment name')
+END;
