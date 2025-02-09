@@ -2292,7 +2292,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
         #region Equipment_ERP_Syncing
-
+        [AutomaticRetry(Attempts = 0)]
         public async Task BulkSyncAllEquipmentToErp(string dbName)
         {
             var tenant = await getTenantByDbName(dbName);
@@ -2430,7 +2430,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        private async Task Hangfire_SyncEquipmentsToDigiQuip(string dbName, List<int> equipment_ids)
+        public async Task Hangfire_SyncEquipmentsToDigiQuip(string dbName, List<int> equipment_ids)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)
@@ -2481,7 +2481,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
 
         [AutomaticRetry(Attempts = 0)]
-        private async Task Hangfire_SyncEquipmentsToVismaBusiness(string dbName, List<int> equipment_ids)
+        public async Task Hangfire_SyncEquipmentsToVismaBusiness(string dbName, List<int> equipment_ids)
         {
             var tenant = await getTenantByDbName(dbName);
             if (tenant == null)

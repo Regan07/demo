@@ -2212,7 +2212,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> SyncEquipmentToErp()//
         {
             Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName()));
-            return false;
+            return true;
         }
 
         //[HttpGet]
