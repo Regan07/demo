@@ -2293,6 +2293,27 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         #region Equipment_ERP_Syncing
 
+        public async Task BulkSyncAllEquipmentToErp(string dbName)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+            IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => string.IsNullOrEmpty(x.DigiQuipId));
+            var allEquipmentIds = allEquipments.Select(x => x.Id).ToList();
+            // Process 10 items at a time
+            int chunkSize = 10;
+            for (int i = 0; i < allEquipmentIds.Count; i += chunkSize)
+            {
+                // Get the current chunk
+                var currentIds = allEquipmentIds.GetRange(i, Math.Min(chunkSize, allEquipmentIds.Count - i));
+
+                await SyncEquipmentsToErp(dbName, currentIds);
+            }
+        }
+
         public async Task SyncEquipmentsToErp(string dbName, List<int> equipment_ids)
         {
             var tenant = await getTenantByDbName(dbName);

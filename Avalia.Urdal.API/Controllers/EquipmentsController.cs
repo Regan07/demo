@@ -2207,6 +2207,14 @@ namespace Avalia.Urdal.API.Controllers
             return equipmentsResult;
         }
 
+        [HttpPost]
+        [Route("sync_eqs_to_erp")]
+        public ActionResult<bool> SyncEquipmentToErp()//
+        {
+            Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName()));
+            return false;
+        }
+
         //[HttpGet]
         //[Route("temp_eq_import")]
         //public async Task<ActionResult<bool>> TempEquipmentImport(
