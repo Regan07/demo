@@ -6849,7 +6849,7 @@ namespace Avalia.Urdal.API.Services
                               </div>
                             </div>
                             <div class='col-xs-4 mt-3'>
-                              <img class='img-responsive' height='280' width='280' src='{payload.CommonSettingObjData.Report_Logo}' alt='No logo'>
+                              <img class='img-responsive' height='280' width='280' style='width: 280px;height: 20mm;object-fit: contain;' src='{payload.CommonSettingObjData.Report_Logo}' alt='No logo'>
                             </div>
                             <div class='col-xs-2'>
                               <h3>{(isCreditNote ? translation.creditNote : translation.invoice)} {payload.Number}</h3>
