@@ -231,17 +231,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         lakksOrder.EmployeeNo = CommonHelper.ParseStringToInt(orderResponsible.VismaBusiness_Id);
                     }
-                }
-
-                if (order.Our_Reference != null && order.Our_Reference != 0)
-                {
-                    // Get the user vismaid from digitool and map it with Visma
-                    var ourReference = await _userRepository.GetById((int)order.Our_Reference);
-                    if (ourReference != null)
-                    {
-                        lakksOrder.OurReference = ourReference.Name;
-                    }
-                }
+                }   
 
                 if (order.Contact_Id != null)
                 {
@@ -269,7 +259,8 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 lakksOrder.YourReference = "12966";
-                lakksOrder.RequisitionNo = order.Number?.ToString();
+                lakksOrder.RequisitionNo = order.Number?.ToString(); 
+                lakksOrder.OurReference = order.Name;
 
                 if (!string.IsNullOrEmpty(order.Main_Order_Id))
                 {
@@ -305,8 +296,9 @@ namespace Avalia.Urdal.API.Services
                     url = $"{url}?orderNo=${vismaOrderNumber}";
                     method = "PUT";
                 }
-
+                _logger.LogInfo("Order payload: " + JsonConvert.SerializeObject(lakksOrder));
                 var responseString = await MakeAPIRequest(vismaConfig, method, url, lakksOrder);
+                _logger.LogInfo("order response:" + responseString);
                 var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrder>>(responseString);
 
                 if (response.Item != null && response.Item.Any())
