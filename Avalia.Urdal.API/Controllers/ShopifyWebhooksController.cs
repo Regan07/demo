@@ -73,22 +73,22 @@ namespace Avalia.Urdal.API.Controllers
             var str = JsonConvert.SerializeObject(model);
 
             logger.LogInfo($"shopify webhooks is called! content: " + str);
-            if (!string.IsNullOrEmpty(topic))
-            {
-                switch (topic)
-                {
-                    case "orders_updated":
-                    case "orders_update":
-                    case "orders_create":
-                    case "orders_delete":
-                        {
-                            bool isDelete = topic == "orders_delete";
-                            var shopifyOrderObj = JsonConvert.DeserializeObject<ShopifySharp.Order>(str);
-                            await shopifyServices.SyncOrderFromShopify(shopifyOrderObj, isDelete);
-                        }
-                        break;
-                }
-            }
+            //if (!string.IsNullOrEmpty(topic))
+            //{
+            //    switch (topic)
+            //    {
+            //        case "orders_updated":
+            //        case "orders_update":
+            //        case "orders_create":
+            //        case "orders_delete":
+            //            {
+            //                bool isDelete = topic == "orders_delete";
+            //                var shopifyOrderObj = JsonConvert.DeserializeObject<ShopifySharp.Order>(str);
+            //                await shopifyServices.SyncOrderFromShopify(shopifyOrderObj, isDelete);
+            //            }
+            //            break;
+            //    }
+            //}
 
             //string keyName = $"{domain}_shopify_order_sync";
 
