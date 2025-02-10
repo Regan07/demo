@@ -1,8 +1,8 @@
 ﻿<!DOCTYPE html>
 <html>
-    <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-		<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+  <head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
         <script>
             function setHeader() {
               var vars={};
@@ -23,44 +23,40 @@
               }
             }
         </script>
-         <style>
-             .header_logo_section {
-                height: 28mm;
-                margin: 0 0 5mm 0;
-                padding: 5px;
-			    overflow: hidden;
-            }
-            .header_logo_section_otherpages {
-                height: 28mm;
-                margin: 0;
-                padding: 5px;
-			    overflow: hidden;
-            }
-            .header-image {
-                max-width: 100%;
-                height: 18mm;
-            }
-
-            .header_logo {
-                width: 300px;
-                height: 18mm;
-                margin-left: 10px;
-                padding: 0;
-                display: table;
-                vertical-align: bottom;
-            }
-        </style>
-    </head>
-    <body onload="setHeader()">
-		<div class="container-fluid" id="firstPage">
-			<div class="header_logo">
-			    <img class="header-image" src="{{Report_Logo}}">
-			</div>
-            <div class="col-xs-6">
-				<span style='font-size: 10px;'>Retur: {{ReturnAddress}}</span>
-			</div>
-            <div class="col-xs-6">
-			</div>
-		</div>
-	</body>
+    <style>
+      .header_logo_section {
+        height: 28mm;
+        margin: 0 0 5mm 0;
+        padding: 5px;
+        overflow: hidden;
+      }
+      .header_logo_section_otherpages {
+        height: 28mm;
+        margin: 0;
+        padding: 5px;
+        overflow: hidden;
+      }
+      .header_logo {
+        width: 200px;
+        height: 18mm;
+        margin-left: 10px;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        background: url('{{Report_Logo}}') no-repeat center;
+        background-size: contain;
+      }
+    </style>
+  </head>
+  <body onload="setHeader()">
+    <div class="container-fluid" id="firstPage">
+      <div class="header_logo"></div>
+      <div class="col-xs-6">
+        <span style="font-size: 10px;">Retur: {{ReturnAddress}}</span>
+      </div>
+      <div class="col-xs-6">
+      </div>
+    </div>
+  </body>
 </html>
