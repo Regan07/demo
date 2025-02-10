@@ -191,4 +191,12 @@ namespace Avalia.Urdal.BLL.Models
         public bool ChecklistIdExists { get; set; }
         public bool ControlTypeExists { get; set; }
     }
+
+    public class ModuleHaveBookingRequest
+    {
+        public int EquipmentId { get; set; }
+        public int CustomerId { get; set; }
+        public int? FacilityId { get; set; }
+        public string ZipCode { get; set; }
+    }
 }

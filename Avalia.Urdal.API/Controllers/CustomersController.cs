@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<DBAuditLog> _dbAuditLogRepo;
+        private readonly IBookingServices _bookingServices;
 
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -67,7 +68,8 @@ namespace Avalia.Urdal.API.Controllers
             IModuleFolderServices moduleFolderServices,
             ICustomerService customerServiceRepository,
             IAuthServices authServices,
-            IDBRepository<DBAuditLog> dbAuditLogRepo)
+            IDBRepository<DBAuditLog> dbAuditLogRepo,
+            IBookingServices bookingServices)
         {
             _customerAddressRepository = customerAddressRepository;
             _loggerManager = loggerManager;
@@ -84,6 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
             _dbAuditLogRepo = dbAuditLogRepo;
+            _bookingServices = bookingServices;
         }
 
 
@@ -626,6 +629,20 @@ namespace Avalia.Urdal.API.Controllers
         {
             await syncAllUnSyncedToPO();
             return true;
+        }
+
+        [HttpPost]
+        [Route("have_active_booking")]
+        public async Task<ActionResult<bool>> HaveActiveBooking(ModuleHaveBookingRequest request)
+        {
+            return await _bookingServices.HaveActiveBooking((int)ModuleIdConstants.CUSTOMER, request.CustomerId, 0, request.ZipCode);
+        }
+
+        [HttpPost]
+        [Route("cancel_active_booking/{id}")]
+        public async Task<ActionResult<bool>> CancelActiveBooking(int id)
+        {
+            return await _bookingServices.CancelActiveBooking((int)ModuleIdConstants.CUSTOMER, id);
         }
 
         private async Task syncAllUnSyncedToPO()
