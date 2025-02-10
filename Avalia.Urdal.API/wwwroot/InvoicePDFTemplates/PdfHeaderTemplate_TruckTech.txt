@@ -39,12 +39,12 @@
       .header_logo {
         width: 200px;
         height: 18mm;
-        margin-left: 10px;
+        margin-left: 17px;
         padding: 0;
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
-        background: url('{{Report_Logo}}') no-repeat center;
+        background: url('{{Report_Logo}}') no-repeat bottom;
         background-size: contain;
       }
     </style>
