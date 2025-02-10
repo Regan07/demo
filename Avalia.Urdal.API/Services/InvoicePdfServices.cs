@@ -977,9 +977,13 @@ namespace Avalia.Urdal.API.Services
             string htmlContent = content;
             PdfConvert pdfConvert = new PdfConvert();
             string invoiceTemplateHeaderFileName = "PdfHeaderTemplate.txt";
-            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM)
+            if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM ||
+                    Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH ||
+                    Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL ||
+                    Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER ||
+                    Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM)
             {
-                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_Anheim.txt";
+                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_Trucktech.txt";
             }
             else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN)
             {
@@ -1008,18 +1012,6 @@ namespace Avalia.Urdal.API.Services
             else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA)
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_UrdKlima.txt";
-            }
-            else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL)
-            {
-                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_DF_Rental.txt";
-            }
-            else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER)
-            {
-                invoiceTemplateHeaderFileName = "PDFHeaderTemplate_Private.txt";
-            }
-            else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM)
-            {
-                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_Trucktech.txt";
             }
 
             var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateHeaderFileName;
@@ -2489,7 +2481,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3' style='margin-top: 3mm;'>
+                          <div class='row mb-3' style='margin-top: 3.5mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
