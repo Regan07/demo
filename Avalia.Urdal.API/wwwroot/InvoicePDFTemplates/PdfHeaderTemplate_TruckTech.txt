@@ -37,19 +37,18 @@
 			    overflow: hidden;
             }
             .header-image {
-            	max-height: 100%;
-                width: auto;
-                object-fit: contain;
+                max-width: 100%;
+                height: 18mm;
             }
-		    .header_logo {
-			    width: 200px;
-			    height: 18mm;
+
+            .header_logo {
+                width: 300px;
+                height: 18mm;
                 margin-left: 10px;
                 padding: 0;
-                display: flex;
-                flex-direction: column;
-                justify-content: flex-end;
-		    }
+                display: table;
+                vertical-align: bottom;
+            }
         </style>
     </head>
     <body onload="setHeader()">
