@@ -233,6 +233,16 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                if (order.Our_Reference != null && order.Our_Reference != 0)
+                {
+                    // Get the user vismaid from digitool and map it with Visma
+                    var ourReference = await _userRepository.GetById((int)order.Our_Reference);
+                    if (ourReference != null)
+                    {
+                        lakksOrder.OurReference = ourReference.Name;
+                    }
+                }
+
                 if (order.Contact_Id != null)
                 {
                     // Get the contact vismaid from digitool and map it with Visma
