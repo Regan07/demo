@@ -595,6 +595,33 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_next_inspection_date_by_inspection/{inspection_id}/{inspection_date}")]
+        public async Task<DateTime> GetNextInspectioDateByInspection(
+            [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepo,
+            int inspection_id, DateTime inspection_date)
+        {
+            var inspectionObj = await _dbRepository.GetById(inspection_id);
+            if (inspectionObj == null)
+            {
+                throw new Exception("Inspection not found!");
+            }
+
+            var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
+            if (equipmentObj == null)
+            {
+                throw new Exception("Equipment not found!");
+            }
+
+            var inspectionType = await inspectionControlTypeRepo.GetById(inspectionObj.TypeId ?? 0);
+            if (inspectionType == null)
+            {
+                throw new Exception("Inspection type is not found!");
+            }
+
+            return await _inspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionType, inspection_date);
+        }
+
+        [HttpGet]
         [Route("get_next_inspection_date/{equipment_id}/{inspection_type_id}/{inspection_date}")]
         public async Task<DateTime> GetNextInspectioDate(
             [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepo,
