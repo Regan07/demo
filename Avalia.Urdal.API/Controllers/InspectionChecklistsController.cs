@@ -336,6 +336,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Defect2TotalCount = checklistObj.Defect2TotalCount;
                     obj.DefectCounts = checklistObj.DefectCounts;
                     obj.DefectsApproved = checklistObj.DefectsApproved;
+                    obj.Defects1Approved = checklistObj.Defects1Approved;
+                    obj.Defects2Approved = checklistObj.Defects2Approved;
                     obj.Is_Approved = checklistObj.Is_Approved;
                     if (checklistObj.MachineServiceRadioStatus != null) obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
