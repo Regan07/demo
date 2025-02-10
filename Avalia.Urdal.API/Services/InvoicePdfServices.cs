@@ -2089,11 +2089,7 @@ namespace Avalia.Urdal.API.Services
                   <div class='container-fluid'>
                     <div class='row'>
                       <div class='col-xs-6 pl-0'>
-<<<<<<< HEAD
-                        <div class='col-xs-12 customer-address' style='margin-top: 15mm;'>
-=======
                         <div class='col-xs-12 customer-address' style='margin-top: 3.8mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                           <br>
                           <div class='col-xs-12'>
                             <h4>" + payload.CustomerObjData.Name + @"</h4>
@@ -2493,11 +2489,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-<<<<<<< HEAD
-                          <div class='row mb-3' style='margin-top: 15mm;'>
-=======
                           <div class='row mb-3' style='margin-top: 3mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -2891,11 +2883,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-<<<<<<< HEAD
-                          <div class='row mb-3' style='margin-top: 15mm;'>
-=======
                           <div class='row mb-3' style='margin-top: 3.5mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -3323,11 +3311,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-<<<<<<< HEAD
-                          <div class='row mb-3' style='margin-top: 15mm;'>
-=======
                           <div class='row mb-3' style='margin-top: 3.3mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -4491,11 +4475,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-<<<<<<< HEAD
-                          <div class='row mb-3' style='margin-top: 15mm;'>
-=======
                           <div class='row mb-3' style='margin-top: 3.7mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -4872,11 +4852,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-<<<<<<< HEAD
-                          <div class='row mb-3'  style='margin-top: 15mm;'>
-=======
                           <div class='row mb-3' style='margin-top: 3.5mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -5239,11 +5215,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='row'>
                             <div class='col-xs-6'>
                             <br>
-<<<<<<< HEAD
-                            <div class='col-xs-12 p-0 section-border pb-2 customer-address' style='margin-top: 15mm;'>
-=======
                             <div class='col-xs-12 p-0 section-border pb-2 customer-address' style='margin-top: 3mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                                 <div class='col-xs-12 pl-3'>
                                 <h4>" + payload.CustomerObjData.Name + @"</h4>
                                 </div>
@@ -5649,11 +5621,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='row'>
                             <div class='col-xs-6'>
                             <br>
-<<<<<<< HEAD
-                            <div class='col-xs-12 p-0 section-border pb-2 customer-address' style='margin-top: 11mm;'>
-=======
                             <div class='col-xs-12 p-0 section-border pb-2 customer-address' style='margin-top: 3.3mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                                 <div class='col-xs-12 pl-3'>
                                 <h4>" + payload.CustomerObjData.Name + @"</h4>
                                 </div>
@@ -6075,7 +6043,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3' style='margin-top: 15mm;'>
+                          <div class='row mb-3'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address' style='margin-top: 3.5mm;'>
                                 <div class='col-xs-12'>
@@ -6471,11 +6439,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-<<<<<<< HEAD
-                          <div class='row mb-3' style='margin-top: 15mm;'>
-=======
                           <div class='row mb-3' style='margin-top: 4mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -7308,11 +7272,7 @@ namespace Avalia.Urdal.API.Services
                             </div>
                           </div>
                           <div class='row'>
-<<<<<<< HEAD
-                            <div class='col-xs-6 noso_info' style='margin-top: -1.45mm;'>
-=======
                             <div class='col-xs-6 noso_info' style='margin-top: -4.7mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                               <h4>{TranslationHelper.GetTextByTranslationKey("message.orders.invoiceAddress", locale, allTranslations)}</h4>
                               <div class='information-box address-box'>
                                 <h4>{payload.CustomerName ?? "&nbsp;"}</h4>
@@ -7322,11 +7282,7 @@ namespace Avalia.Urdal.API.Services
                                 <h4>{payload.CustomerAddressObjData.Country ?? "&nbsp;"}</h4>
                               </div>
                             </div>
-<<<<<<< HEAD
-                            <div class='col-xs-6 noso_info' style='margin-top: -1.45mm;'>
-=======
                             <div class='col-xs-6 noso_info' style='margin-top: -4.7mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                               <h4>{TranslationHelper.GetTextByTranslationKey("message.orders.deliveryAddress", locale, allTranslations)}</h4>
                               <div class='information-box address-box'>
                                 <h4>{payload.OrderCustomerName ?? "&nbsp;"}</h4>
@@ -8134,11 +8090,7 @@ namespace Avalia.Urdal.API.Services
                         <body>
                         <div class='container-fluid'>
                         <div class='row'>
-<<<<<<< HEAD
-                            <div class='col-xs-6' style='margin-top: 19mm;'>
-=======
                             <div class='col-xs-6' style='margin-top: 11mm;'>
->>>>>>> feaute/24831_pdf_final_changes
                                 <div class='col-xs-12 p-0 pb-2 customer-address'>
                                     <div class='col-xs-12 pl-3'>
                                     <b>" + translation.shipToAddress + @"</b>
