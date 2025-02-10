@@ -7943,6 +7943,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? NotificationTemplateEmailId { get; set; }
         public virtual DateTime? NotificationTime { get; set; }
         public virtual bool? NotificationSent { get; set; }
+        public virtual bool? NotifyBySMS2 { get; set; }
+        public virtual bool? NotifyByEmail2 { get; set; }
+        public virtual int? NotificationTemplateSMSId2 { get; set; }
+        public virtual int? NotificationTemplateEmailId2 { get; set; }
+        public virtual DateTime? NotificationTime2 { get; set; }
+        public virtual bool? NotificationSent2 { get; set; }
         public virtual int? TotalNotificationEmailCount { get; set; }
         public virtual int? TotalNotificationSMSCount { get; set; }
         public virtual int? TotalNotificationSMSInvoiced { get; set; }
@@ -7971,6 +7977,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CustomerId { get; set; }
         public virtual int? RecordId { get; set; }
         public virtual int? HangfireJobId { get; set; }
+        public virtual int? HangfireJobId2 { get; set; }
         public virtual int? NotificationId { get; set; }
         public virtual string BookingLink { get; set; }
         public virtual DateTime? BookingLinkViewed { get; set; }
