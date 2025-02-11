@@ -780,6 +780,13 @@ namespace Avalia.Urdal.API.Controllers
                         inspectionStatus = overwriteStatus;
                     }
 
+                    if (preCheck)
+                    {
+                        InspectionDetailViewModel model = new InspectionDetailViewModel();
+                        model.Status = inspectionStatus;
+                        return model;
+                    }
+
                     var newObj = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", newObj.Id);
