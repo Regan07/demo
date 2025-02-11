@@ -3723,3 +3723,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrd
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'shipmentMethod', N'Shipment Method', N'Levereringsform', N'Shipment Method', N'Shipment Method')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'plannedReceiptDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'plannedReceiptDate', N'Planned Receipt Date', N'Planlagt mottaksdato', N'Planned Receipt Date', N'Planned Receipt Date')
+END;
