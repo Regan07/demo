@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
+        private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> usersRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
+            IDBRepository<CostAccount> costAccountsRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<CurrencyList> currencyListRepository,
@@ -94,6 +96,7 @@ namespace Avalia.Urdal.API.Services
             _workTypeManipulations = workTypeManipulations;
             _systemConfigurationRepository = systemConfigurationRepository;
             _salesAccountRepository = salesAccountRepository;
+            _costAccountsRepository = costAccountsRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _productTaxRepository = productTaxRepository;
             _invoicePdfServices = invoicePdfServices;
@@ -1295,6 +1298,14 @@ namespace Avalia.Urdal.API.Services
                 {
                     defaultSaleAccount = allSaleAccounts.FirstOrDefault();
                 }
+
+                var allCostAccounts = await _costAccountsRepository.GetAll();
+                var defaultCostAccount = allCostAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (defaultCostAccount == null)
+                {
+                    defaultCostAccount = allCostAccounts.FirstOrDefault();
+                }
+
                 var allProductTaxes = await _productTaxRepository.GetAll();
 
                 //var section = _configuration.GetSection("PowerOfficeVatIdAndPercentageMapping");
@@ -1306,6 +1317,7 @@ namespace Avalia.Urdal.API.Services
                 var invoiceItems = await _dBProcedureRepository.GetInvoiceItemsForERPSync(dynamicParameters);
                 foreach (var item in invoiceItems)
                 {
+                    //make sure the saleaccount number is set
                     if ((item.SaleAccountNumber == null || item.SaleAccountNumber == 0))
                     {
                         if (defaultSaleAccount != null)
@@ -1317,6 +1329,20 @@ namespace Avalia.Urdal.API.Services
                             throw new Exception("Cannot proceed. No default Konto found to be set!");
                         }
                     }
+
+                    //make sure the costaccount numebr is set
+                    if ((item.CostAccountNumber == null || item.CostAccountNumber == 0))
+                    {
+                        if (defaultCostAccount != null)
+                        {
+                            item.CostAccountNumber = defaultCostAccount.AccountNumber;
+                        }
+                        else
+                        {
+                            throw new Exception("Cannot proceed. No default Cost account found to be set!");
+                        }
+                    }
+
                 }
 
 
@@ -1532,99 +1558,123 @@ namespace Avalia.Urdal.API.Services
 
                     foreach (var item in invoiceItems)
                     {
-                        OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
+                        OutgoingInvoiceVoucherLine saleAccountLineInvoiceItem = new OutgoingInvoiceVoucherLine();
 
-                        string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
-                        if (!string.IsNullOrEmpty(External_Id))
+                        //set sale account line
                         {
-                            var poProductId = CommonHelper.ParseStringToLong(External_Id);
-                            if (poProductId != 0)
+
+                            string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
+                            if (!string.IsNullOrEmpty(External_Id))
                             {
-                                var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
-                                if (powerOfficeProductObj != null)
+                                var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                if (poProductId != 0)
                                 {
-                                    invoiceItem.ProductCode = powerOfficeProductObj.Code;
-                                    invoiceItem.Description = item.Description;
-                                }
-                                else
-                                {
-                                    try
+                                    var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
+                                    if (powerOfficeProductObj != null)
                                     {
-                                        var poProduct = api.Product.Get(poProductId);
-                                        if (poProduct != null)
+                                        saleAccountLineInvoiceItem.ProductCode = powerOfficeProductObj.Code;
+                                        saleAccountLineInvoiceItem.Description = item.Description;
+                                    }
+                                    else
+                                    {
+                                        try
                                         {
-                                            invoiceItem.ProductCode = poProduct.Code;
-                                            invoiceItem.Description = item.Description;
+                                            var poProduct = api.Product.Get(poProductId);
+                                            if (poProduct != null)
+                                            {
+                                                saleAccountLineInvoiceItem.ProductCode = poProduct.Code;
+                                                saleAccountLineInvoiceItem.Description = item.Description;
+                                            }
+                                        }
+                                        catch
+                                        {
+
                                         }
                                     }
-                                    catch
-                                    {
-
-                                    }
                                 }
+
                             }
-
-                        }
-                        else if (!string.IsNullOrEmpty(item.Description))
-                        {
-                            invoiceItem.Description = item.Description;
-                        }
-
-                        invoiceItem.UnitCostPrice = item.Net_Price ?? 0;
-                        invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
-                        invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                        if (item.Discount == 100)
-                        {
-                            //if only the discount is = 100 % then do this, since it creates issue while syncing
-                            invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
-                        }
-                        else
-                        {
-                            invoiceItem.DiscountPercent = item.Discount ?? 0;
-                        }
-                        long accountCode = item.SaleAccountNumber ?? 0;
-                        //string vatCode = _powerOfficeConfiguration.VatCode;
-
-                        //if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-                        //{
-                        //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
-                        //    vatCode = _powerOfficeConfiguration.CreditVatCode;
-                        //}
-                        invoiceItem.AccountCode = accountCode;//
-                        if (item.VatCode != null)
-                        {
-                            invoiceItem.VatCode = item.VatCode.ToString();
-                        }
-                        else if (item.Vat != null)
-                        {
-                            var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
-                            if (saleAccountObj != null)
+                            else if (!string.IsNullOrEmpty(item.Description))
                             {
-                                List<int> vatIds = new List<int>();
-                                if (saleAccountObj.VatId != null)
+                                saleAccountLineInvoiceItem.Description = item.Description;
+                            }
+
+                            saleAccountLineInvoiceItem.UnitCostPrice = item.Net_Price ?? 0;
+                            saleAccountLineInvoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
+                            saleAccountLineInvoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                            if (item.Discount == 100)
+                            {
+                                //if only the discount is = 100 % then do this, since it creates issue while syncing
+                                saleAccountLineInvoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
+                            }
+                            else
+                            {
+                                saleAccountLineInvoiceItem.DiscountPercent = item.Discount ?? 0;
+                            }
+                            long accountCode = item.SaleAccountNumber ?? 0;
+                            //string vatCode = _powerOfficeConfiguration.VatCode;
+
+                            //if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                            //{
+                            //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
+                            //    vatCode = _powerOfficeConfiguration.CreditVatCode;
+                            //}
+                            saleAccountLineInvoiceItem.AccountCode = accountCode;//
+                            if (item.VatCode != null)
+                            {
+                                saleAccountLineInvoiceItem.VatCode = item.VatCode.ToString();
+                            }
+                            else if (item.Vat != null)
+                            {
+                                var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
+                                if (saleAccountObj != null)
                                 {
-                                    vatIds.Add((int)saleAccountObj.VatId);
-                                }
-                                if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
-                                {
-                                    var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
-                                    if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                    List<int> vatIds = new List<int>();
+                                    if (saleAccountObj.VatId != null)
                                     {
-                                        vatIds.AddRange(relatedVatCodes);
+                                        vatIds.Add((int)saleAccountObj.VatId);
                                     }
-                                }
-                                if (vatIds.Count > 0)
-                                {
-                                    var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
-                                    if (taxObj != null && taxObj.VatCode != null)
+                                    if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
                                     {
-                                        invoiceItem.VatCode = taxObj.VatCode.ToString();
+                                        var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
+                                        if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                        {
+                                            vatIds.AddRange(relatedVatCodes);
+                                        }
+                                    }
+                                    if (vatIds.Count > 0)
+                                    {
+                                        var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
+                                        if (taxObj != null && taxObj.VatCode != null)
+                                        {
+                                            saleAccountLineInvoiceItem.VatCode = taxObj.VatCode.ToString();
+                                        }
                                     }
                                 }
                             }
+
+                            lines.Add(saleAccountLineInvoiceItem);
                         }
 
-                        lines.Add(invoiceItem);
+                        //set cost account line
+                        {
+                            if(item.CostAccountId != null && item.CostAccountId != 0)
+                            {
+                                OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
+
+                                invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                                invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+
+                                invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
+                                invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                long accountCode = item.CostAccountNumber ?? 0;
+                                invoiceItem.AccountCode = accountCode;//
+                                invoiceItem.VatCode = "0";
+
+                                lines.Add(invoiceItem);
+                            }
+                            
+                        }
                     }
                 }
 
