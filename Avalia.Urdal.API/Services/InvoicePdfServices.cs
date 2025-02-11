@@ -1030,10 +1030,12 @@ namespace Avalia.Urdal.API.Services
             string comments = string.Empty;
             string orderNumber = string.Empty;
             string customerNumber = string.Empty;
+            string customerName = string.Empty;
             string invoiceDate = string.Empty;
             if (invoiceObj != null)
             {
                 invoiceNumber = invoiceObj.Number.ToString();
+                customerName = (invoiceCustomerData != null && invoiceCustomerData.Name != null) ? invoiceCustomerData.Name.ToString() : string.Empty;
                 comments = invoiceObj.Comments;
                 orderNumber = invoiceObj.Number.ToString();
                 customerNumber = (invoiceCustomerData != null && invoiceCustomerData.Custom_Number != null) ? invoiceCustomerData.Custom_Number.ToString() : string.Empty;
@@ -1053,6 +1055,7 @@ namespace Avalia.Urdal.API.Services
             }
             headerText = headerText.Replace("{{ReturnAddress}}", commonSettingForInvoiceRendering.Post_Address);
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
+            headerText = headerText.Replace("{{invoice_customer_name}}", customerName);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
 
 
