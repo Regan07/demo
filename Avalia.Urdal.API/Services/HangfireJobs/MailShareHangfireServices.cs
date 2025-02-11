@@ -1042,7 +1042,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
             body = body.Replace("{standard_footer}", standardFooter);
 
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, null);
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
 
             //add notification
             await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
@@ -1057,7 +1057,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await _inspectionRepository.Update(inspection);
 
                     //log the mail sent history
-                    await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INSPECTION, inspection.Id, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, mailId, 0, null, 0);
+                    await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INSPECTION, inspection.Id, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, mailId, 0, null, 0);
                 }
             }
         }
