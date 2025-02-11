@@ -32,7 +32,7 @@
             </div>
             <div class="col-xs-6" style="margin-top: 1%;">
                 <div style="margin-left: -2%;">
-                    <img class="img-responsive pull-right" width="125" height="65" src="https://nosonew.apphouse.no/img/logo.6cffbd7f.png">
+                    <img class="img-responsive pull-right" width="125" height="65" src="https://images.squarespace-cdn.com/content/v1/638888d716df8a5558d2bfae/2346d174-55d4-4ee7-9c99-d3b976a825ec/noso_logo-1.png?format=1500w">
                 </div>
             </div>
         </div>
