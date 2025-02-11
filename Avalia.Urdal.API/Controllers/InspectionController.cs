@@ -599,86 +599,8 @@ namespace Avalia.Urdal.API.Controllers
             return await inspectionServices.InspectionHasMachineServiceChecklists(id);
         }
 
-        [HttpPost("prefinalize_inspection/{id}")]
-        public async Task<ActionResult<Inspection>> PreFinalizeInspection(int id, string overwriteStatus,
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IInspectionServices inspectionServices)
-        {
-            var existingObj = await _dbRepository.GetById(id);
-            if (existingObj != null)
-            {
-                // check if inspection has checklist
-                var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
-                if (inspectionChecklists != null && inspectionChecklists.Any())
-                {
-                    var userId = _authServices.GetUserId();
-                    existingObj.isFinalized = true;
-                    // Set status based on the checklist's defect status
-                    string inspectionStatus = string.Empty;
-
-                    var havingDefects3 = inspectionChecklists.Any(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
-                    var havingDefects1Or2 = inspectionChecklists.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
-                                                                                        || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
-
-                    var havingDefects = havingDefects1Or2 || havingDefects3;
-
-                    if (havingDefects) // One or more checklist has defects
-                    {
-                        var isAllDefectsApproved = inspectionChecklists.All(x => x.DefectCounts == x.DefectsApproved);
-                        if (havingDefects3 && !isAllDefectsApproved)
-                        {
-                            inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
-                        }
-                        else
-                        {
-                            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
-
-                            if (havingDefects1Or2)
-                            {
-                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
-                            }
-                        }
-                    }
-                    else // No defects in checklists
-                    {
-                        bool isAllAreYes = inspectionChecklists.All(x => !string.IsNullOrEmpty(x.MachineServiceRadioStatus) && string.Equals(x.MachineServiceRadioStatus, "Ja", StringComparison.OrdinalIgnoreCase));
-                        if (isAllAreYes)
-                        {
-                            inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
-                        }
-                    }
-
-                    var statusNotCompletedChecklists = inspectionChecklists.Any(x => string.IsNullOrEmpty(x.MachineServiceRadioStatus) || (string.Equals(x.MachineServiceRadioStatus, "Nei", StringComparison.OrdinalIgnoreCase)));
-                    if (statusNotCompletedChecklists)
-                    {
-                        inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
-                    }
-
-                    if (string.IsNullOrEmpty(inspectionStatus))
-                    {
-                        //if no state was found, then set it to not approved
-                        inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
-                    }
-
-                    // this is to make sure if it is not machineservice checklist, then set the value from user.
-                    if (!string.IsNullOrEmpty(overwriteStatus))
-                    {
-                        inspectionStatus = overwriteStatus;
-                    }
-
-                    existingObj.Status = inspectionStatus;
-                    return existingObj;
-                }
-                else return StatusCode(204); // No checklist found for the inspection.
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
-
         [HttpPost("finalize_inspection/{id}")]
-        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id, string overwriteStatus,
+        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id, string overwriteStatus, bool preCheck,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IInspectionServices inspectionServices)
         {
@@ -781,6 +703,13 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     existingObj.Status = inspectionStatus;
+
+                    if (preCheck)
+                    {
+                        InspectionDetailViewModel model = new InspectionDetailViewModel();
+                        model.Status = inspectionStatus;
+                        return model;
+                    }
 
                     if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
                     {
