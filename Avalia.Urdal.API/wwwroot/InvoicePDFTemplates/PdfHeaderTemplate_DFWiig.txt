@@ -24,13 +24,13 @@
         </script>
 		<style>
 		.header_logo_section {
-            height: 22mm;
+            height: 28mm;
             margin: 0 0 5mm 0;
             padding: 5px;
 			overflow: hidden;
         }
 		.header_logo_section_otherpages {
-            height: 22mm;
+            height: 28mm;
             margin: 0;
             padding: 5px;
 			overflow: hidden;

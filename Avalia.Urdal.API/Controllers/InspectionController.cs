@@ -30,6 +30,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Azure;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -517,6 +518,9 @@ namespace Avalia.Urdal.API.Controllers
 
             await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
 
+            // #25124 fix
+            await dBProcedureRepository.UpdateEquipmentLastVisitFromInspection(newObj.EquipmentId ?? 0);
+
             return newObj;
         }
 
@@ -588,6 +592,33 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return inspectionObj;
+        }
+
+        [HttpGet]
+        [Route("get_next_inspection_date_by_inspection/{inspection_id}/{inspection_date}")]
+        public async Task<DateTime> GetNextInspectioDateByInspection(
+            [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepo,
+            int inspection_id, DateTime inspection_date)
+        {
+            var inspectionObj = await _dbRepository.GetById(inspection_id);
+            if (inspectionObj == null)
+            {
+                throw new Exception("Inspection not found!");
+            }
+
+            var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
+            if (equipmentObj == null)
+            {
+                throw new Exception("Equipment not found!");
+            }
+
+            var inspectionType = await inspectionControlTypeRepo.GetById(inspectionObj.TypeId ?? 0);
+            if (inspectionType == null)
+            {
+                throw new Exception("Inspection type is not found!");
+            }
+
+            return await _inspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionType, inspection_date);
         }
 
         [HttpGet]
@@ -708,24 +739,19 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (havingDefects1Or2)
                             {
-                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                var isAllDefects1Approved = inspectionChecklists.All(x => x.Defect1TotalCount == x.Defects1Approved);
+                                var isAllDefects2Approved = inspectionChecklists.All(x => x.Defects2Approved == x.Defects2Approved);
+
+                                if (isAllDefects1Approved && isAllDefects2Approved)
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                                }
+                                else
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                }
                             }
                         }
-                        //inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
-
-                        //if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                        //{
-                        //    if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                        //    {
-                        //        var isHavingSmallDefects = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
-                        //                                                                || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
-
-                        //        if (isHavingSmallDefects)
-                        //        {
-                        //            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
-                        //        }
-                        //    }
-                        //}
                     }
                     else // No defects in checklists
                     {

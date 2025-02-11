@@ -128,10 +128,10 @@ namespace Avalia.Urdal.API.Services
             return _powerOfficeConfiguration;
         }
 
-        public async Task<bool> TestPO()
-        {
-            return await Test();
-        }
+        //public async Task<bool> TestPO()
+        //{
+        //    return await Test();
+        //}
 
         public async Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer)
         {
@@ -253,10 +253,10 @@ namespace Avalia.Urdal.API.Services
             return await deleteContactPerson(contact);
         }
 
-        public async Task<bool> ReadProducts()
-        {
-            return await GetProducts();
-        }
+        //public async Task<bool> ReadProducts()
+        //{
+        //    return await GetProducts();
+        //}
         public async Task<bool> checkProductNumberExist(string productnumber)
         {
             return await checkProductNumberIsExist(productnumber);
@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Services
             foreach (HourReportsByEmployee hourReport in hours)
             {
                 var userObj = allUsers.FirstOrDefault(x => x.Id == hourReport.EmployeeId);
-                if(userObj == null)
+                if (userObj == null)
                 {
                     throw new Exception("User is not found!");
                 }
@@ -344,19 +344,19 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception($"PowerOffice code not found for the user {hourReport.EmployeeName}");
                 }
                 string userDepartmentCode = string.Empty;
-                if(userObj.PowerOfficeDepartmentCodeId != null)
+                if (userObj.PowerOfficeDepartmentCodeId != null)
                 {
                     var powerOfficeDepartmentObj = powerOfficeDepartments.FirstOrDefault(x => x.Id == userObj.PowerOfficeDepartmentCodeId);
-                    if(powerOfficeDepartmentObj != null)
+                    if (powerOfficeDepartmentObj != null)
                     {
                         userDepartmentCode = powerOfficeDepartmentObj.Code;
                     }
                 }
-                if(string.IsNullOrEmpty(userDepartmentCode))
+                if (string.IsNullOrEmpty(userDepartmentCode))
                 {
                     throw new Exception($"PO deparment code is not found for the user {hourReport.EmployeeName}");
                 }
-                
+
                 string userPONumber = userIntegrationRefObj.PowerOfficeId;
 
                 foreach (var hourReportPerOrder in hourReport.Orders)
@@ -393,7 +393,7 @@ namespace Avalia.Urdal.API.Services
 
                         //date from timelog, length = 6
                         string dateString = string.Empty;
-                        if(hourEntry.Start_Date != null)
+                        if (hourEntry.Start_Date != null)
                         {
                             dateString = hourEntry.Start_Date.Value.ToString("ddMMyy");
                         }
@@ -415,7 +415,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-                // Create the file
+            // Create the file
             File.WriteAllText(filePath, stringBuilder.ToString(), Encoding.UTF8);
 
             return filePath;
@@ -583,23 +583,47 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> DeleteCustomersOnPo(List<DAL.Models.Customer> customers)
         {
             var api = await Authenticate();
-            var customerList = api.Customer.Get().ToList();
-            var supplierList = api.Supplier.Get().ToList();
             foreach (var customer in customers)
             {
-                GoApi.Party.Customer deleteCustomerObj = customerList.FirstOrDefault(x => x.Id.ToString() == customer.External_Id);
-                if (deleteCustomerObj != null)
+                if (!string.IsNullOrEmpty(customer.External_Id))
                 {
-                    api.Customer.Delete(deleteCustomerObj);
-                }
-                else
-                {
-                    Supplier deleteSupplierObj = supplierList.FirstOrDefault(x => x.Id.ToString() == customer.External_Id);
-                    if (deleteSupplierObj != null)
+                    var poId = CommonHelper.ParseStringToLong(customer.External_Id);
+                    if (poId != 0)
                     {
-                        api.Supplier.Delete(deleteSupplierObj);
+                        bool isDeleted = false;
+                        try
+                        {
+                            GoApi.Party.Customer deleteCustomerObj = api.Customer.Get(poId);
+                            if (deleteCustomerObj != null)
+                            {
+                                api.Customer.Delete(deleteCustomerObj);
+                                isDeleted = true;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+
+                        }
+
+                        if (!isDeleted)
+                        {
+                            try
+                            {
+                                GoApi.Party.Supplier deleteSupplierObj = api.Supplier.Get(poId);
+                                if (deleteSupplierObj != null)
+                                {
+                                    api.Supplier.Delete(deleteSupplierObj);
+                                    isDeleted = true;
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+
+                            }
+                        }
                     }
                 }
+
             }
             return true;
         }
@@ -839,10 +863,10 @@ namespace Avalia.Urdal.API.Services
             if (order.ProjectLead_Id != null && order.ProjectLead_Id != 0)
             {
                 var userIntegrationRefObj = await _userIntegrationReferenceRepository.GetSingle(x => x.UserId == (int)order.ProjectLead_Id);
-                if(userIntegrationRefObj != null && !string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
+                if (userIntegrationRefObj != null && !string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
                 {
                     var powerOfficeCode = CommonHelper.ParseStringToLong(userIntegrationRefObj.PowerOfficeId);
-                    if(powerOfficeCode != 0)
+                    if (powerOfficeCode != 0)
                     {
                         newProject.ProjectManagerCode = powerOfficeCode;
                     }
@@ -1504,7 +1528,7 @@ namespace Avalia.Urdal.API.Services
                 if (invoiceItems != null && invoiceItems.Count() > 0 && outgoingInvoice != null)
                 {
                     // var products = _productManipulations.GetAll();
-                    List<GoApi.Products.Product> powerOfficeProducts = null;
+                    var powerOfficeProducts = api.Product.Get();
 
                     foreach (var item in invoiceItems)
                     {
@@ -1513,22 +1537,18 @@ namespace Avalia.Urdal.API.Services
                         string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
                         if (!string.IsNullOrEmpty(External_Id))
                         {
-                            if (powerOfficeProducts == null)
+                            var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                            if (poProductId != 0)
                             {
-                                powerOfficeProducts = api.Product.Get().ToList();
-                            }
-                            var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id.ToString() == External_Id);
-                            if (powerOfficeProductObj != null)
-                            {
-                                invoiceItem.ProductCode = powerOfficeProductObj.Code;
-                                invoiceItem.Description = item.Description;
-                            }
-                            else
-                            {
-                                try
+                                var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
+                                if (powerOfficeProductObj != null)
                                 {
-                                    var poProductId = CommonHelper.ParseStringToLong(External_Id);
-                                    if (poProductId != 0)
+                                    invoiceItem.ProductCode = powerOfficeProductObj.Code;
+                                    invoiceItem.Description = item.Description;
+                                }
+                                else
+                                {
+                                    try
                                     {
                                         var poProduct = api.Product.Get(poProductId);
                                         if (poProduct != null)
@@ -1537,13 +1557,13 @@ namespace Avalia.Urdal.API.Services
                                             invoiceItem.Description = item.Description;
                                         }
                                     }
+                                    catch
+                                    {
 
-                                }
-                                catch
-                                {
-
+                                    }
                                 }
                             }
+
                         }
                         else if (!string.IsNullOrEmpty(item.Description))
                         {
@@ -1799,14 +1819,14 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> GetProducts()
         {
             var api = await Authenticate();
-            var productList = api.Product.Get().ToList();
+            var productList = api.Product.Get();
             return true;
         }
 
         private async Task<bool> checkProductNumberIsExist(string productnumber)
         {
             var api = await Authenticate();
-            var productList = api.Product.Get().ToList().FirstOrDefault(x => x.Code == productnumber);
+            var productList = api.Product.Get().FirstOrDefault(x => x.Code == productnumber);
             if (productList == null)
             {
                 return true;
@@ -1827,30 +1847,34 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> RemoveProduct(DAL.Models.Product product)
         {
             var api = await Authenticate();
-            var productList = api.Product.Get().ToList();
-            var getProduct = productList.FirstOrDefault(x => x.Id.ToString() == product.External_Id);
-            if (getProduct != null)
+            var productList = api.Product.Get();
+            var poProductId = CommonHelper.ParseStringToLong(product.External_Id);
+            if(poProductId != 0)
             {
-                return api.Product.Delete(getProduct);
+                var getProduct = productList.FirstOrDefault(x => x.Id == poProductId);
+                if (getProduct != null)
+                {
+                    return api.Product.Delete(getProduct);
+                }
             }
-            else
-            {
-                return false;
-            }
+            return false;
         }
 
         private async Task<bool> RemoveProducts(List<DAL.Models.Product> products)
         {
             var api = await Authenticate();
-            var productList = api.Product.Get().ToList();
+            var productList = api.Product.Get();
             foreach (var product in products)
             {
-                var getProduct = productList.FirstOrDefault(x => x.Id.ToString() == product.External_Id);
-                if (getProduct != null)
+                var poProductId = CommonHelper.ParseStringToLong(product.External_Id);
+                if (poProductId != 0)
                 {
-                    api.Product.Delete(getProduct);
+                    var getProduct = productList.FirstOrDefault(x => x.Id == poProductId);
+                    if (getProduct != null)
+                    {
+                        api.Product.Delete(getProduct);
+                    }
                 }
-
             }
             return true;
         }
@@ -1858,15 +1882,20 @@ namespace Avalia.Urdal.API.Services
         private async Task<GoApi.Products.Product> EditProduct(DAL.Models.Product product)
         {
             var api = await Authenticate();
-            var productList = api.Product.Get().ToList();
-            var getProduct = productList.FirstOrDefault(x => x.Id.ToString() == product.External_Id);
-            if (getProduct == null && !string.IsNullOrEmpty(product.Number))
+            var poProductId = CommonHelper.ParseStringToLong(product.External_Id);
+            if(poProductId != 0)
             {
-                getProduct = productList.FirstOrDefault(x => x.Code == product.Number);
+                var productList = api.Product.Get();
+                var getProduct = productList.FirstOrDefault(x => x.Id == poProductId);
+                if (getProduct == null && !string.IsNullOrEmpty(product.Number))
+                {
+                    getProduct = productList.FirstOrDefault(x => x.Code == product.Number);
+                }
+                var updateProduct = await mapProduct(product, getProduct);
+                var resultProduct = await api.Product.SaveAsync(updateProduct);
+                return resultProduct;
             }
-            var updateProduct = await mapProduct(product, getProduct);
-            var resultProduct = await api.Product.SaveAsync(updateProduct);
-            return resultProduct;
+            return null;
         }
 
         private async Task<GoApi.Products.Product> mapProduct(DAL.Models.Product product, GoApi.Products.Product poProduct)

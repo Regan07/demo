@@ -1652,25 +1652,16 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<ProductExportResultModel>> ExportEquipments(
-                                                            [FromServices] IEquipmentReportServices equipmentReportServices,
-                                                            EquipmentPaginationRequest paginationRequest)
+        public async Task<ActionResult<ProductExportResultModel>> ExportEquipments(EquipmentPaginationRequest paginationRequest)
         {
             // to get all the records
             paginationRequest.rowsPerPage = 0;
             paginationRequest.page = 1;
             
-            //
-            // var parameters = getpaginateParameters(paginationRequest);
-            // var list = await _dBProcedureRepository.PaginateEquipments(parameters);
-
             var lang = _authServices.GetSystemLang();
             var userId = _authServices.GetUserId();
 
             return await _equipmentHangfireServices.ExportEquipmentsAsXlsx(_authServices.GetDbName(), paginationRequest, userId, lang);
-
-            // string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, lang);
-            // return Path.GetFileName(filePath);
         }
 
         [HttpPost]
@@ -2214,6 +2205,14 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return equipmentsResult;
+        }
+
+        [HttpPost]
+        [Route("sync_eqs_to_erp")]
+        public ActionResult<bool> SyncEquipmentToErp()//
+        {
+            Hangfire.BackgroundJob.Enqueue(() => _equipmentHangfireServices.BulkSyncAllEquipmentToErp(_authServices.GetDbName()));
+            return true;
         }
 
         //[HttpGet]

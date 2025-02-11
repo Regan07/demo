@@ -263,7 +263,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                throw new Exception("Something went wrong during UniMicro syncing! Error: " + ex.Message + $"\n {response}");
+                throw new Exception("Something went wrong during UniMicro syncing! Error: " + ex.Message + $"\n Uni response: {response}");
             }
         }
 
@@ -475,10 +475,10 @@ namespace Avalia.Urdal.API.Services
         public async Task<UniMicroProduct> SyncProduct(Product product)
         {
 
+            string response = string.Empty;
             try
             {
                 string url = "api/biz/products";
-                string response = string.Empty;
                 if (product.UniMicro_Id == 0)
                 {
                     var uniMicroCustomer = await mapProductToUniMicroProduct(new UniMicroProduct(), product);
@@ -513,16 +513,16 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}");
+                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}, Uni response: {response}");
             }
         }
 
         public async Task<UniMicroProduct> SyncWorkTypeAsProduct(WorkType product)
         {
+            string response = string.Empty;
             try
             {
                 string url = "api/biz/products";
-                string response = string.Empty;
                 if (product.UniMicro_Id == 0)
                 {
                     var uniMicroCustomer = mapWorkTypeToUniMicroProduct(new UniMicroProduct(), product);
@@ -557,7 +557,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}");
+                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}, Uni response: {response}");
             }
         }
 

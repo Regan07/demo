@@ -1702,7 +1702,9 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             //exlcude the entries of system users #24516
-            var systemUsers = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != null && x.IsSystemUser == true);
+            //and customer users #25257
+            var systemUsers = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => (x.IsSystemUser != null && x.IsSystemUser == true) 
+                                                                                                            || (x.IsCustomerUser != null && x.IsCustomerUser == true));
             if(systemUsers != null && systemUsers.Count() > 0)
             {
                 var systemUserIds = systemUsers.Select(x => x.Id).ToList();

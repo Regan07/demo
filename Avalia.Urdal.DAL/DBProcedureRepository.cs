@@ -422,6 +422,18 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+
+        public async Task UpdateEquipmentLastVisitFromInspection(int equipmentId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@EquipmentId", equipmentId);
+                await _con.QueryAsync($"P_UpdateEquipmentLastVisit_FromInspection", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task UpdateEquipmentPaginationView()
         {
             using (var _con = new SqlConnection(_connString))
@@ -1902,8 +1914,8 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 string _query = string.Empty;
                 _query = @"SELECT
                 (SELECT COUNT(*) FROM Invoice WHERE Order_Id = @orderId) AS InvoicesCount,
-				(SELECT COUNT(*) FROM OrderEquipment WHERE Order_Id = @orderId) AS EquipmentsCount,
-				(SELECT COUNT(*) FROM OrderBuilding WHERE Order_Id = @orderId) AS BuildingsCount,
+				(SELECT COUNT(*) from (select DISTINCT Order_Id, Equipment_Id FROM OrderEquipment WHERE Order_Id = @orderId) as DT) AS EquipmentsCount,
+				(SELECT COUNT(*) from (select DISTINCT Order_Id, Building_Id FROM OrderBuilding WHERE Order_Id = @orderId) as OB) AS BuildingsCount,
 				(SELECT COUNT(*) FROM OrderImage WHERE Order_Id = @orderId) AS OrderImagesCount,
 				(Select COUNT(*) from OrderRentalEquipment WHERE OrderId = @orderId) AS RentalCount,
 				(Select COUNT(*) from Todo WHERE Todo.ProjectId = @orderId) AS TasksCount;";

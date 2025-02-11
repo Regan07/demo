@@ -57,6 +57,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<VismaSignTrack>, DBRepository<VismaSignTrack>>();
             services.AddScoped<IPDOData<VismaSignTrack>, PDOData<VismaSignTrack>>();
 
+            services.AddScoped<IDBRepository<AppointmentSettings>, DBRepository<AppointmentSettings>>();
+            services.AddScoped<IPDOData<AppointmentSettings>, PDOData<AppointmentSettings>>();
+
             services.AddScoped<IDBRepository<TaskModuleSetting>, DBRepository<TaskModuleSetting>>();
             services.AddScoped<IPDOData<TaskModuleSetting>, PDOData<TaskModuleSetting>>();
 
@@ -1110,6 +1113,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OrderEmployeeBudget>, DBRepository<OrderEmployeeBudget>>();
             services.AddScoped<IPDOData<OrderEmployeeBudget>, PDOData<OrderEmployeeBudget>>();
+
+            services.AddScoped<IDBRepository<ChecklistComment>, DBRepository<ChecklistComment>>();
         }
     }
 }

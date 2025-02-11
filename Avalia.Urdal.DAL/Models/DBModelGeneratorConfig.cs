@@ -504,6 +504,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? EnableSkipHolidays { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the AppointmentSettings table.
+    /// </summary>
+    [Table("AppointmentSettings", Schema = "dbo")]
+    public partial class AppointmentSettings
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AppointmentNamePlaceholders { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the CoBuilderConfiguration table.
     /// </summary>
@@ -801,6 +814,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Employee_Token { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
         public virtual bool? SyncApprovedHoursToTripletex { get; set; }
+        public virtual bool? DontSetEanOnProduct { get; set; }
     }
 
     /// <summary>
@@ -5342,6 +5356,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
         public virtual int? CategoryId { get; set; }
+        public virtual int? DefaultChecklistId { get; set; }
         public virtual bool? HasParts { get; set; }
     }
 
@@ -7816,6 +7831,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Defect2TotalCount { get; set; }
         public virtual int? DefectCounts { get; set; } // Defects3TotalCount
         public virtual int? DefectsApproved { get; set; }
+        public virtual int? Defects1Approved { get; set; }
+        public virtual int? Defects2Approved { get; set; }
         public virtual bool? Is_Approved { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
     }
@@ -8793,5 +8810,19 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool? DoNotPermitToAdd { get; set; }
+    }
+
+    [Table("ChecklistComment", Schema = "dbo")]
+    public partial class ChecklistComment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ChecklistId { get; set; }
+        public virtual string CommentsData { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
     }
 }
