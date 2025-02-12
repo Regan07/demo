@@ -435,7 +435,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             InventoryLevelService inventoryLevelServices = new InventoryLevelService(config.ShopUrl, config.AccessToken);
 
             ProductVariant productVariant = await getProductDefaultVarient(product.Id ?? 0);
-            var option1Text = "Default Title";
+            var option1Text = "DefaultVarient";
             if (productVariant != null)
             {
                 // map varient
