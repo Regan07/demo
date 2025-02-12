@@ -7247,9 +7247,6 @@ namespace Avalia.Urdal.API.Services
                         <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
                         <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-utilities@4.1.3/bootstrap-utilities.css'>
                         <style>
-                          body {
-                            padding-top: 6mm;
-                          }
                           .table {
                             width: 100% !important;
                           }
@@ -7315,12 +7312,11 @@ namespace Avalia.Urdal.API.Services
                         </style>
                       </head>
                       <body>
-                        <div class='container-fluid mt-3'>
-                            <div class='row' style='margin-top: 5px;'>
+                        <div class='container-fluid'>
+                            <div class='row'>
                                 <div class='col-xs-7'>
                                     <div class='row'>
                                     <div class='col-xs-7'>
-                                        <br />
                                         <img class='img-responsive logo_image_size' height='180' width='180' src='" + payload.CommonSettingObjData.Report_Logo + @"' alt='No logo'>
                                     </div>
                                     <div class='col-xs-12'>
