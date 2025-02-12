@@ -51,10 +51,10 @@
     <body onload="setHeader()">
 		<div class="container-fluid" id="firstPage">
 			<div class="col-xs-6">
-                <div class="col-xs-12 logo_image_size" style="padding-left: 0px; padding-right: 0px;">
+                <div class="col-xs-12 logo_image_size" style="padding-left: 0px; padding-right: 0px;margin-top: 4.6mm;">
 			        <img class="header_logo" src="{{Report_Logo}}" height="50px">
                 </div>
-                <div class="col-xs-12" style="padding-left: 0px; padding-right: 0px;margin-top: 4.6mm;">
+                <div class="col-xs-12" style="padding-left: 0px; padding-right: 0px;">
 				    <span style='font-size: 10px;'>Retur: {{ReturnAddress}}</span>
 			    </div>
 			</div>
