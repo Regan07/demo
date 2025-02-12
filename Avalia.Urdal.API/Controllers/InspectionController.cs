@@ -741,8 +741,8 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
 
-                            var isAllDefects1Approved = inspectionChecklists.All(x => x.Defect1TotalCount == x.Defects1Approved);
-                            var isAllDefects2Approved = inspectionChecklists.All(x => x.Defect2TotalCount == x.Defects2Approved);
+                            var isAllDefects1Approved = inspectionChecklists.All(x => x.Defect1TotalCount != null && x.Defect1TotalCount > 0 && x.Defect1TotalCount == x.Defects1Approved);
+                            var isAllDefects2Approved = inspectionChecklists.All(x => x.Defect2TotalCount != null && x.Defect2TotalCount > 0 && x.Defect2TotalCount == x.Defects2Approved);
 
                             if(isAllDefects1Approved || isAllDefects2Approved)
                             {
