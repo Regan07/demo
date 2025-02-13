@@ -5454,6 +5454,37 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the CustomerChecklist table.
+    /// </summary>
+    [Table("CustomerChecklist", Schema = "dbo")]
+    public partial class CustomerChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
+        public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual int? DeviationId { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the HseChecklist table.
     /// </summary>
     [Table("HseChecklist", Schema = "dbo")]

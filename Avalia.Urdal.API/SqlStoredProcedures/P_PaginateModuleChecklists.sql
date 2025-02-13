@@ -317,6 +317,48 @@ BEGIN
  
 				UNION ALL
 				SELECT 
+					CustomerChecklist.Id, 
+					2 as ChecklistModule, 
+					CustomerChecklist.Checklist_Id, 
+					CustomerChecklist.Form_Id, 
+					CustomerChecklist.Status, 
+					CustomerChecklist.Name, 
+					CustomerChecklist.IncludeFillAndDrain,
+					CustomerChecklist.HasOpenDeviation,
+					CustomerChecklist.ChecklistProgressPercentage,
+					0 as ShowWarningForOverview,
+					'''' as OrderOverviewProducts,
+					CustomerChecklist.NameEdited,
+					CustomerChecklist.Created_On,
+					CustomerChecklist.Created_By,
+					CustomerChecklist.Updated_On,
+					CustomerChecklist.Updated_By,
+					CustomerChecklist.DeviationId,
+					CustomerChecklist.Checklist_Template_Id,
+					0 as Order_Id,
+					0 as Offer_Id,
+					0 as Equipment_Id,
+					0 as Inspection_Id,
+					'''' as Inspection_Status,
+					NULL as IsInspectionFinalized,
+					0 as Category_Id,
+					0 as Period_Id,
+					0 as Assigned_To,
+					NULL as Deadline_Date,
+					CustomerChecklist.MachineServiceRadioStatus,
+					0 as DrainFill_DrainQty,
+					0 as DrainFill_FillQty,
+					'''' as DrainFill_DrainProductNumber,
+					'''' as DrainFill_FillProductNumber,
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
+
+					FROM CustomerChecklist
+					where (@module = 2)
+ 
+				UNION ALL
+				SELECT 
 					InspectionChecklist.Id, 
 					20 as ChecklistModule, 
 					InspectionChecklist.Checklist_Id, 

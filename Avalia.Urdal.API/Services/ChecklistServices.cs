@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         string[] SurveyComponentValueKeys = new string[] { "question", "answer", "date", "signature", "comments" };
 
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<CustomerChecklist> _customerChecklistRepository;
         private readonly IDBRepository<OfferChecklist> _offerChecklistRepository;
         private readonly IDBRepository<HseChecklist> _hseChecklistRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
@@ -57,6 +58,7 @@ namespace Avalia.Urdal.API.Services
                                         IMapper mapper,
                                         IDBRepository<OrderChecklist> orderChecklistRepository,
                                         IDBRepository<OfferChecklist> offerChecklistRepository,
+                                        IDBRepository<CustomerChecklist> customerChecklistRepository,
                                         IDBRepository<HseChecklist> hseChecklistRepository,
                                         IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
@@ -76,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             _offerChecklistRepository = offerChecklistRepository;
             _hseChecklistRepository = hseChecklistRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
+            _customerChecklistRepository = customerChecklistRepository;
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
@@ -117,6 +120,25 @@ namespace Avalia.Urdal.API.Services
                                 orderChecklist.Updated_On = DateTime.Now;
                                 orderChecklist.Updated_By = UserId;
                                 await _orderChecklistRepository.Add(orderChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                    case (int)ModuleIdConstants.CUSTOMER:
+                        var customerChecklistsForCopy = await _customerChecklistRepository.GetMultiple(x => checklistIds.Contains(x.Id));
+                        foreach (var customerChecklist in customerChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(customerChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                customerChecklist.Id = 0;
+                                customerChecklist.Checklist_Id = newChecklistObj._id;
+                                customerChecklist.Status = null;
+                                customerChecklist.Created_On = DateTime.Now;
+                                customerChecklist.Created_By = UserId;
+                                customerChecklist.Updated_On = DateTime.Now;
+                                customerChecklist.Updated_By = UserId;
+                                await _customerChecklistRepository.Add(customerChecklist);
                             }
                         }
                         copied = true;
@@ -994,22 +1016,6 @@ namespace Avalia.Urdal.API.Services
 
     }
 
-
-    /*public static class FieldTypes
-    {
-        public const string TEXT = "textfield";
-        public const string NUMBER = "number";
-        public const string PASSWORD = "password";
-        public const string TEXTAREA = "textarea";
-        public const string SELECTBOXES = "selectboxes";
-        public const string TIME = "time";
-        public const string CHECKBOX = "checkbox";
-        public const string SELECT = "select";
-        public const string RADIO = "radio";
-        public const string CONTENT = "content";
-        public const string SIGNATURE = "signature";
-        public const string DATETIME = "datetime";
-    }*/
     public static class FieldTypes
     {
         public const int TEXT = 1;
