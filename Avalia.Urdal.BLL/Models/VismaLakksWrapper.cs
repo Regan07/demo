@@ -24,6 +24,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Total { get; set; }
         public int Offset { get; set; }
         public string StatusCode { get; set; }
+        public List<string> Message { get; set; }
     }
 
     public class VismaLakksPaginationResponse<T>
