@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("sync_invoices_bulk/{invoice_id}")]
         public async Task<bool> BulkSyncInvoices(
             [FromServices] IPowerOfficeServices powerOfficeServices,
-            IDBRepository<Invoice> invoiceRepository,
+            [FromServices] IDBRepository<Invoice> invoiceRepository,
             int invoice_id)
         {
 
