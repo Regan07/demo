@@ -74,6 +74,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("download_supplierinvoicepdf")]
+        public async Task<IActionResult> DownloadSupplierInvoicePDF(string fileName, string domain)//file name
+        {
+            var path = $"{_configuration["FilesStorageLocation"]}SupplierInvoicePreview/{domain}/";
+            var filePath = path + fileName;
+            if (!System.IO.File.Exists(filePath))
+            {
+                return Content("File not exists!");
+            }
+
+            var memory = new MemoryStream();
+            using (var stream = new FileStream(filePath, FileMode.Open))
+            {
+                await stream.CopyToAsync(memory);
+            }
+            memory.Position = 0;
+            string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+            return File(memory, mimeType, Path.GetFileName(filePath));
+        }
+
+        [HttpGet]
         [Route("download_from_tempstore")]
         public async Task<IActionResult> DownloadFromTempStore(string domain, string fileName)//file name
         {
