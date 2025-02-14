@@ -5470,6 +5470,7 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
+        public virtual int? Customer_Id { get; set; }
         public virtual string Checklist_Id { get; set; }
         public virtual string Name { get; set; }
         public virtual string Form_Id { get; set; }

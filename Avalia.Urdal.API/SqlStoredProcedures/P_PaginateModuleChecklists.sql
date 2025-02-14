@@ -120,8 +120,9 @@ BEGIN
 		[EquipmentModel].Name as Equipment_Model_Name,
 		[EquipmentFabricate].Name as Equipment_Fabricate_Name,
 		 IIF(Results.ChecklistModule = 1, [Order].CustomerId, 
+				IIF(Results.ChecklistModule = 2, Results.Customer_Id, 
 										IIF(Results.ChecklistModule = 3, [Equipment].Customer_Id,
-											IIF(Results.ChecklistModule = 4, [Offer].Customer_Id, 0))) As Customer_Id,
+											IIF(Results.ChecklistModule = 4, [Offer].Customer_Id, 0)))) As Customer_Id,
 		[Order].Name AS Order_Name,
 		[Order].Number AS Order_Number,
 		[Offer].Name AS Offer_Name,
@@ -157,6 +158,7 @@ BEGIN
 					0 as Offer_Id,
 					0 as Equipment_Id,
 					0 as Inspection_Id,
+					0 as Customer_Id,
 					'''' as Inspection_Status,
 					NULL as IsInspectionFinalized,
 					0 as Category_Id,
@@ -200,6 +202,7 @@ BEGIN
 					OfferChecklist.Offer_Id,
 					0 as Equipment_Id,
 					0 as Inspection_Id,
+					0 as Customer_Id,
 					'''' as Inspection_Status,
 					NULL as IsInspectionFinalized,
 					0 as Category_Id,
@@ -243,6 +246,7 @@ BEGIN
 					EquipmentChecklist.Offer_Id,
 					EquipmentChecklist.Equipment_Id,
 					0 as Inspection_Id,
+					0 as Customer_Id,
 					'''' as Inspection_Status,
 					NULL as IsInspectionFinalized,
 					0 as Category_Id,
@@ -297,6 +301,7 @@ BEGIN
 					0 as Offer_Id,
 					0 as Equipment_Id,
 					0 as Inspection_Id,
+					0 as Customer_Id,
 					'''' as Inspection_Status,
 					NULL as IsInspectionFinalized,
 					HseChecklist.Category_Id,
@@ -339,6 +344,7 @@ BEGIN
 					0 as Offer_Id,
 					0 as Equipment_Id,
 					0 as Inspection_Id,
+					CustomerChecklist.Customer_Id as Customer_Id,
 					'''' as Inspection_Status,
 					NULL as IsInspectionFinalized,
 					0 as Category_Id,
@@ -355,7 +361,7 @@ BEGIN
 					NULL as NextInspection
 
 					FROM CustomerChecklist
-					where (@module = 2)
+					where (@module = 0 OR @module = 2 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = CustomerChecklist.Customer_Id))
  
 				UNION ALL
 				SELECT 
@@ -380,6 +386,7 @@ BEGIN
 					0 as Order_Id,
 					0 as Offer_Id,
 					0 as Equipment_Id,
+					0 as Customer_Id,
 					InspectionChecklist.Inspection_Id,
 					Inspection.Status as Inspection_Status,
 					Inspection.isFinalized as IsInspectionFinalized,
