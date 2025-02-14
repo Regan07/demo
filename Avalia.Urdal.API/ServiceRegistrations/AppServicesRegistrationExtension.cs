@@ -116,6 +116,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //document management related
             services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
+
+            services.AddScoped<IMailServices, MailServices>();
+            services.AddScoped<IMailGraphServices, MailGraphServices>();
+
             services.AddScoped<IAzureStorageServices, AzureStorageServices>();
             services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IModuleFolderServices, ModuleFolderServices>();

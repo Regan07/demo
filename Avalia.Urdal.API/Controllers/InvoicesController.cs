@@ -1231,6 +1231,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettings,
             [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
+            [FromServices] IMailServices mailServices,
             ShareAttachment share, int invoice_id, bool is_reminder = false, bool is_avalia_print = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
@@ -1367,7 +1368,7 @@ namespace Avalia.Urdal.API.Controllers
                     bodyContent = bodyContent.Replace("{{system_email}}", systemEmail);
                     bodyContent = bodyContent.Replace("{{system_name}}", systemName);
 
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { });
+                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, bodyContent, new List<AttachmentModel>() { }, true);
 
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);
@@ -1377,15 +1378,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                    var mailId = await mailServices.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments, true);
 
                     await _invoiceServices.AddInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
-
-                    ////schedule the job to poll the mail status
-                    /// 07.03.24 this is no longer needed
-                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
-                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
-                    //Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
 
                     //log the mail sent history
                     await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INVOICE, invoiceObj.Id, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, mailId, 0);

@@ -230,5 +230,24 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
+        [Route("update_sendmailwitho365")]
+        public async Task<ActionResult<bool>> UpdateProperty(string username, bool sendmailwitho365)//user id
+        {
+            var userObj = await _dBRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower() == username.ToLower());
+            if (userObj != null)
+            {
+                userObj.SendMailWithO365 = sendmailwitho365;
+
+                await _dBRepository.Update(userObj);
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
     }
 }
