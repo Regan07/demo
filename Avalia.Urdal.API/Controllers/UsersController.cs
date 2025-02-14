@@ -291,6 +291,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("{id}")]
         public async Task<ActionResult<UserWithSignature>> Get(
             [FromServices] IDBRepository<UserSignature> userSignatureRepository,
+            [FromServices] IAdminDBRepository<SystemUser> systemUserRepository,
             int id)
         {
             var obj = await _userServices.GetById(id);
@@ -306,6 +307,12 @@ namespace Avalia.Urdal.API.Controllers
                 if (userSignature != null)
                 {
                     userWithSignature.UserSignature = userSignature.Signature;
+                }
+
+                var systemUserObj = await systemUserRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == obj.UserName.ToLower().Trim());
+                if(systemUserObj != null)
+                {
+                    userWithSignature.SendMailWithO365 = systemUserObj.SendMailWithO365;
                 }
 
                 return userWithSignature;
