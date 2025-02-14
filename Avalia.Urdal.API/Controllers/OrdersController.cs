@@ -82,6 +82,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderServices _orderServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
         private readonly IPdfMergerServices _pdfMergerServices;
+        private readonly IMailServices _mailServices;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -126,7 +127,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
             IDBRepository<Inspection> inspectionRepository,
-            IDBRepository<PackingListItem> packingListItemRepository
+            IDBRepository<PackingListItem> packingListItemRepository,
+            IMailServices mailServices
            )
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
@@ -171,6 +173,8 @@ namespace Avalia.Urdal.API.Controllers
             _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _inspectionRepository = inspectionRepository;
             _packingListItemRepository = packingListItemRepository;
+
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -2301,7 +2305,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Ordrerapport";
-            var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            var mailId = _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments, true);
 
             ////add history
             //string receipents = shareReportModel.To != null ? JsonConvert.SerializeObject(shareReportModel.To) : null;
@@ -2720,7 +2724,7 @@ namespace Avalia.Urdal.API.Controllers
                     fromUser = smtpConfiguration.From;
                 }
 
-                string mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
+                string mailId = await _mailServices.SendMail(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments, true);
 
                 // obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
 

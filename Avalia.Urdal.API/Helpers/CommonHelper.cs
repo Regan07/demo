@@ -1483,6 +1483,7 @@ namespace Avalia.Urdal.API.Helpers
             return val;
         }
 
+<<<<<<< HEAD
         public static List<string> ExtractAllTextsWithTwoBraces(string text)
         {
             List<string> result = new List<string>();
@@ -1509,6 +1510,8 @@ namespace Avalia.Urdal.API.Helpers
             string stringVal = JsonConvert.SerializeObject(source);
             return JsonConvert.DeserializeObject<T>(stringVal);
         }
+=======
+>>>>>>> e391c67d1 (implemented the mail sending with o365)
         public static (string Name, string Email) ParseEmailAddress(string input)
         {
             // Regex for name and email format: "Name <email@example.com>"
@@ -1536,5 +1539,6 @@ namespace Avalia.Urdal.API.Helpers
             // If neither format is valid, throw an exception or handle the error
             throw new ArgumentException("The input is not a valid email or name-and-email format.");
         }
+
     }
 }
