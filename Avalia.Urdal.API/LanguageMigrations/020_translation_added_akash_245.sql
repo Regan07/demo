@@ -3760,3 +3760,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wareh
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'warehouse', N'downloadOrder', N'Download order', N'Last ned ordre', N'Download order', N'Download order')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'employee' AND [Key] = 'o365')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'employee', N'o365', N'O365', N'O365', N'O365', N'O365')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'employee' AND [Key] = 'sendMailWithO365')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'employee', N'sendMailWithO365', N'Enable mail sending with O365', N'Enable mail sending with O365', N'Enable mail sending with O365', N'Enable mail sending with O365')
+END;
