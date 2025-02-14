@@ -471,7 +471,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
 
         //MS consents
-        public const string MS_CONSENTS = "all_basics,outlook_sync";
+        public const string MS_CONSENTS = "all_basics,outlook_sync,mail_send";
 
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";

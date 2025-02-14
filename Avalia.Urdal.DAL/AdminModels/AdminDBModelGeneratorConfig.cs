@@ -169,6 +169,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual int? AuthenticationMethod { get; set; }
         public virtual string Tenants { get; set; }
         public virtual bool? IsCustomerUser { get; set; }
+        public virtual bool? SendMailWithO365 { get; set; }
     }
 
     /// <summary>
