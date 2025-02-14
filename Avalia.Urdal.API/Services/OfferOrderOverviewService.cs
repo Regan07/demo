@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerNetPrice> _customerNetPriceRepository;
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IAuthServices _authServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
 
         public OfferOrderOverviewService(
             IConfiguration configuration,
@@ -70,7 +71,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
             IDBRepository<CustomerNetPrice> customerNetPriceRepository,
             IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IOrderOverviewServices orderOverviewServices)
         {
             _configuration = configuration;
             _offersRepository = offersRepository;
@@ -98,6 +100,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigV2Repository = systemConfigV2Repository;
             _productPackagesRepository = productPackagesRepository;
             _authServices = authServices;
+            _orderOverviewServices = orderOverviewServices;
         }
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
@@ -796,6 +799,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<OfferOrderOverview> calculateParentPackageRow(OfferOrderOverview parentPackage, List<OfferOrderOverview> allChildren, decimal exchangeRate)
         {
             var productObj = await _productsRepository.GetById(parentPackage.Product_Id ?? 0);
+            bool isStopParentPriceCalculation = await _orderOverviewServices.ShouldStopPriceCalculationForOpenPackage();
             if (productObj != null && (productObj.OpenStructure == true || parentPackage.IsFixedPriceRow == true))
             {
                 decimal? parentQty = parentPackage.Qty;
@@ -827,10 +831,17 @@ namespace Avalia.Urdal.API.Services
                     costPrice = (costPrice / parentQty);
                     salesPrice = (salesPrice / parentQty);
 
-                    parentPackage.Net_Price = costPrice;
-                    if (parentPackage.IsFixedPriceRow != true)
+                    if (!parentPackage.UserEditedCostPrice || !isStopParentPriceCalculation)
                     {
-                        parentPackage.Base_Price = salesPrice;
+                        parentPackage.Net_Price = costPrice;
+                    }
+
+                    if (!parentPackage.UserEditedSalePrice || !isStopParentPriceCalculation)
+                    {
+                        if (parentPackage.IsFixedPriceRow != true)
+                        {
+                            parentPackage.Base_Price = salesPrice;
+                        }
                     }
 
                     parentPackage = DoAllSummingForOrderOverview(parentPackage, 0, exchangeRate);
