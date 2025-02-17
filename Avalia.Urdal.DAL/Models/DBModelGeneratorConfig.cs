@@ -2387,6 +2387,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderChecklistId { get; set; }
         public virtual int? CommercialInvoiceId { get; set; }
         public virtual bool? UserEditedCostPrice { get; set; }
+        public virtual bool UserEditedSalePrice { get; set; }
 
     }
 
@@ -3427,6 +3428,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CheckListFormId { get; set; }
         public virtual string CheckListRowId { get; set; }
         public virtual int? OfferChecklistId { get; set; }
+        public virtual bool UserEditedCostPrice { get; set; }
+        public virtual bool UserEditedSalePrice { get; set; }
 
     }
 

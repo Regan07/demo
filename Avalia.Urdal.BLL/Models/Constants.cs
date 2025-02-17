@@ -545,6 +545,7 @@ namespace Avalia.Urdal.BLL.Models
         // ENABLE/DISABLE MODULE
         public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
         public static string PRINT_ONLY_PACKAGE_FOR_PACKING = "PrintOnlyPackageForPacking";
+        public static string SHOULD_STOP_COSTANDSALEPRICE_CALCULATION_FOR_OPENSTRUCTURE_PACKAGE = "ShouldStopCostAndSalePriceCalculationForOpenStructure";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
 
         //Customer paymentmethod
