@@ -130,6 +130,7 @@ BEGIN
 	OrderOverview.ShopifyId,
 	OrderOverview.CommercialInvoiceId,
 	OrderOverview.UserEditedCostPrice,
+	OrderOverview.UserEditedSalePrice,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,

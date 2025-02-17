@@ -57,6 +57,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IInspectionServices _inspectionServices;
         private readonly IEquipmentHangfireServices _equipmentHangfireServices;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<Booking> _bookingRepository;
+        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
+        private readonly IBookingServices _bookingServices;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -79,7 +82,10 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository,
             IInspectionServices inspectionServices,
             IEquipmentHangfireServices equipmentHangfireServices,
-            IDBRepository<ServiceContract> serviceContractRepository)
+            IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<Booking> bookingRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IBookingServices bookingServices)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -104,6 +110,9 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionServices = inspectionServices;
             _equipmentHangfireServices = equipmentHangfireServices;
             _serviceContractRepository = serviceContractRepository;
+            _bookingRepository = bookingRepository;
+            _customerBookingRepository = customerBookingRepository;
+            _bookingServices = bookingServices;
         }
 
         [HttpGet]
@@ -889,6 +898,20 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return model;
+        }
+
+        [HttpPost]
+        [Route("have_active_booking")]
+        public async Task<ActionResult<bool>> HaveActiveBooking(ModuleHaveBookingRequest request)
+        {
+            return await _bookingServices.HaveActiveBooking((int)ModuleIdConstants.EQUIPMENT, request.EquipmentId, request.FacilityId ?? 0, null);
+        }
+
+        [HttpPost]
+        [Route("cancel_active_booking/{id}")]
+        public async Task<ActionResult<bool>> CancelActiveBooking(int id)
+        {
+            return await _bookingServices.CancelActiveBooking((int)ModuleIdConstants.EQUIPMENT, id);
         }
 
         private async Task<int> getNextPnrNumber()

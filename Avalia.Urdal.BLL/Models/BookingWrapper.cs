@@ -77,6 +77,8 @@ namespace Avalia.Urdal.BLL.Models
         public Booking Booking { get; set; }
         public CustomerBooking CustomerBooking { get; set; }
         public List<SmsSendModel> SmsSendModels { get; set; }
+        public DateTime? RunAt { get; set; }
+        public string HangFireIdColumnName { get; set; }
     }
 
     public class BookingOpenModel
@@ -151,6 +153,8 @@ namespace Avalia.Urdal.BLL.Models
         public string Streets { get; set; }
         public bool NotifyBySMS { get; set; }
         public bool NotifyByEmail { get; set; }
+        public bool NotifyBySMS2 { get; set; }
+        public bool NotifyByEmail2 { get; set; }
         public bool IncludeAlreadyBooked { get; set; }
         public string QueryFrom { get; set; }
         public List<string> QueryIds { get; set; }
@@ -160,6 +164,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         public int TotalRecords { get; set; }
         public int TotalSMS {  get; set; }
+        public int TotalSMS2 {  get; set; }
         public int TotalEmails { get; set; }
         public List<BookingStreets> Streets { get; set; }
     }

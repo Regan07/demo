@@ -106,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter_stock_for_order")]
-        public async Task<ActionResult<List<StockWrapper>>> FilterStockForOrder(StockListFilterForOrder paginationRequest)
+        public async Task<ActionResult<List<StockWrapper>>> FilterStockForOrder(StockListFilter paginationRequest)
         {
             var productIdsList = paginationRequest.ProductIds;
             if (productIdsList != null && productIdsList.Any())
@@ -116,8 +116,17 @@ namespace Avalia.Urdal.API.Controllers
                 if (paginationRequest.Warehouse > 0)
                 {
                     listOfWarehouseIds = new List<int>() { (int)paginationRequest.Warehouse };
+
+                    paginationRequest.WarehouseIds = listOfWarehouseIds;
                 }
-                paginationRequest.WarehouseIds = listOfWarehouseIds;
+                else
+                {
+                    var myWarehouses = await _warehousServices.GetMyWarehouses();
+                    if (myWarehouses != null && myWarehouses.Count() > 0)
+                    {
+                        paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+                    }
+                }
                 paginationRequest.LocationIds = listOfLocationIds;
 
                 string warehouseIds = string.Empty;
@@ -483,7 +492,12 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Respective CCSheet is not found!");
             }
 
-            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<int> productIds = new List<int>();
+            if (product_id > 0)
+            {
+                productIds.Add(product_id);
+            }
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var stockObj = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
             //var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
@@ -534,7 +548,12 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Respective CCSheet is not found!");
             }
 
-            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<int> productIds = new List<int>();
+            if (product_id > 0)
+            {
+                productIds.Add(product_id);
+            }
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
 
             var productObj = new Product();
             if (product_id > 0)
@@ -615,8 +634,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CCSheet> ccSheetRepository,
             int product_id, int warehouse_id, int locationid, int ccsheet_id)
         {
-
-            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<int> productIds = new List<int>();
+            if (product_id > 0)
+            {
+                productIds.Add(product_id);
+            }
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
 
             var ccSheetObj = await ccSheetRepository.GetById(ccsheet_id);
             if(ccSheetObj == null)
@@ -675,8 +698,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CCSheet> ccSheetRepository,
             int product_id, int warehouse_id, int locationid, int ccsheet_id)
         {
-
-            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<int> productIds = new List<int>();
+            if (product_id > 0)
+            {
+                productIds.Add(product_id);
+            }
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
 
             var ccSheetObj = await ccSheetRepository.GetById(ccsheet_id);
             if (ccSheetObj == null)
