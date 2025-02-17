@@ -1026,10 +1026,12 @@ namespace Avalia.Urdal.API.Services
             string comments = string.Empty;
             string orderNumber = string.Empty;
             string customerNumber = string.Empty;
+            string customerName = string.Empty;
             string invoiceDate = string.Empty;
             if (invoiceObj != null)
             {
                 invoiceNumber = invoiceObj.Number.ToString();
+                customerName = (invoiceCustomerData != null && invoiceCustomerData.Name != null) ? invoiceCustomerData.Name.ToString() : string.Empty;
                 comments = invoiceObj.Comments;
                 orderNumber = invoiceObj.Number.ToString();
                 customerNumber = (invoiceCustomerData != null && invoiceCustomerData.Custom_Number != null) ? invoiceCustomerData.Custom_Number.ToString() : string.Empty;
@@ -1049,6 +1051,7 @@ namespace Avalia.Urdal.API.Services
             }
             headerText = headerText.Replace("{{ReturnAddress}}", commonSettingForInvoiceRendering.Post_Address);
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
+            headerText = headerText.Replace("{{invoice_customer_name}}", customerName);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
 
 
@@ -7244,9 +7247,6 @@ namespace Avalia.Urdal.API.Services
                         <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
                         <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-utilities@4.1.3/bootstrap-utilities.css'>
                         <style>
-                          body {
-                            padding-top: 6mm;
-                          }
                           .table {
                             width: 100% !important;
                           }
@@ -7312,12 +7312,11 @@ namespace Avalia.Urdal.API.Services
                         </style>
                       </head>
                       <body>
-                        <div class='container-fluid mt-3'>
-                            <div class='row' style='margin-top: 5px;'>
+                        <div class='container-fluid'>
+                            <div class='row'>
                                 <div class='col-xs-7'>
                                     <div class='row'>
                                     <div class='col-xs-7'>
-                                        <br />
                                         <img class='img-responsive logo_image_size' height='180' width='180' src='" + payload.CommonSettingObjData.Report_Logo + @"' alt='No logo'>
                                     </div>
                                     <div class='col-xs-12'>

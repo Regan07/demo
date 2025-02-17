@@ -863,7 +863,12 @@ namespace Avalia.Urdal.API.Services
             }
 
             //only for uni, visma eaccounting integration enabled tenants
-            if (enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.UNIMICRO) || enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING)))
+            if (enabledIntegrations != null && 
+                    (enabledIntegrations.Contains(Integrations.UNIMICRO) 
+                        || enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING) 
+                        || enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN)
+                    )
+                )
             {
                 if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && (item.Product_Id == null || item.Product_Id == 0))
                 {

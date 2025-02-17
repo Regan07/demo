@@ -414,7 +414,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        await _shopifyCustomerServices.SyncCustomer(customer);
+                        // await _shopifyCustomerServices.SyncCustomer(customer);
                     }
                     catch (Exception ex)
                     {
@@ -816,7 +816,14 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        await _shopifyCustomerServices.SyncCustomer(customer);
+                        // await _shopifyCustomerServices.SyncCustomer(customer);
+
+                        // to get updated properties from shopify!
+                        //var updatedCustomerObj = await _customersRepository.GetSingle(x => x.Id == customer.Id);
+                        //if (updatedCustomerObj != null)
+                        //{
+                        //    customer.IntegrationErrorMessage = updatedCustomerObj.IntegrationErrorMessage;
+                        //}
                     }
                     catch (Exception ex)
                     {
@@ -848,12 +855,14 @@ namespace Avalia.Urdal.API.Services
             }
 
             Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
-            if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
-            {
-                integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
-            }
-
             var _enabledIntegrations = await GetEnabledIntegrations();
+            if (!_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
+                {
+                    integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
+                }
+            }
 
             bool updateNeeded = false;
 
@@ -994,7 +1003,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     try
                     {
-                        await _shopifyCustomerServices.SyncCustomerAddress(customerAddress);
+                        // await _shopifyCustomerServices.SyncCustomerAddress(customerAddress);
                     }
                     catch (Exception ex)
                     {
@@ -1067,7 +1076,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
-                    await _shopifyCustomerServices.DeleteCustomerAddress(customerAddress);
+                // await _shopifyCustomerServices.DeleteCustomerAddress(customerAddress);
             }
             return customerAddress;
         }
@@ -1143,7 +1152,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (customer.ShopifyId != null)
                 {
-                    await _shopifyCustomerServices.DeleteCustomer(customer);
+                    // await _shopifyCustomerServices.DeleteCustomer(customer);
                 }
             }
 
@@ -1430,7 +1439,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
-                await _shopifyCustomerServices.SyncContact(contact);
+               //  await _shopifyCustomerServices.SyncContact(contact);
             }
             return contact;
         }
@@ -1507,7 +1516,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
-                await _shopifyCustomerServices.SyncContact(contact);
+                // await _shopifyCustomerServices.SyncContact(contact);
             }
 
             if (updateNeeded)
@@ -1566,8 +1575,8 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
             {
-                await _shopifyCustomerServices.DeleteContact(contact);
-                await _shopifyCustomerServices.SyncContactAddressRelations(contact.Customer_Id);
+                //await _shopifyCustomerServices.DeleteContact(contact);
+                //await _shopifyCustomerServices.SyncContactAddressRelations(contact.Customer_Id);
             }
             return contact;
         }

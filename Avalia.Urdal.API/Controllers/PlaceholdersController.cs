@@ -20,14 +20,16 @@ namespace Avalia.Urdal.API.Controllers
     public class PlaceholdersController : ControllerBase
     {
         private readonly IDBRepository<Placeholder> _placeholderRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBProcedureRepository _dbProcedureRepository;
 
         public PlaceholdersController(IDBProcedureRepository dbProcedureRepository,
-            IDBRepository<Placeholder> placeholderRepository) 
+            IDBRepository<Placeholder> placeholderRepository,
+            IDBRepository<Inspection> inspectionRepository) 
         {
             _dbProcedureRepository = dbProcedureRepository;
             _placeholderRepository = placeholderRepository;
-
+            _inspectionRepository = inspectionRepository;
         }
 
         [HttpPost]
@@ -35,6 +37,21 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<Dictionary<string, string>> GetPlaceholdersForChecklist(int template_id, [FromBody] List<ModuleIdAndRecordId> module_and_record_ids)
         {
             Dictionary<string, string> resultSet = new Dictionary<string, string>();
+
+            // check if InspectionId exists and equipmentId is null then set the equipmentid!
+            var inspectionExist = module_and_record_ids.Find(x => x.ModuleId == (int)ModuleIdConstants.INSPECTION && x.RecordId > 0);
+            if (inspectionExist != null)
+            {
+                var equipmentRef = module_and_record_ids.Find(x => x.ModuleId == (int)ModuleIdConstants.EQUIPMENT && x.RecordId == 0);
+                if (equipmentRef != null)
+                {
+                    var inspectionObj = await _inspectionRepository.GetSingle(x => x.Id == inspectionExist.RecordId);
+                    if (inspectionObj != null)
+                    {
+                        equipmentRef.RecordId = inspectionObj.EquipmentId ?? 0;
+                    }
+                }
+            }
 
             foreach (var item in module_and_record_ids)
             {
@@ -57,6 +74,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     paramName = "@CustomerId";
                 }
+                if ((int)ModuleIdConstants.INSPECTION == module_id)
+                {
+                    paramName = "@InspectionId";
+                }
+
                 var values = await _dbProcedureRepository.GetPlaceHolders(placeHolders, paramName, item.RecordId);
                 if(values != null && values.Count > 0)
                 {
