@@ -171,7 +171,7 @@ namespace Avalia.Urdal.API.Services
                                     Directory.CreateDirectory(destinationTemplatePath);
                                 }
                                 string destinationFilePath = Path.Combine(destinationTemplatePath, newChecklistObj.PdfTemplatePath);
-                                File.Copy(filePath, destinationFilePath);
+                                File.Copy(filePath, destinationFilePath, true);
                             }
                         }
 

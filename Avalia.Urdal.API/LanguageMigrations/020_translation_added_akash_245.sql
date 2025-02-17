@@ -4032,5 +4032,5 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'syncCostAccountOnInvoice')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'syncCostAccountOnInvoice', N'Sync cost account also on Invoice', N'Sync cost account also on Invoice', N'Sync cost account also on Invoice', N'Sync cost account also on Invoice')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'syncCostAccountOnInvoice', N'Sync cost account on Invoice', N'Sync cost account on Invoice', N'Sync cost account on Invoice', N'Sync cost account on Invoice')
 END;

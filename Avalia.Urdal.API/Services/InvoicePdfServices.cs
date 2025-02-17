@@ -629,7 +629,9 @@ namespace Avalia.Urdal.API.Services
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM
                     || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN
-                    || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN) // or 4 condition since Template 4 created from 3
+                    || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN
+                    || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE
+                    ) // or 4 condition since Template 4 created from 3
                 {
                     var columnsToHideForPrivateCustomerTemplate = new string[] { "Vat", "ProductUnitName" }; // For Private Customer Invoice template we need to hide Vat and Product unit name
                     string[] hideColumns = invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER ? columnsToHideForPrivateCustomerTemplate : priceAndUnitList; // For DF Rental and Trucktech invoice template we need to hide Price(Incl.vat) and Product unit name. but show Vat
@@ -639,7 +641,8 @@ namespace Avalia.Urdal.API.Services
                         switch (head.Value)
                         {
                             case "Number":
-                                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN)
+                                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN
+                                    || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE)
                                 {
                                     // #22845
                                     var productNrTransalationKey = allTranslations.ToList().Find(x => x.SectionKey == "products" && x.Key == "productNr");
@@ -654,7 +657,8 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 break;
                             case "Description":
-                                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN)
+                                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN
+                                    || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE)
                                 {
                                     // #22845
                                     var productNrTransalationKey = allTranslations.ToList().Find(x => x.SectionKey == "products" && x.Key == "product");
@@ -671,7 +675,8 @@ namespace Avalia.Urdal.API.Services
                             case "Base_Price":
 
                                 DAL.Models.Translation translatedKey = null;
-                                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN)
+                                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN
+                                    || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE)
                                 {
                                     translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "product" && x.Key == "unitPrice");
                                 }
@@ -918,9 +923,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     base64Content = await nosoInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
                 }
-                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA)
+                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE)
                 {
-                    base64Content = await urdKlimaInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
+                    base64Content = await hkMaskinServiceInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
                 }
                 return base64Content;
             }
@@ -990,6 +995,10 @@ namespace Avalia.Urdal.API.Services
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_AlphaMaskin.txt";
             }
             else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN)
+            {
+                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_Jakobsen.txt";
+            }
+            else if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE)
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_Jakobsen.txt";
             }
@@ -1128,6 +1137,7 @@ namespace Avalia.Urdal.API.Services
             string invoiceTemplateFooterFileName = "PdfFooterTemplate.txt";
             if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN
+                || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TERMOTEAM
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_PRIVATE_CUSTOMER
@@ -1234,6 +1244,7 @@ namespace Avalia.Urdal.API.Services
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ANDHEIM
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN
+                || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_POWERMEC) //3-trucktech template, 4- Df Rental template from trucktech
             {
                 footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(standardInvoiceText) ? string.Empty : "bordertop");
@@ -3463,8 +3474,9 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<string> urdKlimaInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
+
+        private async Task<string> hkMaskinServiceInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
         {
             try
             {
@@ -3688,7 +3700,7 @@ namespace Avalia.Urdal.API.Services
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row mb-3'>
+                          <div class='row mb-3' style='margin-top: 3.3mm;'>
                             <div class='col-xs-6 pr-2 pl-0'>
                               <div class='col-xs-12 customer-address'>
                                 <div class='col-xs-12'>
@@ -3777,30 +3789,14 @@ namespace Avalia.Urdal.API.Services
                             </div>
                           </div>
                           <div class='row'>
-                            <div class='col-xs-6 pr-5'>
-                              <table class='table table-borderless table-sm table-border mb-3'>
-                                <tbody>
-                                    <tr>
-                                    <td class='fw-bold'>" + translation.description + @"</td>
-                                    </tr>
-                                   <tr>
-                                    <td>" + payload.Comments + @"</td>
-                                    </tr>
-                                </tbody>
-                              </table>
-                            </div>
-                            <div class='col-xs-6 ps-5'>
-                              <table class='table table-borderless table-sm table-border mb-3'>
-                                <tbody>
-                                   <tr>
-                                    <td class='fw-bold'>" + translation.done + @"</td>
-                                   </tr>
-                                   <tr>
-                                    <td>" + payload.Tasks_Performed + @"</td>
-                                  </tr>
-                                </tbody>
-                              </table>
-                            </div>
+                              <div class='col-xs-12 ps-5'>
+                                <div class='row'>
+                                    <div class='col-xs-12 padding-top word-wrapper'>
+                                        <strong>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.description", locale, allTranslations) + @": </strong>" 
+                                        + payload.Comments 
+                                    + @"</div>
+                                </div>
+                              </div>
                           </div>
                           <div class='row'>
                             <div class='col-xs-12'>
