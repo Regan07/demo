@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferChecklist> _offerChecklistRepository;
         private readonly IDBRepository<HseChecklist> _hseChecklistRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
+        private readonly IDBRepository<EquipmentRefrigerantDetail> _refrigerantRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
@@ -67,7 +68,8 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<InspectionChecklist> inspectionChecklistRepository,
                                         IDBRepository<ListConfiguration> listConfigurationRepository,
                                         IDBRepository<Translation> translationRepository,
-                                        IDBRepository<SystemConfiguration> systemConfigRepository)
+                                        IDBRepository<SystemConfiguration> systemConfigRepository,
+                                        IDBRepository<EquipmentRefrigerantDetail> refrigerantRepository)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -85,6 +87,7 @@ namespace Avalia.Urdal.API.Services
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _translationRepository = translationRepository;
             _systemConfigRepository = systemConfigRepository;
+            _refrigerantRepository = refrigerantRepository;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -135,6 +138,11 @@ namespace Avalia.Urdal.API.Services
                                 equipmentChecklist.Created_By = UserId;
                                 equipmentChecklist.Updated_On = DateTime.Now;
                                 equipmentChecklist.Updated_By = UserId;
+
+                                // check if the equipment has circles registered!
+                                var refrigerants = await _refrigerantRepository.GetMultiple(x => x.EquipmentId == equipmentChecklist.Equipment_Id);
+                                equipmentChecklist.CircleCount = refrigerants.Count();
+
                                 await _equipmentChecklistRepository.Add(equipmentChecklist);
                             }
                         }
