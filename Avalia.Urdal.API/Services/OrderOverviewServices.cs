@@ -3411,8 +3411,14 @@ namespace Avalia.Urdal.API.Services
                                     orderOverview.Net_Price = hourCostMartix.CostPrice;
                                 }
 
-                                //set sale price
-                                orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                if (hourCostMartix != null && hourCostMartix.Price != null)
+                                {
+                                    orderOverview.Base_Price = hourCostMartix.Price;
+                                } else
+                                {
+                                    //set sale price
+                                    orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                }
 
                                 orderOverview.Unit_Id = hourUnitId;
 
