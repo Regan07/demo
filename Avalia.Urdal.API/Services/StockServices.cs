@@ -201,7 +201,17 @@ namespace Avalia.Urdal.API.Services
                 warehouseIds.AddRange(filter.WarehouseIds);
             }
 
-            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(filter.ProductId ?? 0, warehouseIds, filter.LocationIds);
+            List<int> filterProductIds = new List<int>();
+            if (filter.ProductId != null && filter.ProductId > 0)
+            {
+                filterProductIds.Add(filter.ProductId ?? 0);
+            }
+            if (filter.ProductIds != null && filter.ProductIds.Count() > 0)
+            {
+                filterProductIds.AddRange(filter.ProductIds);
+            }
+
+            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(filterProductIds, warehouseIds, filter.LocationIds);
 
             var allWareHouseLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModelWithWarehouseId>();
 
@@ -2677,7 +2687,12 @@ namespace Avalia.Urdal.API.Services
             if (locationChange.HasReserved)
             {
                 // Get only the reserved products and change the location!
-                var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(locationChange.ProductId);
+                List<int> productIds = new List<int>();
+                if (locationChange.ProductId > 0)
+                {
+                    productIds.Add(locationChange.ProductId);
+                }
+                var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
                 var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == locationChange.ProductId && x.WarehouseId == locationChange.WarehouseId && x.LocationId == locationChange.FromLocationId);
                 var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
                 if (locationChange.MoveAllReservedQty && locationChange.ProductId > 0)
