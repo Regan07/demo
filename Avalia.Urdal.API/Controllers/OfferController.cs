@@ -401,6 +401,15 @@ namespace Avalia.Urdal.API.Controllers
             await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(offerId, offerchecklist_id, models);
         }
 
+        [HttpGet]
+        [Route("get_offer_equipment_description")]
+        public async Task<string> GetOfferEquipmentDescriptionContent(int offer_id, int equipmentId)
+        {
+            var description = await _offerServices.GetOfferEquipmentDescriptionContent(offer_id, equipmentId);
+
+            return description;
+        }
+
         private async Task<DynamicParameters> constructOrderPaginationParams(OfferPaginationRequest paginationRequest)
         {
 
