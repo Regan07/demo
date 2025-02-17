@@ -2010,3 +2010,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'check
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'noCheckpointsFound', N'No checkpoints found', N'No checkpoints found', N'No checkpoints found', N'No checkpoints found')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'stopPriceCalculationForPackage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'stopPriceCalculationForPackage', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten')
+END;
