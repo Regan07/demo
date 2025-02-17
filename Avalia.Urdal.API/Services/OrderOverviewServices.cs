@@ -3394,7 +3394,7 @@ namespace Avalia.Urdal.API.Services
                                 var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hour.User_Id && x.WorktypeId == hour.Work_Id);
                                 if (hourCostMartix != null)
                                 {
-                                    orderOverview.Net_Price = hourCostMartix.CostPrice;
+                                    orderOverview.Net_Price = hourCostMartix.CostPrice ?? 0;
                                 }
 
                                 if (hourCostMartix != null && hourCostMartix.Price != null)
