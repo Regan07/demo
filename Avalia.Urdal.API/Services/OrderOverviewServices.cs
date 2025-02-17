@@ -1028,6 +1028,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<OrderOverview> calculateParentPackageRow(OrderOverview parentPackage, List<OrderOverview> allChildren, decimal exchangeRate)
         {
             var productObj = await _productsRepository.GetById(parentPackage.Product_Id ?? 0);
+            bool isStopParentPriceCalculation = await ShouldStopPriceCalculationForOpenPackage();
             if (productObj != null && (productObj.OpenStructure == true || parentPackage.IsFixedPriceRow == true))
             {
                 decimal? parentQty = parentPackage.Qty;
@@ -1059,10 +1060,17 @@ namespace Avalia.Urdal.API.Services
                     costPrice = (costPrice / parentQty);
                     salesPrice = (salesPrice / parentQty);
 
-                    parentPackage.Net_Price = costPrice;
-                    if (parentPackage.IsFixedPriceRow != true)
+                    if (parentPackage.UserEditedCostPrice != true || !isStopParentPriceCalculation)
                     {
-                        parentPackage.Base_Price = salesPrice;
+                        parentPackage.Net_Price = costPrice;
+                    }
+
+                    if (!parentPackage.UserEditedSalePrice || !isStopParentPriceCalculation)
+                    {
+                        if (parentPackage.IsFixedPriceRow != true)
+                        {
+                            parentPackage.Base_Price = salesPrice;
+                        }
                     }
 
                     parentPackage = DoAllSummingForOrderOverview(parentPackage, 0, exchangeRate);
@@ -4898,6 +4906,13 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return true;
+        }
+
+        public async Task<bool> ShouldStopPriceCalculationForOpenPackage()
+        {
+            var systemConfig = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.SHOULD_STOP_COSTANDSALEPRICE_CALCULATION_FOR_OPENSTRUCTURE_PACKAGE);
+            bool stopCalculation = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
+            return stopCalculation;
         }
 
         #region OrderPackageContentCalculation

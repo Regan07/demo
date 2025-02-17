@@ -2387,6 +2387,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderChecklistId { get; set; }
         public virtual int? CommercialInvoiceId { get; set; }
         public virtual bool? UserEditedCostPrice { get; set; }
+        public virtual bool UserEditedSalePrice { get; set; }
 
     }
 
@@ -3427,6 +3428,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CheckListFormId { get; set; }
         public virtual string CheckListRowId { get; set; }
         public virtual int? OfferChecklistId { get; set; }
+        public virtual bool UserEditedCostPrice { get; set; }
+        public virtual bool UserEditedSalePrice { get; set; }
 
     }
 
@@ -5454,6 +5457,38 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the CustomerChecklist table.
+    /// </summary>
+    [Table("CustomerChecklist", Schema = "dbo")]
+    public partial class CustomerChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? Customer_Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
+        public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual int? DeviationId { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the HseChecklist table.
     /// </summary>
     [Table("HseChecklist", Schema = "dbo")]
@@ -6078,6 +6113,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? FromERP_LastSyncedAt { get; set; }
         public virtual bool? DoSyncDimension { get; set; }
         public virtual int? DimensionOrdinal { get; set; }
+        public virtual bool? SyncCostAccountOnInvoice { get; set; }
     }
 
     /// <summary>
@@ -7945,6 +7981,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? NotificationTemplateEmailId { get; set; }
         public virtual DateTime? NotificationTime { get; set; }
         public virtual bool? NotificationSent { get; set; }
+        public virtual bool? NotifyBySMS2 { get; set; }
+        public virtual bool? NotifyByEmail2 { get; set; }
+        public virtual int? NotificationTemplateSMSId2 { get; set; }
+        public virtual int? NotificationTemplateEmailId2 { get; set; }
+        public virtual DateTime? NotificationTime2 { get; set; }
+        public virtual bool? NotificationSent2 { get; set; }
         public virtual int? TotalNotificationEmailCount { get; set; }
         public virtual int? TotalNotificationSMSCount { get; set; }
         public virtual int? TotalNotificationSMSInvoiced { get; set; }
@@ -7973,6 +8015,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CustomerId { get; set; }
         public virtual int? RecordId { get; set; }
         public virtual int? HangfireJobId { get; set; }
+        public virtual int? HangfireJobId2 { get; set; }
         public virtual int? NotificationId { get; set; }
         public virtual string BookingLink { get; set; }
         public virtual DateTime? BookingLinkViewed { get; set; }
