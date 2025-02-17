@@ -1300,11 +1300,6 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var allCostAccounts = await _costAccountsRepository.GetAll();
-                var defaultCostAccount = allCostAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                if (defaultCostAccount == null)
-                {
-                    defaultCostAccount = allCostAccounts.FirstOrDefault();
-                }
 
                 var allProductTaxes = await _productTaxRepository.GetAll();
 
@@ -1318,7 +1313,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in invoiceItems)
                 {
                     //make sure the saleaccount number is set
-                    if ((item.SaleAccountNumber == null || item.SaleAccountNumber == 0))
+                    if (item.SaleAccountNumber == null || item.SaleAccountNumber == 0)
                     {
                         if (defaultSaleAccount != null)
                         {
@@ -1329,20 +1324,6 @@ namespace Avalia.Urdal.API.Services
                             throw new Exception("Cannot proceed. No default Konto found to be set!");
                         }
                     }
-
-                    //make sure the costaccount numebr is set
-                    if ((item.CostAccountNumber == null || item.CostAccountNumber == 0))
-                    {
-                        if (defaultCostAccount != null)
-                        {
-                            item.CostAccountNumber = defaultCostAccount.AccountNumber;
-                        }
-                        else
-                        {
-                            throw new Exception("Cannot proceed. No default Cost account found to be set!");
-                        }
-                    }
-
                 }
 
 
@@ -1656,9 +1637,10 @@ namespace Avalia.Urdal.API.Services
                             lines.Add(saleAccountLineInvoiceItem);
                         }
 
-                        //set cost account line
+                        if(_powerOfficeConfiguration.SyncCostAccountOnInvoice != null && (bool)_powerOfficeConfiguration.SyncCostAccountOnInvoice)
                         {
-                            if(item.CostAccountId != null && item.CostAccountId != 0)
+                            //set cost account line 1
+                            if (item.CostAccountId != null && item.CostAccountId != 0)
                             {
                                 OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
 
@@ -1673,7 +1655,23 @@ namespace Avalia.Urdal.API.Services
 
                                 lines.Add(invoiceItem);
                             }
-                            
+
+                            //set cost account line 2
+                            if(item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
+                            {
+                                OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
+
+                                invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                                invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+
+                                invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
+                                invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                long accountCode = item.WarehouseCostAccountNumber ?? 0;
+                                invoiceItem.AccountCode = accountCode;//
+                                invoiceItem.VatCode = "0";
+
+                                lines.Add(invoiceItem);
+                            }
                         }
                     }
                 }
