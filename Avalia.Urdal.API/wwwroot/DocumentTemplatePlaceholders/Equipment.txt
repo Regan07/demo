@@ -10,6 +10,7 @@
 {"title":"Utstyrsinfo","name":"Info"},
 {"title":"Kommentarer","name":"Comment"},
 {"title":"Strekkode","name":"Barcode"},
+{"title":"År","name":"Year"},
 {"title":"Garanti til","name":"Warrenty_Due"},
 {"title":"Installasjonsdato","name":"Install_Date"},
 {"title":"Oppfølging","name":"FollowUp"},
