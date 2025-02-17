@@ -3760,3 +3760,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'wareh
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'warehouse', N'downloadOrder', N'Download order', N'Last ned ordre', N'Download order', N'Download order')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'proformaInvoicePdfInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'proformaInvoicePdfInfo', N'To print some of the products select them in the orderoverview. Otherwise all will be printed.', N'Du kan begrense hva som er med i rapporten ved å velge produkter i grunnlaget.', N'To print some of the products select them in the orderoverview. Otherwise all will be printed.', N'To print some of the products select them in the orderoverview. Otherwise all will be printed.')
+END;
