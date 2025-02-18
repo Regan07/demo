@@ -1769,6 +1769,12 @@ namespace Avalia.Urdal.API.Services
 
             //NOTE: if tripletex, make sure an invoice exists in tripletex always, only then it will work
             int lastNumberFromERP = await _syncForIntegrations.GetLastInvoiceNumberFromERP();
+
+            var tenantDomain = _authServices.GetDomain();
+            if (tenantDomain == "dfgroup_as" && lastNumberFromERP == 0 )
+            {
+                lastNumberFromERP = 10419;//set this to 10419 so it gets next number as 10420
+            }
             if (lastNumberFromERP > 0)
             {
                 lastNumberFromERP = lastNumberFromERP + 1;
