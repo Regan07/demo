@@ -3437,6 +3437,14 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.orderType", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoiceTo", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -3474,6 +3482,22 @@ namespace Avalia.Urdal.API.Services
                 columnIndex = columnIndex + 1;
 
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productQty", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSumExVat", lang, translations) + " (NOK)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSumIncVat", lang, translations) + " (NOK)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DB (NOK)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.currency", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
@@ -3532,6 +3556,12 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = responsibleName;
 
                     columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Department_Name;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Type_Name;
+
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;
 
                     columnIndex += 1;
@@ -3568,6 +3598,22 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
 
                     columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Sum_Ex_Vat_Nok;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Sum_Inc_Vat_Nok;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.DG_Sum_Nok;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Currency;
+
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Sum_Ex_Vat;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
 
@@ -3577,21 +3623,6 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Sales_Account;
-
-                    //columnIndex += 1;
-                    //{
-                    //    decimal? value = null;
-                    //    if (item.Total_Sum != null)
-                    //    {
-                    //        value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
-                    //    }
-
-                    //    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
-                    //    if (value != 0)
-                    //    {
-                    //        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                    //    }
-                    //}
 
                     columnIndex += 1;
                     {
@@ -3648,12 +3679,24 @@ namespace Avalia.Urdal.API.Services
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
                 sumCell.Style.Font.Bold = true;
 
+                worksheet.Cells[$"Q{row}"].Value = records.Sum(x => x.Product_Sum_Ex_Vat_Nok ?? 0);
+                worksheet.Cells[$"Q{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"N{row}"].Value = records.Sum(x => x.Product_Sum_Ex_Vat ?? 0);
-                worksheet.Cells[$"N{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"R{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat_Nok ?? 0);
+                worksheet.Cells[$"R{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"O{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat ?? 0);
-                worksheet.Cells[$"O{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"S{row}"].Value = records.Sum(x => x.DG_Sum_Nok ?? 0);
+                worksheet.Cells[$"S{row}"].Style.Numberformat.Format = "# ###.00";
+
+
+                worksheet.Cells[$"U{row}"].Value = records.Sum(x => x.Product_Sum_Ex_Vat ?? 0);
+                worksheet.Cells[$"U{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"V{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat ?? 0);
+                worksheet.Cells[$"V{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"Y{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat ?? 0);
+                worksheet.Cells[$"Y{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
