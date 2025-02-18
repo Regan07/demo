@@ -3033,7 +3033,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> GenerateExcelReport(IEnumerable<InvoicePaginationModel> records, IEnumerable<User> allUsers)
+        public async Task<string> GenerateExcelReport(IEnumerable<InvoiceReportPaginationModel> records)
         {
             string reportName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -3051,6 +3051,8 @@ namespace Avalia.Urdal.API.Services
             {
                 reportLogoUrl = commonSetting.Report_Logo;
             }
+
+            var allUsers = await _usersRepository.GetAll();
 
             var systemConfigObj = await _systemConfigurationRepository.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
@@ -3308,7 +3310,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> GenerateExcelReportPerInvoiceRow(IEnumerable<InvoiceReportModelPerInvoiceRow> records, IEnumerable<User> usersList)
+        public async Task<string> GenerateExcelReportPerInvoiceRow(IEnumerable<InvoiceReportModelPerInvoiceRow> records)
         {
             string reportName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -3326,6 +3328,8 @@ namespace Avalia.Urdal.API.Services
             {
                 reportLogoUrl = commonSetting.Report_Logo;
             }
+
+            var allUsers = await _usersRepository.GetAll();
 
             var systemConfigObj = await _systemConfigurationRepository.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
@@ -3465,7 +3469,7 @@ namespace Avalia.Urdal.API.Services
                     string responsibleName = string.Empty;
                     if (item.Order_Responsible_Id != null)
                     {
-                        var userObj = usersList.FirstOrDefault(x => x.Id == item.Order_Responsible_Id);
+                        var userObj = allUsers.FirstOrDefault(x => x.Id == item.Order_Responsible_Id);
                         if (userObj != null)
                         {
                             responsibleName = userObj.Name;
