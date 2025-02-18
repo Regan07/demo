@@ -3416,11 +3416,17 @@ namespace Avalia.Urdal.API.Services
                                 var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hour.User_Id && x.WorktypeId == hour.Work_Id);
                                 if (hourCostMartix != null)
                                 {
-                                    orderOverview.Net_Price = hourCostMartix.CostPrice;
+                                    orderOverview.Net_Price = hourCostMartix.CostPrice ?? 0;
                                 }
 
-                                //set sale price
-                                orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                if (hourCostMartix != null && hourCostMartix.Price != null)
+                                {
+                                    orderOverview.Base_Price = hourCostMartix.Price;
+                                } else
+                                {
+                                    //set sale price
+                                    orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                }
 
                                 orderOverview.Unit_Id = hourUnitId;
 
