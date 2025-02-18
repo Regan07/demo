@@ -26,6 +26,7 @@ namespace Avalia.Urdal.DTO
         public bool ExportForTripletex { get; set; }
         public bool SaveReport { get; set; }
         public bool ExportForDepartmentPivot { get; set; }
+        public bool? IncludeProjectNumberWithOrderNumber { get; set; }
         public bool IsForOrderOverviewReport { get; set; }
         public string SortBy { get; set; }
         public bool? SortDesc { get; set; }
