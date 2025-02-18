@@ -1676,9 +1676,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@departmentIds", departmentIds);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
-            if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Count > 0)
+            if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
             {
-                hours = hours.Where(x => filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+                hours = hours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING || filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
             }
 
             hours = hours.OrderByDescending(x => x.Start_Date).ToList();
