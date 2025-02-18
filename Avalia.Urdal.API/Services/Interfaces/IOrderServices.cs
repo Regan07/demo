@@ -8,6 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOrderServices
     {
+        decimal GetExchangeRate(int invoiceCurrencyId, IEnumerable<Currency> allCurrencies);
         Task<List<OrderReportResult>> GetReportResult(OrderReportRequestModel request);
         Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request);
         Task<string> GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);

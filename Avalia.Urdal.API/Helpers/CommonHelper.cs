@@ -166,6 +166,18 @@ namespace Avalia.Urdal.API.Helpers
             return monthsBetween;
         }
 
+        public static decimal GetNOKPriceWithExchangeRate(decimal exchangeRate, decimal price)
+        {
+            if (exchangeRate != 1 && exchangeRate != 0)
+            {
+                price = price * exchangeRate;
+
+                price = Math.Round(price, 2, MidpointRounding.AwayFromZero);
+            }
+
+            return price;
+        }
+
         public static decimal CalculateAmountInclVat(decimal amount, decimal vatPercentage)
         {
             if (amount == 0) return 0;

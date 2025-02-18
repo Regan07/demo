@@ -446,7 +446,7 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
-        private decimal getExchangeRate(int invoiceCurrencyId, IEnumerable<Currency> allCurrencies)
+        public decimal GetExchangeRate(int invoiceCurrencyId, IEnumerable<Currency> allCurrencies)
         {
             // Get currency exchange rate & apply the calculation!
             decimal exchangeRate = 1;
@@ -460,18 +460,6 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return exchangeRate;
-        }
-
-        private decimal getNOKPriceWithExchangeRate (decimal exchangeRate, decimal price)
-        {
-            if (exchangeRate != 1 && exchangeRate != 0)
-            {
-                price = price * exchangeRate;
-
-                price = Math.Round(price, 2, MidpointRounding.AwayFromZero);
-            }
-
-            return price;
         }
 
         public async Task<List<OrderReportResult>> GetReportResult(OrderReportRequestModel request)
@@ -624,7 +612,7 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Currency = currency.Name;
                     }
 
-                    decimal exchangeRate = getExchangeRate(order.InvoiceCurrencyId ?? 0, currencies);
+                    decimal exchangeRate = GetExchangeRate(order.InvoiceCurrencyId ?? 0, currencies);
 
                     reportItem.CreatedBy = order.Created_By ?? 0;
                     var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
@@ -1079,15 +1067,15 @@ namespace Avalia.Urdal.API.Services
             reportItem.Earning = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
 
             //
-            reportItem.Total_Cost_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Total_Cost);
+            reportItem.Total_Cost_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.Total_Cost);
 
-            reportItem.Invoiced_Excl_Vat_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Invoiced_Excl_Vat);
+            reportItem.Invoiced_Excl_Vat_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.Invoiced_Excl_Vat);
 
-            reportItem.Earning_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Earning);
+            reportItem.Earning_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.Earning);
 
-            reportItem.Invoiced_Incl_Vat_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.Invoiced_Incl_Vat);
+            reportItem.Invoiced_Incl_Vat_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.Invoiced_Incl_Vat);
 
-            reportItem.UnInvoiced_Excl_Vat_Nok = getNOKPriceWithExchangeRate(exchangeRate, reportItem.UnInvoiced_Excl_Vat);
+            reportItem.UnInvoiced_Excl_Vat_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.UnInvoiced_Excl_Vat);
 
 
             return reportItem;
