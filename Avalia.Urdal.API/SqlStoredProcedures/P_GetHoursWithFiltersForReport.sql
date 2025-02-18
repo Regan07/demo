@@ -157,6 +157,12 @@ BEGIN
 	Records.Status,
 	Records.CustomerName,
 	Records.CustomerId,
+	Records.InvoiceSetAt,
+	Records.InvoiceSetBy,
+	Records.CreatedBy,
+	Records.Updated_By,
+    [Project].Number AS ProjectNumber,
+    [Project].Id AS ProjectId,
     WorkType.Name AS WorkTypeName,
 	WorkType.Number as WorkTypeNumber,
 	WorkType.Ext_Salary_Code as WorkType_Ext_Salary_Code,
@@ -169,14 +175,10 @@ BEGIN
 	Department.Name as Employee_Department_Name,
 	Department.Number as Employee_Department_Number,
 	FieldOfExpertise.Name as Employee_FieldOfExpertise_Name,
-	Records.InvoiceSetAt,
-	Records.InvoiceSetBy,
 	InvoiceUser.Name as InvoiceSetByName,
 	InvoiceUser.Initial AS InvoiceSetByInitial,
 	CreatedByUser.Initial AS CreatedByInitial,
 	UpdatedByUser.Initial AS UpdatedByInitial,
-	Records.CreatedBy,
-	Records.Updated_By,
 	OrderDepartment.Name as Order_Department_Name,
 	OrderDepartment.Number as Order_Department_Number,
     CASE 
@@ -188,6 +190,7 @@ BEGIN
     From
     Records
     LEFT JOIN [Order] ON Records.Order_Id = [Order].Id
+    LEFT JOIN [Project] ON [Order].Project_Id = [Project].Id
 	LEFT JOIN Department OrderDepartment ON OrderDepartment.Id = [Order].DepartmentId
 	LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId
     LEFT JOIN AbsenceType ON Records.AbsenceType_Id = AbsenceType.Id
