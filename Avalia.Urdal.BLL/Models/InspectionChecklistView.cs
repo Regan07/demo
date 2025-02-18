@@ -15,6 +15,7 @@ namespace Avalia.Urdal.BLL.Models
     {
         customersignature,
         inspectorsignature,
-        responsiblesignature
+        responsiblesignature,
+        repairedbysignature
     }
 }
