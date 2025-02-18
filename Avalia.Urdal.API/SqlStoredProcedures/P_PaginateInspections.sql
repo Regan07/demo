@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateInspections]
+﻿ CREATE OR ALTER PROCEDURE [dbo].[P_PaginateInspections]
     -- Add the parameters for the stored procedure here  
     @offset int,  
     @limit int,  
@@ -144,14 +144,14 @@ BEGIN
     CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN Id END DESC,
 	CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN [Name] END ASC,
     CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN [Name] END DESC,
-	CASE WHEN @sortcolumn = 'date' AND @order = 0 THEN CAST(NULLIF([Date], '') AS DATETIME) END ASC,
-    CASE WHEN @sortcolumn = 'date' AND @order = 1 THEN CAST(NULLIF([Date], '') AS DATETIME) END DESC,
+	CASE WHEN @sortcolumn = 'date' AND @order = 0 THEN [Date] END ASC,
+    CASE WHEN @sortcolumn = 'date' AND @order = 1 THEN [Date] END DESC,
 	CASE WHEN @sortcolumn = 'controlnumber' AND @order = 0 THEN ControlNumber END ASC,
     CASE WHEN @sortcolumn = 'controlnumber' AND @order = 1 THEN ControlNumber END DESC,
-	CASE WHEN @sortcolumn = 'lastinspected' AND @order = 0 THEN CAST(NULLIF(LastInspected, '') AS DATETIME) END ASC,
-    CASE WHEN @sortcolumn = 'lastinspected' AND @order = 1 THEN CAST(NULLIF(LastInspected, '') AS DATETIME) END DESC,
-	CASE WHEN @sortcolumn = 'nextinspection' AND @order = 0 THEN CAST(NULLIF(NextInspection, '') AS DATETIME) END ASC,
-    CASE WHEN @sortcolumn = 'nextinspection' AND @order = 1 THEN CAST(NULLIF(NextInspection, '') AS DATETIME) END DESC,
+	CASE WHEN @sortcolumn = 'lastinspected' AND @order = 0 THEN LastInspected END ASC,
+    CASE WHEN @sortcolumn = 'lastinspected' AND @order = 1 THEN LastInspected END DESC,
+	CASE WHEN @sortcolumn = 'nextinspection' AND @order = 0 THEN NextInspection END ASC,
+    CASE WHEN @sortcolumn = 'nextinspection' AND @order = 1 THEN NextInspection END DESC,
 	CASE WHEN @sortcolumn = 'timeinterval' AND @order = 0 THEN TimeInterval END ASC,
     CASE WHEN @sortcolumn = 'timeinterval' AND @order = 1 THEN TimeInterval END DESC,
 	CASE WHEN @sortcolumn = 'order_departmentname' AND @order = 0 THEN Order_DepartmentName END ASC,
