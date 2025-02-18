@@ -101,8 +101,8 @@ BEGIN
         WHERE
 		(@type = '' OR @type = Hour.Type) 
 		AND (@state = '' OR (Hour.State IN (SELECT value FROM OPENJSON(@state))))
-		AND (@workTypes = '' OR (Hour.Work_Id IN (SELECT value FROM OPENJSON(@workTypes))))
-		AND (@orders = '' OR (Hour.Order_Id IN (SELECT value FROM OPENJSON(@orders))))
+		AND (@workTypes = '' OR Hour.Type != 'working' OR (Hour.Work_Id IN (SELECT value FROM OPENJSON(@workTypes))))
+        AND (@orders = '' OR (Hour.Order_Id IN (SELECT value FROM OPENJSON(@orders))))
 		AND (@employees = '' OR (Hour.User_Id IN (SELECT value FROM OPENJSON(@employees))))
 		AND (@customers = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customers))))
 		AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds))))
