@@ -2137,12 +2137,28 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool)
         {
+            var tenantDomain = _authServices.GetDomain();
+
+            if(tenantDomain == "dfgroup_as")
+            {
+                lastInvoiceNumberInDigitool = 10420;
+            }
+
             var api = await Authenticate();
-            var voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo >= lastInvoiceNumberInDigitool).ToList();
+            var voucher = new List<OutgoingInvoiceVoucher>();
+            if(tenantDomain == "dfgroup_as")
+            {
+                voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo >= lastInvoiceNumberInDigitool && x.InvoiceNo < 30001).ToList();
+            }
+            else
+            {
+                voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo >= lastInvoiceNumberInDigitool).ToList();
+            }
             if (voucher != null && voucher.Count > 0)
             {
                 return (int)voucher.Max(x => x.InvoiceNo);
             }
+
             return 0;
         }
 
