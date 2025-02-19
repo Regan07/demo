@@ -52,6 +52,7 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? ProductSupplierDiscountedPrice { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ProductSupplierCostNOKPrice { get; set; }
+        public string? ProductSupplierNumber { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
         
