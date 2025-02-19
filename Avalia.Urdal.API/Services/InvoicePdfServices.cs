@@ -5206,7 +5206,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='row'>
                             <div class='col-xs-6'>
                             <br>
-                            <div class='col-xs-12 p-0 section-border pb-2 customer-address' style='margin-top: 3mm;'>
+                            <div class='col-xs-12 p-0 pb-2 customer-address' style='margin-top: 3mm;'>
                                 <div class='col-xs-12 pl-3'>
                                 <h4>" + payload.CustomerObjData.Name + @"</h4>
                                 </div>
@@ -5223,99 +5223,101 @@ namespace Avalia.Urdal.API.Services
                             </div>
                             </div>
                             <div class='col-xs-6 invoice_details_container'>
-                            <div class='row'><br></div>
-                            <div class='col-xs-5'>
-                                " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + (payload.IsReminderInvoice ? translation.originalInvoiceDueDate : translation.dueDate) + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + dueDate + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.payment_Term + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" dager
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " +  invoiceDate + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
-                                " + TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) + @":
-                            </div>
-                            <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
-                                " + reminderDate + @"
-                            </div>
-                            <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
-                            <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
-                                " + translation.reminderDueDate + @":
-                            </div>
-                            <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
-                                " + reminderDueDate + @"
-                            </div>
-                            <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
-                            <div class='col-xs-5'>
-                                " + translation.custom_number + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.CustomerObjData.Custom_Number + @"
-                            </div>
-                            <div class='clearfix'>
-                            </div>
-                            <div class='" + (!string.IsNullOrEmpty(translation.project) ? "col-xs-5" : "hide-element") + @"'>
-                                " + translation.project + @":
-                            </div>
-                            <div class='" + (!string.IsNullOrEmpty(translation.project) ? "col-xs-7" : "hide-element") + @"'>
-                                " + $"{(payload.ProjectObjData.Number > 0 ? payload.ProjectObjData.Number : "")}" + @" " + payload.ProjectObjData.Name + @"
-                            </div>
-                            <div class='" + (!string.IsNullOrEmpty(translation.project) ? "clearfix" : "hide-element") + @"'></div>
-                            <div class='col-xs-5'>
-                                " + translation.order_number + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.Order_Number + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.our_ref + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.OurReferenceName + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.your_ref + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.Your_Reference + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.customer + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.OrderCustomerObjData.Name + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.referencecomment + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.ReferenceComment + @"
-                            </div>
-                            <div class='clearfix'></div>
+                                <div style='margin-right: 2mm;'>
+                                <div class='row'><br></div>
+                                <div class='col-xs-5'>
+                                    " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + (payload.IsReminderInvoice ? translation.originalInvoiceDueDate : translation.dueDate) + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + dueDate + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.payment_Term + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" dager
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " +  invoiceDate + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
+                                    " + TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) + @":
+                                </div>
+                                <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
+                                    " + reminderDate + @"
+                                </div>
+                                <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
+                                <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
+                                    " + translation.reminderDueDate + @":
+                                </div>
+                                <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
+                                    " + reminderDueDate + @"
+                                </div>
+                                <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.custom_number + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.CustomerObjData.Custom_Number + @"
+                                </div>
+                                <div class='clearfix'>
+                                </div>
+                                <div class='" + (!string.IsNullOrEmpty(translation.project) ? "col-xs-5" : "hide-element") + @"'>
+                                    " + translation.project + @":
+                                </div>
+                                <div class='" + (!string.IsNullOrEmpty(translation.project) ? "col-xs-7" : "hide-element") + @"'>
+                                    " + $"{(payload.ProjectObjData.Number > 0 ? payload.ProjectObjData.Number : "")}" + @" " + payload.ProjectObjData.Name + @"
+                                </div>
+                                <div class='" + (!string.IsNullOrEmpty(translation.project) ? "clearfix" : "hide-element") + @"'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.order_number + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.Order_Number + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.our_ref + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.OurReferenceName + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.your_ref + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.Your_Reference + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.customer + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.OrderCustomerObjData.Name + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.referencecomment + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.ReferenceComment + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                </div>
                             </div>
                             <div class='" + (payload.IsReminderInvoice ? "col-xs-12 padding-top reminder-section-bottom-space" : "hide-element") + @"'>
                                 <h5 class='text-uppercase'><strong>"+ translation.paymentReminder  + @"</strong></h5>
@@ -5612,7 +5614,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='row'>
                             <div class='col-xs-6'>
                             <br>
-                            <div class='col-xs-12 p-0 section-border pb-2 customer-address' style='margin-top: 3.3mm;'>
+                            <div class='col-xs-12 p-0 pb-2 customer-address' style='margin-top: 3.3mm;'>
                                 <div class='col-xs-12 pl-3'>
                                 <h4>" + payload.CustomerObjData.Name + @"</h4>
                                 </div>
@@ -5629,99 +5631,101 @@ namespace Avalia.Urdal.API.Services
                             </div>
                             </div>
                             <div class='col-xs-6 invoice_details_container'>
-                            <div class='row'><br></div>
-                            <div class='col-xs-5'>
-                                " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + (payload.IsReminderInvoice ? translation.originalInvoiceDueDate : translation.dueDate) + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + dueDate + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.payment_Term + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" dager
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + invoiceDate + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
-                                " + TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) + @":
-                            </div>
-                            <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
-                                " + reminderDate + @"
-                            </div>
-                            <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
-                            <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
-                                " + translation.reminderDueDate + @":
-                            </div>
-                            <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
-                                " + reminderDueDate + @"
-                            </div>
-                            <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
-                            <div class='col-xs-5'>
-                                " + translation.custom_number + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.CustomerObjData.Custom_Number + @"
-                            </div>
-                            <div class='clearfix'>
-                            </div>
-                            <div class='" + (!string.IsNullOrEmpty(translation.orderTitle) ? "col-xs-5" : "hide-element") + @"'>
-                                " + TranslationHelper.GetTextByTranslationKey("message.common.order", locale, allTranslations) + @":
-                            </div>
-                            <div class='" + (!string.IsNullOrEmpty(translation.orderTitle) ? "col-xs-7" : "hide-element") + @"'>
-                                " + $"{(payload.ProjectObjData.Number > 0 ? payload.ProjectObjData.Number : "")}" + @" " + payload.ProjectObjData.Name + @"
-                            </div>
-                            <div class='" + (!string.IsNullOrEmpty(translation.orderTitle) ? "clearfix" : "hide-element") + @"'></div>
-                            <div class='col-xs-5'>
-                                " + TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations) + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.Order_Number + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.our_ref + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.OurReferenceName + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.your_ref + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.Your_Reference + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.customer + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.OrderCustomerObjData.Name + @"
-                            </div>
-                            <div class='clearfix'></div>
-                            <div class='col-xs-5'>
-                                " + translation.referencecomment + @":
-                            </div>
-                            <div class='col-xs-7'>
-                                " + payload.ReferenceComment + @"
-                            </div>
-                            <div class='clearfix'></div>
+                            <div style='margin-left: 2mm'>
+                                <div class='row'><br></div>
+                                <div class='col-xs-5'>
+                                    " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + (payload.IsReminderInvoice ? translation.originalInvoiceDueDate : translation.dueDate) + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + dueDate + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.payment_Term + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + (payload.IsReminderInvoice ? payload.Reminder_Payment_Term : payload.Payment_Term) + @" dager
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + invoiceDate + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
+                                    " + TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) + @":
+                                </div>
+                                <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
+                                    " + reminderDate + @"
+                                </div>
+                                <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
+                                <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
+                                    " + translation.reminderDueDate + @":
+                                </div>
+                                <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
+                                    " + reminderDueDate + @"
+                                </div>
+                                <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.custom_number + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.CustomerObjData.Custom_Number + @"
+                                </div>
+                                <div class='clearfix'>
+                                </div>
+                                <div class='" + (!string.IsNullOrEmpty(translation.orderTitle) ? "col-xs-5" : "hide-element") + @"'>
+                                    " + TranslationHelper.GetTextByTranslationKey("message.common.order", locale, allTranslations) + @":
+                                </div>
+                                <div class='" + (!string.IsNullOrEmpty(translation.orderTitle) ? "col-xs-7" : "hide-element") + @"'>
+                                    " + $"{(payload.ProjectObjData.Number > 0 ? payload.ProjectObjData.Number : "")}" + @" " + payload.ProjectObjData.Name + @"
+                                </div>
+                                <div class='" + (!string.IsNullOrEmpty(translation.orderTitle) ? "clearfix" : "hide-element") + @"'></div>
+                                <div class='col-xs-5'>
+                                    " + TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations) + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.Order_Number + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.our_ref + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.OurReferenceName + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.your_ref + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.Your_Reference + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.customer + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.OrderCustomerObjData.Name + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                <div class='col-xs-5'>
+                                    " + translation.referencecomment + @":
+                                </div>
+                                <div class='col-xs-7'>
+                                    " + payload.ReferenceComment + @"
+                                </div>
+                                <div class='clearfix'></div>
+                                </div>
                             </div>
                             <div class='" + (payload.IsReminderInvoice ? "col-xs-12 padding-top reminder-section-bottom-space" : "hide-element") + @"'>
                                 <h5 class='text-uppercase'><strong>" + translation.paymentReminder + @"</strong></h5>
