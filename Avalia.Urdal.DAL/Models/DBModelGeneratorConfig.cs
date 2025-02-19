@@ -922,6 +922,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CanSetAsProjectLead { get; set; }
         public virtual string EquipmentCategoryIds { get; set; }
         public virtual string DigiQuipId { get; set; }
+        public virtual string Default_Map_Navigation { get; set; }
     }
 
     /// <summary>
