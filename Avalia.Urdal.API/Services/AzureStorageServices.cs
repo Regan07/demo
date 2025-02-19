@@ -22,13 +22,13 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
         private readonly IDBRepository<OpenDocument> _openDocumentRepository;
-        
+
         private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentRepository;
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
-        
+
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Services
                 var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && azurePaths.Contains(x.AzurePath));
 
                 // offer documents saved w/o starting slashes
-                var autoAddToOfferDocuments = await _productOfferAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference) 
+                var autoAddToOfferDocuments = await _productOfferAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference)
                                                                                                         && (azurePaths.Contains(x.FileStorageReference)
                                                                                                             || azurePathsWithoutSlash.Contains(x.FileStorageReference)));
 
@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Services
                     var fullPath = $"{path}/{item.Name}";
                     if (!fullPath.StartsWith("/"))
                     {
-                        fullPath =  $"/{fullPath}";
+                        fullPath = $"/{fullPath}";
                     }
 
                     var fullPathWithOutStartSlash = fullPath;
@@ -184,7 +184,7 @@ namespace Avalia.Urdal.API.Services
                         fullPathWithOutStartSlash = fullPathWithOutStartSlash.Substring(1);
                     }
 
-                    var folderItem = new AzureStorageShareFileItem() 
+                    var folderItem = new AzureStorageShareFileItem()
                     {
                         IsDirectory = item.IsDirectory,
                         Name = item.Name,
@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.Services
                         FileAttributes = item.FileAttributes,
                         PermissionKey = item.PermissionKey
                     };
-                    
+
                     var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
                     if (openDocumentObj != null)
                     {
@@ -201,9 +201,9 @@ namespace Avalia.Urdal.API.Services
                         folderItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
                     }
 
-                    var autoAddToOfferDocumentObj = autoAddToOfferDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) 
+                    var autoAddToOfferDocumentObj = autoAddToOfferDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference)
                                                                                                     && (x.FileStorageReference == fullPathWithOutStartSlash || x.FileStorageReference == fullPath));
-                    var autoAddToInvoiceDocumentObj = autoAddToInvoiceDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) 
+                    var autoAddToInvoiceDocumentObj = autoAddToInvoiceDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference)
                                                                                                     && (x.FileStorageReference == fullPathWithOutStartSlash || x.FileStorageReference == fullPath));
 
                     folderItem.IsAutoAddToInvoice = autoAddToInvoiceDocumentObj != null;
@@ -299,10 +299,18 @@ namespace Avalia.Urdal.API.Services
                 var isFolderExists = await existingFolder.ExistsAsync();
                 if (isFolderExists.Value)
                 {
-                    // If there another folder exist with name of "folderName", it will throw the following issue
-                    // "The specified resource already exists."
-                    existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
-                    return existingFolder;
+
+                    //check if there exists already a folder with name that we are trying to rename to now
+                    var existingFolderWithTargetName = shareDirectoryClient.GetSubdirectoryClient(folderName);
+                    var isTargetFolderExists = await existingFolderWithTargetName.ExistsAsync();
+
+                    if (!isTargetFolderExists.Value)
+                    {
+                        // If there another folder exist with name of "folderName", it will throw the following issue
+                        // "The specified resource already exists."
+                        existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
+                        return existingFolder;
+                    }
                 }
             }
 
@@ -310,8 +318,6 @@ namespace Avalia.Urdal.API.Services
             await newSubFolder.CreateIfNotExistsAsync();
             return newSubFolder;
         }
-
-        
 
         public async Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName)
         {
@@ -333,16 +339,20 @@ namespace Avalia.Urdal.API.Services
             var isFolderExists = await existingFolder.ExistsAsync();
             if (isFolderExists.Value)
             {
-                await existingFolder.RenameAsync(Path.Combine(path, newFolderName));
-                return existingFolder;
+                //check if there exists already a folder with name that we are trying to rename to now
+                var existingFolderWithTargetName = shareDirectoryClient.GetSubdirectoryClient(newFolderName);
+                var isTargetFolderExists = await existingFolderWithTargetName.ExistsAsync();
+
+                if (!isTargetFolderExists.Value)
+                {
+                    await existingFolder.RenameAsync(Path.Combine(path, newFolderName));
+                    return existingFolder;
+                }
             }
-            else
-            {
-                //if the older folder is not found , just create the new folder
-                var newFolderObj = shareDirectoryClient.GetSubdirectoryClient(newFolderName);
-                await newFolderObj.CreateIfNotExistsAsync();
-                return newFolderObj;
-            }
+            //if the older folder is not found , just create the new folder
+            var newFolderObj = shareDirectoryClient.GetSubdirectoryClient(newFolderName);
+            await newFolderObj.CreateIfNotExistsAsync();
+            return newFolderObj;
         }
 
         public async Task<ShareFileClient> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
@@ -442,7 +452,8 @@ namespace Avalia.Urdal.API.Services
 
                     await destinationSubdirectory.CreateIfNotExistsAsync();
                     await CopyDirectoryAsync(sourceSubdirectory, destinationSubdirectory);
-                } else
+                }
+                else
                 {
                     var sourceFileClient = source.GetFileClient(item.Name);
                     var destinationFileClient = destination.GetFileClient(item.Name);
