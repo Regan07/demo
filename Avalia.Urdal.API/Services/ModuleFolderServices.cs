@@ -916,7 +916,7 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             moduleFieldValues["RefrigerentDetailsNames"] = refrigerentDetailsName;
-                            moduleFieldValues["RefrigerentDetailCo2Total"] = refrigerentDetailsCo2Total;
+                            moduleFieldValues["RefrigerentDetailsCo2Total"] = refrigerentDetailsCo2Total;
 
                             // Customer data
                             string customerName = string.Empty;

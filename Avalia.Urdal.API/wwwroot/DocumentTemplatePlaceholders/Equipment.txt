@@ -21,7 +21,7 @@
 {"title":"Modell","name":"ModelName"},
 {"title":"Produsent","name":"FabricateName"},
 {"title":"Kuldemedie Detaljer","name":"RefrigerentDetailsNames"},
-{"title":"Kuldemedie CO2(t)","name":"RefrigerentDetailCo2Total"},
+{"title":"Kuldemedie CO2(t)","name":"RefrigerentDetailsCo2Total"},
 {"title":"Pnr","name":"Pnr"},
 {"title":"Kunde Navn","name":"customer_name"},
 {"title":"Kunde nummer","name":"customer_number"},
