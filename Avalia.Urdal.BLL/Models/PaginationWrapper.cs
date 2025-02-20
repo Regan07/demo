@@ -50,6 +50,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? SentOnFrom { get; set; }
         public DateTime? SentOnTo { get; set; }
         public List<int> ModuleIds { get; set; }
+        public List<string> Status { get; set; }
     }
 
     public class ProjectPaginationRequest : PaginationRequest
