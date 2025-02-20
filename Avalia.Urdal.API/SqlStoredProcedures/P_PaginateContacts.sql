@@ -15,6 +15,7 @@ BEGIN
     (SELECT  
         [Contact].*,
 		[Customer].Name AS Customer_Name,
+		[Customer].Custom_Number AS Custom_Number,
 		count([Contact].Id) over() as Total
         FROM [Contact]  
 		LEFT JOIN [Customer] On [Customer].Id = [Contact].Customer_Id)
@@ -52,4 +53,6 @@ BEGIN
 		CASE WHEN @sortcolumn = 'customer_name' AND @order = 1 THEN Customer_Name END DESC
 		offset @offset rows  
 		FETCH NEXT @limit rows only
+
+		EXEC sp_recompile P_PaginateContacts
 END
