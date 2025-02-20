@@ -679,9 +679,10 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost("finalize_inspection/{id}")]
-        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id, string overwriteStatus,
+        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id, string overwriteStatus, bool preCheck, int? repairedBy,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IInspectionServices inspectionServices)
+            [FromServices] IInspectionServices inspectionServices,
+            [FromServices] IDBRepository<UserSignature> userSignatureRepo)
         {
             var existingObj = await _dbRepository.GetById(id);
             if (existingObj != null)
@@ -721,10 +722,9 @@ namespace Avalia.Urdal.API.Controllers
                     string inspectionStatus = string.Empty;
 
                     var havingDefects3 = inspectionChecklists.Any(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
-                    var havingDefects1Or2 = inspectionChecklists.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
-                                                                                        || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
+                    var havingDefects2 = inspectionChecklists.Any(x => x.Defect2TotalCount != null && x.Defect2TotalCount > 0);
 
-                    var havingDefects = havingDefects1Or2 || havingDefects3;
+                    var havingDefects = havingDefects2 || havingDefects3;
 
                     if (havingDefects) // One or more checklist has defects
                     {
@@ -737,14 +737,13 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
                         }
-                        else if (havingDefects1Or2)
+                        else if (havingDefects2)
                         {
-                            inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
+                            inspectionStatus = Constants.INSPECTION_STATUS_APPROVED_WITH_REMARKS;
 
-                            var isAllDefects1Approved = inspectionChecklists.All(x => x.Defect1TotalCount != null && x.Defect1TotalCount > 0 && x.Defect1TotalCount == x.Defects1Approved);
-                            var isAllDefects2Approved = inspectionChecklists.All(x => x.Defect2TotalCount != null && x.Defect2TotalCount > 0 && x.Defect2TotalCount == x.Defects2Approved);
+                            int defectsSolvedCountFor2 = inspectionChecklists.Sum(x => x.Defects2Approved ?? 0);
 
-                            if(isAllDefects1Approved || isAllDefects2Approved)
+                            if(defectsSolvedCountFor2 > 0)
                             {
                                 inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
                             }
@@ -775,6 +774,28 @@ namespace Avalia.Urdal.API.Controllers
                     if (!string.IsNullOrEmpty(overwriteStatus))
                     {
                         inspectionStatus = overwriteStatus;
+                    }
+
+                    if (preCheck)
+                    {
+                        InspectionDetailViewModel model = new InspectionDetailViewModel();
+                        model.Status = inspectionStatus;
+                        return model;
+                    }
+
+                    if (repairedBy != null && repairedBy > 0)
+                    {
+                        var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == repairedBy);
+                        if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+                        {
+                            if (string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                            {
+                                userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                            }
+
+                            existingObj.RepairedBy = repairedBy;
+                            existingObj.RepairedBySignature = userSignatureObj.SignatureUrl ?? userSignatureObj.Signature;
+                        }
                     }
 
                     var newObj = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
