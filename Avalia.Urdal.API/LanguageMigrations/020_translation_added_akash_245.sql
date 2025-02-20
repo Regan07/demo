@@ -3770,3 +3770,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'syncCostAccountOnInvoice', N'Sync cost account on Invoice', N'Sync cost account on Invoice', N'Sync cost account on Invoice', N'Sync cost account on Invoice')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'approvedWithRemarks')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'approvedWithRemarks', N'Approved with remarks', N'Approved with remarks', N'Approved with remarks', N'Approved with remarks')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'approvedWithRemarksAbbr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'approvedWithRemarksAbbr', N'AwR', N'AwR', N'AwR', N'AwR')
+END;
