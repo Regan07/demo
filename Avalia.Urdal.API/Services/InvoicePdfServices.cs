@@ -26,6 +26,8 @@ namespace Avalia.Urdal.API.Services
 {
     public class InvoicePdfServices : IInvoicePdfServices
     {
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Customer> _companyRepository;
@@ -67,8 +69,10 @@ namespace Avalia.Urdal.API.Services
 
         private readonly bool _isAdmin = false;
         private readonly int _userId = -1;
+        private readonly string _tenantDomain = string.Empty;
 
         public InvoicePdfServices(
+            IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<Invoice> invoiceRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Customer> companyRepository,
@@ -105,6 +109,8 @@ namespace Avalia.Urdal.API.Services
             IOrderOverviewUtilityServices orderOverviewServices
            )
         {
+            _tenantsRepository = tenantsRepository;
+
             _authServices = authServices;
             _invoiceRepository = invoiceRepository;
             _invoiceItemRepository = invoiceItemRepository;
@@ -144,6 +150,7 @@ namespace Avalia.Urdal.API.Services
 
             _isAdmin = _authServices.IsAdmin();
             _userId = _authServices.GetUserId();
+            _tenantDomain = _authServices.GetDomain();
         }
 
         public InvoicePdfServices(IWebHostEnvironment hostingEnvironment,
@@ -151,9 +158,13 @@ namespace Avalia.Urdal.API.Services
                                     IConnectionStringProvider connectionStringProvider,
                                     IDBBackgroundActionsManager backgroundActionsManager,
                                     ILoggerManager logger,
+                                    IAdminDBRepository<Tenant> tenantsRepository,
                                     Tenant tenant)
         {
             _configuration = configuration;
+
+            _tenantsRepository = tenantsRepository;
+
             _connectionStringProvider = connectionStringProvider;
             _logger = logger;
             _backgroundActionsManager = backgroundActionsManager;
@@ -184,6 +195,30 @@ namespace Avalia.Urdal.API.Services
             _currencyServices = new CurrencyServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             _isAdmin = false;
+            _tenantDomain = tenant.Domain;
+        }
+
+        //24890 as per this task appending the tenant name in front of filename
+        private async Task<string> AppendTenantNameToInvoiceFileName(string fileName)
+        {
+            if (!string.IsNullOrEmpty(_tenantDomain) && !string.IsNullOrEmpty(fileName))
+            {
+                var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _tenantDomain);
+                if (tenantObj != null && !string.IsNullOrEmpty(tenantObj.Name))
+                {
+                    var tenantNameForFilePath = CommonHelper.getSafeName(tenantObj.Name);
+                    if (!fileName.StartsWith(tenantNameForFilePath))
+                    {
+                        fileName = $"{tenantNameForFilePath} - {fileName}";
+                    }
+                }
+            }
+            return fileName;
+        }
+
+        public async Task<string> Test_AppendTenantNameToInvoiceFileName(string fileName)
+        {
+            return await AppendTenantNameToInvoiceFileName(fileName);
         }
 
         public async Task<InvoiceHTMLWithHeaderFooter> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
