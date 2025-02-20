@@ -721,10 +721,9 @@ namespace Avalia.Urdal.API.Controllers
                     string inspectionStatus = string.Empty;
 
                     var havingDefects3 = inspectionChecklists.Any(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
-                    var havingDefects1Or2 = inspectionChecklists.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
-                                                                                        || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
+                    var havingDefects2 = inspectionChecklists.Any(x => x.Defect2TotalCount != null && x.Defect2TotalCount > 0);
 
-                    var havingDefects = havingDefects1Or2 || havingDefects3;
+                    var havingDefects = havingDefects2 || havingDefects3;
 
                     if (havingDefects) // One or more checklist has defects
                     {
@@ -737,14 +736,13 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
                         }
-                        else if (havingDefects1Or2)
+                        else if (havingDefects2)
                         {
-                            inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
+                            inspectionStatus = Constants.INSPECTION_STATUS_APPROVED_WITH_REMARKS;
 
-                            var isAllDefects1Approved = inspectionChecklists.All(x => x.Defect1TotalCount != null && x.Defect1TotalCount > 0 && x.Defect1TotalCount == x.Defects1Approved);
-                            var isAllDefects2Approved = inspectionChecklists.All(x => x.Defect2TotalCount != null && x.Defect2TotalCount > 0 && x.Defect2TotalCount == x.Defects2Approved);
+                            int defectsSolvedCountFor2 = inspectionChecklists.Sum(x => x.Defects2Approved ?? 0);
 
-                            if(isAllDefects1Approved || isAllDefects2Approved)
+                            if(defectsSolvedCountFor2 > 0)
                             {
                                 inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
                             }

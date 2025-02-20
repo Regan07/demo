@@ -332,6 +332,15 @@ namespace Avalia.Urdal.API.Services
                                     customer.IsPrivateCustomer = true;
                                 }
 
+                                if(customer.IsPrivateCustomer == true)
+                                {
+                                    customer.CustomerType = Constants.CUSTOMER_PRIVATE;
+                                }
+                                else
+                                {
+                                    customer.CustomerType = Constants.CUSTOMER_BUSINESS;
+                                }
+
                                 List<CustomerAddress> customerAddresses = new List<CustomerAddress>();
 
                                 if (company.Addresses != null)
@@ -521,6 +530,7 @@ namespace Avalia.Urdal.API.Services
                             productObj.Group_Id = groupObj.Id;
                         }
                         productObj.IsActive = true;
+                        productObj.StockItem = true;
                        // _loggerManager.LogInfo("Product trying to insert: " + JsonConvert.SerializeObject(productObj));
                         await _productsRepository.Add(productObj);
                     }
