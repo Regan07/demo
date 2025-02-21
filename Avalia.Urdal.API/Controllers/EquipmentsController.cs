@@ -2203,7 +2203,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await _equipmentModelRepository.GetAll();
                 var fabricates = await _equipmentFabricateRepository.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => x.ServiceContractId == null);
+                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => x.ServiceContractId == null && x.Customer_Id == serviceContractObj.CustomerId);
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == serviceContractObj.CustomerId);

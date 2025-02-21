@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ServiceContract>> Put([FromServices] IModuleFolderServices sharePointFolderServices, 
+        public async Task<ActionResult<ServiceContract>> Put([FromServices] IModuleFolderServices sharePointFolderServices, bool? updateFacilityRelatedModule,
             [FromBody] Dictionary<string, object> parameters,
             int id)
         {
@@ -124,6 +124,10 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _dbRepository.Update(obj, parameters);
+                if (updateFacilityRelatedModule == true)
+                {
+                    await _serviceContractService.UpdateFacilityRelatedModule(id);
+                }
                 newObj = await sharePointFolderServices.SyncServiceContractFolder(newObj);
                 return newObj;
             }
