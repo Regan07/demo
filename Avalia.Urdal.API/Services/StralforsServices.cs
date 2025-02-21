@@ -788,7 +788,7 @@ namespace Avalia.Urdal.API.Services
                 handler.ClientCertificates.Add(clientCertificate);
 
                 // Optional: Disable SSL verification for testing purposes (not recommended in production)
-                // handler.ServerCertificateCustomValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
+                handler.ServerCertificateCustomValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
 
                 string token = string.Empty;
                 if (!string.IsNullOrEmpty(_accessToken))
