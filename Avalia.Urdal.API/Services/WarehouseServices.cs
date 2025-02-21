@@ -1479,6 +1479,7 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             orderItemsModel.ProductSupplierCostNOKPrice = Math.Round(productSupplier.RealCostNOK ?? 0, 3, MidpointRounding.AwayFromZero);
+                            orderItemsModel.ProductSupplierNumber = productSupplier.ArticleNumber;
                         }
                     }
                     else
