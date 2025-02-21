@@ -22,6 +22,8 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingRepository;
         private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
         private readonly IDBRepository<ServiceContractEarningAndDiscount> _serviceContractEarningAndDiscountManipulations;
         private readonly IDBRepository<ServiceContractHourPricing> _serviceContractHourPricingManipulations;
@@ -33,6 +35,8 @@ namespace Avalia.Urdal.API.Services
         public ServiceContractServices(
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderBuilding> orderBuildingRepository,
             IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
             IDBRepository<ServiceContractEarningAndDiscount> serviceContractEarningAndDiscountManipulations,
             IDBRepository<ServiceContractHourPricing> serviceContractHourPricingManipulations,
@@ -44,6 +48,8 @@ namespace Avalia.Urdal.API.Services
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
+            _orderRepository = orderRepository;
+            _orderBuildingRepository = orderBuildingRepository;
             _serviceContractSettingRepository = serviceContractSettingRepository;
             _serviceContractEarningAndDiscountManipulations = serviceContractEarningAndDiscountManipulations;
             _serviceContractHourPricingManipulations = serviceContractHourPricingManipulations;
@@ -292,6 +298,39 @@ namespace Avalia.Urdal.API.Services
             ServiceContractMaxCount record = records.Count > 0 ? records.First() : null;
 
             return (int)(record != null && record.Count > 0 ? record.Count + 1 : (settingObj != null ? settingObj.StartingNumber : 1));
+        }
+
+        public async Task<bool> UpdateFacilityRelatedModule(int id)
+        {
+            ServiceContract obj = await _serviceContractRepository.GetById(id);
+            if (obj != null && obj.FacilityId > 0)
+            {
+                List<Equipment> equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.ServiceContractId == obj.Id);
+                if (equipments.Any())
+                {
+                    var equipmentParameters = new Dictionary<string, object>();
+                    equipmentParameters.Add("building_id", obj.FacilityId);
+                    await _equipmentRepository.UpdateMultiple(equipments.ToList(), equipmentParameters);
+                }
+
+                List<Order> orders = (List<Order>)await _orderRepository.GetMultiple(x => x.ServiceContractId == obj.Id);
+                if (orders.Any())
+                {
+                    foreach (Order order in orders)
+                    {
+                        OrderBuilding orderBuilding = await _orderBuildingRepository.GetSingle(x => x.Order_Id == order.Id && x.Building_Id == (int)obj.FacilityId);
+                        if (orderBuilding == null)
+                        {
+                            orderBuilding = new OrderBuilding();
+                            orderBuilding.Order_Id = order.Id;
+                            orderBuilding.Building_Id = (int)obj.FacilityId;
+                            await _orderBuildingRepository.Add(orderBuilding);
+                        }
+                    }
+                }
+            }
+
+            return true;
         }
     }
 }
