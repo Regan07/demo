@@ -121,7 +121,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private void CreateDirectoriesIfNotExist(AzureStorageSettingViewModel setting, string destPath)
+        private async Task CreateDirectoriesIfNotExist(AzureStorageSettingViewModel setting, string destPath)
         {
             try
             {
@@ -133,7 +133,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     path = path + directory;
                     ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-                    var parentFolderObj = shareDirectoryClient.CreateIfNotExistsAsync().Result;
+                    var parentFolderObj = await shareDirectoryClient.CreateIfNotExistsAsync();
 
                     path = path + "/";
                 }
@@ -349,7 +349,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch(Exception ex)
             {
-                return null;
+                throw null;
             }
         }
 
