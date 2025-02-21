@@ -760,6 +760,7 @@ namespace Avalia.Urdal.API.Services
 
             var response = await httpClient.SendAsync(request);
             var result = await response.Content.ReadAsStringAsync();
+            _logger.LogInfo("Auth response:" + result);
             StralforsAuthTokenResponse resultObj = JsonConvert.DeserializeObject<StralforsAuthTokenResponse>(result);
 
             if (!string.IsNullOrEmpty(resultObj.access_token))
@@ -797,6 +798,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     token = await GetBearerToken();
                 }
+
+                _logger.LogInfo("accesstoken: " + token);
 
                 HttpClient httpClient = new HttpClient(handler);
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{token}");
