@@ -8236,16 +8236,18 @@ namespace Avalia.Urdal.API.Services
                                             <table style='width: 100%; border-top: 1px solid #acacac; border-bottom: 1px solid #acacac;'>
                                                 <tbody>
                                                     <tr>
-                                                        <td width='20%' class='text-right pl-1 pr-5'><strong>" + translation.mvaTotalNok + @":</strong></td>
-                                                        <td width='20%' class='text-right pr-5'><strong>" + translation.mvaSek + @":</strong></td>
-                                                        <td width='15%' class='pl-5'><strong>" + translation.currency + @"</strong></td>
-                                                        <td width='15%' class='text-right pr-5'><strong>" + translation.net + @":</strong></td>
-                                                        <td width='15%' class='text-right pr-5'><strong>" + translation.vat + @":</strong></td>
-                                                        <td width='15%' class='text-right pr-1'><strong>" + translation.gross + @":</strong></td>
+                                                        <td width='21%' class='text-right pl-1 pr-5'><strong>" + translation.mvaTotalNok + @":</strong></td>
+                                                        <td width='21%' class='text-right pr-5'><strong>" + translation.mvaSek + @":</strong></td>
+                                                        <td width='8%'></strong></td>
+                                                        <td width='14%' class='pl-5'><strong>" + translation.currency + @"</strong></td>
+                                                        <td width='12%' class='text-right pr-5'><strong>" + translation.net + @":</strong></td>
+                                                        <td width='12%' class='text-right pr-5'><strong>" + translation.vat + @":</strong></td>
+                                                        <td width='12%' class='text-right pr-1'><strong>" + translation.gross + @":</strong></td>
                                                     </tr>
                                                     <tr>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVASEK, true) + @"</td>
+                                                        <td></td>
                                                         <td class='pl-5'>" + payload.CurrencyName + @"</td>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
                                                         <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
