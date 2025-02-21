@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -96,6 +97,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<CustomerChecklist>> Post(
             [FromServices] IAuthServices authServices,
+            [FromServices] IUserAccessService userAccessServices,
             CustomerChecklist obj)
         {
             var userId =  authServices.GetUserId();
@@ -103,6 +105,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_By = userId;
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = userId;
+            obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }

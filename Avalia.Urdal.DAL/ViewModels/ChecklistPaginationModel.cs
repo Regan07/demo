@@ -37,6 +37,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int Created_By { get; set; }
         public string Created_By_Name { get; set; }
         public string Created_By_Initial { get; set; }
+        public string Created_By_CertificateNumber { get; set; }
         public DateTime? Updated_On { get; set; }
         public int Updated_By { get; set; }
         public string Updated_By_Name { get; set; }
