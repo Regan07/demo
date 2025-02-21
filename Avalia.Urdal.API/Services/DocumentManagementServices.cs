@@ -150,7 +150,10 @@ namespace Avalia.Urdal.API.Services
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 var folder = await _azureStorageServices.FindOrCreateFolder(azurePath, name, null);
-                return folder.Path;
+                if(folder != null)
+                {
+                    return folder.Path;
+                }
             }
             return null;
         }
