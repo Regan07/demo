@@ -781,7 +781,6 @@ namespace Avalia.Urdal.API.Services
                 // Load the client certificate (.pfx format, with or without password)
                 string certPath = config.CertificatePFXPath;
                 string certPassword = config.CertificatePFXPassword;
-               // var clientCertificate = new X509Certificate2(certPath, certPassword);
 
                 var cert = new X509Certificate2(certPath, certPassword, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable);
 
