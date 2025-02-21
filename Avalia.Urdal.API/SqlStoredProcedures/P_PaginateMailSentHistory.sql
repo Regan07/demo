@@ -56,8 +56,8 @@ BEGIN
 		CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN SentOn END DESC,  
 		CASE WHEN @sortcolumn = 'senton' AND @order = 0 THEN SentOn END ASC,  
 		CASE WHEN @sortcolumn = 'senton' AND @order = 1 THEN SentOn END DESC,
-		CASE WHEN @sortcolumn = 'mailstatus' AND @order = 0 THEN MailStatus END ASC,  
-		CASE WHEN @sortcolumn = 'mailstatus' AND @order = 1 THEN MailStatus END DESC,
+		CASE WHEN @sortcolumn = 'completion_type' AND @order = 0 THEN MailStatus END ASC,  
+		CASE WHEN @sortcolumn = 'completion_type' AND @order = 1 THEN MailStatus END DESC,
 		CASE WHEN @sortcolumn = 'subject' AND @order = 0 THEN Subject END ASC,  
 		CASE WHEN @sortcolumn = 'subject' AND @order = 1 THEN Subject END DESC
 		offset @offset rows  
