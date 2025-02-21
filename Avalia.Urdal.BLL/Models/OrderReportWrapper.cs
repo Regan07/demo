@@ -49,6 +49,7 @@ namespace Avalia.Urdal.BLL.Models
         public CustomerAddress Delivery_Address { get; set; }
         public CommonSetting CommonSetting { get; set; }
         public string OurContactInitial { get; set; }
+        public string OurContactName { get; set; }
     }
 
     public class OrderRentalEquipmentView : OrderRentalEquipment
