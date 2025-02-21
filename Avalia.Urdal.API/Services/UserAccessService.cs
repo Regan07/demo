@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -20,18 +21,24 @@ namespace Avalia.Urdal.API.Services
         private readonly ITenantProvider _tenantProvider;
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBRepository<Module> _customTilesRepo;
+        private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
+        private readonly IDBRepository<Expertise> _expertiseRepository;
         private readonly IDBRepository<Wiki> _wikiRepo;
 
         public UserAccessService(IConfiguration configuration,
             ITenantProvider tenantProvider,
             IConnectionStringProvider connectionStringProvider,
             IDBRepository<Module> customTilesRepo,
+            IDBRepository<ExpertiseType> expertiseTypeRepository,
+            IDBRepository<Expertise> expertiseRepository,
             IDBRepository<Wiki> wikiRepo)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
             _connectionStringProvider = connectionStringProvider;
             _customTilesRepo = customTilesRepo;
+            _expertiseRepository = expertiseRepository;
+            _expertiseTypeRepository = expertiseTypeRepository;
             _wikiRepo = wikiRepo;
 
             var connectionStringId = _tenantProvider.GetConnectionStringId();
@@ -39,6 +46,24 @@ namespace Avalia.Urdal.API.Services
             string dbName = _tenantProvider.GetDBName();
             connString = string.Format(connString, dbName);
             _con = new SqlConnection(connString);
+        }
+
+        public async Task<string> GetUserCertificateNumber(int userId)
+        {
+            var protocolTypes = await _expertiseTypeRepository.GetMultiple(x => x.IsDefaultInProtocol == true);
+            if (protocolTypes != null)
+            {
+                var protocolList = protocolTypes.Select(x => x.Id).ToList();
+                if (protocolList != null && protocolList.Count > 0)
+                {
+                    var obj = await _expertiseRepository.GetSingle(x => x.UserId == userId && protocolList.Contains(x.ExpertiseType ?? 0));
+                    if (obj != null)
+                    {
+                        return obj.CertificateNumber;
+                    }
+                }
+            }
+            return string.Empty;
         }
 
         public async Task<UserMenusResponse> GetUserMenusForWeb()
