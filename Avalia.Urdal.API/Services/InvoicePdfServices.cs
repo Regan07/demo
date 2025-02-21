@@ -1531,7 +1531,11 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "currencyCode", SectionKey = "invoicePdf", Key = "currencyCode" });
             translations.Add(new InvoiceReportTranslatons() { Property = "exMva", SectionKey = "invoicePdf", Key = "exMva" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaNok", SectionKey = "invoicePdf", Key = "mvaNok" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalNok", SectionKey = "invoicePdf", Key = "mvaTotalNok" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaSek", SectionKey = "invoicePdf", Key = "mvaSek" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalSek", SectionKey = "invoicePdf", Key = "mvaTotalSek" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaEur", SectionKey = "invoicePdf", Key = "mvaEur" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalEur", SectionKey = "invoicePdf", Key = "mvaTotalEur" });
             translations.Add(new InvoiceReportTranslatons() { Property = "toPay", SectionKey = "invoicePdf", Key = "toPay" });
             translations.Add(new InvoiceReportTranslatons() { Property = "amountToPay", SectionKey = "offerReport", Key = "amountToPay" });
             translations.Add(new InvoiceReportTranslatons() { Property = "orderTitle", SectionKey = "common", Key = "order" });
@@ -8230,22 +8234,22 @@ namespace Avalia.Urdal.API.Services
                                             <table style='width: 100%; border-top: 1px solid #acacac; border-bottom: 1px solid #acacac;'>
                                                 <tbody>
                                                     <tr>
-                                                        <td width='16%' class='text-right px-2'><strong>" + translation.mvaNok + @":</strong></td>
-                                                        <td width='16%' class='text-right px-2'><strong>" + translation.mvaSek + @":</strong></td>
-                                                        <td width='5%'>&nbsp;</strong></td>
-                                                        <td width='15%' class='px-2'><strong>" + translation.currency + @"</strong></td>
-                                                        <td width='15%' class='text-right px-2'><strong>" + translation.net + @":</strong></td>
-                                                        <td width='15%' class='text-right px-2'><strong>" + translation.vat + @":</strong></td>
-                                                        <td width='16%' class='text-right px-2'><strong>" + translation.gross + @":</strong></td>
+                                                        <td width='21%' class='text-right pl-1 pr-5'><strong>" + translation.mvaTotalNok + @":</strong></td>
+                                                        <td width='21%' class='text-right pr-5'><strong>" + translation.mvaSek + @":</strong></td>
+                                                        <td width='8%'></strong></td>
+                                                        <td width='14%' class='pl-5'><strong>" + translation.currency + @"</strong></td>
+                                                        <td width='12%' class='text-right pr-5'><strong>" + translation.net + @":</strong></td>
+                                                        <td width='12%' class='text-right pr-5'><strong>" + translation.vat + @":</strong></td>
+                                                        <td width='12%' class='text-right pr-1'><strong>" + translation.gross + @":</strong></td>
                                                     </tr>
                                                     <tr>
-                                                        <td class='text-right px-2'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
-                                                        <td class='text-right px-2'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVASEK, true) + @"</td>
-                                                        <td>&nbsp;</strong></td>
-                                                        <td class='px-2'>" + payload.CurrencyName + @"</td>
-                                                        <td class='text-right px-2'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
-                                                        <td class='text-right px-2'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
-                                                        <td class='text-right px-2'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
+                                                        <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
+                                                        <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVASEK, true) + @"</td>
+                                                        <td></td>
+                                                        <td class='pl-5'>" + payload.CurrencyName + @"</td>
+                                                        <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
+                                                        <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
+                                                        <td class='text-right pr-1'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
                                                     </tr>
                                                 </tbody>
                                             </table>
