@@ -1498,6 +1498,7 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
     }
 
     /// <summary>
@@ -3213,6 +3214,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MachineServiceRadioStatus { get; set; }
         public virtual bool? ShowWarningForOverview { get; set; }
         public virtual string OrderOverviewProducts { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
     }
 
     /// <summary>
@@ -5046,6 +5048,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Offer_Id { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
         public virtual int? CircleCount { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
     }
 
     /// <summary>
@@ -5486,6 +5489,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
     }
 
     /// <summary>
@@ -5521,6 +5525,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Assigned_To { get; set; }
         public virtual DateTime? Deadline_Date { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
     }
 
     /// <summary>
@@ -6492,6 +6497,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderOverviewProducts { get; set; }
         public virtual bool? ParentOfferChecklistDocumentsCopied { get; set; }
         public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
     }
 
     /// <summary>
@@ -6541,6 +6547,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Updated_On { get; set; }
         public virtual int Updated_By { get; set; }
         public virtual bool? NameEdited { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
     }
 
     /// <summary>
@@ -7875,6 +7882,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Defects2Approved { get; set; }
         public virtual bool? Is_Approved { get; set; }
         public virtual bool? IncludeFillAndDrain { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionHistory table.
