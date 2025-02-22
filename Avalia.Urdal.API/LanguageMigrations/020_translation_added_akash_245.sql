@@ -4089,3 +4089,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'check
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'isMainlabelEditable', N'Is main label editable?', N'Is main label editable?', N'Is main label editable?', N'Is main label editable?')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'noEquipmentFoundCreateNew')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'noEquipmentFoundCreateNew', N'No equipment found. Click to create new equipment', N'No equipment found. Click to create new equipment', N'Ingenting funnet. Klikk for å opprette nytt', N'No equipment found. Click to create new equipment')
+END;
