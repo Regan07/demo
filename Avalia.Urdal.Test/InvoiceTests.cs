@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Microsoft.AspNetCore.Routing;
 using Moq;
+using Moq.AutoMock;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,13 +20,22 @@ namespace Avalia.Urdal.Test
     {
         private readonly string customerAccNo = string.Empty;
 
+        private readonly AutoMocker _mocker;
         private Mock<IAdminDBRepository<Tenant>> _mockTenantsRepository;
         private InvoicePdfServices _invoicePdfServices;
 
         public InvoiceTests()
         {
-            _mockTenantsRepository = new Mock<IAdminDBRepository<Tenant>>();
-            _invoicePdfServices = new InvoicePdfServices(_mockTenantsRepository.Object, "example.com");
+            _mocker = new AutoMocker();
+
+            _mocker.GetMock<IAuthServices>()
+              .Setup(auth => auth.GetDomain())
+              .Returns("urdal");
+
+            // Initialize _mockTenantsRepository and register it with _mocker
+            _mockTenantsRepository = _mocker.GetMock<IAdminDBRepository<Tenant>>();
+
+            _invoicePdfServices = _mocker.CreateInstance<InvoicePdfServices>();
         }
 
         [Fact]
@@ -33,7 +43,7 @@ namespace Avalia.Urdal.Test
         {
             // Arrange
             var fileName = "invoice.pdf";
-            var mockTenant = new Tenant { Name = "TestTenant", Domain = "example.com" };
+            var mockTenant = new Tenant { Name = "TestTenant", Domain = "urdal" };
 
             _mockTenantsRepository
                 .Setup(repo => repo.GetSingle(It.IsAny<Func<Tenant, bool>>()))

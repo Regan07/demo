@@ -1277,9 +1277,9 @@ namespace Avalia.Urdal.API.Controllers
                 List<AttachmentModel> attachments = new List<AttachmentModel>();
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(filePath);
-                if (!string.IsNullOrEmpty(share.VisibleFileName))
+                if (!string.IsNullOrEmpty(attachmentFileName))
                 {
-                    attachment.OriginalFileName = share.VisibleFileName;
+                    attachment.OriginalFileName = attachmentFileName;
                 }
 
                 attachment.PhysicalPath = filePath;
@@ -1516,7 +1516,14 @@ namespace Avalia.Urdal.API.Controllers
             fileName += ".pdf";
             var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
             string pdfPath = string.Empty;
-            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
+            if (fileWithPath != null)
+            {
+                pdfPath = fileWithPath.FilePath;
+                if(!string.IsNullOrEmpty(fileWithPath.FilePath))
+                {
+                    fileName = Path.GetFileName(fileWithPath.FilePath);
+                }
+            }
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
@@ -1593,7 +1600,14 @@ namespace Avalia.Urdal.API.Controllers
 
             var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, invoiceAndInvoiceItems, locale);
             string pdfPath = string.Empty;
-            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
+            if (fileWithPath != null)
+            {
+                pdfPath = fileWithPath.FilePath;
+                if (!string.IsNullOrEmpty(fileWithPath.FilePath))
+                {
+                    fileName = Path.GetFileName(fileWithPath.FilePath);
+                }
+            }
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";

@@ -223,6 +223,9 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<InvoiceHTMLWithHeaderFooter> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
         {
+            //24890 as per this task appending the tenant name in front of filename
+            fileName = await AppendTenantNameToInvoiceFileName(fileName);
+
             int invoiceId = 0;
             if (invoiceObj != null && invoiceAndInvoiceItems == null)//DOING THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW
             {
