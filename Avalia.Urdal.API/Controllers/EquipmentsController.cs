@@ -266,7 +266,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_total_eq_count_by_customer/{customer_id}")]
         public async Task<int> GetCountByCustomer(int customer_id)
         {
-            return await _dBRepository.GetTotalCount(x => x.Customer_Id != null && x.Customer_Id == customer_id);
+            return await _dBRepository.GetTotalCount(x => x.IsActive == true && x.Customer_Id != null && x.Customer_Id == customer_id);
         }
 
         [HttpGet]
