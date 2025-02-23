@@ -326,7 +326,7 @@ namespace Avalia.Urdal.API.Services
             var poClient = api.Client.Get();
 
             string tempPath = CommonHelper.GetTempFolderPath();
-            string filePath = Path.Combine(tempPath, $"IT{poClient.VatNumber}TRS.HLT");
+            string filePath = Path.Combine(tempPath, $"UT{poClient.VatNumber}TRS.HLT");
 
             if (hours == null || hours.Count == 0)
             {
