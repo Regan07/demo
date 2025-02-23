@@ -2015,3 +2015,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'stopPriceCalculationForPackage', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'workType' AND [Key] = 'excludeFromTimeBank')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'workType', N'excludeFromTimeBank', N'Exclude from timebank', N'Ekskludert fra Timebank', N'Exclude from timebank', N'Exclude from timebank')
+END;

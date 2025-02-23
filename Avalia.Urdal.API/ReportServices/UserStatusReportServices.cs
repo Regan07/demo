@@ -99,8 +99,15 @@ namespace Avalia.Urdal.API.ReportServices
             parameters.Add("@departmentIds", string.Empty);
             parameters.Add("@workTypes", string.Empty);
 
-            var nonBillableWorkTypes = await _workTypesRepository.GetMultiple(x => x.IsBillable == null || !(bool)x.IsBillable);
+            var allWorkTypes = await _workTypesRepository.GetAll();
+            var nonBillableWorkTypes = allWorkTypes.Where(x => x.IsBillable == null || !(bool)x.IsBillable);
             var nonBillableWorkTypesIds = nonBillableWorkTypes.Select(x => x.Id).ToList();
+
+            var excludeFromTimeBankTypes = allWorkTypes.Where(x => x.ExcludeFromTimeBank == true);
+            var timeBankTypeIds = excludeFromTimeBankTypes.Select(x => x.Id).ToList();
+
+            var nonTimeBankTypes = allWorkTypes.Where(x => x.ExcludeFromTimeBank != true);
+            var nonTimeBankTypeIds = nonTimeBankTypes.Select(x => x.Id).ToList();
 
             var absenceTypes = await _absenceTypesRepository.GetMultiple(x => x.Active != null && (bool)x.Active);
             var sickLeaveTypeIds = absenceTypes.Where(x => x.Type == 1).Select(x => x.Id).ToList();
@@ -173,6 +180,7 @@ namespace Avalia.Urdal.API.ReportServices
                             EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
                             employeeStatusReportPerEntry.Name = firstRecord.WorkTypeName;
                             employeeStatusReportPerEntry.Number = firstRecord.WorkTypeNumber;
+                            employeeStatusReportPerEntry.ExcludeFromTimeBank = firstRecord.WorkTypeExcludeFromTimeBank ?? false;
                             employeeStatusReportPerEntry.Qty = item.Sum(x => x.Amount ?? 0);
                             employeeStatusReportPerEntry.ToInvoice = item.Sum(x => x.To_Invoice ?? 0);
                             employeeStatus.Hours.Add(employeeStatusReportPerEntry);
@@ -188,6 +196,7 @@ namespace Avalia.Urdal.API.ReportServices
                             EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
                             employeeStatusReportPerEntry.Name = firstRecord.WorkTypeName;
                             employeeStatusReportPerEntry.Number = firstRecord.WorkTypeNumber;
+                            employeeStatusReportPerEntry.ExcludeFromTimeBank = firstRecord.WorkTypeExcludeFromTimeBank ?? false;
                             employeeStatusReportPerEntry.Qty = item.Sum(x => x.Amount ?? 0);
                             employeeStatusReportPerEntry.ToInvoice = item.Sum(x => x.To_Invoice ?? 0);
                             employeeStatus.NonbillableHours.Add(employeeStatusReportPerEntry);
@@ -207,6 +216,7 @@ namespace Avalia.Urdal.API.ReportServices
                                 EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
                                 employeeStatusReportPerEntry.Name = firstRecord.AbsenceTypeName;
                                 employeeStatusReportPerEntry.Number = string.Empty;
+                                employeeStatusReportPerEntry.ExcludeFromTimeBank = firstRecord.WorkTypeExcludeFromTimeBank ?? false;
                                 employeeStatusReportPerEntry.Qty = item.Sum(x => x.Amount ?? 0);
                                 employeeStatusReportPerEntry.ToInvoice = item.Sum(x => x.To_Invoice ?? 0);
                                 employeeStatus.SickLeaves.Add(employeeStatusReportPerEntry);
@@ -222,6 +232,7 @@ namespace Avalia.Urdal.API.ReportServices
                                 EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
                                 employeeStatusReportPerEntry.Name = firstRecord.AbsenceTypeName;
                                 employeeStatusReportPerEntry.Number = string.Empty;
+                                employeeStatusReportPerEntry.ExcludeFromTimeBank = firstRecord.WorkTypeExcludeFromTimeBank ?? false;
                                 employeeStatusReportPerEntry.Qty = item.Sum(x => x.Amount ?? 0);
                                 employeeStatusReportPerEntry.ToInvoice = item.Sum(x => x.To_Invoice ?? 0);
                                 employeeStatus.TimeOffs.Add(employeeStatusReportPerEntry);
@@ -240,6 +251,7 @@ namespace Avalia.Urdal.API.ReportServices
                         EmployeeStatusReportPerEntry employeeStatusReportPerEntry = new EmployeeStatusReportPerEntry();
                         employeeStatusReportPerEntry.Name = firstRecord.Description;
                         employeeStatusReportPerEntry.Number = firstRecord.Number;
+                        employeeStatusReportPerEntry.ExcludeFromTimeBank = false;
                         var qty = item.Sum(x => x.Qty ?? 0);
                         employeeStatusReportPerEntry.Qty = qty;
                         var toInvoice = item.Sum(x => x.To_Invoice ?? 0);

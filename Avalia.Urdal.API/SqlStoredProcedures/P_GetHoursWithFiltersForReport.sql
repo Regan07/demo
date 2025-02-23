@@ -161,6 +161,7 @@ BEGIN
 	WorkType.Number as WorkTypeNumber,
 	WorkType.Ext_Salary_Code as WorkType_Ext_Salary_Code,
 	WorkType.IsOvertime,
+	WorkType.ExcludeFromTimeBank,
     AbsenceType.Name AS AbsenceTypeName,
 	AbsenceType.Ext_Salary_Code AS AbsenceType_Ext_Salary_Code,
     [User].Name AS EmployeeName,
