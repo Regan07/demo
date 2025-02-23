@@ -683,7 +683,7 @@ namespace Avalia.Urdal.API.Services
 
             _customer.WebsiteUrl = customerFromDb.Website;
             _customer.EmailAddress = customerFromDb.Email;
-            _customer.InvoiceEmailAddress = customerFromDb.Email;
+            _customer.InvoiceEmailAddress = customerFromDb.Invoice_Email ?? customerFromDb.Email;
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
 
