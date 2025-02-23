@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<CurrencyList> _currencyRepository;
+        private readonly ILakksVismaSyncOrderlinesConfig _lakksVismaSyncOrderlinesConfig;
         private readonly ILoggerManager _logger;
         public VismaLakksServices(
            IDBRepository<VismaLakksApiConfiguration> vismaLakksConfigRepo,
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Services
            IDBRepository<Product> productRepository,
            IDBRepository<Order> orderRepository,
            IDBRepository<OrderOverview> orderOverviewRepository,
+           ILakksVismaSyncOrderlinesConfig lakksVismaSyncOrderlinesConfig,
            ILoggerManager logger)
         {
             _vismaLakksConfigRepo = vismaLakksConfigRepo;
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _productRepository = productRepository;
             _orderRepository = orderRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _lakksVismaSyncOrderlinesConfig = lakksVismaSyncOrderlinesConfig;
             _logger = logger;
         }
 
@@ -184,10 +187,15 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<VismaLakksOrder> SyncOrder(Order order)
+        public async Task<VismaLakksOrder> SyncOrder(Order order, bool createManually)
         {
             _logger.LogInfo("Order :" + JsonConvert.SerializeObject(order));
-            if(order.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING || !string.IsNullOrEmpty(order.VismaBusiness_Id))//sync only when state is ongoing or is in sync already #24916
+            if(
+                createManually ||
+                (
+                    (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED || order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED) && string.IsNullOrEmpty(order.VismaBusiness_Id)
+                ))
+            //as mentioned in case #25388, we will sync only when status is completed/invoiced, or manually triggered by clicking on "Create" btn
             {
                 var vismaConfig = await getVismaLakksConfiguration();
                 VismaLakksOrder lakksOrder = new VismaLakksOrder();
