@@ -6660,7 +6660,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MailTemplate { get; set; }
         public virtual bool? SetProjectStatus { get; set; }
         public virtual int? ProjectStatusId { get; set; }
-
+        public virtual bool? SetWhenPartiallyPicked { get; set; }
     }
 
     /// <summary>
