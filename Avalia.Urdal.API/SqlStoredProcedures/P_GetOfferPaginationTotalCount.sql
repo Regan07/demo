@@ -11,6 +11,7 @@
 	@status varchar(MAX),
 	@createdOnFrom datetime,
 	@projectLeadIds varchar(max),
+	@ourreferenceids varchar(max),
 	@createdOnTill datetime,
 	@servicecontractid int
 AS  
@@ -62,6 +63,7 @@ BEGIN
 						AND (@typeId = 0 OR @typeId = [Offer].Type) -- type filter
 						AND (@status = '' OR ([Offer].Status IN (SELECT value FROM OPENJSON(@status))))
 						AND (@projectLeadIds = '' OR ([Offer].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectLeadIds))))
+						AND (@ourreferenceids = '' OR ([Offer].Our_Reference IN (SELECT value FROM OPENJSON(@ourreferenceids))))
 						AND (@createdOnFrom IS NULL OR [Offer].Created_On >= @createdOnFrom)
 						AND (@createdOnTill IS NULL OR [Offer].Created_On <= @createdOnTill)
 						AND (@servicecontractid = 0 OR @servicecontractid = [Offer].ServiceContractId) -- service contract filter

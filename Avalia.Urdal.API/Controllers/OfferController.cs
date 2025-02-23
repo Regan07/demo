@@ -452,6 +452,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@projectLeadIds", projectLeadIds);
 
+            string ourReferenceIds = string.Empty;
+            if (paginationRequest.OurReferenceIds != null && paginationRequest.OurReferenceIds.Any())
+            {
+                ourReferenceIds = JsonConvert.SerializeObject(paginationRequest.OurReferenceIds);
+            }
+            parameters.Add("@ourreferenceids", ourReferenceIds);
+
             if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
