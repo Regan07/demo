@@ -3857,3 +3857,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'alwaysGoogleMap', N'Always google map', N'Always google map', N'Always google map', N'Always google map')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'internalItemStatusName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'internalItemStatusName', N'Internal status name', N'Internal status name', N'Internal status name', N'Internal status name')
+END;
