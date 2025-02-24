@@ -1554,6 +1554,40 @@ namespace Avalia.Urdal.API.Services
             return supplierOrderExchangeRate;
         }
 
+        public async Task<List<SupplierOrderCustomerAndContact>> GetSaleCustomerAndContacts(int supplierOrderId)
+        {
+            List<SupplierOrderCustomerAndContact> contacts = new List<SupplierOrderCustomerAndContact>();
+            var warehouseOrderItems = await _warehouseOrderItemManipulations.GetMultiple(x => x.OrderId == supplierOrderId && x.SaleOrderId != null && x.SaleOrderId != 0);
+            if (warehouseOrderItems != null)
+            {
+                var saleOrderIds = warehouseOrderItems.Select(x => x.SaleOrderId);
+                var allSaleOrders = await _saleOrdersRepository.GetMultiple(x => saleOrderIds.Contains(x.Id));
+                var saleCustomerIds = allSaleOrders.Select(x => x.CustomerId).ToList();
+                if (saleCustomerIds == null) saleCustomerIds = new List<int>();
+                var saleCustomerContacts = await _contactRepository.GetMultiple(x => saleCustomerIds.Contains(x.Customer_Id));
+                if (saleCustomerContacts == null) saleCustomerContacts = new List<Contact>();
+                var saleCustomersId = saleCustomerContacts.Select(x => x.Id);
+                if (saleCustomersId == null) saleCustomersId = new List<int>();
+                var saleContacts = await _contactRepository.GetMultiple(x => saleCustomersId.Contains(x.Id));
+                if (saleContacts != null && saleContacts.Any())
+                {
+                    foreach (var item in saleCustomerIds)
+                    {
+                        SupplierOrderCustomerAndContact customer = new SupplierOrderCustomerAndContact();
+                        customer.CustomerId = item;
+                        customer.Contacts = new List<Contact>();
+                        var customerContacts = saleContacts.Where(x => x.Customer_Id == item);
+                        if (customerContacts != null)
+                        {
+                            customer.Contacts.AddRange(customerContacts);
+                        }
+                        contacts.Add(customer);
+                    }
+                }
+            }
+            return contacts;
+        }
+
         public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool isFromBackOrder = false)
         {
             List<int> orderItemIds = orderlines.Select(x => x.OrderItemId).ToList();

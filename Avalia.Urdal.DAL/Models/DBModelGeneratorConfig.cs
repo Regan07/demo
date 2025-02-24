@@ -1691,6 +1691,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Certificate_Info { get; set; }
         public virtual bool? SetLoggedInUserInResponsibleAndProjectLeader { get; set; }
         public virtual bool? ShowPrefixForOrderComments { get; set; }
+        public virtual bool SetCustomerContactOnSupplierOrder { get; set; }
     }
 
     /// <summary>
@@ -2788,6 +2789,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CurrencyId { get; set; }
         public virtual string SaleOrderIds { get; set; }
         public virtual decimal? CurrencyExchangeRate { get; set; }
+        public virtual int? CustomerContactId { get; set; }
     }
 
     /// <summary>

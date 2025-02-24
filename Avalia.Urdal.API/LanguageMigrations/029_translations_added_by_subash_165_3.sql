@@ -2020,3 +2020,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'productUnit', N'addAtleastOneUnit', N'Add atleast one unit and one supplier/sale unit', N'Legg til minst én enhet og én leverandør/sale enhet', N'Add atleast one unit and one supplier/sale unit', N'Add atleast one unit and one supplier/sale unit')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'supplierOrder' AND [Key] = 'recipientContact')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrder', N'recipientContact', N'Recipient contact', N'Mottakerskontakt', N'Recipient contact', N'Recipient contact')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'supplierOrder' AND [Key] = 'setCustomerContact')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrder', N'setCustomerContact', N'Supplier order. Set customer and contact from Sales order.', N'Innkjøp. Set kunde og kontakt fra salgsordre.', N'Supplier order. Set customer and contact from Sales order.', N'Supplier order. Set customer and contact from Sales order.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'supplierOrderContact' AND [Key] = 'customerContactHint')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrderContact', N'customerContactHint', N'Enable this to set delivery to customer, address contact on purchase order when this order is created from sales order.', N'Aktiver denne for å sette levering til kunde, adresse kontakt på innkjøpsordre når denne ordren opprettes fra salgsordre.', N'Enable this to set delivery to customer, address contact on purchase order when this order is created from sales order.', N'Enable this to set delivery to customer, address contact on purchase order when this order is created from sales order.')
+END;
