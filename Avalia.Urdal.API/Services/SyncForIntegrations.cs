@@ -2130,7 +2130,7 @@ namespace Avalia.Urdal.API.Services
         #endregion
 
         #region Order
-        public async Task<Order> On_OrderCreate(Order order)
+        public async Task<Order> On_OrderCreate(Order order, bool syncManually = false)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -2170,7 +2170,7 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
                 // Make sure that we can write to the live, then enable this!
-                var vismaOrder = await _vismaLakksServices.SyncOrder(order);
+                var vismaOrder = await _vismaLakksServices.SyncOrder(order, syncManually);
                 if (vismaOrder != null && vismaOrder.OrderNo > 0)
                 {
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();
@@ -2188,7 +2188,7 @@ namespace Avalia.Urdal.API.Services
             return order;
         }
 
-        public async Task<Order> On_OrderUpdate(Order order)
+        public async Task<Order> On_OrderUpdate(Order order, bool syncManually = false)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
@@ -2233,7 +2233,7 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
             {
                 // Make sure that we can write to the live, then enable this!
-                var vismaOrder = await _vismaLakksServices.SyncOrder(order);
+                var vismaOrder = await _vismaLakksServices.SyncOrder(order, syncManually);
                 if (vismaOrder != null && vismaOrder.OrderNo > 0)
                 {
                     order.VismaBusiness_Id = vismaOrder.OrderNo.ToString();

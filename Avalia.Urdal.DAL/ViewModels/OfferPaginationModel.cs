@@ -56,6 +56,16 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? OfferSentAt { get; set; }
         public DateTime? FollowupSent { get; set; }
         public string FollowupSentType { get; set; }
+
+        //
+        public int? Equipment_Fabricate_Id { get; set; }
+        public string Equipment_Fabricate_Name { get; set; }
+        public int? Equipment_Model_Id { get; set; }
+        public int? Equipment_Id { get; set; }
+        public string Equipment_Model_Name { get; set; }
+        public string Equipment_Serial_Number { get; set; }
+
+        //
         public int? Total { get; set; }
     }
 
