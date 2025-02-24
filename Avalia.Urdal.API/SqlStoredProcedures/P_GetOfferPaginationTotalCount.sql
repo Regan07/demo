@@ -28,7 +28,7 @@ BEGIN
 						[Offer].StartDate,  
 						[Offer].ProjectLead_Id,  
 						[Offer].EndDate,  
-						Customer_Id,  
+						[Offer].Customer_Id,  
 						LeadId,
 						LD.Name as LeadName,
 						CP.Name AS CustomerName,  
@@ -43,13 +43,27 @@ BEGIN
 						OfferStatusList.Color As Status_Color,
 						ParentOrder.Number As Parent_OrderNumber,
 						ChildOrder.Number As Child_OrderNumber,
+						Equipment.Fabricate_Id AS Equipment_Fabricate_Id,
+						Equipment.Model_Id AS Equipment_Model_Id,
+						Equipment.Serial_Number AS Equipment_Serial_Number,
+						EF.Name As Equipment_Fabricate_Name,
+						EM.Name As Equipment_Model_Name,
+						Equipment.Id As Equipment_Id,
 						( Select TOP (1) Building.Address, Building.Short_Name FROM Building Where Building.Id 
 								IN (Select OfferBuilding.Building_Id FROM OfferBuilding Where OfferBuilding.Offer_Id = [Offer].Id) FOR JSON AUTO
 							) AS Buildings,
 						(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id) AS Total_Ex_Vat,
 						(SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id) AS Total_Incl_Vat
-						FROM [Offer]  
-						LEFT JOIN [dbo].[Customer] CP ON CP.Id = Customer_Id  
+						FROM [Offer] 
+						LEFT JOIN  [dbo].Equipment ON 
+						Equipment.Id = (
+							SELECT TOP(1) Equipment_Id 
+							FROM OfferEquipment 
+							WHERE OfferEquipment.Offer_Id = [Offer].Id
+						)
+						LEFT JOIN [dbo].EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
+						LEFT JOIN [dbo].EquipmentModel EM ON EM.Id = Equipment.Model_Id
+						LEFT JOIN [dbo].[Customer] CP ON CP.Id = [Offer].Customer_Id  
 						LEFT JOIN [dbo].[Lead] LD ON LD.Id = LeadId  
 						LEFT JOIN [dbo].[User] Emp ON Emp.Id = ProjectLead_Id
 						LEFT JOIN [dbo].[OfferType] OfferType ON OfferType.Id = [Offer].Type
@@ -79,6 +93,8 @@ BEGIN
 							OR Status LIKE '%'+@search+'%'
 							OR Status_Name LIKE '%'+@search+'%'
 							OR Description LIKE '%'+@search+'%'
+							OR Equipment_Model_Name LIKE '%'+@search+'%'
+							OR Equipment_Fabricate_Name LIKE '%'+@search+'%'
 							OR Total_Ex_Vat LIKE '%'+@search+'%'
 							OR Total_Incl_Vat LIKE '%'+@search+'%'
 							OR Child_OrderNumber LIKE '%'+@search+'%'
