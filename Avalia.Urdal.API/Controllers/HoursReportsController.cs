@@ -1683,10 +1683,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@departmentIds", departmentIds);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
-            //if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
-            //{
-            //    hours = hours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING || filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
-            //}
+
+            if (filter.IncludeProjectNumberWithOrderNumber == true)
+            {
+                foreach (var hour in hours)
+                {
+                    if (!string.IsNullOrEmpty(hour.OrderNumber) && !string.IsNullOrEmpty(hour.ProjectNumber))
+                    {
+                        hour.OrderNumber = $"{hour.ProjectNumber}.{hour.OrderNumber}";
+                    }
+                }
+            }
+            // if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
+            // {
+            //     hours = hours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING || filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+            // }
 
             hours = hours.OrderByDescending(x => x.Start_Date).ToList();
 
