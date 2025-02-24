@@ -269,8 +269,7 @@ namespace Avalia.Urdal.API.Controllers
                 var isUpdated = false;
                 if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
                 {
-                    var sendClosedNotification = _exitData.TaskStatusId == null || _exitData.TaskStatusId == 0 ? true : (obj.TaskStatusId != _exitData.TaskStatusId ? true : false);
-                    if (sendClosedNotification)
+                    if (obj.TaskStatusId != null && oldObj.TaskStatusId != obj.TaskStatusId)
                     {
                         var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
                         if (taskStatusObj != null && taskStatusObj.IsClosed == true)

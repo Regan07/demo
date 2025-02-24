@@ -6672,7 +6672,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetProjectStatus { get; set; }
         public virtual bool? RestrictEditing { get; set; }
         public virtual int? ProjectStatusId { get; set; }
-
+        public virtual bool? SetWhenPartiallyPicked { get; set; }
     }
 
     /// <summary>

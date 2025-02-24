@@ -202,6 +202,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
             services.AddSingleton<IDBServerOptions>(Configuration.GetSection("DBServerOptions").Get<DBServerOptions>());
             services.AddSingleton<IDigiQuipAppSettings>(Configuration.GetSection("DigiQuipAppSettings").Get<DigiQuipAppSettings>());
+            services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
 

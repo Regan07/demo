@@ -322,8 +322,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours)
         {
+            var api = await Authenticate();
+            var poClient = api.Client.Get();
+
             string tempPath = CommonHelper.GetTempFolderPath();
-            string filePath = Path.Combine(tempPath, $"timer_pogo_export_{DateTime.Now.ToString("dd_MM_yyyy HH_mm_ss")}.HLT");
+            string filePath = Path.Combine(tempPath, $"UT{poClient.VatNumber}TRS.HLT");
 
             if (hours == null || hours.Count == 0)
             {
@@ -371,13 +374,13 @@ namespace Avalia.Urdal.API.Services
                         currentLine.Append(HLT_FileHelper.FormatString(userPONumber, 6, '0'));
 
                         //salary type, length = 5
-                        currentLine.Append(HLT_FileHelper.FormatString(hourEntry.WorkTypeNumber, 5, '0'));
+                        currentLine.Append(HLT_FileHelper.FormatString(hourEntry.WorkType_Ext_Salary_Code, 5, '0'));
 
                         //deparment, length = 12
                         currentLine.Append(HLT_FileHelper.FormatString(userDepartmentCode, 12, '0'));
 
                         //order number, length = 12
-                        currentLine.Append(HLT_FileHelper.FormatString(hourReportPerOrder.OrderNumber, 12, '0'));
+                        currentLine.Append(HLT_FileHelper.FormatString(hourEntry.OrderNumber, 12, '0'));
 
                         //blank 1, length = 12
                         currentLine.Append(HLT_FileHelper.FormatString(string.Empty, 12, '0'));
@@ -683,7 +686,7 @@ namespace Avalia.Urdal.API.Services
 
             _customer.WebsiteUrl = customerFromDb.Website;
             _customer.EmailAddress = customerFromDb.Email;
-            _customer.InvoiceEmailAddress = customerFromDb.Email;
+            _customer.InvoiceEmailAddress = customerFromDb.Invoice_Email ?? customerFromDb.Email;
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
 

@@ -1404,7 +1404,7 @@ namespace Avalia.Urdal.API.Services
                     var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
-
+                    bool canStillCreateInvoice = false;
                     if (!shouldSetOrderToInvoiced)
                     {
                         if (orderObj.Status != null && orderObj.Status > 0)
@@ -1422,16 +1422,33 @@ namespace Avalia.Urdal.API.Services
                     if (shouldSetToInvoicedOnlyWhenAllAreInvoiced)//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
                     {
                         shouldSetOrderToInvoiced = false;
-                        bool canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
+                        canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
                         if (!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
                         {
                             shouldSetOrderToInvoiced = true;
                         }
                     }
 
-                    if (shouldSetOrderToInvoiced)
+                    int? restOrderStatusId = null;
+
+                    if (canStillCreateInvoice)
+                    {
+                        //If there are rows still left that can be invoiced, then check if there is any status set with "SetWhenPartiallyPicked", and use it as order status
+                        var restOrderStatusObj = await _orderStatusListRepository.GetSingle(x => x.SetWhenPartiallyPicked != null && x.SetWhenPartiallyPicked == true);
+                        if (restOrderStatusObj != null)
+                        {
+                            restOrderStatusId = restOrderStatusObj.Id;
+                        }
+                    }
+
+                    if (shouldSetOrderToInvoiced || (restOrderStatusId != null && restOrderStatusId != 0))
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
+
+                        if (restOrderStatusId != null && restOrderStatusId != 0)
+                        {
+                            orderObj.Status = restOrderStatusId;
+                        }
                         orderObj.Updated_On = DateTime.Now; 
                         orderObj.Updated_By = _authServices.GetUserId();
 
@@ -1570,6 +1587,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+                    bool canStillCreateInvoice = false;
                     if (!shouldSetOrderToInvoiced)
                     {
                         if (orderObj.Status != null && orderObj.Status > 0)
@@ -1587,23 +1605,42 @@ namespace Avalia.Urdal.API.Services
                     if (shouldSetToInvoicedOnlyWhenAllAreInvoiced && (newObj.Is_Akonto == null || newObj.Is_Akonto == false))//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
                     {
                         shouldSetOrderToInvoiced = false;
-                        bool canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
+                        canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
                         if (!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
                         {
                             shouldSetOrderToInvoiced = true;
                         }
                     }
 
-                    if (shouldSetOrderToInvoiced)
+                    int? restOrderStatusId = null;
+
+                    if(canStillCreateInvoice)
+                    {
+                        //If there are rows still left that can be invoiced, then check if there is any status set with "SetWhenPartiallyPicked", and use it as order status
+                        var restOrderStatusObj = await _orderStatusListRepository.GetSingle(x => x.SetWhenPartiallyPicked != null && x.SetWhenPartiallyPicked == true);
+                        if(restOrderStatusObj != null)
+                        {
+                            restOrderStatusId = restOrderStatusObj.Id;
+                        }
+                    }
+
+                    if (shouldSetOrderToInvoiced || (restOrderStatusId != null && restOrderStatusId != 0))
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
+
+                        if(restOrderStatusId != null && restOrderStatusId != 0)
+                        {
+                            orderObj.Status = restOrderStatusId;
+                        }
+
                         orderObj.Updated_On = DateTime.Now;
                         orderObj.Updated_By = _authServices.GetUserId();
 
                         orderObj = await _orderRepository.Update(orderObj);
-                        //add history
-                        await addOrderHistory(orderObj, "Invoice created");
                     }
+
+                    //add history
+                    await addOrderHistory(orderObj, "Invoice created");
                 }
             }
 

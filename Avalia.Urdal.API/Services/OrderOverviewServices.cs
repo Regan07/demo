@@ -3989,7 +3989,7 @@ namespace Avalia.Urdal.API.Services
                 return;
             }
 
-            var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
+            var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId && x.IsRentalProduct == false);
             var orderObj = await _ordersRepository.GetById(orderId);
 
             // var allWarehouses = await _warehousesRepository.GetAll();
