@@ -1469,10 +1469,9 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(string content, string offerNumber, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
+        private string GeneratePdfReport(string content, string fileName, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string fileName = $"Tilbud_{offerNumber}.pdf";
             string filePath = tempDir + fileName;
 
             string htmlContent = CommonHelper.Base64Decode(content);
@@ -1829,9 +1828,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
             {
-               
-                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-                footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
+               footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
             }
 
             //
@@ -1850,13 +1847,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     footerText = string.Empty;
                 }
-                //else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 10) // DF wiig template
-                //{
-                //    footerText = string.Empty;
-                //}
             }
 
-            return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);
+            string fileName = $"{TranslationHelper.GetTextByTranslationKey("message.file.offer", lang, translations)}_{offerNumber}.pdf";
+
+            return GeneratePdfReport(htmlContent, fileName, headerString, footerText);
         }
     }
 }
