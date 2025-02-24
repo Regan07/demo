@@ -436,6 +436,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] Dictionary<string, object> parameters, int id, bool deacitvateEqupments)
         {
             var obj = await _dBRepository.GetById(id);
+            var oldObj = CommonHelper.Clone<Customer>(obj);
             if (obj != null)
             {
                 bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
@@ -527,6 +528,22 @@ namespace Avalia.Urdal.API.Controllers
 
                 await findCustomerAddressAndMakeItAsDefault(newObj);
                 await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
+
+                // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
+                var oldPriorityId = oldObj.Priority;
+                var newPriorityId = newObj.Priority;
+                if (oldPriorityId != newPriorityId)
+                {
+                    if (oldPriorityId != null && oldPriorityId != 0)
+                    {
+                        await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, oldPriorityId ?? 0, newPriorityId ?? 0);
+                    }
+                    else
+                    {
+                        await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, 0, newPriorityId ?? 0);
+                    }
+                }
+
                 return newObj;
             }
             else

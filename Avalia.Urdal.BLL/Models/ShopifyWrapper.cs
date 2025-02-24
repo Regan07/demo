@@ -96,10 +96,35 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<ShopifyCompanyEdge> edges { get; set; }
     }
-
+    public class ShopifyCompanyLocations
+    {
+        public ShopifyCompanies companyLocations { get; set; }
+    }
     public class ShopifyCompanyEdge
     {
         public ShopifyCompany node { get; set; }
+    }
+
+    public class ShopifyCompanyContactRole
+    {
+        public ShopifyCompanyContactRoleModel company { get; set; }
+    }
+
+    public class ShopifyCompanyContactRoleModel
+    {
+        public string id { get; set; }
+        public ShopifyCompanyContactRoleNode contactRoles { get; set; }
+    }
+
+    public class ShopifyCompanyContactRoleNode
+    {
+        public List<ShopifyRoleNode> nodes { get; set; }
+    }
+
+    public class ShopifyRoleNode
+    {
+        public string id { get; set; }
+        public string name { get; set; }
     }
 
     public class ShopifyLocations

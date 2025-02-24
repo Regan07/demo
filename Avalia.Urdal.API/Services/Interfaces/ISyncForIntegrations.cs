@@ -12,6 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Customer> On_CustomerUpdate(Customer customer);
         Task<Customer> On_CustomerDelete(Customer customer);
         Task<List<Customer>> On_CustomerDelete(List<Customer> customers);
+        Task On_CustomerPriorityUpdate(long companyId, int oldCustomerPriority, int newCustomerPriority);
 
         Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress);
         Task<CustomerAddress> On_CustomerAddressDelete(CustomerAddress customerAddress);
@@ -28,6 +29,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Product> On_ProductUpdate(Product product);
         Task<Product> On_ProductDelete(Product product);
         Task<List<Product>> On_ProductDelete(List<Product> products);
+        Task<bool> On_ProductSalePriceUpdate(List<int> productIds);
+        Task<bool> On_ProductUpdateAndSyncFixedPrice(List<int> productIds);
+        Task<bool> On_ProductUpdateWhenGroupModified(Product product, int oldGroupId = 0);
 
         Task<Order> On_OrderCreate(Order order);
         Task<Order> On_OrderUpdate(Order order);
@@ -65,5 +69,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task MakeSureEquipmentExtraDimension(Equipment equipment);
 
         Task SyncInspectionToDigiQuip(int inspectionHistoryId, Inspection inspection, string filePath, string tenantDomain);
+
+        Task SyncAllCustomerPriorityAsCatalogs();
+        Task On_DiscountGroupsDiscountUpdate(List<DiscountGroup> discountGroups);
     }
 }

@@ -2,7 +2,10 @@
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Hosting;
@@ -15,6 +18,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Product = Avalia.Urdal.DAL.Models.Product;
 
 namespace Avalia.Urdal.API.Services.Integration.Shopify
 {
@@ -30,7 +34,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IShopifyHelperServices _shopifyHelperServices;
         private readonly IWebHostEnvironment _hostingEnvirontment;
         private readonly IConfiguration _configuration;
-        private readonly IAuthServices _authServices;
 
         public ShopifyProductServices(IDBRepository<DAL.Models.Product> productRepository,
             IDBRepository<ShopifyCollection> shopifyCollectionRepository,
@@ -40,8 +43,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             IAdminDBRepository<Tenant> tenantsRepository,
             IShopifyHelperServices shopifyHelperServices,
             IConfiguration configuration,
-            IWebHostEnvironment hostingEnvirontment,
-            IAuthServices authServices)
+            IWebHostEnvironment hostingEnvirontment)
         {
             _productRepository = productRepository;
             _shopifyCollectionRepository = shopifyCollectionRepository;
@@ -53,7 +55,25 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _shopifyHelperServices = shopifyHelperServices;
             _hostingEnvirontment = hostingEnvirontment;
             _configuration = configuration;
-            _authServices = authServices;
+        }
+
+        public ShopifyProductServices(Tenant tenant,
+                                    IConnectionStringProvider connectionStringProvider,
+                                    IDBBackgroundActionsManager backgroundActionsManager,
+                                    IConfiguration configuration,
+                                    IWebHostEnvironment hostingEnvirontment,
+                                    IShopifyHelperServices shopifyHelperServices)
+        {
+            _productRepository = new DBRepository<Product>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _shopifyCollectionRepository = new DBRepository<ShopifyCollection>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _shopifyCustomFieldRepository = new DBRepository<ShopifyCustomField>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _saleAccountRepository = new DBRepository<SalesAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _productGroupRepository = new DBRepository<ProductGroup>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _tenantsRepository = new AdminDBRepository<Tenant>(configuration);
+
+            _shopifyHelperServices = shopifyHelperServices;
+            _hostingEnvirontment = hostingEnvirontment;
+            _configuration = configuration;
         }
 
         public async Task<DAL.Models.Product> SyncProductFromShopify(ShopifySharp.Product shopifyProduct)
@@ -324,7 +344,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             }
         }
 
-        public async Task<ShopifySharp.Product> AddOrUpdateProduct(DAL.Models.Product nosoProduct)
+        public async Task<ShopifySharp.Product> AddOrUpdateProduct(string tenantName, DAL.Models.Product nosoProduct)
         {
             List<string> errors = new List<string>();
             var integrationName = "shopify";
@@ -332,13 +352,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
             try
             {
-                string tenantName = string.Empty;
-                var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-                if (tenantObj != null)
-                {
-                    tenantName = tenantObj.Name;
-                }
-
                 var config = await _shopifyHelperServices.GetConfiguration();
                 ProductService productService = new ProductService(config.ShopUrl, config.AccessToken);
 
@@ -435,7 +448,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             InventoryLevelService inventoryLevelServices = new InventoryLevelService(config.ShopUrl, config.AccessToken);
 
             ProductVariant productVariant = await getProductDefaultVarient(product.Id ?? 0);
-            var option1Text = "DefaultVarient";
+            var option1Text = "Default Title";
             if (productVariant != null)
             {
                 // map varient

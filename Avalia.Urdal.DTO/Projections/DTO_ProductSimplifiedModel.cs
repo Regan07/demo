@@ -201,5 +201,14 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int UniMicro_Id { get; set; }
     }
-    
+
+    public class DTO_ProductSimplifiedWithShopify_Id : DTO_ProductSimplifiedModelWithName
+    {
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPrice { get; set; }
+        public virtual int? EarningGroupId { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual long? ShopifyVarientId { get; set; }
+    }
+
 }
