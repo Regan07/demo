@@ -462,9 +462,21 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_unrelated_servicecontract_equipments_by_search/{servicecontract_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedServiceContractEquipments(
-            int servicecontract_id, bool show_all = false)
+            int servicecontract_id, bool show_all = false, string search = "")
         {
-            return await GetUnrelatedServiceContractEquipmentList(servicecontract_id, show_all);
+            var unrelatedEquipments = await GetUnrelatedServiceContractEquipmentList(servicecontract_id, show_all);
+            search = search ?? "";
+            if (!string.IsNullOrEmpty(search))
+            {
+                unrelatedEquipments = unrelatedEquipments.Where(x =>
+                    (x.Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Serial_Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Fabricate_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Model_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Barcode ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+                ).ToList();
+            }
+            return unrelatedEquipments.Take(50);
         }
 
         [HttpGet]
@@ -2203,7 +2215,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await _equipmentModelRepository.GetAll();
                 var fabricates = await _equipmentFabricateRepository.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => x.ServiceContractId == null && x.Customer_Id == serviceContractObj.CustomerId);
+                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => x.ServiceContractId == null);
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == serviceContractObj.CustomerId);
