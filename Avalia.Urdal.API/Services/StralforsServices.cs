@@ -759,17 +759,23 @@ namespace Avalia.Urdal.API.Services
             request.Content = content;
 
             var response = await httpClient.SendAsync(request);
-            var result = await response.Content.ReadAsStringAsync();
-            _logger.LogInfo("Auth response:" + result);
-            StralforsAuthTokenResponse resultObj = JsonConvert.DeserializeObject<StralforsAuthTokenResponse>(result);
-
-            if (!string.IsNullOrEmpty(resultObj.access_token))
+            if (response.StatusCode == HttpStatusCode.OK)
             {
-                _accessToken = resultObj.access_token;
-                return resultObj.access_token;
-            }
+                var result = await response.Content.ReadAsStringAsync();
+                StralforsAuthTokenResponse resultObj = JsonConvert.DeserializeObject<StralforsAuthTokenResponse>(result);
 
-            return string.Empty;
+                if (!string.IsNullOrEmpty(resultObj.access_token))
+                {
+                    _accessToken = resultObj.access_token;
+                    return resultObj.access_token;
+                }
+
+                return string.Empty;
+            }
+            else
+            {
+                throw new Exception($"Stralfors error: {response.StatusCode} : {await response.Content.ReadAsStringAsync()}");
+            }
         }
 
         private async Task<StralforsResponse> MakeAPIRequest(string method, string url, object formData)
