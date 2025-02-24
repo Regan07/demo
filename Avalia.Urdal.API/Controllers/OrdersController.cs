@@ -327,6 +327,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@projectleadids", projectleadids);
 
+            string ourReferenceIds = string.Empty;
+            if (paginationRequest.OurReferenceIds != null && paginationRequest.OurReferenceIds.Any())
+            {
+                ourReferenceIds = JsonConvert.SerializeObject(paginationRequest.OurReferenceIds);
+            }
+            parameters.Add("@ourreferenceids", ourReferenceIds);
+
             // parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
             parameters.Add("@projectaddressid", paginationRequest.ProjectAddress_Id ?? 0);
             parameters.Add("@search", searchTerm);
