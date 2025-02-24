@@ -78,7 +78,7 @@ namespace Avalia.Urdal.API.Controllers
         //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-          //  [FromServices] IUniMicroServices uniMicroServices,
+          [FromServices] ILakksVismaSyncOrderlinesConfig lakksVismaSyncOrderlinesConfig,
             string testVal)//
         {
             try
