@@ -36,6 +36,10 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarStatusRepository;
         private readonly IDBRepository<ToDo> _tasksStatusRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigurationV2Repository;
+
         private readonly IMapper _mapper;
         public ResourcePlanningsController(IDBRepository<ResourcePlanning> dBRepository,
              IDBRepository<OrderPlan> orderPlansRepository,
@@ -47,6 +51,9 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<SystemConfiguration> systemConfigurationRepository,
              IDBRepository<CalendarMeetingState> calendarStatusRepository,
              IDBRepository<ToDo> tasksStatusRepository,
+             IDBRepository<OrderEquipment> orderEquipmentsRepository,
+             IDBRepository<Equipment> equipmentsRepository,
+             IDBRepository<SystemConfiguration_V2> systemConfigurationV2Repository,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
@@ -58,7 +65,9 @@ namespace Avalia.Urdal.API.Controllers
             _customerAddressRepository = customerAddressRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _calendarStatusRepository = calendarStatusRepository;
-            _tasksStatusRepository = tasksStatusRepository;
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _equipmentsRepository = equipmentsRepository;
+            _systemConfigurationV2Repository = systemConfigurationV2Repository;
             _mapper = mapper;
         }
 
@@ -194,15 +203,16 @@ namespace Avalia.Urdal.API.Controllers
                             var participants = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
                             if (participants != null && participants.Any())
                             {
-                                var ongoingParticipants = new List<int>();
-                                if (filter.ShowAllMyOrders == true) // #22505
-                                {
-                                    ongoingParticipants = participants.Select(x => x.userid).ToList();
-                                }
-                                else
-                                {
-                                    ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid).ToList(); // #20233: 2 - ongoing state
-                                }
+                                var ongoingParticipants  = participants.Select(x => x.userid).ToList();
+
+                                //21.02.2025 : 25359 - as discussed here, this completed order list filter should not happen for resource planner
+                                //if (filter.ShowAllMyOrders == true) // #22505
+                                //{
+
+                                //} else
+                                //{
+                                //    ongoingParticipants = participants.Where(x => x.state == 2).Select(x => x.userid).ToList(); // #20233: 2 - ongoing state
+                                //}
                                 orderUserIds.AddRange(ongoingParticipants);
                             }
                         }
@@ -574,9 +584,52 @@ namespace Avalia.Urdal.API.Controllers
             if(calendarView.OrdersView != null && calendarView.OrdersView.Count > 0)
             {
                 calendarView.OrdersView = calendarView.OrdersView.OrderBy(x => x.OrderNumber).ToList();
+
+                var systemConfig = await _systemConfigurationV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.SHOW_EQUIPMENT_ON_RESOURCE_PLANNER);
+                if(systemConfig != null && !string.IsNullOrEmpty(systemConfig.Value))
+                {
+                    var showEQOnResourcePlanner = CommonHelper.ParseStringToBoolean(systemConfig.Value);
+                    if(showEQOnResourcePlanner)
+                    {
+                        calendarView.OrdersView = await setEquipmentOnResourcePlanner(calendarView.OrdersView);
+                    }
+                }
             }
             calendarView.AppointmentsView = appointmentViewModels;
             return calendarView;
+        }
+
+        private async Task<List<ResourcePlanningViewModel>> setEquipmentOnResourcePlanner(List<ResourcePlanningViewModel> ordersViews)
+        {
+            if(ordersViews != null && ordersViews.Count > 0)
+            {
+                var orderIds = ordersViews.Select(x =>x.OrderId).ToList();
+                orderIds = orderIds.Distinct().ToList();
+                var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+                if(orderEquipments != null && orderEquipments.Any())
+                {
+                    var equipmentIds = orderEquipments.Select(x => x.Equipment_Id);
+                    equipmentIds = equipmentIds.Distinct().ToList();
+
+                    var equipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => equipmentIds.Contains(x.Id));
+                    if(equipments != null && equipments.Any())
+                    {
+                        foreach(var orderView in ordersViews)
+                        {
+                            var orderEquipmentObj = orderEquipments.FirstOrDefault(x =>x.Order_Id == orderView.OrderId);
+                            if(orderEquipmentObj != null)
+                            {
+                                var equipmentObj = equipments.FirstOrDefault(x => x.Id == orderEquipmentObj.Equipment_Id);
+                                if(equipmentObj != null)
+                                {
+                                    orderView.EquipmentNumber = equipmentObj.Number;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return ordersViews;
         }
 
         static string GetDurationForPeriod(string startAt, string endAt)

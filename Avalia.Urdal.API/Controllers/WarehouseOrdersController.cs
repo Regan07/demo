@@ -1386,14 +1386,14 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_bulk_back_orders")]
         public async Task<bool> CreateBackOrdersForSaleOrder([FromBody] List<OverviewBackOrder> data)
         {
-            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, true);
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, false, true);
         }
 
         [HttpPost]
         [Route("create_supplier_order_from_sale_order")]
-        public async Task<bool> CreateSupplierOrderFromSaleOrder([FromBody] List<OverviewBackOrder> data)
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(bool includeComments, [FromBody] List<OverviewBackOrder> data)
         {
-            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, false);
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, includeComments, false);
         }
 
         [HttpGet("get_respective_view/{value}")]

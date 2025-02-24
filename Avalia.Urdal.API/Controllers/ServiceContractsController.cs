@@ -110,8 +110,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ServiceContract>> Post([FromServices] IModuleFolderServices sharePointFolderServices, ServiceContract obj)
         {
             obj.Number = await GetNextServiceContractNumber();
+            obj = await sharePointFolderServices.SyncServiceContractFolder(obj);
             var newObj = await _dbRepository.Add(obj);
-            newObj = await sharePointFolderServices.SyncServiceContractFolder(newObj);
             return newObj;
         }
 

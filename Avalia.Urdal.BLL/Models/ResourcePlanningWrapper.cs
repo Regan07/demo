@@ -78,6 +78,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Status { get; set; }
         public bool? IsNotPlanned { get; set; }
         public string OrderStatusColor { get; set; }
+        public string EquipmentNumber { get; set; }
     }
 
     public class ResourcePlaningSaveResult
