@@ -11,6 +11,7 @@
     @standardIds NVARCHAR(max),
 	--@ProjectLeadDepartmentIds NVARCHAR(max),
 	@projectleadids NVARCHAR(max),
+	@ourreferenceids NVARCHAR(max),
     @typeIds NVARCHAR(max),
     @projectIds NVARCHAR(max),
 	@status NVARCHAR(MAX),
@@ -99,6 +100,7 @@ BEGIN
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
 					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
+					AND (@ourreferenceids = '''' OR ([Order].Our_Reference IN (SELECT value FROM OPENJSON(@ourreferenceids))))
 					AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
 					--AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
 					--			INTERSECT 
@@ -230,11 +232,11 @@ BEGIN
 			'
 
 	EXEC sp_executesql @SqlQuery, 
-        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @departmentIds NVARCHAR(max), 
+        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @departmentIds NVARCHAR(max),  @ourreferenceids NVARCHAR(max),
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
 		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @bookingsentconfirmation int, @latestbookingstatus varchar(MAX)',
-        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds,
+        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds, @ourreferenceids,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id, 
 		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @bookingsentconfirmation, @latestbookingstatus;
