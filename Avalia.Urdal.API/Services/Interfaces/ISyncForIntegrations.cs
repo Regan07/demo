@@ -29,8 +29,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Product> On_ProductDelete(Product product);
         Task<List<Product>> On_ProductDelete(List<Product> products);
 
-        Task<Order> On_OrderCreate(Order order);
-        Task<Order> On_OrderUpdate(Order order);
+        Task<Order> On_OrderCreate(Order order, bool syncManually = false);
+        Task<Order> On_OrderUpdate(Order order, bool createManually = false);
         Task<Order> On_OrderDelete(Order order);
 
         Task SyncOrderProducts(Order order);
