@@ -11,6 +11,7 @@
     @standardIds NVARCHAR(max),
 	--@ProjectLeadDepartmentIds NVARCHAR(max),
 	@projectleadids NVARCHAR(max),
+	@ourreferenceids NVARCHAR(max),
     @typeIds NVARCHAR(max),
     @projectIds NVARCHAR(max),
 	@status NVARCHAR(MAX),
@@ -137,6 +138,7 @@ BEGIN
 				AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- Project Address filter
 				AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 				AND (@projectleadids = '' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
+				AND (@ourreferenceids = '' OR ([Order].Our_Reference IN (SELECT value FROM OPENJSON(@ourreferenceids))))
 				AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
 				--AND (@ProjectLeadDepartmentIds = '' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
 				--				INTERSECT 
