@@ -1063,11 +1063,35 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_label_pdf")]
-        public async Task<ActionResult<string>> GenerateLabelPdf(ProductPrintLabelModel model)
+        public async Task<ActionResult<string>> GenerateLabelPdf(ProductPrintLabelModel model,
+            [FromServices] IMapper mapper,
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository)
         {
             if (model != null && model.ids != null && model.ids.Count > 0)
             {
-                var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                List<ProductPrintWithMeta> productsToPrint = new List<ProductPrintWithMeta>();
+                if (model.is_from_supplierorder)
+                {
+                    var orderItems = await orderItemRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (orderItems.Any())
+                    {
+                        var productIds = orderItems.Select(x => x.ProductId).ToList();
+                        var products = await _dBRepository.GetMultiple(x => productIds.Contains(x.Id));
+                        foreach (var item in orderItems)
+                        {
+                            var productModel = products.FirstOrDefault(x => x.Id == item.ProductId);
+                            if (productModel != null)
+                            {
+                                productsToPrint.Add(new ProductPrintWithMeta() { Number = item.ProductNumber, Name = item.ProductText, SalesPrice = productModel.SalesPrice });
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    productsToPrint = mapper.Map<List<ProductPrintWithMeta>>(products);
+                }
 
                 string content = string.Empty;
                 int descriptionSize = 50;
@@ -1094,7 +1118,7 @@ namespace Avalia.Urdal.API.Controllers
                         break;
                 }
                 StringBuilder pdfText = new StringBuilder();
-                foreach (var item in products)
+                foreach (var item in productsToPrint)
                 {
                     string currentRecord = content;
                     
