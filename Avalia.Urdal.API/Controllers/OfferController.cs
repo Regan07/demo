@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IOrderServices _orderServices;
 
         private readonly IAuthServices _authServices;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -59,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
@@ -77,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBProcedureRepository dBProcedureRepository,
             IDocumentManagementServices documentManagementServices,
             ICurrencyServices currencyServices,
+            IOrderServices orderServices,
 
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -92,6 +95,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
+            IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
@@ -110,6 +114,7 @@ namespace Avalia.Urdal.API.Controllers
             _offerOrderOverviewService = offerOrderOverviewService;
             _sharePointFolderServices = sharePointFolderServices;
             _documentManagementServices = documentManagementServices;
+            _orderServices = orderServices;
 
             _configuration = configuration;
             _authServices = authServices;
@@ -126,6 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             _leadRepository = leadRepository;
             _translationRepository = translationRepository;
             _offerAttachmentFileRepository = offerAttachmentFileRepository;
+            _currencyRepository = currencyRepository;
             _currencyListRepository = currencyListRepository;
             _commonSettingRepository = commonSettingRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
@@ -318,6 +324,18 @@ namespace Avalia.Urdal.API.Controllers
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
             orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+
+            var orderList = orderPaginationResult.items.ToList();
+            var currencies = await _currencyRepository.GetAll();
+            foreach (var item in orderList)
+            {
+                var currency = await _currencyListRepository.GetSingle(x => x.Id == item.InvoiceCurrencyId);
+                item.Currency = currency != null ? currency.Name : "";
+
+                var exchangeRate = item.InvoiceCurrencyId != null ? _orderServices.GetExchangeRate((int)item.InvoiceCurrencyId, currencies) : 1;
+                item.Total_ExVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, (decimal)item.Total_Ex_Vat);
+                item.Total_InclVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, (decimal)item.Total_Incl_Vat);
+            }
 
             var paginateItemsCount = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? orderPaginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)

@@ -236,6 +236,7 @@ BEGIN
 			[Order].DeliveryDate,
             [Order].DeliveryTime,
             [Order].DeliveryTerm,
+			[Order].InvoiceCurrencyId,
 			OrderType.Name AS Type,
 			[OrderStandard].Name AS Standard,
 			[Department].Name AS DepartmentName,
