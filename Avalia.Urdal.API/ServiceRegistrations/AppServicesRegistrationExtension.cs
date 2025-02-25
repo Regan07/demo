@@ -70,6 +70,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IEHFServices, EHFServices>();
             services.AddScoped<IPdfMergerServices, PdfMergerServices>();
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
+            services.AddScoped<IOrderOverviewUtilityServices, OrderOverviewUtilityServices>();
             services.AddScoped<IDigicareServices, DigicareServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
@@ -185,6 +186,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IBookingServices, BookingServices>();
             services.AddScoped<IBookingMailContentServices, BookingMailContentServices>();
             services.AddScoped<IServiceContractServices, ServiceContractServices>();
+
+            services.AddScoped<IDigiQuipServices, DigiQuipServices>();
 
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();

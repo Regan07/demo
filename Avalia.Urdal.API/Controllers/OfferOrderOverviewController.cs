@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -233,6 +234,34 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("update_costprices_to_saleprices/{offer_id}")]
+        public async Task<bool> UpdateCostPriceToSalePrices(int offer_id, [FromBody] List<int> ids)
+        {
+            return await _offerOverviewServices.DoBulkCostPriceToSalePriceUpdate(offer_id, ids);
+        }
+
+        [HttpPost]
+        [Route("do_bulk_earning_and_discount_calculation/{offer_id}")]
+        public async Task<bool> DoBulkEarningAndDiscountCalculation(int offer_id, [FromBody] List<int> ids)
+        {
+            return await _offerOverviewServices.DoBulkEarningAndDiscountCalculation(offer_id, ids);
+        }
+
+        [HttpPost]
+        [Route("do_bulk_earning_and_discount_update/{offer_id}")]
+        public async Task<bool> DoBulkEarningUpdate(int offer_id, OrderOverviewEarningAndDiscountBulkUpdate model)
+        {
+            return await _offerOverviewServices.DoBulkEarningAndDiscountUpdate(offer_id, model.ids, model);
+        }
+
+        [HttpPost]
+        [Route("do_vat_recalculation/{offer_id}")]
+        public async Task<bool> DoVatReCalculation(int offer_id, [FromBody] List<int> ids)
+        {
+            return await _offerOverviewServices.DoVatReCalculation(offer_id, ids);
+        }
+
+        [HttpPost]
         [Route("exclude_rows")]
         public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids)
         {
@@ -262,6 +291,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return true;
+        }
+
+        [HttpGet]
+        [Route("get_parent_materials/{offerId}")]
+        public async Task<ActionResult<List<OrderMaterialParentRow>>> GetOrderProductsForListView(int offerId)
+        {
+            return await _offerOverviewServices.GetOrderMaterialParentRows(offerId);
         }
 
         [HttpPost]

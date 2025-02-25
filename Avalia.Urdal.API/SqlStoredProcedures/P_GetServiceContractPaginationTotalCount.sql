@@ -19,7 +19,9 @@
     @interval int,
     @monthids varchar(max),
     @datefrom NVARCHAR(50),
-    @dateto NVARCHAR(50)
+    @dateto NVARCHAR(50),
+    @lastorderstartdatefrom NVARCHAR(50),
+    @lastorderstartdateto NVARCHAR(50)
 AS  
 BEGIN  
  -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -32,10 +34,23 @@ BEGIN
                 , [Customer].Name AS CustomerName
                 , IIF([Building].Short_Name is not null AND [Building].Short_Name != '', CONCAT([Building].Short_Name, ', ', [Building].Address), [Building].Address) AS BuildingName
                 ,[ServiceContractType].Name AS TypeName
+                , LastOrder.StartDate AS LastOrderStartDate
+                , FixedPriceAgreement.FixedPriceAgreementCurrentPriceTotal
             FROM [ServiceContract]
             LEFT JOIN [Customer] ON [Customer].Id = [ServiceContract].CustomerId
             LEFT JOIN [Building] ON [Building].Id = [ServiceContract].FacilityId
             LEFT JOIN [ServiceContractType] ON [ServiceContractType].Id =[ServiceContract].Type
+            LEFT JOIN (
+                SELECT [Order].ServiceContractId, MAX([Order].StartDate) AS StartDate
+                FROM [Order]
+                WHERE [Order].ServiceContractId IS NOT NULL
+                GROUP BY [Order].ServiceContractId
+            ) LastOrder ON [ServiceContract].Id = LastOrder.ServiceContractId
+            LEFT JOIN (
+                SELECT [ServiceContractFixedPriceAgreement].ServiceContractId, SUM([ServiceContractFixedPriceAgreement].CurrentPrice) AS FixedPriceAgreementCurrentPriceTotal
+                FROM [ServiceContractFixedPriceAgreement]
+                GROUP BY [ServiceContractFixedPriceAgreement].ServiceContractId
+            ) FixedPriceAgreement ON [ServiceContract].Id = FixedPriceAgreement.ServiceContractId
             WHERE (  
 			        [ServiceContract].Number LIKE '%'+@search+'%'
 			        OR [ServiceContract].Name LIKE '%'+@search+'%'
@@ -54,6 +69,7 @@ BEGIN
                 AND (@interval = 0 OR @interval = [ServiceContract].Interval)
                 AND (@monthids = '' OR (SELECT COUNT(T1.value) FROM OPENJSON(@monthids) AS T1 JOIN OPENJSON([ServiceContract].Months) AS T2 ON T2.value = T1.value) > 0)
                 AND ((@datefrom = '1950-01-01 00:00:00' AND @dateto = '9999-01-01 00:00:00') OR ([ServiceContract].StartDate >= CONVERT(DATETIME, @datefrom, 102) AND [ServiceContract].StartDate <= CONVERT(DATETIME, @dateto, 102)))
+                AND ((@lastorderstartdatefrom = '1950-01-01 00:00:00' AND @lastorderstartdateto = '9999-01-01 00:00:00') OR (LastOrder.StartDate >= CONVERT(DATETIME, @lastorderstartdatefrom, 102) AND LastOrder.StartDate <= CONVERT(DATETIME, @lastorderstartdateto, 102)))
         ) AS Result
 
 EXEC sp_recompile P_GetServiceContractPaginationTotalCount

@@ -80,6 +80,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IWarehouseServices _warehouseServices;
         private readonly IConfiguration _configuration;
         private readonly IOrderServices _orderServices;
+        private readonly IDBRepository<TextTemplate> _textTemplateRepository;
+        private readonly IModuleFolderServices _sharePointFolderServices;
 
         private int userId = 0;
 
@@ -131,7 +133,9 @@ namespace Avalia.Urdal.API.Services
             IChecklistServices checklistServices,
             IWarehouseServices warehouseServices,
             IOrderServices orderServices,
-            IDBRepository<OfferHistory> offerHistoryRepo)
+            IDBRepository<OfferHistory> offerHistoryRepo,
+            IDBRepository<TextTemplate> textTemplateRepository,
+            IModuleFolderServices sharePointFolderServices)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -194,6 +198,8 @@ namespace Avalia.Urdal.API.Services
             _orderServices = orderServices;
             _offerHistoryRepo = offerHistoryRepo;
             userId = _authServices.GetUserId();
+            _textTemplateRepository = textTemplateRepository;
+            _sharePointFolderServices = sharePointFolderServices;
         }
 
         public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect)
@@ -1777,6 +1783,45 @@ namespace Avalia.Urdal.API.Services
                 offerHistory.Type = offerHistoryType;
             }
             await _offerHistoryRepo.Add(offerHistory);
+        }
+
+        public async Task<string> GetOfferEquipmentDescriptionContent(int offer_id, int equipmentId)
+        {
+            var description = string.Empty;
+            var templateContent = await _textTemplateRepository.GetSingle(x => x.Action == "equipment_order_description");
+            if (templateContent != null)
+            {
+                description = templateContent.Content ?? string.Empty;
+            }
+
+            if (equipmentId == 0 && offer_id > 0)
+            {
+                var firstOrderEquipment = await _offerEquipmentRepository.GetSingle(x => x.Offer_Id == offer_id);
+                if (firstOrderEquipment != null)
+                {
+                    equipmentId = firstOrderEquipment.Equipment_Id;
+                }
+            }
+
+            var moduleFields = _sharePointFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.EQUIPMENT);
+            if (moduleFields != null && moduleFields.Any())
+            {
+                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, new Dictionary<string, string>());
+
+                foreach (var moduleField in moduleFields)
+                {
+                    string placeholder = "{" + moduleField.Name + "}";
+                    if (description.Contains(placeholder))
+                    {
+                        var keyValuePair = moduleFieldValues.FirstOrDefault(x => x.Key == moduleField.Name);
+                        var valueToSet = keyValuePair.Value != null ? keyValuePair.Value.ToString() : "";
+                        valueToSet = valueToSet.Replace(System.Environment.NewLine, "<br/>");
+                        description = description.Replace(placeholder, valueToSet);
+                    }
+                }
+            }
+
+            return description;
         }
     }
 }

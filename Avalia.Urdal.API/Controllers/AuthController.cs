@@ -75,20 +75,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IUniMicroServices uniMicroServices,
+          [FromServices] ILakksVismaSyncOrderlinesConfig lakksVismaSyncOrderlinesConfig,
             string testVal)//
         {
             try
             {
 
+                var val = EncryptDecryptHelper.Decrypt("gPJ3K/x91BD9Rh8TXGcgnuM+evdiCAS8y4cE9DEKSys=");
+
                 // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
-                await uniMicroServices.GetActiveUser();
-                await uniMicroServices.GetLastInvoiceNumber();
-
+               
                // var token = new JwtSecurityToken
                //(
                //    issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var content1 = content;
                 }
-                var val = EncryptDecryptHelper.Decrypt("8x6t1C7jCob+xkdITOp9w66SLnECWdlajTovYq/htVY=");
+                
 
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
@@ -588,6 +588,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.DepartmentIds,
                     user.Employee_DepartmentId,
                     user.ChangelogMD5,
+                    user.Default_Map_Navigation,
                     commonSetting,
                     modules,
                     isSuperAdmin,
@@ -870,6 +871,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Default_Dashboard,
                     user.DepartmentIds,
                     user.Employee_DepartmentId,
+                    user.Default_Map_Navigation,
                     commonSetting,
                     modules,
                     isSuperAdmin,

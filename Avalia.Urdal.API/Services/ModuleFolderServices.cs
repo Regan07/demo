@@ -38,7 +38,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentRepository;
-        
+        private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerentDetailRepository;
+        private readonly IDBRepository<Refrigerant> _refrigerentRepository;
+
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Order> _ordersRepository;
@@ -108,6 +110,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<Equipment> equipmentRepo,
+            IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
+            IDBRepository<Refrigerant> refrigerentRepository,
             IDBRepository<ChemicalList> chemicalListRepo,
             IDBRepository<Expertise> expertiseRepo,
             IDBRepository<User> usersRepo,
@@ -157,6 +161,8 @@ namespace Avalia.Urdal.API.Services
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
+            _equipmentRefrigerentDetailRepository = equipmentRefrigerentDetailRepository;
+            _refrigerentRepository = refrigerentRepository;
             _offerEquipmentRepository = offerEquipmentRepository;
             _buildingsRepository = buildingsRepository;
             _serviceContractRepository = serviceContractRepository;
@@ -612,18 +618,6 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     moduleFieldValues["projectresponsible"] = projectResponsibleName;
-
-                                    // Project Leader
-                                    //string projectLeaderName = string.Empty;
-                                    //if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
-                                    //{
-                                    //    var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
-                                    //    if (leadObj != null)
-                                    //    {
-                                    //        projectLeaderName = leadObj.Name;
-                                    //    }
-                                    //}
-                                    //moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
 
@@ -697,6 +691,21 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["Ordertype"] = orderTypeName;
 
+                            // invoiceNumber
+                            string invoiceNumber = string.Empty;
+                            var invoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == obj.Id && x.Number != null && x.Number > 0);
+                            if (invoices != null && invoices.Any())
+                            {
+                                var recentInvoice = invoices.OrderByDescending(x => x.Id).FirstOrDefault();
+                                if (recentInvoice != null)
+                                {
+                                    if (recentInvoice.Number != null && recentInvoice.Number > 0)
+                                    {
+                                        invoiceNumber = recentInvoice.Number.ToString();
+                                    }
+                                }
+                            }
+                            moduleFieldValues["Invoice_Number"] = invoiceNumber;
 
                             // orderItems
                             var orderItemHtml = string.Empty;
@@ -881,29 +890,33 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["responsible_name"] = responsibleName;
 
-                            // Equipment Fabricate
-                            //string fabricateName = string.Empty;
-                            //if (obj.Fabricate_Id != null && obj.Fabricate_Id > 0)
-                            //{
-                            //    var fabriicateObj = await _equipmentFabricateRepository.GetById(obj.Fabricate_Id ?? 0);
-                            //    if (fabriicateObj != null)
-                            //    {
-                            //        fabricateName = fabriicateObj.Name;
-                            //    }
-                            //}
                             moduleFieldValues["fabricate_name"] = obj.FabricateName;
 
-                            // Equipment Model
-                            //string modelName = string.Empty;
-                            //if (obj.Model_Id != null && obj.Model_Id > 0)
-                            //{
-                            //    var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
-                            //    if (modelObj != null)
-                            //    {
-                            //        modelName = modelObj.Name;
-                            //    }
-                            //}
                             moduleFieldValues["model_name"] = obj.ModelName;
+
+
+                            // refrigerent details
+                            var refrigerentDetailsName = string.Empty;
+                            decimal? refrigerentDetailsCo2Total = null;
+
+                            var equipmentRefrigerentDetails = await _equipmentRefrigerentDetailRepository.GetMultiple(x => x.EquipmentId == obj.Id);
+                            if (equipmentRefrigerentDetails != null && equipmentRefrigerentDetails.Any())
+                            {
+                                refrigerentDetailsCo2Total = equipmentRefrigerentDetails.Sum(x => x.CO2 ?? 0);
+                                var refrigerentIds = equipmentRefrigerentDetails.Select(x => x.Refrigerant_Id);
+                                if (refrigerentIds != null && refrigerentIds.Any())
+                                {
+                                    var refrigerants = await _refrigerentRepository.GetMultiple(x => refrigerentIds.Contains(x.Id));
+                                    if (refrigerants != null && refrigerants.Any())
+                                    {
+                                        var refrigerantNames = refrigerants.Select(x => x.Name).ToList();
+                                        refrigerentDetailsName = String.Join(", ", refrigerantNames);
+                                    }
+                                }
+                            }
+
+                            moduleFieldValues["RefrigerentDetailsNames"] = refrigerentDetailsName;
+                            moduleFieldValues["RefrigerentDetailsCo2Total"] = refrigerentDetailsCo2Total;
 
                             // Customer data
                             string customerName = string.Empty;
@@ -967,10 +980,6 @@ namespace Avalia.Urdal.API.Services
                                 var buildingObj = await _buildingsRepository.GetById(obj.Building_Id ?? 0);
                                 if (buildingObj != null)
                                 {
-                                    //var cityAndZip = new List<string>() { buildingObj.Zip, buildingObj.City }.Where(x => !string.IsNullOrEmpty(x));
-                                    //var cityAndZipStr = string.Join(" ", cityAndZip);
-
-                                    //var buildingStrings = new List<string> { buildingObj.Short_Name, buildingObj.Address, cityAndZipStr }.Where(x => !string.IsNullOrEmpty(x));
                                     buildingAddress = buildingObj.Address; // string.Join(", ", buildingStrings);
                                     buildingCity = buildingObj.City;
                                     buildingZip = buildingObj.Zip;
@@ -2604,11 +2613,14 @@ namespace Avalia.Urdal.API.Services
                                 [Order].OrderDate,
                                 [User].Name as ResponsibleName,
                                 [Order].VismaBusiness_Id As Visma_Order_Number,
-                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged
+                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged,
+                                [OrderType].Name as TypeName,
+                                [Order].[DeliveryDate]
                                 from [Order]
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
                                 LEFT JOIN [User] ON [User].Id = [Order].Responsible_Id
+                                LEFT JOIN [OrderType] ON [OrderType].Id = [Order].[Type_Id]
                                 where [Order].Id = @recordId";
                             }
 

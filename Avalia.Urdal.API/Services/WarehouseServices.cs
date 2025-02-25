@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WarehouseLocationGroup> _warehouseLocationGroupRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<Project> _projectRepository;
 
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderManipulations;
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
@@ -57,6 +58,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
         private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
+        private readonly IDBRepository<ProductUnit> _productUnitRepo;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IMapper _mapper;
@@ -90,6 +92,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<Product> productRepository,
              IDBRepository<CommonSetting> commonSettingRepository,
              IDBRepository<Translation> translationRepository,
+             IDBRepository<Project> projectRepository,
              IDBRepository<SystemConfiguration> systemConfigRepository,
              IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
              ICurrencyServices currencyServices,
@@ -101,6 +104,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<Order> saleOrdersRepository,
              IDBRepository<Invoice> invoiceRepository,
              IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
+             IDBRepository<ProductUnit> productUnitRepo,
 
              IMapper mapper,
              ILoggerManager logger,
@@ -140,6 +144,8 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _invoiceRepository = invoiceRepository;
             _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
+            _projectRepository = projectRepository;
+            _productUnitRepo = productUnitRepo;
 
             _configuration = configuration;
             _logger = logger;
@@ -1136,7 +1142,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
+                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 3, MidpointRounding.AwayFromZero);
 
                 var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
                 if (productObj != null)
@@ -1244,7 +1250,7 @@ namespace Avalia.Urdal.API.Services
             var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModeForOrderPWA>(x => productIds.Contains(x.Id));
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
             var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
-            var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
+            var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithProjectId>();
             var allCurrencieRates = await _currenciesRepository.GetAll();
             foreach (var item in orderItems)
             {
@@ -1274,6 +1280,17 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderItemsModel.SaleOrderNumber = saleOrderObj.Number;
                         orderItemsModel.SaleOrderName = saleOrderObj.Name;
+
+                        string projectName = string.Empty;
+                        if (saleOrderObj.Project_Id != null)
+                        {
+                            Project orderProject = await _projectRepository.GetById((int)saleOrderObj.Project_Id);
+                            if (orderProject != null)
+                            {
+                                projectName = orderProject.Number.ToString();
+                            }
+                        }
+                        orderItemsModel.SaleProjectName = projectName;
                     }
                 }
 
@@ -1304,7 +1321,7 @@ namespace Avalia.Urdal.API.Services
                         discountedPrice = discounted;
                     }
                 }
-                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
+                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 3, MidpointRounding.AwayFromZero);
 
                 if (productSupplier != null && productSupplier.CurrencyId > 0)
                 {
@@ -1458,10 +1475,11 @@ namespace Avalia.Urdal.API.Services
 
                                 var supplierDiscountedPrice = ((productSupplier.Discounted ?? 0) / unitMatrixQty);
 
-                                orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 2, MidpointRounding.AwayFromZero);
+                                orderItemsModel.ProductSupplierDiscountedPrice = Math.Round(supplierDiscountedPrice, 3, MidpointRounding.AwayFromZero);
                             }
 
-                            orderItemsModel.ProductSupplierCostNOKPrice = Math.Round(productSupplier.RealCostNOK ?? 0, 2, MidpointRounding.AwayFromZero);
+                            orderItemsModel.ProductSupplierCostNOKPrice = Math.Round(productSupplier.RealCostNOK ?? 0, 3, MidpointRounding.AwayFromZero);
+                            orderItemsModel.ProductSupplierNumber = productSupplier.ArticleNumber;
                         }
                     }
                     else
@@ -1502,6 +1520,7 @@ namespace Avalia.Urdal.API.Services
                     // orderItemsModel.LocationId = null;
                 }
                 orderItemsModel.RestQty = item.RestQty;
+                orderItemsModel.ReceivedOn = item.ReceivedOn;
 
                 orderItemsModels.Add(orderItemsModel);
             }
@@ -1535,7 +1554,7 @@ namespace Avalia.Urdal.API.Services
             return supplierOrderExchangeRate;
         }
 
-        public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool isFromBackOrder = false)
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool includeComments = false, bool isFromBackOrder = false)
         {
             List<int> orderItemIds = orderlines.Select(x => x.OrderItemId).ToList();
 
@@ -1706,8 +1725,13 @@ namespace Avalia.Urdal.API.Services
                                     netPrice = suggestedObj.NetPrice ?? 0;
                                     warehouseOrderItem.Comments = suggestedObj.Comments;
                                 }
-                                
                             }
+
+                            if (includeComments)
+                            {
+                                warehouseOrderItem.Comments = item.Comments;
+                            }
+
                             var netPriceNOK = netPrice;
 
                             var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id == item.Order_Id);
@@ -1733,7 +1757,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     netPrice *= saleOrderExchangeRate;
 
-                                    netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                                    netPrice = Math.Round(netPrice, 3, MidpointRounding.AwayFromZero);
                                 }
                                 //now the calculated netPrice is the price in NOK
                                 netPriceNOK = netPrice;
@@ -1756,7 +1780,7 @@ namespace Avalia.Urdal.API.Services
 
                                 netPrice /= supplierOrderExchangeRate;
 
-                                netPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
+                                netPrice = Math.Round(netPrice, 3, MidpointRounding.AwayFromZero);
                             }
                             else if (saleOrderObj.InvoiceCurrencyId != null && saleOrderObj.InvoiceCurrencyId != 0 && saleOrderObj.InvoiceCurrencyId != defaultCurrencyObj.Id)
                             {
@@ -1776,12 +1800,12 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     netPriceNOK *= saleOrderExchangeRate;
 
-                                    netPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
+                                    netPriceNOK = Math.Round(netPriceNOK, 3, MidpointRounding.AwayFromZero);
                                 }
                             }
 
-                            decimal costPrice = Math.Round(netPrice, 2, MidpointRounding.AwayFromZero);
-                            decimal costPriceNOK = Math.Round(netPriceNOK, 2, MidpointRounding.AwayFromZero);
+                            decimal costPrice = Math.Round(netPrice, 3, MidpointRounding.AwayFromZero);
+                            decimal costPriceNOK = Math.Round(netPriceNOK, 3, MidpointRounding.AwayFromZero);
                             warehouseOrderItem.CostPrice = costPrice;
                             warehouseOrderItem.CostPriceNOK = costPriceNOK;
                             warehouseOrderItem.Discount = 0;
@@ -2137,6 +2161,71 @@ namespace Avalia.Urdal.API.Services
                 {
                     return $"warehouse/products/advanced_form/{productObj.Id}";
                 }
+            }
+            return null;
+        }
+
+        public async Task<ProductsViewWithStock> GetProductView(string productCode)
+        {
+            ProductsViewWithStock productView = new ProductsViewWithStock();
+            var getProduct = await _productsRepository.GetSingle(x => !x.IsPackage && (x.Barcode == productCode || x.Number == productCode));
+            if (getProduct != null)
+            {
+                var orders = await _receivedOrderManipulations.GetMultiple(x => x.ProductId == getProduct.Id);
+                var allReceiveOrders = orders.ToList();
+                var locationsList = await _warehouseLocationRepository.GetAll();
+                var allLocations = locationsList.ToList();
+                var unitsList = await _productUnitRepo.GetAll();
+                var allUnits = unitsList.ToList();
+                var listOfStock = await _stockManipulations.GetMultiple(x => x.ProductId == getProduct.Id);
+                var allStocks = listOfStock.ToList();
+                productView.ProductId = getProduct.Id;
+                productView.ProductNumber = getProduct.Number;
+                productView.ProductName = getProduct.Name;
+                productView.IsBatch = getProduct.BatchRequired;
+                productView.Barcode = getProduct.Barcode;
+                productView.CostPrice = getProduct.CostPrice ?? 0;
+                productView.SalesPrice = getProduct.SalesPrice ?? 0;
+                productView.UnitId = getProduct.UnitId ?? 0;
+                var getUnit = allUnits.Find(x => x.Id == getProduct.UnitId);
+                if (getUnit != null)
+                {
+                    productView.UnitName = getUnit.Name;
+                }
+                productView.ProductType = getProduct.Type;
+                var stocks = allStocks.FindAll(x => x.ProductId == getProduct.Id);
+                productView.Locations = new List<LocationWithQty>();
+                foreach (var stock in stocks)
+                {
+                    LocationWithQty location = new LocationWithQty();
+                    location.LocationId = stock.LocationId;
+                    var getLocation = allLocations.Find(x => x.Id == stock.LocationId);
+                    if (getLocation != null)
+                    {
+                        location.LocationName = getLocation.Name;
+                    }
+                    location.Batches = new List<ReceivedOrderWrapper>();
+                    location.WarehouseId = stock.WarehouseId;
+                    location.AvailableQty = stock.OnStock;
+                    //logic from warehouseorderitem
+                    var getBatchNumbers = allReceiveOrders.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.WarehouseId == stock.WarehouseId && x.ProductId == stock.ProductId && x.LocationId == stock.LocationId);
+                    var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+                    foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                    {
+                        ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                        model.BatchNumber = groupedByBatchNumber.Key;
+                        var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                        var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                        model.OnStock = receivedQties + adjustedQties;
+                        if (model.OnStock != null && model.OnStock > 0)
+                        {
+                            location.Batches.Add(model);
+                        }
+                    }
+                    productView.Locations.Add(location);
+                }
+                productView.Locations = productView.Locations.Where(x => x.AvailableQty > 0).OrderBy(x => x.LocationName).ToList();
+                return productView;
             }
             return null;
         }

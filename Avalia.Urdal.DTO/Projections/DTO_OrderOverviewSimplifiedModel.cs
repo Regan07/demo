@@ -24,10 +24,20 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? Qty { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Cost { get; set; }
+    }
+
+    public class DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat
+    {
+        public virtual int? EquipmentRentalId { get; set; }
+        public virtual int? EquipmentRentalProductId { get; set; }
+        public virtual DateTime? Created_On { get; set; }
     }
 
     public class DTO_OrderOverviewSimplifiedModelWithModifiedOn : DTO_IdEntity
@@ -136,6 +146,17 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Unit_Id { get; set; }
         public virtual string Number { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
+    }
+
+    public class DTO_OrderOverviewSimplifiedModelForLowStock : DTO_IdEntity
+    {
+        public virtual int Order_Id { get; set; }
+        public virtual int? Product_Id { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+        public virtual bool? IsPackedAndStockAdjusted { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }

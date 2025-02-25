@@ -31,6 +31,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters);
         Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters);
         Task<int> GetPaginateProductsCount(DynamicParameters parameters);
+
+        Task UpdateEquipmentLastVisitFromInspection(int equipmentId);
         Task<IEnumerable<ChecklistPaginationModel>> PaginateChecklists(DynamicParameters parameters);
         Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersInDetails(DynamicParameters parameters);
         Task<IEnumerable<ProductUsageLocationWithNoStockResult>> GetLocationsWithNoStockForReport(DynamicParameters parameters);
@@ -58,6 +60,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<MailSentHistoryPaginationModel>> PaginateMailSentHistory(DynamicParameters parameters);
         Task<IEnumerable<SmsSentTrackPaginationModel>> PaginateSmsSentTrack(DynamicParameters parameters);
         Task<IEnumerable<EquipmentPaginationModel>> PaginateEquipments(DynamicParameters parameters);
+        Task UpdateEquipmentPaginationView();
         Task<int> GetPaginateEquipmentsCount(DynamicParameters parameters);
         // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
         Task<IEnumerable<InternalEquipmentViewModel>> PaginateInternalEquipments(DynamicParameters parameters);
@@ -102,14 +105,14 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertAppointment(string iCalUid, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee);
 
         Task<int> GetLastEquipmentNumber();
-        Task<string> GetNextInspectionNumber();
+        Task<string> GetNextInspectionNumber(DateTime? inspectionDate = null);
         Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters);
         Task<IEnumerable<OpencartSaleOrderPaginationModel>> PaginateOpencartSalesOrder(DynamicParameters parameters);
         Task<IEnumerable<ShopboxBasketsPaginationModel>> PaginateShopboxBaskets(DynamicParameters parameters);
 
         Task<IEnumerable<InvoiceItemsForERPSync>> GetInvoiceItemsForERPSync(DynamicParameters parameters);
 
-        Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(int productId = 0, List<int> warehouseIds = null, List<int> locationIds = null);
+        Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null);
         Task<IEnumerable<EquipmentInspectionDetailViewModel>> ReadEquipmentInspectionDetails(int equipmentId);
 
         #region WarehouseProcedures
@@ -174,6 +177,14 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         #endregion
 
+        #region LowStockProposal
+        Task<List<DTO_WarehouseOrderItemSimplifiedModel>> GetWarehouseOrderItems();
+        Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers();
+        Task<List<DTO_OrderOverviewSimplifiedModelForLowStock>> GetMaterialsForLowStockProposal();
+        #endregion
+
+        Task<OrderTabsCountModel> GetOrderTabsCount(int orderId);
+
         Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters);
         #region Leads
         Task<IEnumerable<CustomerCallHistoryReportResult>> GetLeadCallHistoryForChart(ViewTypeDatePeriodFilterModel filter);
@@ -181,5 +192,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         #endregion
 
         Task<Dictionary<string, string>> GetPlaceHolders(IEnumerable<Placeholder> placeholders, string paramName, int paramIdValue);
+
+        Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters);
     }
 }

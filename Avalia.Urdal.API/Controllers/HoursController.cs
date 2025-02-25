@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc.TagHelpers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<Department> _departmentRepository;
+        private readonly IDBRepository<OrderEmployeeBudget> _orderEmployeeBudgetRepository;
 
 
         private readonly List<string> TimerOthersPermissions = new List<string>
@@ -63,7 +65,8 @@ namespace Avalia.Urdal.API.Controllers
              ISyncForIntegrations syncForIntegrations,
              ICommonSettingService commonSettingService,
              IDBRepository<OrderOverview> orderOverviewRepository, 
-             IDBRepository<Department> departmentRepository)
+             IDBRepository<Department> departmentRepository,
+             IDBRepository<OrderEmployeeBudget> orderEmployeeBudgetRepository)
         {
             _dBRepository = commonManipulations;
             _dBProcedureManipulations = dBProcedureManipulations;
@@ -78,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewRepository = orderOverviewRepository;
             _departmentRepository = departmentRepository;
+            _orderEmployeeBudgetRepository = orderEmployeeBudgetRepository;
         }
 
         [HttpGet]
@@ -725,6 +729,57 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("check_hours_exceed")]
+        public async Task<ActionResult<bool>> CheckHoursExceed(
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] ITimeAndLeaveServices timeAndLeaveServices,
+            List<Hour> hours)
+        {
+            bool donotpermittoadd = false;
+            decimal limit = 0;
+            decimal amount = 0;
+
+            var firstHour = hours.FirstOrDefault();
+            if (firstHour != null)
+            {
+                amount = await getUserTotalWorkingHours((int)firstHour.Order_Id, (int)firstHour.User_Id);
+
+                OrderEmployeeBudget orderEmployeeBudget = await _orderEmployeeBudgetRepository.GetSingle(x => x.OrderId == firstHour.Order_Id && x.UserId == firstHour.User_Id);
+                if (orderEmployeeBudget != null)
+                {
+                    limit = (decimal)orderEmployeeBudget.HoursEstimation;
+                    donotpermittoadd = (bool)orderEmployeeBudget.DoNotPermitToAdd;
+                }
+            }
+
+            foreach (var hour in hours)
+            {
+                var obj = CommonHelper.Clone(hour);
+
+                if (obj.User_Id == null || obj.User_Id == 0)
+                {
+                    throw new Exception("Hour entry can not be added without user.");
+                }
+
+                if (obj.Amount == 0)
+                {
+                    var calculateHours = (Convert.ToDateTime(obj.End_Date) - Convert.ToDateTime(obj.Start_Date));
+                    obj.Amount = (decimal)calculateHours.TotalHours;
+                }
+
+                amount += (decimal)obj.Amount;
+            }
+
+            if (donotpermittoadd)
+            {
+                bool exceed = amount > limit;
+                return exceed;
+            }
+
+            return false;
+        }
+
+        [HttpPost]
         [Route("bulk_save")]
         public async Task<ActionResult<List<Hour>>> BulkSave(
             [FromServices] IOrderOverviewServices orderOverviewServices,
@@ -1022,6 +1077,19 @@ namespace Avalia.Urdal.API.Controllers
             hour.To_Invoice = hour.Amount - hour.Break_Hr;
 
             return hour;
+        }
+
+        private async Task<decimal> getUserTotalWorkingHours(int order_id, int user_id)
+        {
+            decimal total = 0;
+            var hours = await _dBRepository.GetMultiple(x => x.Order_Id == order_id && x.User_Id == user_id);
+
+            foreach(Hour hour in hours)
+            {
+                total += (decimal) hour.Amount;
+            }
+
+            return total;
         }
 
     }

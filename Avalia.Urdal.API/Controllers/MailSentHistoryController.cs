@@ -75,6 +75,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@moduleIds", moduleIds);
 
+            string status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
+            {
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
+            }
+            parameters.Add("@status", status);
+
             PaginationResponse<MailSentHistoryPaginationModel> paginationResult = new PaginationResponse<MailSentHistoryPaginationModel>();
             paginationResult.items = await dBProcedureRepository.PaginateMailSentHistory(parameters);
             paginationResult.total = paginationResult.items != null && paginationResult.items.Count() > 0 ? (int)paginationResult.items.FirstOrDefault().Total : 0;
@@ -85,6 +92,21 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<MailSentHistory>> Get(int id)
         {
             var obj = await _dbRepository.GetById(id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("getbymailid/{mailid}")]
+        public async Task<ActionResult<MailSentHistory>> GetByMailId(string mailid)
+        {
+            var obj = await _dbRepository.GetSingle(x => x.MailId == mailid);
             if (obj != null)
             {
                 return obj;

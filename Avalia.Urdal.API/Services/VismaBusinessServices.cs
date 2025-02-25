@@ -16,6 +16,12 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DTO;
 using AutoMapper;
 using Microsoft.SqlServer.Management.Smo;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL;
+using ProcessDrive.Libs.PDOData;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -33,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
         private readonly ILoggerManager _logger;
 
@@ -49,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<Customer> customersRepository,
             IPricesCalculationServices pricesCalculationServices,
             ILoggerManager logger)
         {
@@ -64,7 +72,31 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _equipmentRepository = equipmentRepository;
             _equipmentModelRepository = equipmentModelRepository;
+            _customersRepository = customersRepository;
             _pricesCalculationServices = pricesCalculationServices;
+            _logger = logger;
+        }
+
+        public VismaBusinessServices(
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+        ILoggerManager logger,
+            Tenant tenant)
+        {
+            _vismaBusinessApiConfigRepository = new DBRepository<VismaBusinessApiConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _invoiceRepository = new DBRepository<Invoice>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _dBProcedureRepository = new DBProcedureRepository(configuration, connectionStringProvider, tenant);
+            _orderRepository = new DBRepository<Order>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _orderCategoryRepository = new DBRepository<OrderCategory>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _saleAccountsRepository = new DBRepository<SalesAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _costAccountsRepository = new DBRepository<CostAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _productTaxRepository = new DBRepository<ProductTax>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _orderEquipmentsRepository = new DBRepository<OrderEquipment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _equipmentRepository = new DBRepository<Equipment>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _equipmentModelRepository = new DBRepository<EquipmentModel>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _pricesCalculationServices = new PricesCalculationServices(configuration, connectionStringProvider, backgroundActionsManager, logger, tenant);
             _logger = logger;
         }
 
@@ -268,10 +300,23 @@ namespace Avalia.Urdal.API.Services
         //    return vismaOrder;
         //}
 
-        public async Task<VismaBusinessBatch> SyncInvoiceBatch(Invoice invoice, Customer newCustomerSyncedToVisma = null)
+        public async Task<Invoice> SyncInvoiceBatch(Invoice invoice)
         {
-            if (invoice != null)
+            VismaBusinessBatch vismaOrder = new VismaBusinessBatch();
+            try
             {
+                Customer customerObj = null;
+                if (invoice.CustomerData != null)
+                {
+                    var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                    if (orderCustomerObj != null && string.IsNullOrEmpty(orderCustomerObj.VismaBusiness_Id))
+                    {
+                        // Sync the customer first! since we use customernumber as voucher Debit account number.
+                        orderCustomerObj = await SyncCustomer(orderCustomerObj);
+                        customerObj = await _customersRepository.Update(orderCustomerObj);
+                    }
+                }
+
                 var configModel = await getVismaBusinessConfiguration();
                 var orderObj = await _orderRepository.GetById(invoice.Order_Id);
                 var orderCategory = new OrderCategory();
@@ -279,11 +324,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderCategory = await _orderCategoryRepository.GetById(orderObj.Category_Id ?? 0);
                 }
-                var vismaOrder = await mapInvoiceToVismaOrder(invoice, configModel, orderCategory, newCustomerSyncedToVisma);
+                vismaOrder = await mapInvoiceToVismaOrder(invoice, configModel, orderCategory, customerObj);
 
-                _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaOrder));
                 var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
-                _logger.LogInfo("Response: " + response);
                 vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
                 if (vismaOrder != null && vismaOrder.id > 0)
                 {
@@ -292,6 +335,8 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
+                    _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaOrder));
+                    _logger.LogInfo("Response: " + response);
                     var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
                     if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
                     {
@@ -303,11 +348,18 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                return vismaOrder;
+                return invoice;
             }
-            else
+            catch
             {
-                return new VismaBusinessBatch();
+                //if the invoice sync fails then reset the invoice to draft again.
+                invoice.Number = null;
+                invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                await _invoiceRepository.Update(invoice);
+
+                _logger.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(vismaOrder)}");
+
+                throw;
             }
         }
 
@@ -401,10 +453,10 @@ namespace Avalia.Urdal.API.Services
                         orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
                         orderEquipmentModel.Equipment_Number = equipmentObj.Serial_Number;
 
-                        if(equipmentObj.Model_Id != null)
+                        if (equipmentObj.Model_Id != null)
                         {
                             var equipmentModelObj = await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id);
-                            if(equipmentModelObj != null)
+                            if (equipmentModelObj != null)
                             {
                                 orderEquipmentModel.EquipmentModelName = equipmentModelObj.Name;
                             }
@@ -439,10 +491,10 @@ namespace Avalia.Urdal.API.Services
             }
 
             //make sure the serial number exists on OrgNum7 on Visma
-            if(!string.IsNullOrEmpty(singleSerialNumberForOrgNo7))
+            if (!string.IsNullOrEmpty(singleSerialNumberForOrgNo7))
             {
                 singleSerialNumberForOrgNo7 = singleSerialNumberForOrgNo7.Trim();
-                await makeSureEquipmentSerialNumberOn_Orgnum7(singleSerialNumberForOrgNo7, equipmentModelName);
+                await Sync_EquipmentSerialNumberOn_Orgnum7(singleSerialNumberForOrgNo7, equipmentModelName);
             }
 
             string description = string.Empty;
@@ -829,32 +881,67 @@ namespace Avalia.Urdal.API.Services
             return vismaBatch;
         }
 
-        private async Task makeSureEquipmentSerialNumberOn_Orgnum7(string number, string name)
+        public async Task<List<VismaBusinessOrgUnitModel>> GetAllOrgUnit7Values()
+        {
+            var response = await MakeAPIRequest("GET", $"OrgUnits7");
+            List<VismaBusinessOrgUnitModel> units = new List<VismaBusinessOrgUnitModel>();
+            if (!string.IsNullOrEmpty(response))
+            {
+                units = JsonConvert.DeserializeObject<List<VismaBusinessOrgUnitModel>>(response);
+            }
+
+            if (units == null)
+            {
+                units = new List<VismaBusinessOrgUnitModel>();
+            }
+            return units;
+        }
+
+        public async Task Sync_EquipmentSerialNumberOn_Orgnum7(string number, string name, bool doVismaLiveCheck = true)
         {
             if (!string.IsNullOrEmpty(number))
             {
-                var response = await MakeAPIRequest("GET", $"OrgUnits7");
-                List<VismaBusinessOrgUnitModel> units = new List<VismaBusinessOrgUnitModel>();
-                if (!string.IsNullOrEmpty(response))
+                var existingRecord = await _equipmentRepository.GetSingle(x => x.VismaBusinessOrg7Id == number);
+                if (existingRecord != null)
                 {
-                    units = JsonConvert.DeserializeObject<List<VismaBusinessOrgUnitModel>>(response);
-                }
-
-                if (units == null)
-                {
-                    units = new List<VismaBusinessOrgUnitModel>();
-                }
-
-                if (units.Any(x => x.id == number))
-                {
+                    //the record is in sync already
                     return;
+                }
+
+                if(doVismaLiveCheck)
+                {
+                    var units = await GetAllOrgUnit7Values();
+
+                    if (units.Any(x => x.id == number))
+                    {
+                        return;
+                    }
                 }
 
                 //create a new one
                 VismaBusinessOrgUnitModel vismaBusinessOrgUnitModel = new VismaBusinessOrgUnitModel();
                 vismaBusinessOrgUnitModel.id = number;
                 vismaBusinessOrgUnitModel.name = name;
-                await MakeAPIRequest("POST", "OrgUnits7", vismaBusinessOrgUnitModel);
+                var responseStr = await MakeAPIRequest("POST", "OrgUnits7", vismaBusinessOrgUnitModel);
+                var responseModel = JsonConvert.DeserializeObject<VismaBusinessOrgUnitModel>(responseStr);
+                if (responseModel != null && !string.IsNullOrEmpty(responseModel.id))
+                {
+                    return;
+                }
+                else
+                {
+                    _logger.LogInfo("Payload to VB: " + JsonConvert.SerializeObject(vismaBusinessOrgUnitModel));
+                    _logger.LogInfo("Response: " + responseStr);
+                    var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(responseStr);
+                    if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
+                    {
+                        throw new Exception(errorObj.detail);
+                    }
+                    else
+                    {
+                        throw new Exception(responseStr);
+                    }
+                }
             }
         }
 

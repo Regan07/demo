@@ -78,13 +78,20 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (!string.IsNullOrEmpty(item.FileId))
                     {
-                        var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
-
-                        var filePath = await DownloadFile(item.FileId, item.FileId, downloadDir);
-                        if (System.IO.File.Exists(filePath))
+                        try
                         {
-                            AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };
-                            attachments.Add(spAttachment);
+                            var downloadDir = Path.Combine(tempPath, Guid.NewGuid().ToString());
+
+                            var filePath = await DownloadFile(item.FileId, item.FileId, downloadDir);
+                            if (File.Exists(filePath))
+                            {
+                                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePath), PhysicalPath = filePath };
+                                attachments.Add(spAttachment);
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            // file might be deleted
                         }
                     }
                 }
@@ -143,7 +150,10 @@ namespace Avalia.Urdal.API.Services
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 var folder = await _azureStorageServices.FindOrCreateFolder(azurePath, name, null);
-                return folder.Path;
+                if(folder != null)
+                {
+                    return folder.Path;
+                }
             }
             return null;
         }

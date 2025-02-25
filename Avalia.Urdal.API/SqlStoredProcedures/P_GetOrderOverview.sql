@@ -128,6 +128,9 @@ BEGIN
 	OrderOverview.ShopifyFulFillmentOrderId,
 	OrderOverview.ShopifyFulfillmentOrderLineItemId,
 	OrderOverview.ShopifyId,
+	OrderOverview.CommercialInvoiceId,
+	OrderOverview.UserEditedCostPrice,
+	OrderOverview.UserEditedSalePrice,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
@@ -200,11 +203,10 @@ BEGIN
     LEFT JOIN Customer ON Customer.Id = OrderOverview.SupplierId
     LEFT JOIN Product ON Product.Id = OrderOverview.Product_Id
 	OUTER APPLY (
-		SELECT TOP 1 *
+		SELECT SUM(Stock.OnStock) as OnStock
 		FROM Stock
 		WHERE Stock.ProductId = OrderOverview.Product_Id 
 			AND (OrderOverview.WarehouseId IS NULL OR OrderOverview.WarehouseId = Stock.WarehouseId) 
-			AND (OrderOverview.LocationId IS NULL OR OrderOverview.LocationId = Stock.LocationId)
 	) AS Stock
     -- LEFT JOIN Stock ON Stock.ProductId = OrderOverview.Product_Id AND (OrderOverview.WarehouseId is not null AND OrderOverview.WarehouseId = Stock.WarehouseId) AND (OrderOverview.LocationId is not null AND OrderOverview.LocationId = Stock.LocationId)
     LEFT JOIN Warehouse ON Warehouse.Id = OrderOverview.WarehouseId

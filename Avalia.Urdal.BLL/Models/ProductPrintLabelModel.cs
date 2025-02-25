@@ -7,6 +7,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ProductPrintLabelModel
     {
         public List<int> ids { get; set; }
+        public List<int> orderitemids { get; set; }
 
         [JsonConverter(typeof(NumericConverter<double>))]
         public double width { get; set; }
@@ -14,6 +15,15 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<double>))]
         public double height { get; set; }
         public PrinterSize size { get; set; }
+        public bool with_price { get; set; }
+        public bool is_from_supplierorder { get; set; }
+    }
+
+    public class ProductPrintWithMeta
+    {
+        public string Number { get; set; }
+        public string Name { get; set; }
+        public decimal? SalesPrice { get; set; }
     }
 
     public enum PrinterSize

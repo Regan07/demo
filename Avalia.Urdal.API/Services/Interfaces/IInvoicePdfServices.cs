@@ -13,6 +13,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<string> GenerateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null, bool isReminderInvoice = false);
         // Task<string> GeneratePdfReport(Invoice invoiceObj, string content, string fileName, string locale = null);
-        Task<InvoiceTotalValues> CalculateTotalValues(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
+        InvoiceTotalValues CalculateTotalValues(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
+
+        Task<string> Test_AppendTenantNameToInvoiceFileName(string fileName);
     }
 }

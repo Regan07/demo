@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.ReportServices
             parameters.Add("@customers", string.Empty);
             parameters.Add("@departmentIds", string.Empty);
             parameters.Add("@workTypes", string.Empty);
+            parameters.Add("@absenceTypes", string.Empty);
 
             var nonBillableWorkTypes = await _workTypesRepository.GetMultiple(x => x.IsBillable == null || !(bool)x.IsBillable);
             var nonBillableWorkTypesIds = nonBillableWorkTypes.Select(x => x.Id).ToList();
@@ -111,12 +112,13 @@ namespace Avalia.Urdal.API.ReportServices
             var rates = await _orderOverviewsRepository.GetMultiple(x => x.Product_Id != null && x.Is_Rate != null && (bool)x.Is_Rate
                                             && x.Created_On >= filter.StartDate && x.Created_On <= filter.TillDate);
 
-            var users = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithDepartment>();
+            //exlcude the entries of system users #24516
+            //and customer users #25257
+            var users = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModelWithDepartment>(x => (x.IsSystemUser == null || x.IsSystemUser == false) && (x.IsCustomerUser == null || x.IsCustomerUser == false));
             if (filter.Employees != null && filter.Employees.Count > 0)
             {
                 users = users.Where(x => filter.Employees.Contains(x.Id)).ToList();
             }
-
 
             var allDepartments = await _departmentRepository.GetAll();
             var allFieldOfExpetise = await _fieldOfExpertiseRepository.GetAll();

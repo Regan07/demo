@@ -387,6 +387,25 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("modify_overview_from_checklist/{offerchecklist_id}/{offerId}")]
+        public async Task ModifyOrderOverviewFromChecklist([FromServices] IOfferOrderOverviewService orderOverviewServices,
+           int offerId,
+           int offerchecklist_id,
+           List<ChecklistOrderOverviewModel> models)
+        {
+            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(offerId, offerchecklist_id, models);
+        }
+
+        [HttpGet]
+        [Route("get_offer_equipment_description")]
+        public async Task<string> GetOfferEquipmentDescriptionContent(int offer_id, int equipmentId)
+        {
+            var description = await _offerServices.GetOfferEquipmentDescriptionContent(offer_id, equipmentId);
+
+            return description;
+        }
+
         private async Task<DynamicParameters> constructOrderPaginationParams(OfferPaginationRequest paginationRequest)
         {
 
@@ -442,6 +461,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@projectLeadIds", projectLeadIds);
 
+            string ourReferenceIds = string.Empty;
+            if (paginationRequest.OurReferenceIds != null && paginationRequest.OurReferenceIds.Any())
+            {
+                ourReferenceIds = JsonConvert.SerializeObject(paginationRequest.OurReferenceIds);
+            }
+            parameters.Add("@ourreferenceids", ourReferenceIds);
+
             if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
@@ -472,12 +498,7 @@ namespace Avalia.Urdal.API.Controllers
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
             if (nokCurrency == null) nokCurrency = new CurrencyList();
 
-            var sameNumberedOffer = await _offerRepository.GetSingle(x => x.Number == obj.Number);
-            if (sameNumberedOffer != null)
-            {
-                throw new Exception("Offer med samme nummer eksisterer allerede!");
-            }
-
+            
             var userId = _authServices.GetUserId();
             obj.Updated_By = userId;
             obj.Updated_On = DateTime.Now;
@@ -489,6 +510,11 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Number = await getNumber();
             }
 
+            var sameNumberedOffer = await _offerRepository.GetSingle(x => x.Number == obj.Number);
+            if (sameNumberedOffer != null)
+            {
+                throw new Exception("Offer med samme nummer eksisterer allerede!");
+            }
 
             if (obj.Customer_Id != null && obj.Customer_Id > 0)
             {
@@ -1459,10 +1485,9 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(string content, string offerNumber, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
+        private string GeneratePdfReport(string content, string fileName, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string fileName = $"Tilbud_{offerNumber}.pdf";
             string filePath = tempDir + fileName;
 
             string htmlContent = CommonHelper.Base64Decode(content);
@@ -1819,9 +1844,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
             {
-               
-                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-                footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
+               footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
             }
 
             //
@@ -1840,13 +1863,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     footerText = string.Empty;
                 }
-                //else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 10) // DF wiig template
-                //{
-                //    footerText = string.Empty;
-                //}
             }
 
-            return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);
+            string fileName = $"{TranslationHelper.GetTextByTranslationKey("message.file.offer", lang, translations)}_{offerNumber}.pdf";
+
+            return GeneratePdfReport(htmlContent, fileName, headerString, footerText);
         }
     }
 }

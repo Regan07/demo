@@ -13,6 +13,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Number { get; set; }
     }
 
+    public class DTO_ProductSimplifiedModelWithVismaBusinessId : DTO_ProductSimplifiedModel
+    {
+        public virtual string VismaBusiness_Id { get; set; }
+    }
+
     public class DTO_ProductSimplifiedModelWithName : DTO_ProductSimplifiedModel
     {
         public virtual string Name { get; set; }
@@ -111,6 +116,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual bool IsPackage { get; set; }
 
         public virtual bool? StockItem { get; set; }
+        public virtual int? Workflow_Id { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithPriceAndGroup : DTO_ProductSimplifiedModelWithPriceAndVat
@@ -120,13 +126,9 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_ProductSimplifiedModelForNestedPackage : DTO_ProductSimplifiedModelWithPriceAndGroup
     {
-        public virtual bool IsPackage { get; set; }
-        public virtual bool BatchRequired { get; set; }
         public virtual int? EarningGroupId { get; set; }
         public virtual bool? Equipment { get; set; }
         public virtual bool? SetNoDiscountAndEarning { get; set; }
-        public virtual bool? StockItem { get; set; }
-        public virtual int? Workflow_Id { get; set; }
     }
 
     public class DTO_ProductSimplifiedModelWithSalePriceAndVatAndInsuranceRate : DTO_ProductSimplifiedModelWithPriceAndVat

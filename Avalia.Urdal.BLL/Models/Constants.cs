@@ -17,6 +17,8 @@ namespace Avalia.Urdal.BLL.Models
         public const string OPEN_API_HEADER = "x-digitool-open-api";
         public const string DIGICARE_API_HEADER = "x-digitool-digicare-api";
 
+        public const string AIRPARSER_SECRETKEY = "airparser-signature";
+
         //Auth elements
         public const string USERNAME = "user_username";
         public const string ID = "user_id";
@@ -261,6 +263,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public const string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
         public const string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
+        public const string PRODUCT_PRICE_IMPORT_BY_GROSSMARGIN_UPDATE = "by_gross_margin";
 
         public const string ORDER_STATE_DRAFT = "draft";
         public const string ORDER_STATE_ORDERED = "ordered";
@@ -324,6 +327,7 @@ namespace Avalia.Urdal.BLL.Models
         //public const string EARNING = "earning";
         public const string PRICING_MARGIN = "margin";
         public const string DISCOUNT = "discount";
+        public const string EARNING = "earning";
         public const string PRODUCT = "product";
         public const string HOUR = "hour";
 
@@ -433,6 +437,8 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_UTSTYRSLEVRENDOREN = 14;
         public const int INVOICE_PDF_TEMPLATE_GODT_VARMT_AS = 15;
         public const int INVOICE_PDF_TEMPLATE_NOSO = 16;
+        public const int INVOICE_PDF_TEMPLATE_URD_KLIMA = 17;
+        public const int INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE = 18;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -446,6 +452,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string INSPECTION_STATUS_REPAIRED_APPROVED = "repaired_approved";
         public const string INSPECTION_STATUS_OVERDUE = "overdue";
         public const string INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS = "repaired_approved_with_remarks";
+        public const string INSPECTION_STATUS_APPROVED_WITH_REMARKS = "approved_with_remarks";
 
         // Inspection history type
         public const string INSPECTION_HISTORY_TYPE_ARCHIVE = "archive";
@@ -465,7 +472,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
 
         //MS consents
-        public const string MS_CONSENTS = "all_basics,outlook_sync";
+        public const string MS_CONSENTS = "all_basics,outlook_sync,mail";
 
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";
@@ -539,6 +546,8 @@ namespace Avalia.Urdal.BLL.Models
 
         // ENABLE/DISABLE MODULE
         public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
+        public static string PRINT_ONLY_PACKAGE_FOR_PACKING = "PrintOnlyPackageForPacking";
+        public static string SHOULD_STOP_COSTANDSALEPRICE_CALCULATION_FOR_OPENSTRUCTURE_PACKAGE = "ShouldStopCostAndSalePriceCalculationForOpenStructure";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
 
         //Customer paymentmethod

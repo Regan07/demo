@@ -35,9 +35,11 @@ namespace Avalia.Urdal.API.Services
         string[] SurveyComponentValueKeys = new string[] { "question", "answer", "date", "signature", "comments" };
 
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<CustomerChecklist> _customerChecklistRepository;
         private readonly IDBRepository<OfferChecklist> _offerChecklistRepository;
         private readonly IDBRepository<HseChecklist> _hseChecklistRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
+        private readonly IDBRepository<EquipmentRefrigerantDetail> _refrigerantRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Services
                                         IMapper mapper,
                                         IDBRepository<OrderChecklist> orderChecklistRepository,
                                         IDBRepository<OfferChecklist> offerChecklistRepository,
+                                        IDBRepository<CustomerChecklist> customerChecklistRepository,
                                         IDBRepository<HseChecklist> hseChecklistRepository,
                                         IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
@@ -67,7 +70,8 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<InspectionChecklist> inspectionChecklistRepository,
                                         IDBRepository<ListConfiguration> listConfigurationRepository,
                                         IDBRepository<Translation> translationRepository,
-                                        IDBRepository<SystemConfiguration> systemConfigRepository)
+                                        IDBRepository<SystemConfiguration> systemConfigRepository,
+                                        IDBRepository<EquipmentRefrigerantDetail> refrigerantRepository)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -76,6 +80,7 @@ namespace Avalia.Urdal.API.Services
             _offerChecklistRepository = offerChecklistRepository;
             _hseChecklistRepository = hseChecklistRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
+            _customerChecklistRepository = customerChecklistRepository;
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
@@ -85,6 +90,7 @@ namespace Avalia.Urdal.API.Services
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _translationRepository = translationRepository;
             _systemConfigRepository = systemConfigRepository;
+            _refrigerantRepository = refrigerantRepository;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -121,6 +127,25 @@ namespace Avalia.Urdal.API.Services
                         }
                         copied = true;
                         break;
+                    case (int)ModuleIdConstants.CUSTOMER:
+                        var customerChecklistsForCopy = await _customerChecklistRepository.GetMultiple(x => checklistIds.Contains(x.Id));
+                        foreach (var customerChecklist in customerChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(customerChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                customerChecklist.Id = 0;
+                                customerChecklist.Checklist_Id = newChecklistObj._id;
+                                customerChecklist.Status = null;
+                                customerChecklist.Created_On = DateTime.Now;
+                                customerChecklist.Created_By = UserId;
+                                customerChecklist.Updated_On = DateTime.Now;
+                                customerChecklist.Updated_By = UserId;
+                                await _customerChecklistRepository.Add(customerChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
                     case (int)ModuleIdConstants.EQUIPMENT:
                         var equipmentChecklistsForCopy = await _equipmentChecklistRepository.GetMultiple(x => checklistIds.Contains(x.Id));
                         foreach (var equipmentChecklist in equipmentChecklistsForCopy)
@@ -135,6 +160,11 @@ namespace Avalia.Urdal.API.Services
                                 equipmentChecklist.Created_By = UserId;
                                 equipmentChecklist.Updated_On = DateTime.Now;
                                 equipmentChecklist.Updated_By = UserId;
+
+                                // check if the equipment has circles registered!
+                                var refrigerants = await _refrigerantRepository.GetMultiple(x => x.EquipmentId == equipmentChecklist.Equipment_Id);
+                                equipmentChecklist.CircleCount = refrigerants.Count();
+
                                 await _equipmentChecklistRepository.Add(equipmentChecklist);
                             }
                         }
@@ -779,19 +809,27 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     PdfButtonWidgetFieldWidget fieldWidget = field as PdfButtonWidgetFieldWidget;
                                     var signatureVal = checklistField.Value.ToString();
-                                    if (signatureVal.Contains("data:image/png;base64,"))
+                                    if (!string.IsNullOrEmpty(signatureVal))
                                     {
-                                        signatureVal = signatureVal.Replace("data:image/png;base64,", string.Empty);
-                                    }
-                                    var bytes = Convert.FromBase64String(signatureVal);
-                                    var contents = new StreamContent(new MemoryStream(bytes));
-                                    var signatureFilePath = SaveImage(signatureVal);
-                                    var image = PdfImage.FromFile(signatureFilePath);
+                                        if (signatureVal.StartsWith("https://"))
+                                        {
+                                            signatureVal = CommonHelper.ConvertFileToBase64FromUrl(signatureVal).Result;
+                                        }
 
-                                    float width = fieldWidget.Size.Width;// image.Width * 0.75f;
-                                    float height = fieldWidget.Size.Height;// image.Height * 0.75f;
-                                    var page = fieldWidget.Page;
-                                    page.Canvas.DrawImage(image, fieldWidget.Location.X, fieldWidget.Location.Y, width, height);
+                                        if (signatureVal.Contains("data:image/png;base64,"))
+                                        {
+                                            signatureVal = signatureVal.Replace("data:image/png;base64,", string.Empty);
+                                        }
+                                        var bytes = Convert.FromBase64String(signatureVal);
+                                        var contents = new StreamContent(new MemoryStream(bytes));
+                                        var signatureFilePath = SaveImage(signatureVal);
+                                        var image = PdfImage.FromFile(signatureFilePath);
+
+                                        float width = fieldWidget.Size.Width;// image.Width * 0.75f;
+                                        float height = fieldWidget.Size.Height;// image.Height * 0.75f;
+                                        var page = fieldWidget.Page;
+                                        page.Canvas.DrawImage(image, fieldWidget.Location.X, fieldWidget.Location.Y, width, height);
+                                    }
 
                                     fieldsToBeRemoved.Add(field);
                                 }
@@ -986,22 +1024,6 @@ namespace Avalia.Urdal.API.Services
 
     }
 
-
-    /*public static class FieldTypes
-    {
-        public const string TEXT = "textfield";
-        public const string NUMBER = "number";
-        public const string PASSWORD = "password";
-        public const string TEXTAREA = "textarea";
-        public const string SELECTBOXES = "selectboxes";
-        public const string TIME = "time";
-        public const string CHECKBOX = "checkbox";
-        public const string SELECT = "select";
-        public const string RADIO = "radio";
-        public const string CONTENT = "content";
-        public const string SIGNATURE = "signature";
-        public const string DATETIME = "datetime";
-    }*/
     public static class FieldTypes
     {
         public const int TEXT = 1;

@@ -524,9 +524,9 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task ImportProducts(string filePath)
+        public async Task ImportProducts(string filePath, bool replaceMainSupplierWithNewAndDeactivateExisting)
         {
-            await _productHangfireServices.ImportProducts(_authServices.GetDbName(), _authServices.GetUserId(), filePath);
+            await _productHangfireServices.ImportProducts(_authServices.GetDbName(), _authServices.GetUserId(), filePath, replaceMainSupplierWithNewAndDeactivateExisting);
         }
 
         public async Task ImportProductSuppliers(string filePath)
@@ -895,6 +895,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var product in products)
                     {
                         // _logger.LogInfo($"Product {product.Id} Details => \n Old GROSS_MARGIN => {product.GrosMargin}, Old Sales Price => {product.SalesPrice}, Old Sales Price Inc Vat => {product.SalesPriceIncVat}");
+                        var oldProductObj = CommonHelper.Clone(product);
                         product.GrosMargin = margin.Gross_Margin;
                         decimal salesPrice;
                         // calculate the sales_price based on updated gross margin
@@ -912,7 +913,8 @@ namespace Avalia.Urdal.API.Services
                         decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
                         product.SalesPriceIncVat = salesPriceIncVat;
                         // _logger.LogInfo($"Updated Product {product.Id} Details => \n New GROSS_MARGIN => {product.GrosMargin}, New Sales Price => {product.SalesPrice}, New Sales Price Inc Vat => {product.SalesPriceIncVat} \n");
-                        await _productRepository.Update(product);
+                        var newProductObj = await _productRepository.Update(product);
+                        await HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldProductObj, newProductObj, Constants.PRODUCT_PRICE_IMPORT_BY_GROSSMARGIN_UPDATE);
                     }
                 }
             }

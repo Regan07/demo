@@ -170,6 +170,46 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+
+
+        [HttpPost]
+        [Route("get_equipment_dashboard_order_price_summary/{equipment_id}")]
+        public async Task<ActionResult<EquipmentDashbaordOrderPrices>> GetOrderEquipmentPriceS(
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromBody] EquipmentDashbaordFilterModel obj, int equipment_id)
+        {
+            EquipmentDashbaordOrderPrices equipmentsResult = new EquipmentDashbaordOrderPrices();
+            var orderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            if (orderEquipments != null && orderEquipments.Any())
+            {
+                var orderIds = orderEquipments.Select(x => x.Order_Id).ToList();
+                
+                if (obj.OrderTypeIdsForOrderPricesChart != null && obj.OrderTypeIdsForOrderPricesChart.Any())
+                {
+                    var orders = await orderRepository.GetMultiple(x => orderIds.Contains(x.Id) && x.Type_Id != null && obj.OrderTypeIdsForOrderPricesChart.Contains(x.Type_Id ?? 0));
+                    orderIds = orders.Select(x => x.Id).ToList();
+                }
+
+                if (orderIds != null && orderIds.Any())
+                {
+                    var orderOverviews = await orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id)
+                                                                                        && (x.Parent_Row == null || x.Parent_Row == 0)
+                                                                                        && (x.PackageId == null || x.PackageId == 0)
+                                                                                        && (x.MainPackageId == null || x.MainPackageId == 0)
+                                                                                        );
+                    if (orderOverviews != null && orderOverviews.Any())
+                    {
+                        equipmentsResult.Total_Cost = orderOverviews.Sum(x => x.Cost ?? 0);
+                        equipmentsResult.Total_Incl_Vat = orderOverviews.Sum(x => x.Price ?? 0);
+                        equipmentsResult.Total_Ex_Vat = orderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
+                    }
+                }
+            }
+            return equipmentsResult;
+        }
+
         [HttpPost]
         [Route("get_pckasse_dashboard_result")]
         public async Task<PcKasseDashboard> GetPcKasseDashboardResult(PcKasseFilterModel pcKasseFilterModel)
