@@ -95,7 +95,9 @@ BEGIN
 								IN (Select OfferBuilding.Building_Id FROM OfferBuilding Where OfferBuilding.Offer_Id = [Offer].Id) FOR JSON AUTO
 							) AS Buildings,
 						(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Ex_Vat,
-						(SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Incl_Vat
+						(SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
+						(SELECT ISNULL(SUM(Cost), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Cost,
+						(SELECT ISNULL(SUM(Cost), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0) AND ([OfferOrderOverview].Invoice_Id is not null OR [OfferOrderOverview].Invoice_Id != 0)) AS Total_Invoiced_Cost
 						FROM [Offer]
 						LEFT JOIN  [dbo].Equipment ON 
 						Equipment.Id = (
