@@ -59,6 +59,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationsManipulations;
         private readonly IDBRepository<SupplierOrderCostHistory> _supplierOrderCostHistoryManipulations;
         private readonly IDBRepository<StockSnapshot> _stockSnapshotManipulations;
+        private readonly IDBRepository<StockSnapshotPrice> _stockSnapshotPricesManipulations;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
@@ -101,6 +102,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SupplierOrderCostHistory> supplierOrderCostHistoryManipulations,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<StockSnapshot> stockSnapshotManipulations,
+            IDBRepository<StockSnapshotPrice> stockSnapshotPricesManipulations,
             IFIFOCostCalculationServices fifoCostCalculationServices,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
@@ -144,6 +146,7 @@ namespace Avalia.Urdal.API.Services
             _supplierOrderCostHistoryManipulations = supplierOrderCostHistoryManipulations;
             _currencyListRepository = currencyListRepository;
             _stockSnapshotManipulations = stockSnapshotManipulations;
+            _stockSnapshotPricesManipulations = stockSnapshotPricesManipulations;
 
             _dBProcedureRepository = dBProcedureRepository;
             _productWorkFlowRepository = productWorkFlowRepository;
@@ -635,7 +638,7 @@ namespace Avalia.Urdal.API.Services
                         var existsForThisDay = item.FirstOrDefault(x => x.Date.Date == reportDate && x.WarehouseId == item.Key.WarehouseId && x.LocationId == item.Key.LocationId);
                         if (existsForThisDay != null)
                         {
-                            costValue = existsForThisDay.QuantityValue;
+                            costValue = existsForThisDay.UpdatedQuantityValue;
                             productStock = existsForThisDay.Quantity;
                         }
                         else
@@ -643,7 +646,7 @@ namespace Avalia.Urdal.API.Services
                             var existInPast = item.LastOrDefault(x => x.Date.Date < reportDate && x.WarehouseId == item.Key.WarehouseId && x.LocationId == item.Key.LocationId);
                             if (existInPast != null)
                             {
-                                costValue = existInPast.QuantityValue;
+                                costValue = existInPast.UpdatedQuantityValue;
                                 productStock = existInPast.Quantity;
                             }
                         }
@@ -1740,6 +1743,8 @@ namespace Avalia.Urdal.API.Services
                                 stockHistory.Discounted = recOrder.Discounted;
                                 stockHistory.DiscountedNOK = recOrder.DiscountedNOK;
                                 await _productStockHistoryRepository.Update(stockHistory);
+
+                                await updateCostOnStockSnapshot(stockHistory.Id, stockHistory.DiscountedNOK ?? 0);
                             }
                         }
                     }
@@ -1797,6 +1802,19 @@ namespace Avalia.Urdal.API.Services
             await Task.Run(() => addSupplierCostHistory(order, orderItems, _authServices.GetUserId()));
 
             return result;
+        }
+
+        private async Task updateCostOnStockSnapshot(int historyId, decimal updatedCost)
+        {
+            var snapshotPrices = await _stockSnapshotPricesManipulations.GetMultiple(x => x.ProductStockHistoryId == historyId);
+            if (snapshotPrices != null && snapshotPrices.Any())
+            {
+                foreach (var item in snapshotPrices)
+                {
+                    item.CostPrice = updatedCost;
+                    await _stockSnapshotPricesManipulations.Update(item);
+                }
+            }
         }
 
         private async Task updateOrderTrackStatus(WarehouseOrder obj, WarehouseOrder newObj)
@@ -4169,21 +4187,34 @@ namespace Avalia.Urdal.API.Services
         private string queryToGetInventoryRecords()
         {
             var queryToGetResults = @"WITH CTE_ProductSupplier AS (
-                                            SELECT PS.*, 
-                                                   ROW_NUMBER() OVER (PARTITION BY PS.ProductId ORDER BY PS.ProductId) AS RowNum
-                                            FROM ProductSupplier PS
-                                            WHERE PS.IsMain = 1
-                                        )
-                                        SELECT SSP.*, PR.Number AS ProductNumber, PR.Name AS ProductName, Customer.Name as CustomerName,
-	                                        PG.Name as ProductGroupName, PG.Id as ProductGroupId, Warehouse.Name AS WarehouseName,
-	                                        WarehouseLocation.Name AS LocationName FROM StockSnapshot SSP
-                                        LEFT JOIN Warehouse ON Warehouse.Id = SSP.WarehouseId
-                                        LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = SSP.LocationId
-                                        LEFT JOIN Product PR ON PR.Id = SSP.ProductId
-                                        LEFT JOIN ProductGroup PG ON PG.Id = PR.Group_Id
-                                        LEFT JOIN CTE_ProductSupplier PS ON PR.Id = PS.ProductId AND PS.RowNum = 1
-                                        LEFT JOIN Customer ON Customer.Id = PS.Id
-                                        WHERE PR.StockItem = 1 AND CONVERT(DATE, SSP.Date) <= @date;";
+	                                    SELECT PS.*
+	                                    FROM ProductSupplier PS
+	                                    WHERE PS.IsMain = 1 
+	                                    AND PS.Id = (SELECT MIN(Id) FROM ProductSupplier WHERE ProductId = PS.ProductId AND IsMain = 1)
+                                    )
+                                    SELECT 
+                                        SSP.*, 
+                                        COALESCE(SP.UpdatedQuantityValue, 0) AS UpdatedQuantityValue,
+                                        PR.Number AS ProductNumber, 
+                                        PR.Name AS ProductName, 
+                                        Customer.Name AS CustomerName,
+                                        PG.Name AS ProductGroupName, 
+                                        PG.Id AS ProductGroupId, 
+                                        Warehouse.Name AS WarehouseName,
+                                        WarehouseLocation.Name AS LocationName 
+                                    FROM StockSnapshot SSP
+                                    LEFT JOIN Warehouse ON Warehouse.Id = SSP.WarehouseId
+                                    LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = SSP.LocationId
+                                    LEFT JOIN Product PR ON PR.Id = SSP.ProductId
+                                    LEFT JOIN ProductGroup PG ON PG.Id = PR.Group_Id
+                                    LEFT JOIN CTE_ProductSupplier PS ON PR.Id = PS.ProductId
+                                    LEFT JOIN Customer ON Customer.Id = PS.Id
+                                    LEFT JOIN (
+                                        SELECT StockSnapshotId, COALESCE(SUM(Qty * CostPrice) / NULLIF(SUM(Qty), 0), 0) AS UpdatedQuantityValue
+                                        FROM StockSnapshotPrice 
+                                        GROUP BY StockSnapshotId
+                                    ) SP ON SP.StockSnapshotId = SSP.Id
+                                    WHERE CONVERT(DATE, SSP.Date) <= @date;";
             return queryToGetResults;
         }
 

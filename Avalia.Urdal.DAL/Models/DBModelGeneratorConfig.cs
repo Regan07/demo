@@ -8881,4 +8881,17 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
     }
+
+
+    [Table("StockSnapshotPrice", Schema = "dbo")]
+    public partial class StockSnapshotPrice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int StockSnapshotId { get; set; }
+        public virtual int ProductStockHistoryId { get; set; }
+        public virtual decimal Qty { get; set; }
+        public virtual decimal CostPrice { get; set; }
+    }
 }

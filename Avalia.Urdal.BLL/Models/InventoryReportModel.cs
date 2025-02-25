@@ -16,5 +16,6 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public string CustomerName { get; set; }
+        public decimal UpdatedQuantityValue { get; set; }
     }
 }
