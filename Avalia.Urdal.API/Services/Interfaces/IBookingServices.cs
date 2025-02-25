@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action, int templateId);
         Task<BookingNotificationView> SmsForBooking(Booking obj, CustomerBooking customerBooking, Customer customer, string action, int templateId);
         Task CancelBookingHangfireJob(int id);
+        Task<List<User>> GetAvailableUsers(DateTime from, DateTime to);
         Task<List<DateTime>> GetAvailableTimeSlots(Booking booking, IEnumerable<CustomerBooking> customerBookings);
         Task<int> GetGeneratedOrderAssignee(Booking booking, CustomerBooking customerBooking, IDBRepository<CustomerBooking> customerBookingRepository, IDBRepository<Order> orderRepository);
         Task<bool> CanReceiveNotification(Booking booking, CustomerBooking customerBooking);
