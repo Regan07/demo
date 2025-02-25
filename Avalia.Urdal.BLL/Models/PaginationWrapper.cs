@@ -67,6 +67,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? EquipmentId { get; set; }
         public List<int> ResponsibleId { get; set; }
         public List<int> ProjectLeadIds { get; set; }
+        public List<int> OurReferenceIds { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
         public int? ProjectAddress_Id { get; set; }
@@ -242,6 +243,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
         public List<int> ProjectLeadIds { get; set; }
+        public List<int> OurReferenceIds { get; set; }
     }
 
     public class ExpensePaginationRequest : PaginationRequest
