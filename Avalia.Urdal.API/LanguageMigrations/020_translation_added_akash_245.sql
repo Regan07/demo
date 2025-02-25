@@ -3707,6 +3707,29 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'newControl', N'New inspection', N'Ny kontroll', N'New inspection', N'New inspection')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'powermecSupplierOrderNote')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'powermecSupplierOrderNote', N'If there is any additional charges, please note it on the confirmation.', N'If there is any additional charges, please note it on the confirmation.', N'If there is any additional charges, please note it on the confirmation.', N'If there is any additional charges, please note it on the confirmation.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'regDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'regDate', N'Reg. date', N'Reg. dato', N'Reg. date', N'Reg. date')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'shipmentMethod')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'shipmentMethod', N'Shipment Method', N'Levereringsform', N'Shipment Method', N'Shipment Method')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'plannedReceiptDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'plannedReceiptDate', N'Planned Receipt Date', N'Planlagt mottaksdato', N'Planned Receipt Date', N'Planned Receipt Date')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'sendCreditNote')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'sendCreditNote', N'Send credit note', N'Send credit note', N'Send credit note', N'Send credit note')
@@ -3769,4 +3792,73 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'syncCostAccountOnInvoice')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'syncCostAccountOnInvoice', N'Sync cost account on Invoice', N'Sync cost account on Invoice', N'Sync cost account on Invoice', N'Sync cost account on Invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'approvedWithRemarks')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'approvedWithRemarks', N'Approved with remarks', N'Approved with remarks', N'Approved with remarks', N'Approved with remarks')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'approvedWithRemarksAbbr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'approvedWithRemarksAbbr', N'AwR', N'AwR', N'AwR', N'AwR')
+END;
+
+-------------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'exVat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'exVat', N'exVat', N'eksMva', N'exVat', N'exVat')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'isLabelEditable')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'isLabelEditable', N'Is label editable?', N'Is label editable?', N'Is label editable?', N'Is label editable?')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'showAsTextField')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'showAsTextField', N'Show as Text field?', N'Show as Text field?', N'Show as Text field?', N'Show as Text field?')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'isMainlabelEditable')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'isMainlabelEditable', N'Is main label editable?', N'Is main label editable?', N'Is main label editable?', N'Is main label editable?')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'setWhenPartiallyPicked')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'setWhenPartiallyPicked', N'Use when partially picked', N'Bruk når delvis fakturert', N'Use when partially picked', N'Use when partially picked')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'setWhenPartiallyPickedMessage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'setWhenPartiallyPickedMessage', N'If selected the order status will be used when order is partially invoiced. I.e. when some products are left to invoice.', N'Når en ordre er delvis fakturert vil denne statusen bli satt automatisk.', N'If selected the order status will be used when order is partially invoiced. I.e. when some products are left to invoice.', N'If selected the order status will be used when order is partially invoiced. I.e. when some products are left to invoice.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'mapNavigationConfiguration')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'mapNavigationConfiguration', N'Map navigation configuration', N'Map navigation configuration', N'Map navigation configuration', N'Map navigation configuration')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'automaticDeviceBasedMapNaigation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'automaticDeviceBasedMapNaigation', N'Open native map (Based on device)', N'Open native map (Based on device)', N'Open native map (Based on device)', N'Open native map (Based on device)')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'alwaysGoogleMap')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'alwaysGoogleMap', N'Always google map', N'Always google map', N'Always google map', N'Always google map')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'includeProjectNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'includeProjectNumber', N'Include project number', N'Include project number', N'Include project number', N'Include project number')
 END;

@@ -36,10 +36,12 @@ BEGIN
             , [ServiceContractType].Name AS TypeName
             , LastOrder.StartDate AS LastOrderStartDate
             , FixedPriceAgreement.FixedPriceAgreementCurrentPriceTotal
+            , [User].Name AS Responsible
         FROM [ServiceContract]
         LEFT JOIN [Customer] ON [Customer].Id = [ServiceContract].CustomerId
         LEFT JOIN [Building] ON [Building].Id = [ServiceContract].FacilityId
         LEFT JOIN [ServiceContractType] ON [ServiceContractType].Id = [ServiceContract].Type
+        LEFT JOIN [User] ON [User].Id = [ServiceContract].ResponsibleId
         LEFT JOIN (
             SELECT [Order].ServiceContractId, MAX([Order].StartDate) AS StartDate
             FROM [Order]
@@ -93,7 +95,27 @@ BEGIN
     CASE WHEN @sortcolumn = 'interval' AND @order = 0 THEN Interval END ASC,  
     CASE WHEN @sortcolumn = 'interval' AND @order = 1 THEN Interval END DESC,
     CASE WHEN @sortcolumn = 'lastorderstartdate' AND @order = 0 THEN LastOrderStartDate END ASC,  
-    CASE WHEN @sortcolumn = 'lastorderstartdate' AND @order = 1 THEN LastOrderStartDate END DESC
+    CASE WHEN @sortcolumn = 'lastorderstartdate' AND @order = 1 THEN LastOrderStartDate END DESC,
+    CASE WHEN @sortcolumn = 'customername' AND @order = 0 THEN CustomerName END ASC,  
+    CASE WHEN @sortcolumn = 'customername' AND @order = 1 THEN CustomerName END DESC,
+    CASE WHEN @sortcolumn = 'buildingname' AND @order = 0 THEN BuildingName END ASC,  
+    CASE WHEN @sortcolumn = 'buildingname' AND @order = 1 THEN BuildingName END DESC,
+    CASE WHEN @sortcolumn = 'typename' AND @order = 0 THEN TypeName END ASC,  
+    CASE WHEN @sortcolumn = 'typename' AND @order = 1 THEN TypeName END DESC,
+    CASE WHEN @sortcolumn = 'fixedpriceagreementcurrentpricetotal' AND @order = 0 THEN FixedPriceAgreementCurrentPriceTotal END ASC,  
+    CASE WHEN @sortcolumn = 'fixedpriceagreementcurrentpricetotal' AND @order = 1 THEN FixedPriceAgreementCurrentPriceTotal END DESC,
+    CASE WHEN @sortcolumn = 'fixedpriceagreementtext' AND @order = 0 THEN FixedPriceAgreement END ASC,  
+    CASE WHEN @sortcolumn = 'fixedpriceagreementtext' AND @order = 1 THEN FixedPriceAgreement END DESC,
+    CASE WHEN @sortcolumn = 'months' AND @order = 0 THEN Months END ASC,  
+    CASE WHEN @sortcolumn = 'months' AND @order = 1 THEN Months END DESC,
+    CASE WHEN @sortcolumn = 'responsibleid' AND @order = 0 THEN Responsible END ASC,  
+    CASE WHEN @sortcolumn = 'responsibleid' AND @order = 1 THEN Responsible END DESC,
+    CASE WHEN @sortcolumn = 'comment' AND @order = 0 THEN CAST(Comment AS VARCHAR(MAX)) END ASC,
+    CASE WHEN @sortcolumn = 'comment' AND @order = 1 THEN CAST(Comment AS VARCHAR(MAX)) END DESC,
+    CASE WHEN @sortcolumn = 'internalcomment' AND @order = 0 THEN CAST(InternalComment AS VARCHAR(MAX)) END ASC,  
+    CASE WHEN @sortcolumn = 'internalcomment' AND @order = 1 THEN CAST(InternalComment AS VARCHAR(MAX)) END DESC,
+    CASE WHEN @sortcolumn = 'status' AND @order = 0 THEN Status END ASC,  
+    CASE WHEN @sortcolumn = 'status' AND @order = 1 THEN Status END DESC
     offset @offset rows  
     FETCH NEXT @limit rows only  
 

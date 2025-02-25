@@ -710,21 +710,25 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (userSignature != null)
+            if(signatureUrl != null)
             {
-                userSignature.Signature = signature;
-                userSignature.SignatureUrl = signatureUrl;
-                userSignature = await _userSignatureRepository.Update(userSignature);
-            }
-            else
-            {
-                if (!string.IsNullOrEmpty(signature))
+                if (userSignature != null)
                 {
-                    userSignature = new UserSignature() { UserId = userId, Signature = signature, SignatureUrl = signatureUrl };
+                    userSignature.Signature = signature;
+                    userSignature.SignatureUrl = signatureUrl;
+                    userSignature = await _userSignatureRepository.Update(userSignature);
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(signature))
+                    {
+                        userSignature = new UserSignature() { UserId = userId, Signature = signature, SignatureUrl = signatureUrl };
 
-                    userSignature = await _userSignatureRepository.Add(userSignature);
+                        userSignature = await _userSignatureRepository.Add(userSignature);
+                    }
                 }
             }
+            
 
             return userSignature;
         }

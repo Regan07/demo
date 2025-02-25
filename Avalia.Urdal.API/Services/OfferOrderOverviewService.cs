@@ -1848,7 +1848,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddProductsToOfferFromEquipment(int equipmentId, int offerId, int userId)
         {
-            var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
+            var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId && x.IsRentalProduct == false);
             var orderObj = await _offersRepository.GetById(offerId);
             var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
 

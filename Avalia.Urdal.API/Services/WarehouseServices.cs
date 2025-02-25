@@ -1479,6 +1479,7 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             orderItemsModel.ProductSupplierCostNOKPrice = Math.Round(productSupplier.RealCostNOK ?? 0, 3, MidpointRounding.AwayFromZero);
+                            orderItemsModel.ProductSupplierNumber = productSupplier.ArticleNumber;
                         }
                     }
                     else
@@ -1553,7 +1554,7 @@ namespace Avalia.Urdal.API.Services
             return supplierOrderExchangeRate;
         }
 
-        public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool isFromBackOrder = false)
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool includeComments = false, bool isFromBackOrder = false)
         {
             List<int> orderItemIds = orderlines.Select(x => x.OrderItemId).ToList();
 
@@ -1724,8 +1725,13 @@ namespace Avalia.Urdal.API.Services
                                     netPrice = suggestedObj.NetPrice ?? 0;
                                     warehouseOrderItem.Comments = suggestedObj.Comments;
                                 }
-                                
                             }
+
+                            if (includeComments)
+                            {
+                                warehouseOrderItem.Comments = item.Comments;
+                            }
+
                             var netPriceNOK = netPrice;
 
                             var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id == item.Order_Id);

@@ -26,6 +26,8 @@ namespace Avalia.Urdal.API.Services
 {
     public class InvoicePdfServices : IInvoicePdfServices
     {
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Customer> _companyRepository;
@@ -38,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
 
@@ -67,8 +70,10 @@ namespace Avalia.Urdal.API.Services
 
         private readonly bool _isAdmin = false;
         private readonly int _userId = -1;
+        private readonly string _tenantDomain = string.Empty;
 
         public InvoicePdfServices(
+            IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<Invoice> invoiceRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Customer> companyRepository,
@@ -81,6 +86,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
+            IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
@@ -105,6 +111,8 @@ namespace Avalia.Urdal.API.Services
             IOrderOverviewUtilityServices orderOverviewServices
            )
         {
+            _tenantsRepository = tenantsRepository;
+
             _authServices = authServices;
             _invoiceRepository = invoiceRepository;
             _invoiceItemRepository = invoiceItemRepository;
@@ -137,6 +145,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _equipmentRepository = equipmentRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
+            _currencyRepository = currencyRepository;
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             _logger = logger;
@@ -144,6 +153,7 @@ namespace Avalia.Urdal.API.Services
 
             _isAdmin = _authServices.IsAdmin();
             _userId = _authServices.GetUserId();
+            _tenantDomain = _authServices.GetDomain();
         }
 
         public InvoicePdfServices(IWebHostEnvironment hostingEnvironment,
@@ -151,9 +161,13 @@ namespace Avalia.Urdal.API.Services
                                     IConnectionStringProvider connectionStringProvider,
                                     IDBBackgroundActionsManager backgroundActionsManager,
                                     ILoggerManager logger,
+                                    IAdminDBRepository<Tenant> tenantsRepository,
                                     Tenant tenant)
         {
             _configuration = configuration;
+
+            _tenantsRepository = tenantsRepository;
+
             _connectionStringProvider = connectionStringProvider;
             _logger = logger;
             _backgroundActionsManager = backgroundActionsManager;
@@ -184,10 +198,37 @@ namespace Avalia.Urdal.API.Services
             _currencyServices = new CurrencyServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             _isAdmin = false;
+            _tenantDomain = tenant.Domain;
+        }
+
+        //24890 as per this task appending the tenant name in front of filename
+        private async Task<string> AppendTenantNameToInvoiceFileName(string fileName)
+        {
+            if (!string.IsNullOrEmpty(_tenantDomain) && !string.IsNullOrEmpty(fileName))
+            {
+                var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _tenantDomain);
+                if (tenantObj != null && !string.IsNullOrEmpty(tenantObj.Name))
+                {
+                    var tenantNameForFilePath = CommonHelper.getSafeName(tenantObj.Name);
+                    if (!fileName.StartsWith(tenantNameForFilePath))
+                    {
+                        fileName = $"{tenantNameForFilePath} - {fileName}";
+                    }
+                }
+            }
+            return fileName;
+        }
+
+        public async Task<string> Test_AppendTenantNameToInvoiceFileName(string fileName)
+        {
+            return await AppendTenantNameToInvoiceFileName(fileName);
         }
 
         public async Task<InvoiceHTMLWithHeaderFooter> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
         {
+            //24890 as per this task appending the tenant name in front of filename
+            fileName = await AppendTenantNameToInvoiceFileName(fileName);
+
             int invoiceId = 0;
             if (invoiceObj != null && invoiceAndInvoiceItems == null)//DOING THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW
             {
@@ -1528,6 +1569,11 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "currencyCode", SectionKey = "invoicePdf", Key = "currencyCode" });
             translations.Add(new InvoiceReportTranslatons() { Property = "exMva", SectionKey = "invoicePdf", Key = "exMva" });
             translations.Add(new InvoiceReportTranslatons() { Property = "mvaNok", SectionKey = "invoicePdf", Key = "mvaNok" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalNok", SectionKey = "invoicePdf", Key = "mvaTotalNok" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaSek", SectionKey = "invoicePdf", Key = "mvaSek" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalSek", SectionKey = "invoicePdf", Key = "mvaTotalSek" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaEur", SectionKey = "invoicePdf", Key = "mvaEur" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "mvaTotalEur", SectionKey = "invoicePdf", Key = "mvaTotalEur" });
             translations.Add(new InvoiceReportTranslatons() { Property = "toPay", SectionKey = "invoicePdf", Key = "toPay" });
             translations.Add(new InvoiceReportTranslatons() { Property = "amountToPay", SectionKey = "offerReport", Key = "amountToPay" });
             translations.Add(new InvoiceReportTranslatons() { Property = "orderTitle", SectionKey = "common", Key = "order" });
@@ -1547,6 +1593,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "aprice", SectionKey = "invoicePdf", Key = "aprice" });
             translations.Add(new InvoiceReportTranslatons() { Property = "shippingsubtext", SectionKey = "invoicePdf", Key = "shippingsubtext" });
             translations.Add(new InvoiceReportTranslatons() { Property = "originalInvoiceNo", SectionKey = "invoicePdf", Key = "originalInvoiceNo" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "currency", SectionKey = "product", Key = "currency" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -7911,9 +7958,24 @@ namespace Avalia.Urdal.API.Services
             decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
             List<InvoiceItem> nokInvoiceItems = CommonHelper.Clone(invoiceItems);
+            List<InvoiceItem> sekInvoiceItems = CommonHelper.Clone(invoiceItems);
 
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+
+            decimal sekCurrencyRate = 1m;
+            var sekCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == "SEK");
+            if (sekCurrencyObj != null)
+            {
+                var sekCurrency = await _currencyRepository.GetMultiple(x => x.CurrencyId == sekCurrencyObj.Id);
+                var sekCurrencyList = sekCurrency.OrderByDescending(x => x.ValidFrom).ToList();
+                var sekExchangeRate = sekCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (sekExchangeRate != null)
+                {
+                    sekCurrencyRate = sekExchangeRate.ExchangeRate;
+                }
+            }
+
             if (payload.InvoiceCurrencyId == null)
             {
                 payload.InvoiceCurrencyId = defaultCurrencyObj.Id;
@@ -7921,15 +7983,25 @@ namespace Avalia.Urdal.API.Services
 
             nokInvoiceItems = await _orderOverviewServices.CalculateInvoiceMVANOK(nokInvoiceItems, (int)payload.InvoiceCurrencyId);
             decimal totalAmountMVANOK = 0m;
+            decimal totalMVANOK = 0m;
+            decimal totalAmountMVASEK = 0m;
+            decimal totalMVASEK = 0m;
             if (payload.CurrencyRate != null && payload.CurrencyRate > 0)
             {
                 foreach (InvoiceItem nokInvoiceItem in nokInvoiceItems)
                 {
+                    totalMVANOK += Math.Round((((decimal)nokInvoiceItem.Sum_Ex_Vat * (decimal)nokInvoiceItem.Vat) / 100), 2, MidpointRounding.AwayFromZero);
                     totalAmountMVANOK += Math.Round((decimal)nokInvoiceItem.Price, 2, MidpointRounding.AwayFromZero);
+
+                    totalMVASEK += totalMVANOK * sekCurrencyRate;
+                    totalAmountMVASEK += totalAmountMVANOK * sekCurrencyRate;
                 }
             } else
             {
+                totalMVANOK = sumMva;
                 totalAmountMVANOK = getTotalAmount;
+                totalMVASEK = sumMva;
+                totalAmountMVASEK = getTotalAmount;
             }
 
             var vatNr = payload.CustomerObjData.OrganizationNumber;
@@ -8202,18 +8274,22 @@ namespace Avalia.Urdal.API.Services
                                             <table style='width: 100%; border-top: 1px solid #acacac; border-bottom: 1px solid #acacac;'>
                                                 <tbody>
                                                     <tr>
-                                                        <td><strong>" + translation.currencyCode + @"</strong></td>
-                                                        <td class='text-right'><strong>" + translation.net + @":</strong></td>
-                                                        <td class='text-right'><strong>" + translation.mvaNok + @":</strong></td>
-                                                        <td class='text-right'><strong>" + translation.vat + @":</strong></td>
-                                                        <td class='text-right'><strong>" + translation.gross + @":</strong></td>
+                                                        <td width='21%' class='text-right pl-1 pr-5'><strong>" + translation.mvaTotalNok + @":</strong></td>
+                                                        <td width='21%' class='text-right pr-5'><strong>" + translation.mvaSek + @":</strong></td>
+                                                        <td width='8%'></strong></td>
+                                                        <td width='14%' class='pl-5'><strong>" + translation.currency + @"</strong></td>
+                                                        <td width='12%' class='text-right pr-5'><strong>" + translation.net + @":</strong></td>
+                                                        <td width='12%' class='text-right pr-5'><strong>" + translation.vat + @":</strong></td>
+                                                        <td width='12%' class='text-right pr-1'><strong>" + translation.gross + @":</strong></td>
                                                     </tr>
                                                     <tr>
-                                                        <td>" + payload.CurrencyName + @"</td>
-                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
-                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
-                                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
-                                                        <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
+                                                        <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(totalAmountMVANOK, true) + @"</td>
+                                                        <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMVASEK, true) + @"</td>
+                                                        <td></td>
+                                                        <td class='pl-5'>" + payload.CurrencyName + @"</td>
+                                                        <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
+                                                        <td class='text-right pr-5'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
+                                                        <td class='text-right pr-1'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</strong></td>
                                                     </tr>
                                                 </tbody>
                                             </table>

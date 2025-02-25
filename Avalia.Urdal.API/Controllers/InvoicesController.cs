@@ -46,6 +46,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Invoice> _dBRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IInvoiceServices _invoiceServices;
         private readonly IAdminDBRepository<OpenInvoiceLink> _openInvoiceLinkRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
@@ -62,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IInvoicePdfServices _invoicePdfServices;
+        private readonly IOrderServices _orderServices;
         private readonly ILoggerManager _logger;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
@@ -74,6 +77,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Currency> currencyRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
@@ -87,6 +92,7 @@ namespace Avalia.Urdal.API.Controllers
             ISyncForIntegrations syncForIntegrations,
             IInvoicePdfServices invoicePdfServices,
             IOrderOverviewServices orderOverviewServices,
+            IOrderServices orderServices,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
             IMapper mapper,
@@ -98,6 +104,8 @@ namespace Avalia.Urdal.API.Controllers
             _customerRepository = customerRepository;
             _openInvoiceLinkRepository = openInvoiceLinkRepository;
             _invoiceItemRepository = invoiceItemRepository;
+            _currencyListRepository = currencyListRepository;
+            _currencyRepository = currencyRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _invoiceChecklistRepository = invoiceChecklistRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
@@ -112,6 +120,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewServices = orderOverviewServices;
             _invoicePdfServices = invoicePdfServices;
             _orderRepository = orderRepository;
+            _orderServices = orderServices;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
             _mapper = mapper;
@@ -324,38 +333,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public async Task<IEnumerable<InvoicePaginationModel>> GetReport(InvoicePaginationRequest paginationRequest)
+        public async Task<IEnumerable<InvoiceReportPaginationModel>> GetReport(InvoicePaginationRequest paginationRequest)
         {
-            var parameters = await constructPaginationParams(paginationRequest);
-            var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-
-            var orderEquipments = await _orderEquipmentRepository.GetAll();
-            var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
-
-            if (results != null && results.Any())
-            {
-
-                foreach (var result in results)
-                {
-                    var serialNumbers = new HashSet<string>(); // Use HashSet to avoid duplicates
-                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == result.Order_Id);
-
-                    if (orderEquipmentDetails.Any())
-                    {
-                        foreach (var orderequipment in orderEquipmentDetails)
-                        {
-                            var equipmentDetail = equipments.FirstOrDefault(x => x.Id == orderequipment.Equipment_Id);
-
-                            if (equipmentDetail != null && !string.IsNullOrEmpty(equipmentDetail.Serial_Number))
-                            {
-                                serialNumbers.Add(equipmentDetail.Serial_Number); // Add to HashSet, avoiding duplicates
-                            }
-                        }
-                    }
-                    result.EquipmentSerialNumbers = string.Join(", ", serialNumbers);
-                }
-            }
-
+            var results = await getResultsInvoiceReports(paginationRequest);
+            
             return results;
         }
 
@@ -369,33 +350,8 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<IEnumerable<InvoiceReportModelPerInvoiceRow>> getReportPerInvoiceRow(InvoicePaginationRequest paginationRequest)
         {
             List<InvoiceReportModelPerInvoiceRow> resultSet = new List<InvoiceReportModelPerInvoiceRow>();
-            var parameters = await constructPaginationParams(paginationRequest);
-            var invoices = await _dBProcedureRepository.PaginateInvoices(parameters);
-            var orderEquipments = await _orderEquipmentRepository.GetAll();
-            var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
-            if (invoices != null && invoices.Any())
-            {
-
-                foreach (var invoice in invoices)
-                {
-                    var serialNumbers = new HashSet<string>(); // Use HashSet to avoid duplicates
-                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == invoice.Order_Id);
-
-                    if (orderEquipmentDetails.Any())
-                    {
-                        foreach (var orderequipment in orderEquipmentDetails)
-                        {
-                            var equipmentDetail = equipments.FirstOrDefault(x => x.Id == orderequipment.Equipment_Id);
-
-                            if (equipmentDetail != null && !string.IsNullOrEmpty(equipmentDetail.Serial_Number))
-                            {
-                                serialNumbers.Add(equipmentDetail.Serial_Number); // Add to HashSet, avoiding duplicates
-                            }
-                        }
-                    }
-                    invoice.EquipmentSerialNumbers = string.Join(", ", serialNumbers);
-                }
-            }
+            var invoices = await getResultsInvoiceReports(paginationRequest);
+            
             if (invoices != null && invoices.Any())
             {
                 IEnumerable<SalesAccount> allSaleAccounts = new List<SalesAccount>();
@@ -410,6 +366,9 @@ namespace Avalia.Urdal.API.Controllers
                 var invoiceIds = invoices.Select(x => x.Id).ToList();
                 if (invoiceIds.Any())
                 {
+                    var currencyList = await _currencyListRepository.GetAll();
+                    var currencies = await _currencyRepository.GetAll();
+
                     var invoiceRows = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
                     foreach (var invoiceRow in invoiceRows)
                     {
@@ -417,16 +376,23 @@ namespace Avalia.Urdal.API.Controllers
                         var invoiceObj = invoices.FirstOrDefault(x => x.Id == invoiceRow.Invoice_Id);
                         if (invoiceObj != null)
                         {
-                            resultPerRow = _mapper.Map<InvoiceReportModelPerInvoiceRow>(invoiceObj);
+                            resultPerRow = JsonConvert.DeserializeObject<InvoiceReportModelPerInvoiceRow>(JsonConvert.SerializeObject(invoiceObj));
                             resultPerRow.Product_Name = invoiceRow.Description;
                             resultPerRow.Product_Number = invoiceRow.Number;
                             resultPerRow.Product_Qty = invoiceRow.Qty;
+                            
                             resultPerRow.Product_Sum_Ex_Vat = invoiceRow.Sum_Ex_Vat;
                             resultPerRow.Product_Sum_Inc_Vat = invoiceRow.Price;
 
-                            resultPerRow.DG_Percentage = invoiceRow.DG;
                             resultPerRow.DG_Sum = invoiceRow.DB;
+                            resultPerRow.DG_Percentage = invoiceRow.DG;
                             resultPerRow.Id = invoiceRow.Id;
+
+                            decimal exchangeRate = _orderServices.GetExchangeRate(resultPerRow.Order_InvoiceCurrencyId ?? 0, currencies);
+                            
+                            resultPerRow.Product_Sum_Ex_Vat_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, invoiceRow.Sum_Ex_Vat ?? 0);
+                            resultPerRow.Product_Sum_Inc_Vat_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, invoiceRow.Price ?? 0);
+                            resultPerRow.DG_Sum_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, invoiceRow.DB ?? 0);
 
                             var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == invoiceRow.SaleAccountId);
                             if (saleAccountObj != null)
@@ -445,24 +411,26 @@ namespace Avalia.Urdal.API.Controllers
             return resultSet;
         }
 
-        [HttpPost]
-        [Route("generate_excel_report")]
-        public async Task<ActionResult<string>> GenerateXlsxReport(
-            [FromServices] IUserServices userServices,
-            InvoicePaginationRequest paginationRequest)
+        private async Task<IEnumerable<InvoiceReportPaginationModel>> getResultsInvoiceReports(InvoicePaginationRequest paginationRequest)
         {
             var parameters = await constructPaginationParams(paginationRequest);
-            var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-            var orderEquipments = await _orderEquipmentRepository.GetAll();
-            var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+            var filteredInvoices = await _dBProcedureRepository.PaginateInvoices(parameters);
 
-            if (results != null && results.Any())
+            var results = new List<InvoiceReportPaginationModel>();
+
+            if (filteredInvoices != null && filteredInvoices.Any())
             {
+                var currencyList = await _currencyListRepository.GetAll();
+                var currencies = await _currencyRepository.GetAll();
 
-                foreach (var result in results)
+                var orderEquipments = await _orderEquipmentRepository.GetAll();
+                var equipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+
+                foreach (var invoice in filteredInvoices)
                 {
+                    var result = JsonConvert.DeserializeObject<InvoiceReportPaginationModel>(JsonConvert.SerializeObject(invoice));
                     var serialNumbers = new HashSet<string>(); // Use HashSet to avoid duplicates
-                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == result.Order_Id);
+                    var orderEquipmentDetails = orderEquipments.Where(x => x.Order_Id == invoice.Order_Id);
 
                     if (orderEquipmentDetails.Any())
                     {
@@ -477,21 +445,45 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                     result.EquipmentSerialNumbers = string.Join(", ", serialNumbers);
+
+                    var currency = currencyList.FirstOrDefault(x => x.Id == result.Order_InvoiceCurrencyId);
+
+                    if (currency != null)
+                    {
+                        result.Currency = currency.Name;
+                    }
+
+                    decimal exchangeRate = _orderServices.GetExchangeRate(result.Order_InvoiceCurrencyId ?? 0, currencies);
+
+                    //
+                    result.DG_Sum_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, result.DG_Sum ?? 0);
+                    result.Total_Sum_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, result.Total_Sum ?? 0);
+
+                    results.Add(result);
                 }
             }
-            var allUsers = await userServices.GetAll();
-            return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results, allUsers));
+
+            return results;
+        }
+
+        [HttpPost]
+        [Route("generate_excel_report")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(InvoicePaginationRequest paginationRequest)
+        {
+            var results = await getResultsInvoiceReports(paginationRequest);
+
+            var filePath = await _invoiceServices.GenerateExcelReport(results);
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]
         [Route("generate_excel_report_per_invoicerow")]
-        public async Task<ActionResult<string>> GenerateXlsxReportPerInvoiceRow(
-            [FromServices] IUserServices userServices,
-            InvoicePaginationRequest paginationRequest)
+        public async Task<ActionResult<string>> GenerateXlsxReportPerInvoiceRow(InvoicePaginationRequest paginationRequest)
         {
             var results = await getReportPerInvoiceRow(paginationRequest);
-            var allUsers = await userServices.GetAll();
-            return Path.GetFileName(await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers));
+
+            var filePath = await _invoiceServices.GenerateExcelReportPerInvoiceRow(results);
+            return Path.GetFileName(filePath);
         }
 
         [HttpPost]
@@ -501,13 +493,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IUserServices userServices,
             InvoiceReportShareModel shareReportModel)
         {
-            var allUsers = await userServices.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
             string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             string pdfTitle = $"{_configuration["SystemName"]} Faktura rapport";
 
-            if (shareReportModel.FileSendType == 1)//pdf only
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
                 AttachmentModel attachment = new AttachmentModel();
@@ -515,31 +506,27 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var parameters = await constructPaginationParams(shareReportModel);
-                var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-                string xlsxFile = await _invoiceServices.GenerateExcelReport(results, allUsers);
+                var invoices = await _dBProcedureRepository.PaginateInvoices(parameters);
+                var results = new List<InvoiceReportPaginationModel>();
+                if (invoices != null && invoices.Any())
+                {
+                    foreach (var invoice in invoices)
+                    {
+                        results.Add(JsonConvert.DeserializeObject<InvoiceReportPaginationModel>(JsonConvert.SerializeObject(invoice)));
+                    }
+                }
+
+                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                var parameters = await constructPaginationParams(shareReportModel);
-                var results = await _dBProcedureRepository.PaginateInvoices(parameters);
-                string xlsxFile = await _invoiceServices.GenerateExcelReport(results, allUsers);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+            
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;
@@ -555,13 +542,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IUserServices userServices,
             InvoiceReportShareModel shareReportModel)
         {
-            var allUsers = await userServices.GetAll();
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
             string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
             string pdfTitle = $"{_configuration["SystemName"]} Faktura rapport";
 
-            if (shareReportModel.FileSendType == 1)//pdf only
+            if (shareReportModel.FileSendType == 1 || shareReportModel.FileSendType == 3)//pdf only
             {
                 string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
                 AttachmentModel attachment = new AttachmentModel();
@@ -569,29 +555,17 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 2)//only xlsx
+            
+            if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
                 var results = await getReportPerInvoiceRow(shareReportModel);
-                string xlsxFile = await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers);
+                string xlsxFile = await _invoiceServices.GenerateExcelReportPerInvoiceRow(results);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
                 attachments.Add(attachment);
             }
-            else if (shareReportModel.FileSendType == 3)//both
-            {
-                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
-                AttachmentModel attachment = new AttachmentModel();
-                attachment.OriginalFileName = Path.GetFileName(pdfFile);
-                attachment.PhysicalPath = pdfFile;
-                attachments.Add(attachment);
-                var results = await getReportPerInvoiceRow(shareReportModel);
-                string xlsxFile = await _invoiceServices.GenerateExcelReportPerInvoiceRow(results, allUsers);
-                AttachmentModel attachment2 = new AttachmentModel();
-                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
-                attachment2.PhysicalPath = xlsxFile;
-                attachments.Add(attachment2);
-            }
+            
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;
@@ -1277,9 +1251,9 @@ namespace Avalia.Urdal.API.Controllers
                 List<AttachmentModel> attachments = new List<AttachmentModel>();
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(filePath);
-                if (!string.IsNullOrEmpty(share.VisibleFileName))
+                if (!string.IsNullOrEmpty(attachmentFileName))
                 {
-                    attachment.OriginalFileName = share.VisibleFileName;
+                    attachment.OriginalFileName = attachmentFileName;
                 }
 
                 attachment.PhysicalPath = filePath;
@@ -1516,7 +1490,14 @@ namespace Avalia.Urdal.API.Controllers
             fileName += ".pdf";
             var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
             string pdfPath = string.Empty;
-            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
+            if (fileWithPath != null)
+            {
+                pdfPath = fileWithPath.FilePath;
+                if(!string.IsNullOrEmpty(fileWithPath.FilePath))
+                {
+                    fileName = Path.GetFileName(fileWithPath.FilePath);
+                }
+            }
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
@@ -1593,7 +1574,14 @@ namespace Avalia.Urdal.API.Controllers
 
             var fileWithPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, invoiceAndInvoiceItems, locale);
             string pdfPath = string.Empty;
-            if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
+            if (fileWithPath != null)
+            {
+                pdfPath = fileWithPath.FilePath;
+                if (!string.IsNullOrEmpty(fileWithPath.FilePath))
+                {
+                    fileName = Path.GetFileName(fileWithPath.FilePath);
+                }
+            }
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";

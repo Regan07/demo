@@ -74,12 +74,10 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        [HttpGet]
+        [HttpPost]
         //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(
-          //  [FromServices] IUniMicroServices uniMicroServices,
-            string testVal)//
+        public async Task<ActionResult<bool>> Test(AirParserOrderCreationModel model)//
         {
             try
             {
@@ -588,6 +586,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.DepartmentIds,
                     user.Employee_DepartmentId,
                     user.ChangelogMD5,
+                    user.Default_Map_Navigation,
                     commonSetting,
                     modules,
                     isSuperAdmin,
@@ -870,6 +869,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Default_Dashboard,
                     user.DepartmentIds,
                     user.Employee_DepartmentId,
+                    user.Default_Map_Navigation,
                     commonSetting,
                     modules,
                     isSuperAdmin,

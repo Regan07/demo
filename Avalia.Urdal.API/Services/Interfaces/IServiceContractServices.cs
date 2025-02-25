@@ -14,5 +14,6 @@ namespace Avalia.Urdal.API.Services
         Task<bool> addHistoryForFixedPriceAgreement(ServiceContractFixedPriceAgreement obj, ServiceContractFixedPriceAgreement beforeObj, string action);
         Task<bool> addHistoryForHourPricing(ServiceContractHourPricing obj, ServiceContractHourPricing beforeObj, string action);
         Task<ServiceContract> cloneServiceContract(int id);
+        Task<bool> UpdateFacilityRelatedModule(int id);
     }
 }

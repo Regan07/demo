@@ -938,126 +938,134 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //add notification
                 await notificationSaverServices.AddNotification("Multiple Inspections mail sending initialized", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
 
-                var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
-
-                var tempPath = CommonHelper.GetTempFolderPath();
-                string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
-                var dmsType = getDMSType(tenant);
-
-                var sharepointAccessToken = "";
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                try
                 {
-                    if (sharePointSetting == null)
+                    var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
+
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
+                    var dmsType = getDMSType(tenant);
+
+                    var sharepointAccessToken = "";
+                    ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                     {
-                        throw new Exception("No sharepoint setting found!");
-                    }
-
-                    sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-
-                    if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
-                    {
-                        throw new Exception("No super admin sharepoint token found! Please contact the administrator");
-                    }
-                }
-                else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
-                {
-
-                }
-
-                foreach (var inspection_id in model.Inspection_Ids)
-                {
-                    var inspectionHistory = inspectionHistories
-                                                        .Where(x => x.Inspection_Id == inspection_id)
-                                                        .OrderByDescending(x => x.Id)
-                                                        .FirstOrDefault();
-                    if (inspectionHistory != null)
-                    {
-                        string docSharePointId = inspectionHistory.SharePointId;
-                        string azureFilePath = inspectionHistory.AzurePath;
-
-                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                        if (sharePointSetting == null)
                         {
-                            try
-                            {
-                                var filePath = await downloadFile(dmsType, tenant, docSharePointId, azureFilePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                            throw new Exception("No sharepoint setting found!");
+                        }
 
-                                if (!string.IsNullOrEmpty(filePath) && System.IO.File.Exists(filePath))
-                                {
-                                    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                                    if (System.IO.File.Exists(destFilePath))
-                                    {
-                                        System.IO.File.Delete(destFilePath);
-                                    }
-                                    string destDirectory = Path.GetDirectoryName(destFilePath);
-                                    if (!Directory.Exists(destDirectory))
-                                    {
-                                        Directory.CreateDirectory(destDirectory);
-                                    }
-                                    System.IO.File.Copy(filePath, destFilePath);
-                                    
-                                    pdfFilePaths.Add(filePath);
-                                }
-                            }
-                            catch (Exception ex)
+                        sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
+                        if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
+                        {
+                            throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+                        }
+                    }
+                    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                    {
+
+                    }
+
+                    foreach (var inspection_id in model.Inspection_Ids)
+                    {
+                        var inspectionHistory = inspectionHistories
+                                                            .Where(x => x.Inspection_Id == inspection_id)
+                                                            .OrderByDescending(x => x.Id)
+                                                            .FirstOrDefault();
+                        if (inspectionHistory != null)
+                        {
+                            string docSharePointId = inspectionHistory.SharePointId;
+                            string azureFilePath = inspectionHistory.AzurePath;
+
+                            if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                             {
-                                //
+                                try
+                                {
+                                    var filePath = await downloadFile(dmsType, tenant, docSharePointId, azureFilePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+
+                                    if (!string.IsNullOrEmpty(filePath) && System.IO.File.Exists(filePath))
+                                    {
+                                        string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                        if (System.IO.File.Exists(destFilePath))
+                                        {
+                                            System.IO.File.Delete(destFilePath);
+                                        }
+                                        string destDirectory = Path.GetDirectoryName(destFilePath);
+                                        if (!Directory.Exists(destDirectory))
+                                        {
+                                            Directory.CreateDirectory(destDirectory);
+                                        }
+                                        System.IO.File.Copy(filePath, destFilePath);
+
+                                        pdfFilePaths.Add(filePath);
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    //
+                                }
                             }
                         }
                     }
+
+                    string fileUrl = createZipAndGetDownloadUrl(pdfFilePaths, tenant.Domain);
+                    string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
+
+                    var fromUser = model.FromMailAddress;
+                    if (string.IsNullOrEmpty(fromUser))
+                    {
+                        fromUser = _smtpConfiguration.From;
+                    }
+
+                    string body = string.Empty;
+                    if (!string.IsNullOrEmpty(model.Body))
+                    {
+                        body = model.Body;
+                    }
+
+                    var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
+                    var standardFooter = "";
+                    if (standardFooterObj != null)
+                    {
+                        standardFooter = standardFooterObj.Content;
+                    }
+
+                    var recordId = model.Inspection_Ids != null && model.Inspection_Ids.Count == 1 ? model.Inspection_Ids[0] : 0;
+                    var attachments = new List<AttachmentModel>();
+                    if (recordId > 0)
+                    {
+                        attachments.AddRange(await GetModuleRecordAttachments(tenant, (int)ModuleIdConstants.INSPECTION, recordId));
+                    }
+
+
+                    body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
+                    body = body.Replace("{standard_footer}", standardFooter);
+
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
+
+                    //add notification
+                    await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
+
+                    var inspections = await _inspectionRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Id));
+                    if (inspections != null && inspections.Any())
+                    {
+                        IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+                        foreach (var inspection in inspections)
+                        {
+                            inspection.LastMailSent = DateTime.Now;
+                            await _inspectionRepository.Update(inspection);
+
+                            //log the mail sent history
+                            await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INSPECTION, inspection.Id, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, mailId, 0, null, 0);
+                        }
+                    }
                 }
-            }
-
-            string fileUrl = createZipAndGetDownloadUrl(pdfFilePaths, tenant.Domain);
-            string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
-
-            var fromUser = model.FromMailAddress;
-            if (string.IsNullOrEmpty(fromUser))
-            {
-                fromUser = _smtpConfiguration.From;
-            }
-
-            string body = string.Empty;
-            if (!string.IsNullOrEmpty(model.Body))
-            {
-                body = model.Body;
-            }
-
-            var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-            var standardFooter = "";
-            if (standardFooterObj != null)
-            {
-                standardFooter = standardFooterObj.Content;
-            }
-
-            var recordId = model.Inspection_Ids != null && model.Inspection_Ids.Count == 1 ? model.Inspection_Ids[0] : 0;
-            var attachments = new List<AttachmentModel>();
-            if (recordId > 0)
-            {
-                attachments.AddRange(await GetModuleRecordAttachments(tenant, (int)ModuleIdConstants.INSPECTION, recordId));
-            }
-
-
-            body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
-            body = body.Replace("{standard_footer}", standardFooter);
-
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
-
-            //add notification
-            await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
-
-            var inspections = await _inspectionRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Id));
-            if (inspections != null && inspections.Any())
-            {
-                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-                foreach (var inspection in inspections)
+                catch (Exception ex)
                 {
-                    inspection.LastMailSent = DateTime.Now;
-                    await _inspectionRepository.Update(inspection);
-
-                    //log the mail sent history
-                    await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INSPECTION, inspection.Id, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, mailId, 0, null, 0);
+                    //add notification
+                    await notificationSaverServices.AddNotification("Multiple Inspections mail sending failed", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, ex.Message);
                 }
             }
         }

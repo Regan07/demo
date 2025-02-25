@@ -100,6 +100,7 @@ BEGIN
 		[Order].Name As Order_Name,
 		[Order].Project_Id As Order_Project_Id,
 		[Order].Number As Order_Number,
+		[Order].InvoiceCurrencyId As Order_InvoiceCurrencyId,
 		[Order].Type_Id As Order_Type_Id,
 		[OrderType].Name As Order_Type_Name,
 		ProjectLead.Name AS ProjectLead_Name,
