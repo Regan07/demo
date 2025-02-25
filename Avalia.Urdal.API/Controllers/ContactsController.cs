@@ -207,6 +207,13 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", paginationRequest.descending);
             parameters.Add("@syncStatus", paginationRequest.SyncStatus);
 
+            var ids = string.Empty;
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            {
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
+            }
+            parameters.Add("@ids", ids);
+
 
             return parameters;
         }
