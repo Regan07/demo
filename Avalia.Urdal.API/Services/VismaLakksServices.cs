@@ -335,6 +335,16 @@ namespace Avalia.Urdal.API.Services
                     string errorMessageDuringOrderLineSync = string.Empty;
 
                     var productIds = orderOverviews.Select(x => x.Product_Id ?? 0).Where(x => x > 0).ToList();
+
+                    if(productIds == null)
+                    {
+                        productIds = new List<int>();
+                    }
+                    productIds.Add(_lakksVismaSyncOrderlinesConfig.ExpesnseProductId);
+                    productIds.AddRange(_lakksVismaSyncOrderlinesConfig.HoursProductsMapping.Select(x => x.ProductId));
+
+                    _logger.LogInfo("prod list :" + JsonConvert.SerializeObject(productIds));
+
                     var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithVismaBusinessId>(x => productIds.Contains(x.Id));
                     Dictionary<int, OrderOverview> orderOverviewWithOrderLineRef = new Dictionary<int, OrderOverview>();
                     int increment = 0;
