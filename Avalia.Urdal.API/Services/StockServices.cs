@@ -643,7 +643,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         else
                         {
-                            var existInPast = item.LastOrDefault(x => x.Date.Date < reportDate && x.WarehouseId == item.Key.WarehouseId && x.LocationId == item.Key.LocationId);
+                            var existInPast = item.OrderByDescending(x => x.Date.Date).FirstOrDefault(x => x.Date.Date < reportDate && x.WarehouseId == item.Key.WarehouseId && x.LocationId == item.Key.LocationId);
                             if (existInPast != null)
                             {
                                 costValue = existInPast.UpdatedQuantityValue;
