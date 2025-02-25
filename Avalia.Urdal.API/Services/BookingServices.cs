@@ -18,6 +18,7 @@ using OfficeOpenXml;
 using PdfSharp.Pdf.Content.Objects;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -36,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IAdminDBRepository<OpenBookingLink> _openBookingLinkRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
@@ -58,6 +60,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentType> equipmentTypeRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<User> userRepository,
             IAdminDBRepository<OpenBookingLink> openBookingLinkRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
@@ -80,6 +83,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentTypeRepository = equipmentTypeRepository;
             _orderRepository = orderRepository;
+            _orderStatusListRepository = orderStatusListRepository;
             _userRepository = userRepository;
             _openBookingLinkRepository = openBookingLinkRepository;
             _translationRepository = translationRepository;
@@ -521,6 +525,21 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<List<User>> GetAvailableUsers(DateTime from, DateTime to)
+        {
+            List<User> users = new List<User>();
+
+            var allOrderStatus = await _orderStatusListRepository.GetAll();
+            var openStatusIds = allOrderStatus.Where(x => x.IsClosed != true).Select(x => x.Status).ToList();
+
+            var orders = await _orderRepository.GetMultiple(x => openStatusIds.Contains(x.Status ?? 0) && x.StartDate <= to && x.EndDate >= from);
+            var notAvailableUsers = orders.Select(x => x.Responsible_Id).ToArray();
+
+            users = (List<User>) await _userRepository.GetMultiple(x => !notAvailableUsers.Contains(x.Id));
+
+            return users;
+        }
+
         public async Task<List<DateTime>> GetAvailableTimeSlots (Booking booking, IEnumerable<CustomerBooking> customerBookings)
         {
             List<DateTime> availableSlots = new List<DateTime>();
@@ -942,6 +961,15 @@ namespace Avalia.Urdal.API.Services
                         if (obj.NotifyBySMS2 == true) notificationSMSCount++;
                     }
                 }
+            }
+
+            if (obj.BookingStart != null && obj.BookingEnd != null && obj.WorkHoursStart != null && obj.WorkHoursEnd != null)
+            {
+                var fromDate = DateTime.ParseExact(obj.BookingStart.Value.ToString("yyyy-MM-dd") + " " + obj.WorkHoursStart, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+                var toDate = DateTime.ParseExact(obj.BookingEnd.Value.ToString("yyyy-MM-dd") + " " + obj.WorkHoursEnd, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
+                //response.AvailableUsers = await GetAvailableUsers(fromDate, toDate);
+                response.AvailableUsers = await GetAvailableUsers((DateTime)obj.BookingStart, (DateTime)obj.BookingEnd);
             }
 
             response.TotalRecords = recordsCount;

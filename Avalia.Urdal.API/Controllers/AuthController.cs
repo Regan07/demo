@@ -74,12 +74,10 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        [HttpGet]
+        [HttpPost]
         //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(
-          [FromServices] ILakksVismaSyncOrderlinesConfig lakksVismaSyncOrderlinesConfig,
-            string testVal)//
+        public async Task<ActionResult<bool>> Test(AirParserOrderCreationModel model)//
         {
             try
             {
