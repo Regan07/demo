@@ -462,7 +462,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             foreach (var item in vismaSaleOrder.Orderlines)
                             {
-                                if (orderOverviewWithOrderLineRef.ContainsKey(item.OrderNo))
+                                if (orderOverviewWithOrderLineRef.ContainsKey(item.LineNo))
                                 {
                                     var orderOverview = orderOverviewWithOrderLineRef[item.LineNo];
                                     if (orderOverview != null && string.IsNullOrEmpty(orderOverview.VismaBusiness_Id))
