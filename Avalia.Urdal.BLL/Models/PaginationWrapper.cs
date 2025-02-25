@@ -28,6 +28,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ContactPaginationRequest : PaginationRequest
     {
         public string SyncStatus { get; set; }
+        public List<int> Ids { get; set; }
     }
 
     public class BuildingPaginationRequest : PaginationRequest

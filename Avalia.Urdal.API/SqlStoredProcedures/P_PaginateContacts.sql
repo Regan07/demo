@@ -5,7 +5,8 @@
     @search varchar(255),  
     @sortcolumn varchar(50),  
     @order int,
-	@syncStatus varchar(20)
+	@syncStatus varchar(20),
+	@ids varchar(max)
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -30,6 +31,7 @@ BEGIN
 			OR Email LIKE '%'+@search+'%'  
 			OR Customer_Name LIKE '%'+@search+'%'
 		)
+		AND (@ids = '' OR (Records.Id IN (SELECT value FROM OPENJSON(@ids))))
 		AND (@syncStatus = '' 
 				OR (@syncStatus = 'no_state' AND (Records.SyncStatus is null  or Records.SyncStatus = ''))
 				OR (@syncStatus = 'approved' AND @syncStatus = Records.SyncStatus)
