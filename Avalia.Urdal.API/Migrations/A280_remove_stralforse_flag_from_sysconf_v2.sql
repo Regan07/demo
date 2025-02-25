@@ -1,0 +1,1 @@
+﻿Delete from SystemConfiguration_V2 where KeyName = 'use_stralfors_ehf'
