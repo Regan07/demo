@@ -3839,7 +3839,6 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'setWhenPartiallyPickedMessage')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'setWhenPartiallyPickedMessage', N'If selected the order status will be used when order is partially invoiced. I.e. when some products are left to invoice.', N'Når en ordre er delvis fakturert vil denne statusen bli satt automatisk.', N'If selected the order status will be used when order is partially invoiced. I.e. when some products are left to invoice.', N'If selected the order status will be used when order is partially invoiced. I.e. when some products are left to invoice.')
-END;
 
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'mapNavigationConfiguration')
@@ -3856,4 +3855,9 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'alwaysGoogleMap')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'alwaysGoogleMap', N'Always google map', N'Always google map', N'Always google map', N'Always google map')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'includeProjectNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'includeProjectNumber', N'Include project number', N'Include project number', N'Include project number', N'Include project number')
 END;

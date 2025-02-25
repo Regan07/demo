@@ -2020,3 +2020,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'productUnit', N'addAtleastOneUnit', N'Add atleast one unit and one supplier/sale unit', N'Legg til minst én enhet og én leverandør/sale enhet', N'Add atleast one unit and one supplier/sale unit', N'Add atleast one unit and one supplier/sale unit')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'copyRowComments')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'copyRowComments', N'Do you want to copy product comments to the supplier order?', N'Vil du kopiere produkt kommentarer til leverandørordre?', N'Do you want to copy product comments to the supplier order?', N'Do you want to copy product comments to the supplier order?')
+END;

@@ -104,6 +104,8 @@ namespace Avalia.Urdal.BLL
             CreateMap<OrderOverview, PickedProducts>();
             CreateMap<DigiQuipActionCreateModel, DigiQuipAction>();
             CreateMap<Product, ProductWithWorkflowWIN>();
+
+            CreateMap<Product, ProductPrintWithMeta>();
         }
     }
 }
