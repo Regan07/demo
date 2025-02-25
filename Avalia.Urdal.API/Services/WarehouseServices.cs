@@ -1563,20 +1563,17 @@ namespace Avalia.Urdal.API.Services
                 var saleOrderIds = warehouseOrderItems.Select(x => x.SaleOrderId);
                 var allSaleOrders = await _saleOrdersRepository.GetMultiple(x => saleOrderIds.Contains(x.Id));
                 var saleCustomerIds = allSaleOrders.Select(x => x.CustomerId).ToList();
+
                 if (saleCustomerIds == null) saleCustomerIds = new List<int>();
                 var saleCustomerContacts = await _contactRepository.GetMultiple(x => saleCustomerIds.Contains(x.Customer_Id));
-                if (saleCustomerContacts == null) saleCustomerContacts = new List<Contact>();
-                var saleCustomersId = saleCustomerContacts.Select(x => x.Id);
-                if (saleCustomersId == null) saleCustomersId = new List<int>();
-                var saleContacts = await _contactRepository.GetMultiple(x => saleCustomersId.Contains(x.Id));
-                if (saleContacts != null && saleContacts.Any())
+                if (saleCustomerContacts != null && saleCustomerContacts.Any())
                 {
                     foreach (var item in saleCustomerIds)
                     {
                         SupplierOrderCustomerAndContact customer = new SupplierOrderCustomerAndContact();
                         customer.CustomerId = item;
                         customer.Contacts = new List<Contact>();
-                        var customerContacts = saleContacts.Where(x => x.Customer_Id == item);
+                        var customerContacts = saleCustomerContacts.Where(x => x.Customer_Id == item);
                         if (customerContacts != null)
                         {
                             customer.Contacts.AddRange(customerContacts);
