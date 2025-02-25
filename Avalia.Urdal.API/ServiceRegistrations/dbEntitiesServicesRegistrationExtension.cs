@@ -1155,6 +1155,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPDOData<OrderEmployeeBudget>, PDOData<OrderEmployeeBudget>>();
 
             services.AddScoped<IDBRepository<ChecklistComment>, DBRepository<ChecklistComment>>();
+
+            services.AddScoped<IDBRepository<StockSnapshotPrice>, DBRepository<StockSnapshotPrice>>();
         }
     }
 }
