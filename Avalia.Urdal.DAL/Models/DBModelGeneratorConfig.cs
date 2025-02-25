@@ -8309,7 +8309,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? LocationId { get; set; }
         public virtual decimal Quantity { get; set; }
         public virtual DateTime Date { get; set; }
-        public virtual decimal QuantityValue { get; set; }
     }
 
     /// <summary>
