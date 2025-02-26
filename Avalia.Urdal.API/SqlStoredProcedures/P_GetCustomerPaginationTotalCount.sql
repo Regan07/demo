@@ -14,6 +14,10 @@
 	@nextVisitTill datetime,
 	@meetingstatusid int,
 	@meetingtypeid int,
+	@lastNoteAddedAtFrom datetime,
+	@lastNoteAddedAtTill datetime,
+	@zipfrom int,
+	@zipto int,
 	@havingWithPastIncompleteAppointment int,
 	@showRecordsByResponsibleFor int, -- 1-Primary or Secondary; 2-Primary; 3-Secondary
 	@showAvailable bit, -- Show available - consider primary responsible alone
@@ -77,8 +81,8 @@ BEGIN
 	SET NOCOUNT ON;
 
 	
-	SELECT count(*) FROM (
-							SELECT  Customer.*,
+	SELECT count(*) FROM (SELECT  Customer.*,
+							CustomerLastNote.CreatedOn As LastNoteAddedAt,
 							U.Name as ResponsibleName,
 							IIF(((DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] IS NULL, NULL, lad.[Date]))) >  CAST(GETDATE() AS Date)),
 								 (DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] IS NULL, NULL, lad.[Date]))),
@@ -102,6 +106,12 @@ BEGIN
 							)
 							AND ((@status = -1) OR (@status = 1 AND Customer.IsActive = 1) OR (@status = 0 AND Customer.IsActive = 0))
 							AND (@customerClub = -1 OR (@customerClub = 1 AND Customer.CustomerClub = 1) OR (@customerClub = 0 AND (Customer.CustomerClub = 0 OR Customer.CustomerClub IS NULL) ))
+							AND (CustomerLastNote.CreatedOn >= @lastNoteAddedAtFrom OR @lastNoteAddedAtFrom IS NULL)
+							AND (CustomerLastNote.CreatedOn <= @lastNoteAddedAtTill OR @lastNoteAddedAtTill IS NULL)
+							AND ((@zipfrom = 0 AND @zipto = 0) OR 
+									(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer.PostCode as int) >= @zipfrom AND TRY_CAST(Customer.PostCode as int) <= @zipto) OR
+									(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer.PostCode as int) = @zipfrom) OR
+									(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Customer.PostCode as int) = @zipto))
 							AND 
 							(
 								(@showOnlyAvailable = 1 AND (Customer.ResponsibleId IS NULL OR Customer.ResponsibleId = 0))
