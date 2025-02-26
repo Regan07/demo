@@ -54,6 +54,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string PackingListData { get; set; }
         public decimal? TotalPackedQty { get; set; }
         public List<OrderOverviewWithPackModel> PackingListDataModel { get; set; }
+        public Hour? Hour { get; set; }
     }
 
     public class OrderOverviewViewModelForRentalApprovalPage : OrderOverviewViewModel
