@@ -21,6 +21,7 @@ using Microsoft.AspNetCore.Http.Metadata;
 using Avalia.Urdal.DAL.ViewModels;
 using System.Xml.Linq;
 using System.Collections;
+using Dapper;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -58,6 +59,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductWarehouseLocation> _productWarehouseLocationsManipulations;
         private readonly IDBRepository<SupplierOrderCostHistory> _supplierOrderCostHistoryManipulations;
         private readonly IDBRepository<StockSnapshot> _stockSnapshotManipulations;
+        private readonly IDBRepository<StockSnapshotPrice> _stockSnapshotPricesManipulations;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
@@ -100,6 +102,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SupplierOrderCostHistory> supplierOrderCostHistoryManipulations,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<StockSnapshot> stockSnapshotManipulations,
+            IDBRepository<StockSnapshotPrice> stockSnapshotPricesManipulations,
             IFIFOCostCalculationServices fifoCostCalculationServices,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
@@ -143,6 +146,7 @@ namespace Avalia.Urdal.API.Services
             _supplierOrderCostHistoryManipulations = supplierOrderCostHistoryManipulations;
             _currencyListRepository = currencyListRepository;
             _stockSnapshotManipulations = stockSnapshotManipulations;
+            _stockSnapshotPricesManipulations = stockSnapshotPricesManipulations;
 
             _dBProcedureRepository = dBProcedureRepository;
             _productWorkFlowRepository = productWorkFlowRepository;
@@ -718,6 +722,127 @@ namespace Avalia.Urdal.API.Services
             }
             return inventoryRecord;
         }
+
+        //public async Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel)
+        //{
+        //    InventoryResponseModel inventoryRecord = new InventoryResponseModel();
+        //    List<InventoryRecord> inventoryRecords = new List<InventoryRecord>();
+        //    inventoryRecord.InventoryRecords = new List<InventoryRecord>();
+
+        //    if (requestModel.ReportDate != null)
+        //    {
+        //        DateTime reportDate = requestModel.ReportDate.Value.Date;
+
+        //        DynamicParameters parameters = new DynamicParameters();
+
+        //        string query = queryToGetInventoryRecords();
+
+        //        parameters.Add("@date", reportDate);
+
+        //        List<InventoryReportModel> getRecords = (List<InventoryReportModel>)await _dBProcedureRepository.ExecuteCustomScript<InventoryReportModel>(query, parameters);
+
+        //        if (requestModel.WarehouseIds != null && requestModel.WarehouseIds.Count > 0)
+        //        {
+        //            getRecords = getRecords.Where(x => requestModel.WarehouseIds.Contains(x.WarehouseId ?? 0)).ToList();
+        //        }
+
+        //        if (requestModel.ProductGroupIds != null && requestModel.ProductGroupIds.Count > 0)
+        //        {
+        //            getRecords = getRecords.Where(x => x.ProductGroupId != 0 && requestModel.ProductGroupIds.Contains(x.ProductGroupId ?? 0)).ToList();
+        //        }
+
+        //        if (getRecords != null && getRecords.Any())
+        //        {
+        //            var groupByRecords = getRecords.GroupBy(x => new { x.ProductId, x.WarehouseId, x.LocationId });
+
+        //            foreach (var item in groupByRecords)
+        //            {
+        //                InventoryRecord inventory = new InventoryRecord();
+
+        //                decimal costValue = 0;
+        //                decimal productStock = 0;
+        //                var existsForThisDay = item.FirstOrDefault(x => x.Date.Date == reportDate && x.WarehouseId == item.Key.WarehouseId && x.LocationId == item.Key.LocationId);
+        //                if (existsForThisDay != null)
+        //                {
+        //                    costValue = existsForThisDay.UpdatedQuantityValue;
+        //                    productStock = existsForThisDay.Quantity;
+        //                }
+        //                else
+        //                {
+        //                    var existInPast = item.OrderByDescending(x => x.Date.Date).FirstOrDefault(x => x.Date.Date < reportDate && x.WarehouseId == item.Key.WarehouseId && x.LocationId == item.Key.LocationId);
+        //                    if (existInPast != null)
+        //                    {
+        //                        costValue = existInPast.UpdatedQuantityValue;
+        //                        productStock = existInPast.Quantity;
+        //                    }
+        //                }
+
+        //                if (productStock > 0)
+        //                {
+        //                    var getProduct = item.FirstOrDefault(x => x.ProductId == item.Key.ProductId);
+        //                    if (getProduct != null)
+        //                    {
+        //                        inventory.ProductNumber = getProduct.ProductNumber;
+        //                        inventory.ProductDescription = getProduct.ProductName;
+
+        //                        inventory.ProductGroupName = getProduct.ProductGroupName;
+
+        //                        inventory.MainSupplierName = getProduct.CustomerName;
+
+        //                        inventory.ProductGroupName = getProduct.ProductGroupName;
+
+        //                        inventory.Warehouse = getProduct.WarehouseName;
+
+        //                        inventory.Location = getProduct.LocationName;
+
+        //                        inventory.Available = productStock;
+        //                        inventory.TotalInventory = productStock * costValue;
+
+        //                        inventory.CostPrice = costValue;
+
+        //                        inventoryRecords.Add(inventory);
+        //                    }
+        //                }
+        //            }
+
+        //            inventoryRecord.InventoryRecords = new List<InventoryRecord>();
+        //            if (requestModel.GroupByProductGroup != null && (bool)requestModel.GroupByProductGroup)
+        //            {
+        //                var groupList = inventoryRecords.GroupBy(x => x.ProductGroupName);
+        //                var groupedByInventoryRecords = new List<InventoryRecord>();
+        //                foreach (var item in groupList)
+        //                {
+        //                    InventoryRecord inventory = new InventoryRecord();
+        //                    inventory.ProductGroupName = item.Key;
+        //                    inventory.TotalInventory = item.Sum(x => x.TotalInventory);
+        //                    inventory.CostPrice = item.Sum(x => x.CostPrice);
+        //                    inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
+        //                    if (string.IsNullOrEmpty(item.Key) && (inventory.CostPrice <= 0 && inventory.TotalInventory <= 0))
+        //                    {
+
+        //                    }
+        //                    else groupedByInventoryRecords.Add(inventory);
+        //                }
+        //                inventoryRecord.InventoryRecords = groupedByInventoryRecords;
+        //                inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
+        //                inventoryRecord.TotalWarehouses = inventoryRecords.GroupBy(x => x.Warehouse).Count();
+        //                inventoryRecord.TotalLocations = inventoryRecords.GroupBy(x => x.Location).Count();
+        //            }
+        //            else
+        //            {
+        //                inventoryRecord.InventoryRecords = inventoryRecords;
+        //                inventoryRecord.InventoryRecords = inventoryRecord.InventoryRecords.OrderBy(x => x.ProductNumber)
+        //                        .ThenBy(x => x.Warehouse)
+        //                        .ThenBy(x => x.Location).ToList();
+        //                inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
+        //                inventoryRecord.TotalWarehouses = inventoryRecord.InventoryRecords.GroupBy(x => x.Warehouse).Count();
+        //                inventoryRecord.TotalLocations = inventoryRecord.InventoryRecords.GroupBy(x => x.Location).Count();
+        //            }
+        //        }
+        //    }
+
+        //    return inventoryRecord;
+        //}
 
         public async Task<List<ProductUsageResponse>> GetProductUsageData(ProductUsageReportRequestModel reportRequestModel)
         {
@@ -1744,6 +1869,8 @@ namespace Avalia.Urdal.API.Services
                                 stockHistory.Discounted = recOrder.Discounted;
                                 stockHistory.DiscountedNOK = recOrder.DiscountedNOK;
                                 await _productStockHistoryRepository.Update(stockHistory);
+
+                                await updateCostOnStockSnapshot(stockHistory.Id, stockHistory.DiscountedNOK ?? 0);
                             }
                         }
                     }
@@ -1801,6 +1928,19 @@ namespace Avalia.Urdal.API.Services
             await Task.Run(() => addSupplierCostHistory(order, orderItems, _authServices.GetUserId()));
 
             return result;
+        }
+
+        private async Task updateCostOnStockSnapshot(int historyId, decimal updatedCost)
+        {
+            var snapshotPrices = await _stockSnapshotPricesManipulations.GetMultiple(x => x.ProductStockHistoryId == historyId);
+            if (snapshotPrices != null && snapshotPrices.Any())
+            {
+                foreach (var item in snapshotPrices)
+                {
+                    item.CostPrice = updatedCost;
+                    await _stockSnapshotPricesManipulations.Update(item);
+                }
+            }
         }
 
         private async Task updateOrderTrackStatus(WarehouseOrder obj, WarehouseOrder newObj)
@@ -4168,6 +4308,40 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return listOfBatches;
+        }
+
+        private string queryToGetInventoryRecords()
+        {
+            var queryToGetResults = @"WITH CTE_ProductSupplier AS (
+	                                    SELECT PS.*
+	                                    FROM ProductSupplier PS
+	                                    WHERE PS.IsMain = 1 
+	                                    AND PS.Id = (SELECT MIN(Id) FROM ProductSupplier WHERE ProductId = PS.ProductId AND IsMain = 1)
+                                    )
+                                    SELECT 
+                                        SSP.*, 
+                                        COALESCE(SP.UpdatedQuantityValue, 0) AS UpdatedQuantityValue,
+                                        PR.Number AS ProductNumber, 
+                                        PR.Name AS ProductName, 
+                                        Customer.Name AS CustomerName,
+                                        PG.Name AS ProductGroupName, 
+                                        PG.Id AS ProductGroupId, 
+                                        Warehouse.Name AS WarehouseName,
+                                        WarehouseLocation.Name AS LocationName 
+                                    FROM StockSnapshot SSP
+                                    LEFT JOIN Warehouse ON Warehouse.Id = SSP.WarehouseId
+                                    LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = SSP.LocationId
+                                    LEFT JOIN Product PR ON PR.Id = SSP.ProductId
+                                    LEFT JOIN ProductGroup PG ON PG.Id = PR.Group_Id
+                                    LEFT JOIN CTE_ProductSupplier PS ON PR.Id = PS.ProductId
+                                    LEFT JOIN Customer ON Customer.Id = PS.Id
+                                    LEFT JOIN (
+                                        SELECT StockSnapshotId, COALESCE(SUM(Qty * CostPrice) / NULLIF(SUM(Qty), 0), 0) AS UpdatedQuantityValue
+                                        FROM StockSnapshotPrice 
+                                        GROUP BY StockSnapshotId
+                                    ) SP ON SP.StockSnapshotId = SSP.Id
+                                    WHERE CONVERT(DATE, SSP.Date) <= @date;";
+            return queryToGetResults;
         }
 
         #endregion Private_Methods
