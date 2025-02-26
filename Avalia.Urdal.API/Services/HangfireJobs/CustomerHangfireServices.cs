@@ -113,6 +113,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@customerClub", paginationRequest.CustomerClub ?? -1);
             parameters.Add("@globalsearchcustomername", (bool)paginationRequest.GlobalSearchCustomerName);
 
+
+            parameters.Add("@lastNoteAddedAtFrom", paginationRequest.LastNoteAddedAt_From);
+            parameters.Add("@lastNoteAddedAtTill", paginationRequest.LastNoteAddedAt_To);
+
+            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+
             parameters.Add("@userId", userId);
             return parameters;
         }
