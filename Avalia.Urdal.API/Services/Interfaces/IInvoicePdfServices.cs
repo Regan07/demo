@@ -16,5 +16,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         InvoiceTotalValues CalculateTotalValues(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
 
         Task<string> Test_AppendTenantNameToInvoiceFileName(string fileName);
+
+        Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId);
     }
 }
