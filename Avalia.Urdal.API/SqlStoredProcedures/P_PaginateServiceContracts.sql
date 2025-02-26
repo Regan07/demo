@@ -35,6 +35,7 @@ BEGIN
             , IIF([Building].Short_Name is not null AND [Building].Short_Name != '', CONCAT([Building].Short_Name, ', ', [Building].Address), [Building].Address) AS BuildingName
             , [ServiceContractType].Name AS TypeName
             , LastOrder.StartDate AS LastOrderStartDate
+            , LastOrder.Responsible_Id AS LastOrderResponsible
             , FixedPriceAgreement.FixedPriceAgreementCurrentPriceTotal
             , [User].Name AS Responsible
         FROM [ServiceContract]
@@ -42,12 +43,13 @@ BEGIN
         LEFT JOIN [Building] ON [Building].Id = [ServiceContract].FacilityId
         LEFT JOIN [ServiceContractType] ON [ServiceContractType].Id = [ServiceContract].Type
         LEFT JOIN [User] ON [User].Id = [ServiceContract].ResponsibleId
-        LEFT JOIN (
-            SELECT [Order].ServiceContractId, MAX([Order].StartDate) AS StartDate
+        OUTER APPLY (
+            SELECT TOP 1 [Order].ServiceContractId, MAX([Order].StartDate) AS StartDate, [Order].Responsible_Id
             FROM [Order]
-            WHERE [Order].ServiceContractId IS NOT NULL
-            GROUP BY [Order].ServiceContractId
-        ) LastOrder ON [ServiceContract].Id = LastOrder.ServiceContractId
+            WHERE [Order].ServiceContractId = [ServiceContract].Id
+            GROUP BY [Order].ServiceContractId, [Order].Responsible_Id
+            ORDER BY MAX([Order].StartDate) DESC
+        ) LastOrder
         LEFT JOIN (
             SELECT [ServiceContractFixedPriceAgreement].ServiceContractId, SUM([ServiceContractFixedPriceAgreement].CurrentPrice) AS FixedPriceAgreementCurrentPriceTotal
             FROM [ServiceContractFixedPriceAgreement]
