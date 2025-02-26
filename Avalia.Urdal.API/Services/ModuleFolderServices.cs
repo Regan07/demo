@@ -27,7 +27,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IAzureFolderServices _azureFolderServices;
         private readonly IAzureStorageServices _azureStorageServices;
         private readonly IAuthServices _authServices;
-        
+        private readonly IInvoicePdfServices _invoicePdfServices;
+
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
@@ -81,6 +82,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferOrderOverview> _offerOrderOverviewRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<CommonSetting> _commonSettinRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailRepository;
 
@@ -94,13 +96,16 @@ namespace Avalia.Urdal.API.Services
             ISharePointGraphServices sharePointGraphServices,
             IAzureFolderServices azureFolderServices,
             IAzureStorageServices azureStorageServices,
+            IInvoiceServices invoiceServices,
             IAuthServices authServices,
+            IInvoicePdfServices invoicePdfServices,
             IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<InternalEquipment> internalEquipmentRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
@@ -160,6 +165,8 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
+            _invoiceItemRepository = invoiceItemRepository;
+            _invoicePdfServices = invoicePdfServices;
             _orderEquipmentRepository = orderEquipmentRepository;
             _equipmentRefrigerentDetailRepository = equipmentRefrigerentDetailRepository;
             _refrigerentRepository = refrigerentRepository;
@@ -1516,11 +1523,37 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Invoice>(query, parameters);
+                        var recordObjs = await _dbProcedureRepository.ExecuteCustomScript<Invoice>(query, parameters);
 
-                        if (recordObj != null && recordObj.Any())
+                        if (recordObjs != null && recordObjs.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
+                            var recordObj = recordObjs.FirstOrDefault();
+
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+
+                            var kidNumber = await _invoicePdfServices.GenerateKidNunmber(recordObj.Number.ToString(), recordObj.Customer_Id ?? 0);
+                            moduleFieldValues["KidNumber"] = kidNumber?.KidNumber ?? string.Empty;
+
+                            decimal grandTotal = 0;
+                            decimal sumExVat = 0;
+                            decimal sumMva = 0;
+                            var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == recordObj.Id);
+                            if (invoiceItems != null && invoiceItems.Any())
+                            {
+                                var totalValues = _invoicePdfServices.CalculateTotalValues(recordObj, invoiceItems.ToList());
+                                if (totalValues != null)
+                                {
+                                    sumExVat = totalValues.Sum;
+                                    sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+
+                                    sumMva = totalValues.Mva;
+                                    sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
+
+                                    grandTotal = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+                                }
+                            }
+
+                            moduleFieldValues["Sum_Incl_Vat"] = grandTotal;
                         }
                     }
                     break;
