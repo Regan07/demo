@@ -29,6 +29,8 @@ using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.VisualStudio.Web.CodeGeneration;
 using Spire.Pdf.Fields;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.DAL.ViewModels;
+using Microsoft.SharePoint.Client.RecordsRepository;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -135,6 +137,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Offer> _offerRepo,
             [FromServices] ICurrencyServices _currencyServices,
+            [FromServices] IDBRepository<DAL.Models.Hour> _hourRepo,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -372,6 +375,18 @@ namespace Avalia.Urdal.API.Controllers
                 //DOnt allow the child content/package in reports
                 overviews = overviews.Where(x => (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0));
+
+                if (overviews.Any())
+                {
+                    foreach (var item in overviews)
+                    {
+                        if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && item.Entry_Id > 0)
+                        {
+                            DAL.Models.Hour hour = await _hourRepo.GetById(item.Entry_Id);
+                            item.Hour = hour;
+                        }
+                    }
+                }
 
                 reportInfo.OrderOverviews = overviews.ToList();
 
