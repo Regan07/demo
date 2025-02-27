@@ -67,6 +67,7 @@ BEGIN
 						[Offer].StartDate,  
 						[Offer].EndDate,  
 						[Offer].Customer_Id,  
+						OurReference.Name as OurReference_Name,
 						LeadId,
 						LD.Name as LeadName,
 						CP.Name AS CustomerName,  
@@ -108,6 +109,7 @@ BEGIN
 						LEFT JOIN [dbo].[Customer] CP ON CP.Id = [Offer].Customer_Id  
 						LEFT JOIN [dbo].[Lead] LD ON LD.Id = LeadId  
 						LEFT JOIN [dbo].[User] Emp ON Emp.Id = ProjectLead_Id
+						LEFT JOIN [dbo].[User] OurReference ON OurReference.Id = [Offer].Our_Reference
 						LEFT JOIN [dbo].[OfferType] OfferType ON OfferType.Id = [Offer].Type
 						LEFT JOIN [dbo].[OfferStatusList] OfferStatusList ON OfferStatusList.Status = [Offer].Status
 						LEFT JOIN [dbo].[Order] ParentOrder ON ParentOrder.Id = [Offer].ParentOrderId

@@ -218,6 +218,7 @@ BEGIN
 			[Customer].Name AS CustomerName,
 			[Order].ProjectLead_Id,
 			ProjectLead.Name AS ProjectLead_Name,
+			OurReference.Name as OurReference_Name,
 			--ProjectLead.DepartmentIds AS ProjectLead_DepartmentIds,
 			[Order].DepartmentId,
             [Order].Responsible_Id,
@@ -296,6 +297,7 @@ BEGIN
 				LEFT JOIN [dbo].EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
 				LEFT JOIN [dbo].EquipmentModel EM ON EM.Id = Equipment.Model_Id
 				LEFT JOIN [dbo].[User] Responsible ON Responsible.Id = [Order].Responsible_Id
+				LEFT JOIN [dbo].[User] OurReference ON OurReference.Id = [Order].Our_Reference
 				LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = ProjectLead_Id
 				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
 				LEFT JOIN [dbo].[Customer] ON [Customer].Id = [Order].CustomerId

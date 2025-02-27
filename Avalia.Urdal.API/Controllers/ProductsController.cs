@@ -371,6 +371,39 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut("update_shopify_description/{id}")]
+        public async Task<ActionResult<Product>> UpdateShopifyComments([FromServices] IAuthServices authServices, int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            await canCreateEditProduct();
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                obj.UpdatedAt = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
+                if (!string.IsNullOrEmpty(obj.ShopifyDescription))
+                {
+                    if (parameters.ContainsKey(nameof(obj.ShopifyDescription)))
+                    {
+                        parameters[nameof(obj.ShopifyDescription)] = obj.ShopifyDescription + "<br />" + parameters[nameof(obj.ShopifyDescription)];
+                    }
+                    else
+                    {
+                        parameters[nameof(obj.ShopifyDescription)] = obj.ShopifyDescription;
+                    }
+                }
+
+                var newObj = await _dBRepository.Update(obj, parameters);
+                //sync for integrations
+                newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
         [HttpPost]
         [Route("mass_adjust_prices")]
         public async Task<ActionResult<bool>> MassAdjustPrices(
