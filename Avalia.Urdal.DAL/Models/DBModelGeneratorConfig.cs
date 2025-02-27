@@ -4059,6 +4059,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? SessionValidTill { get; set; }
         public virtual bool? TakeInvoiceNumberFromTwentyFourSeven { get; set; }
         public virtual DateTime? LastInvoiceDateOnTwentyFourSeven { get; set; }
+        public virtual int? DepartmentId { get; set; }
     }
 
     /// <summary>
@@ -7069,6 +7070,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShopifyMetaFieldsData { get; set; }
         public virtual bool? IsHosePackage { get; set; }
         public virtual string OrderLineDescription { get; set; }
+        public virtual string ShopifyDescription { get; set; }
     }
 
     /// <summary>

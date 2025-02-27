@@ -360,6 +360,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 product.Id = nosoProduct.ShopifyId;
                 product.Title = nosoProduct.Name;
                 product.Vendor = tenantName;//as said by Vitali #21956
+                product.BodyHtml = nosoProduct.ShopifyDescription;
 
                 if (nosoProduct.Group_Id != null && nosoProduct.Group_Id != 0)
                 {
