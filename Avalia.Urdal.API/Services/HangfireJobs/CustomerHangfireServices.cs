@@ -264,7 +264,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             var customers = await getCustomersForExport(tenant, paginationRequest, userId);
 
-            if (customers.Count() > 500)
+            if (customers.Count() > 1000)
             {
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
