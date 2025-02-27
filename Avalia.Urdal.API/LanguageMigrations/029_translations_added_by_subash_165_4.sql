@@ -2040,3 +2040,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'suppl
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrderContact', N'customerContactHint', N'Enable this to set delivery to customer, address contact on purchase order when this order is created from sales order.', N'Aktiver denne for å sette levering til kunde, adresse kontakt på innkjøpsordre når denne ordren opprettes fra salgsordre.', N'Enable this to set delivery to customer, address contact on purchase order when this order is created from sales order.', N'Enable this to set delivery to customer, address contact on purchase order when this order is created from sales order.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'shopifyDescription')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'shopifyDescription', N'Shopify description', N'Shopify description', N'Shopify description', N'Shopify description')
+END;
