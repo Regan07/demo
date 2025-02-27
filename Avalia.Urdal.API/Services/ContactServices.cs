@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Services
                     var customerIds = customerPortalAvailableTenants[activeTenantIndex].CustomerIds;
 
                     if (customerIds == null) new List<int>();
-                   
+
                     if (customerIds != null && !customerIds.Contains(contactObj.Customer_Id))
                     {
                         customerIds.Add(contactObj.Customer_Id);
@@ -103,9 +103,9 @@ namespace Avalia.Urdal.API.Services
                     Password = CommonHelper.GenerateCode(),
                     IsActive = true
                 };
-                
+
                 if (string.IsNullOrEmpty(customerPortalUser.Phone) && !string.IsNullOrEmpty(contactObj.Telephone)) customerPortalUser.Phone = contactObj.Telephone;
-                
+
                 if (customerPortalUser != null && !string.IsNullOrEmpty(customerPortalUser.UserName))
                 {
                     var tenants = new List<PortalUserAvailableTenant>();
@@ -142,14 +142,14 @@ namespace Avalia.Urdal.API.Services
                 var customerPortalUserTenants = customerPortalAvailableTenants.Select(x => x.TenantSubDomain).ToList();
 
                 var systemUserTenants = parseListOfObject<string>(systemUser.Tenants);
-                
+
                 if (customerPortalUserTenants != null && customerPortalUserTenants.Any())
                 {
                     foreach (var customerPortalUserTenant in customerPortalUserTenants)
                     {
                         if (!systemUserTenants.Contains(customerPortalUserTenant))
                         {
-                            systemUserTenants.Add(customerPortalUserTenant); 
+                            systemUserTenants.Add(customerPortalUserTenant);
                         }
                     }
                 }
@@ -157,7 +157,7 @@ namespace Avalia.Urdal.API.Services
                 systemUser.Tenants = JsonConvert.SerializeObject(systemUserTenants);
 
                 systemUser = await _systemUserRepository.Update(systemUser);
-                
+
                 // #25437
                 await generateAndSendNewPassword(customerPortalAvailableTenants, customerPortalUser);
             }
@@ -180,12 +180,12 @@ namespace Avalia.Urdal.API.Services
             var generateAndSendNewPassword = false;
             if (availableTenants != null && availableTenants.Any())
             {
-                
+
                 var hasAtleastOneCustomerInAnyTenant = availableTenants.Any(x => x.CustomerIds != null && x.CustomerIds.Any());
 
                 generateAndSendNewPassword = hasAtleastOneCustomerInAnyTenant ? false : true;
-            
-            } 
+
+            }
             else
             {
                 generateAndSendNewPassword = true;
@@ -254,8 +254,8 @@ namespace Avalia.Urdal.API.Services
                         var activeTenant = customerPortalAvailableTenants[activeTenantIndex];
 
                         var customerIds = activeTenant.CustomerIds;
-                    
-                        if (customerIds == null && customerIds.Any())
+
+                        if (customerIds != null && customerIds.Any())
                         {
                             customerIds = customerIds.Where(x => x != contactObj.Customer_Id).ToList();
 
