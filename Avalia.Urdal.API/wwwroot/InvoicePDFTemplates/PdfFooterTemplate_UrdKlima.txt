@@ -87,17 +87,26 @@
               font-size: 12px;
             }
             .footer_logo1 {
+                border: 0 !important; /* Removes borders for specific image classes */
             	max-width: 100%;
-			    max-height: 20mm;
+			    max-height: 18mm;
+                opacity: 0.4;
             }
             .footer_logo3 {
+                border: 0 !important; /* Removes borders for specific image classes */
 			    max-width: 100%;
 			    max-height: 15mm;
+                opacity: 0.4;
 		    }
             .footer_logo4 {
+                border: 0 !important; /* Removes borders for specific image classes */
 			    max-width: 100%;
 			    max-height: 35mm;
+                opacity: 0.4;
 		    }
+            .footer-sections {
+            	color: #bdb9b9;
+            }
         </style>
     </head>
     <body onload="setFooter()">
@@ -109,7 +118,7 @@
                     </td>
                 </tr>
             </table>
-            <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style footer-sections" width="100%">
+            <table align="center" border="0" cellpadding="1" cellspacing="0" class="table table-bordered table-hover custom-table rep-style footer-sections" width="100%">
                 <tbody class="align-top-vertically">
                     <tr width="100%" >
                       <td width="15%" style="align-content: center;">
@@ -117,28 +126,29 @@
                         	<img class="footer_logo1" src="https://api.novapdigital.no//system_logos/90e0a163-9052-4a46-8781-4afb631d8ce3.png">
                         </div>         
                       </td>
-                      <td width="30%"  style="align-content: center;">
+                      <td width="25%"  style="align-content: center;">
                         <div style="margin-top: 30px;">
                             <p class="mb-0">{{company_name}}</p>
                             <p class="mb-0">{{company_information}}</p>
-                            <p class="mb-0">NO {{organization_number}}{{organization_number_postfix}}</p>
+                            <p class="mb-0">NO {{organization_number}} {{organization_number_postfix}}</p>
                         </div>            
                       </td>
                       <td width="25%" style="align-content: center;">
                         <div style="margin-top: 30px;">
+                            <br>
                             <p class="mb-0">{{lang_telePhone}} {{phone}}</p>
                             <p class="mb-0">{{email}}</p>
                             <p class="mb-0">{{website}}</p>
                         </div> 
                       </td>
-                      <td width="15%" style="align-content: center;">
-                        <div class="row"  style="margin-top: 30px;">
-                        	<img class="footer_logo3" src="https://app.novapdigital.no/img/novap.d6ea4e11.jpg">
+                      <td width="20%" style="align-content: center;">
+                        <div class="row" style="align-content: center; margin-top: 50px;">
+                        	<img class="footer_logo3" src="https://api.novapdigital.no//system_logos/b223c7eb-53bd-4d74-9972-65a98919c9f8.jpg">
                         </div>
                       </td>
                       <td width="15%" style="align-content: center;text-align: end;">
                         <div class="row">
-                        	<img class="footer_logo4" src="https://i.postimg.cc/SK785SLK/urdklima.png">
+                        	<img class="footer_logo4" src="https://api.novapdigital.no//system_logos/a0a3741c-ff0f-47d1-8c63-610b21b6fcc4.png">
                         </div>
                       </td>
                     </tr>
