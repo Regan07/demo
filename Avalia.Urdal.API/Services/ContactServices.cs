@@ -62,9 +62,15 @@ namespace Avalia.Urdal.API.Services
 
             var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email);
 
+            var sendPasswordResetMail = false;
+
             if (customerPortalUser != null)
             {
+                var customPortalUserClone = CommonHelper.Clone(customerPortalUser);
+
                 var customerPortalAvailableTenants = parseListOfObject<PortalUserAvailableTenant>(customerPortalUser.AvailableTenants);
+
+                var customerPortalAvailableTenantsClone = CommonHelper.Clone(customerPortalAvailableTenants);
 
                 var activeTenantIndex = customerPortalAvailableTenants.FindIndex(x => x.TenantSubDomain.ToLower() == tenant.CustomerSubDomain.ToLower());
 
@@ -91,6 +97,9 @@ namespace Avalia.Urdal.API.Services
 
                 customerPortalUser.AvailableTenants = JsonConvert.SerializeObject(customerPortalAvailableTenants);
                 customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
+
+                // #25437
+                sendPasswordResetMail = await canSendPasswordResetMail(customerPortalAvailableTenantsClone, customPortalUserClone);
             }
             else
             {
@@ -119,17 +128,20 @@ namespace Avalia.Urdal.API.Services
                     customerPortalUser = await _customerPortalUserRepository.Add(customerPortalUser);
 
                     isUserCreated = true;
+
                 }
+                
+                sendPasswordResetMail = true;
             }
 
-            var systemUserObj = await syncSystemUser(email, customerPortalUser);
+            var systemUserObj = await syncSystemUser(email, customerPortalUser, sendPasswordResetMail);
 
             var user = await syncUser(email, systemUserObj);
 
             return isUserCreated;
         }
 
-        private async Task<SystemUser> syncSystemUser(string email, PortalUserLogin customerPortalUser)
+        private async Task<SystemUser> syncSystemUser(string email, PortalUserLogin customerPortalUser, bool sendPasswordResetMail)
         {
             // check the username in system user and user table and throw exception
             var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email);
@@ -159,7 +171,10 @@ namespace Avalia.Urdal.API.Services
                 systemUser = await _systemUserRepository.Update(systemUser);
 
                 // #25437
-                await generateAndSendNewPassword(customerPortalAvailableTenants, customerPortalUser);
+                if (sendPasswordResetMail)
+                {
+                    await generateAndSendNewPassword(customerPortalUser);
+                }
             }
             else
             {
@@ -175,7 +190,7 @@ namespace Avalia.Urdal.API.Services
             return systemUser;
         }
 
-        private async Task<bool> generateAndSendNewPassword(List<PortalUserAvailableTenant> availableTenants, PortalUserLogin customerPortalUser)
+        private async Task<bool> canSendPasswordResetMail(List<PortalUserAvailableTenant> availableTenants, PortalUserLogin customerPortalUser)
         {
             var generateAndSendNewPassword = false;
             if (availableTenants != null && availableTenants.Any())
@@ -184,26 +199,26 @@ namespace Avalia.Urdal.API.Services
                 var hasAtleastOneCustomerInAnyTenant = availableTenants.Any(x => x.CustomerIds != null && x.CustomerIds.Any());
 
                 generateAndSendNewPassword = hasAtleastOneCustomerInAnyTenant ? false : true;
-
             }
             else
             {
                 generateAndSendNewPassword = true;
             }
 
-
-            if (generateAndSendNewPassword)
-            {
-                customerPortalUser.Password = CommonHelper.GenerateCode();
-
-                customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
-
-                var systemUserObj = _mapper.Map<SystemUser>(customerPortalUser);
-
-                await _passwordResetServices.SendPasswordSetLink(systemUserObj, false, true);
-            }
-
             return generateAndSendNewPassword;
+        }
+
+        private async Task<bool> generateAndSendNewPassword(PortalUserLogin customerPortalUser)
+        {
+            customerPortalUser.Password = CommonHelper.GenerateCode();
+
+            customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
+
+            var systemUserObj = _mapper.Map<SystemUser>(customerPortalUser);
+
+            await _passwordResetServices.SendPasswordSetLink(systemUserObj, false, true);
+
+            return true;
         }
 
         private async Task<User> syncUser(string email, SystemUser systemUserObj)
