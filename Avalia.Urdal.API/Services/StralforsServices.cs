@@ -101,7 +101,8 @@ namespace Avalia.Urdal.API.Services
                 var config = _stralforsAPIConfiguration;
 
                 string actionId = config.ActionId;
-                string url = $"outputmanagement/apiomni/v1/invoices/false";
+                Boolean isTest = config.isTest;
+                string url = $"outputmanagement/apiomni/v1/invoices{(isTest ? "/true" : "")}";
 
                 string nameSpace = string.Empty;
                 string rootNode = string.Empty;
@@ -493,7 +494,7 @@ namespace Avalia.Urdal.API.Services
                     Id = new StralforsId()
                     {
                         SchemeId = "IBAN",
-                        Value = commonSettingForInvoiceDetail.Financial_Payment_Identifier ?? null
+                        Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Replace(" ", "") : null
                     },
                     FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new StralforsFinancialInstitutionBranch()
                     {

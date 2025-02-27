@@ -1130,7 +1130,11 @@ namespace Avalia.Urdal.API.Controllers
 
             if (recordsCount != null)
             {
-                var ehfResult = invoiceParams.UseStralforsApi ? await _stralforsServices.GenerateInvoiceDTO(recordsCount, invoiceParams) : await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                bool useStralforsApi = false;
+                var invoiceConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (invoiceConfig != null) useStralforsApi = (bool)invoiceConfig.InvoiceUseStralforsAPI;
+
+                var ehfResult = useStralforsApi ? await _stralforsServices.GenerateInvoiceDTO(recordsCount, invoiceParams) : await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
                 if (ehfResult)
                 {
                     result.Status = 200;
