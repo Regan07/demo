@@ -255,7 +255,7 @@ namespace Avalia.Urdal.API.Services
 
                         var customerIds = activeTenant.CustomerIds;
                     
-                        if (customerIds == null && customerIds.Any())
+                        if (customerIds != null && customerIds.Any())
                         {
                             customerIds = customerIds.Where(x => x != contactObj.Customer_Id).ToList();
 
