@@ -263,11 +263,14 @@ namespace Avalia.Urdal.API.Services
 
                             customerPortalAvailableTenants[activeTenantIndex] = activeTenant;
 
-                            customerPortalUser.AvailableTenants = JsonConvert.SerializeObject(customerPortalAvailableTenants);
-
-                            customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
                         }
                     }
+
+                    customerPortalAvailableTenants = customerPortalAvailableTenants.Where(x => x.CustomerIds != null && x.CustomerIds.Any()).ToList();
+
+                    customerPortalUser.AvailableTenants = JsonConvert.SerializeObject(customerPortalAvailableTenants);
+
+                    customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
                 }
 
                 isUserDeleted = true;
