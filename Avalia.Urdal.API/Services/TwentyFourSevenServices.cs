@@ -918,6 +918,12 @@ namespace Avalia.Urdal.API.Services
                 invoiceOrder.Distributor = Distributor.Manual;
                 invoiceOrder.DistributionMethod = _24SevenIntegration.InvoiceReference.DistributionMethod.Print;
 
+                var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
+                if (_twenty4SevenConfiguration != null && _twenty4SevenConfiguration.DepartmentId != null && _twenty4SevenConfiguration.DepartmentId != 0)
+                {
+                    invoiceOrder.DepartmentId = (int)_twenty4SevenConfiguration.DepartmentId;
+                }
+
                 List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
 
                 IEnumerable<int?> allInvoiceableIds = invoiceItems.Select(x => x.Product_Id);
@@ -1029,7 +1035,6 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //update the last invoice date in config
-                var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
                 if (_twenty4SevenConfiguration != null)
                 {
                     _twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven = DateTime.Now.Date;
