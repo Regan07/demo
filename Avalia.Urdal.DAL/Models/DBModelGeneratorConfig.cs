@@ -1692,6 +1692,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Certificate_Info { get; set; }
         public virtual bool? SetLoggedInUserInResponsibleAndProjectLeader { get; set; }
         public virtual bool? ShowPrefixForOrderComments { get; set; }
+        public virtual bool? InvoiceUseStralforsAPI { get; set; }
     }
 
     /// <summary>
