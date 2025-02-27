@@ -146,7 +146,7 @@ namespace Avalia.Urdal.API.Controllers
             } 
             else
             {
-                result.UserHavePermissionOnEquipmentCategory = false;
+                result.UserHavePermissionOnEquipmentCategory = true;
             }
 
             result.AttachmentsCount = await moduleAttachmentFileRepository.GetTotalCount(x => x.Record_Id == id && x.Module_Id == (int)ModuleIdConstants.INSPECTION);
