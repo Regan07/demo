@@ -111,14 +111,7 @@
     </head>
     <body onload="setFooter()">
         <form id="firstPage">
-            <table align="center" border="0" cellpadding="4" cellspacing="0" class="{{bordertop}} table table-hover custom-table rep-style border-none" height="10px" width="100%">
-                <tr class="border-none">
-                    <td align="left" class="border-none" valign="top" width="100%">
-                        <span>{{standard_invoice_text}}</span>
-                    </td>
-                </tr>
-            </table>
-            <table align="center" border="0" cellpadding="1" cellspacing="0" class="table table-bordered table-hover custom-table rep-style footer-sections" width="100%">
+            <table align="center" border="0" cellpadding="1" cellspacing="0" class="{{bordertop}} table table-bordered table-hover custom-table rep-style footer-sections" width="100%">
                 <tbody class="align-top-vertically">
                     <tr width="100%" >
                       <td width="15%" style="align-content: center;">
