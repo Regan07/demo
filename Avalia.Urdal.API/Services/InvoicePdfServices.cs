@@ -7992,10 +7992,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     totalMVANOK += Math.Round((((decimal)nokInvoiceItem.Sum_Ex_Vat * (decimal)nokInvoiceItem.Vat) / 100), 2, MidpointRounding.AwayFromZero);
                     totalAmountMVANOK += Math.Round((decimal)nokInvoiceItem.Price, 2, MidpointRounding.AwayFromZero);
-
-                    totalMVASEK += totalMVANOK * sekCurrencyRate;
-                    totalAmountMVASEK += totalAmountMVANOK * sekCurrencyRate;
                 }
+                totalMVASEK = totalMVANOK * sekCurrencyRate;
+                totalAmountMVASEK = totalAmountMVANOK * sekCurrencyRate;
             } else
             {
                 totalMVANOK = sumMva;
