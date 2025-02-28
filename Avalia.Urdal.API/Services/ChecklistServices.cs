@@ -24,6 +24,12 @@ using System.Net.Http;
 using System.Runtime;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Avalia.Urdal.BLL.Interfaces;
+using Avalia.Urdal.DAL;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
+using System.Reflection;
+using Avalia.Urdal.Cache.Interfaces;
+using Avalia.Urdal.Cache;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -49,6 +55,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
+        private readonly IDBRepository<EquipmentCategory> _equipmentCategoryRepository;
+        private readonly IDBRepository<EquipmentType> _equipmentTypeRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<Building> _buildingRepository;
+        private readonly ICacheServices<EquipmentCategory> _equipmentCategoryCacheServices;
+        private readonly ICacheServices<EquipmentType> _equipmentTypeCacheServices;
+        private readonly ICacheServices<EquipmentFabricate> _equipmentFabricateCacheServices;
+        private readonly ICacheServices<EquipmentModel> _equipmentModelCacheServices;
 
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
@@ -70,8 +86,18 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<InspectionChecklist> inspectionChecklistRepository,
                                         IDBRepository<ListConfiguration> listConfigurationRepository,
                                         IDBRepository<Translation> translationRepository,
+                                        IDBRepository<EquipmentRefrigerantDetail> refrigerantRepository,
                                         IDBRepository<SystemConfiguration> systemConfigRepository,
-                                        IDBRepository<EquipmentRefrigerantDetail> refrigerantRepository)
+                                        IChecklistApiConfiguration checklistApiConfiguration,
+                                        IDBRepository<EquipmentCategory> equipmentCategoryRepository,
+                                        IDBRepository<EquipmentType> equipmentTypeRepository,
+                                        IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+                                        IDBRepository<EquipmentModel> equipmentModelRepository,
+                                        IDBRepository<Building> buildingRepository,
+                                        ICacheServices<EquipmentCategory> equipmentCategoryCacheServices,
+                                        ICacheServices<EquipmentType> equipmentTypeCacheServices,
+                                        ICacheServices<EquipmentFabricate> equipmentFabricateCacheServices,
+                                        ICacheServices<EquipmentModel> equipmentModelCacheServices)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -91,6 +117,16 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _systemConfigRepository = systemConfigRepository;
             _refrigerantRepository = refrigerantRepository;
+            _checklistApiConfiguration = checklistApiConfiguration;
+            _equipmentCategoryRepository = equipmentCategoryRepository;
+            _equipmentTypeRepository = equipmentTypeRepository;
+            _equipmentFabricateRepository = equipmentFabricateRepository;
+            _equipmentModelRepository = equipmentModelRepository;
+            _buildingRepository = buildingRepository;
+            _equipmentCategoryCacheServices = equipmentCategoryCacheServices;
+            _equipmentTypeCacheServices = equipmentTypeCacheServices;
+            _equipmentFabricateCacheServices = equipmentFabricateCacheServices;
+            _equipmentModelCacheServices = equipmentModelCacheServices;  
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -541,6 +577,222 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
+        public async Task<PostCreateEquipmentModel> PreCreateUpdateEquipmentValues (PreCreateUpdateEquipmentModel model)
+        {
+            PostCreateEquipmentModel obj = new PostCreateEquipmentModel();
+            string[] stringFields = new string[] { "machine", "serial_number", "barcode", "agreement_number", "info", "comment", "model_details", "swl", "location", "number" };
+            string[] selectFields = new string[] { "categoryid", "fabricate_id", "model_id", "type_id", "building_id" };
+            string[] dateFields = new string[] { "warranty_due", "install_date", "lastservice", "nextservice", "followup" };
+            string[] checkboxFields = new string[] { "isactive", "isserviceagreement", "deactivatenotification" };
+
+            var equipmentCategories = (List<EquipmentCategory>) await _equipmentCategoryRepository.GetAll();
+            var equipmentFabricates = (List<EquipmentFabricate>)await _equipmentFabricateRepository.GetAll();
+            var equipmentTypes = (List<EquipmentType>)await _equipmentTypeRepository.GetAll();
+            var equipmentModels = (List<EquipmentModel>)await _equipmentModelRepository.GetAll();
+
+            var eqTypeObj = model.Values.Find(x => x.Field == "type_id");
+            string eqTypeText =  string.Empty;
+            if (eqTypeObj != null) eqTypeText = eqTypeObj.Value;
+
+            var eqModelObj = model.Values.Find(x => x.Field == "model_id");
+            string eqModelText = string.Empty;
+            if (eqModelObj != null) eqModelText = eqModelObj.Value ?? string.Empty;    
+
+            var bldgAddressObj = model.Values.Find(x => x.Field == "building_address");
+            var bldgCityObj = model.Values.Find(x => x.Field == "building_city");
+            var bldgZipObj = model.Values.Find(x => x.Field == "building_zip");
+
+            foreach (var item in model.Values)
+            {
+                if (!string.IsNullOrEmpty(item.Value))
+                {
+                    var value = item.Value;
+
+                    switch (item.Field)
+                    {
+                        case "machine":
+                            obj.Machine = item.Value;
+                            break;
+                        case "serial_number":
+                            obj.Serial_Number = item.Value;
+                            break;
+                        case "number":
+                            obj.Number = item.Value;
+                            break;
+                        case "barcode":
+                            obj.Barcode = item.Value;
+                            break;
+                        case "agreement_number":
+                            obj.Agreement_Number = item.Value;
+                            break;
+                        case "info":
+                            obj.Info = item.Value;
+                            break;
+                        case "comment":
+                            obj.Comment = item.Value;
+                            break;
+                        case "model_details":
+                            obj.Model_Details = item.Value;
+                            break;
+                        case "swl":
+                            obj.Swl = item.Value;
+                            break;
+                        case "location":
+                            obj.Location = item.Value;
+                            break;
+                        case "categoryid":
+                            EquipmentCategory eqcObj = equipmentCategories.Where(x => x.Name.ToLower() == value.ToLower()).FirstOrDefault();
+                            if (eqcObj == null)
+                            {
+                                eqcObj = new EquipmentCategory();
+                                eqcObj.Name = value;
+                                eqcObj.IsActive = true;
+                                eqcObj = await _equipmentCategoryRepository.Add(eqcObj);
+                                await _equipmentCategoryCacheServices.DeleteKey();
+                            }
+                            obj.CategoryId = eqcObj.Id;
+                            break;
+                        case "fabricate_id":
+                            EquipmentFabricate eqfObj = equipmentFabricates.Where(x => x.Name.ToLower() == value.ToLower()).FirstOrDefault();
+                            if (eqfObj == null)
+                            {
+                                eqfObj = new EquipmentFabricate();
+                                eqfObj.Name = value;
+                                eqfObj.IsActive = true;
+                                eqfObj = await _equipmentFabricateRepository.Add(eqfObj);
+                                await _equipmentFabricateCacheServices.DeleteKey();
+                            }
+                            obj.Fabricate_Id = eqfObj.Id;
+                            break;
+                        case "warranty_due":
+                            obj.Warrenty_Due = DateTime.Parse(item.Value);
+                            break;
+                        case "install_date":
+                            obj.Install_Date = DateTime.Parse(item.Value);
+                            break;
+                        case "lastservice":
+                            obj.LastService = DateTime.Parse(item.Value);
+                            break;
+                        case "nextservice":
+                            obj.NextService = DateTime.Parse(item.Value);
+                            break;
+                        case "followup":
+                            obj.FollowUp = DateTime.Parse(item.Value);
+                            break;
+                        case "isactive":
+                            obj.IsActive = Convert.ToBoolean(Convert.ToInt16(item.Value));
+                            break;
+                        case "isserviceagreement":
+                            obj.IsServiceAgreement = Convert.ToBoolean(Convert.ToInt16(item.Value));
+                            break;
+                        case "deactivatenotification":
+                            obj.DeactivateNotification = Convert.ToBoolean(Convert.ToInt16(item.Value));
+                            break;
+                        case "year":
+                            obj.Year = Convert.ToInt32(item.Value);
+                            break;
+                        case "hours_per_visit":
+                            obj.Hours_Per_Visit = Convert.ToInt32(item.Value);
+                            break;
+                        case "serviceinterval":
+                            obj.ServiceInterval = Convert.ToInt32(item.Value);
+                            break;
+                        case "leakinterval":
+                            obj.LeakInterval = Convert.ToInt32(item.Value);
+                            break;
+                        case "hourmeter":
+                            obj.HourMeter = Convert.ToInt32(item.Value);
+                            break;
+                        case "pnr":
+                            obj.Pnr = Convert.ToInt32(item.Value);
+                            break;
+                        case "responsible_id":
+                            obj.Responsible_Id = Convert.ToInt32(item.Value);
+                            break;
+                    }
+                }
+            }
+
+            if (bldgAddressObj != null || bldgCityObj != null || bldgZipObj != null)
+            {
+                List<Building> buildings = (List<Building>) await _buildingRepository.GetAll();
+                if (bldgAddressObj != null) buildings = buildings.Where(x => x.Address.ToLower() == bldgAddressObj.Value.ToLower()).ToList();
+                if (bldgCityObj != null) buildings = buildings.Where(x => x.City.ToLower() == bldgCityObj.Value.ToLower()).ToList();
+                if (bldgZipObj != null) buildings = buildings.Where(x => x.Zip.ToLower() == bldgZipObj.Value.ToLower()).ToList();
+
+                Building bldgObj = buildings.FirstOrDefault();
+                if (buildings.Count == 0)
+                {
+                    bldgObj = new Building();
+                    bldgObj.Address = bldgAddressObj.Value ?? string.Empty;
+                    bldgObj.City = bldgCityObj.Value ?? string.Empty;
+                    bldgObj.Zip = bldgZipObj.Value ?? string.Empty;
+                    bldgObj = await _buildingRepository.Add(bldgObj);
+                }
+                obj.Building_Id = bldgObj.Id;
+            }
+
+            // Create equipment type and check if equipment category is set
+            if (!string.IsNullOrEmpty(eqTypeText))
+            {
+                EquipmentType eqtObj = new EquipmentType();
+                if (obj.CategoryId > 0)
+                {
+                    eqtObj = equipmentTypes.Where(x => x.Name.ToLower() == eqTypeText.ToLower() && x.CategoryId == obj.CategoryId).FirstOrDefault();
+                }
+                else
+                {
+                    eqtObj = equipmentTypes.Where(x => x.Name.ToLower() == eqTypeText.ToLower()).FirstOrDefault();
+                }
+                if (eqtObj == null)
+                {
+                    eqtObj = new EquipmentType();
+                    eqtObj.Name = eqTypeText;
+                    eqtObj.IsActive = true;
+                    eqtObj.CategoryId = obj.CategoryId ?? 0;
+                    eqtObj = await _equipmentTypeRepository.Add(eqtObj);
+                    await _equipmentTypeCacheServices.DeleteKey();
+                }
+                obj.Type_Id = eqtObj.Id;
+            }
+
+            // Create equipment model and check if equipment fabricate is set
+            if (!string.IsNullOrEmpty(eqModelText))
+            {
+                EquipmentModel eqmObj = new EquipmentModel();
+                if (obj.Fabricate_Id > 0)
+                {
+                    eqmObj = equipmentModels.Where(x => x.Name.ToLower() == eqModelText.ToLower() && x.FabricateId == obj.Fabricate_Id).FirstOrDefault();
+                }
+                else
+                {
+                    eqmObj = equipmentModels.Where(x => x.Name.ToLower() == eqModelText.ToLower()).FirstOrDefault();
+                }
+                if (eqmObj == null)
+                {
+                    eqmObj = new EquipmentModel();
+                    eqmObj.Name = eqModelText;
+                    eqmObj.IsActive = true;
+                    eqmObj.FabricateId = obj.Fabricate_Id ?? 0;
+                    eqmObj = await _equipmentModelRepository.Add(eqmObj);
+                    await _equipmentModelCacheServices.DeleteKey();
+                }
+                obj.Model_Id = eqmObj.Id;
+            }
+
+            // get checklist record and related module
+            if (model.ModuleId == (int)ModuleIdConstants.ORDER)
+            {
+                OrderChecklist orderChecklist = await _orderChecklistRepository.GetSingle(x => x.Checklist_Id == model.ChecklistId);
+                if (orderChecklist != null)
+                {
+                    obj.Order_Id = orderChecklist.Order_Id;
+                }
+
+            }
+
+            return obj;
+        }
         private string CopyChecklistPdfTemplate(string pdfTemplatePath)
         {
             var newPdftemplatePath = string.Empty;
