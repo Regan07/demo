@@ -66,8 +66,6 @@ namespace Avalia.Urdal.API.Services
 
             if (customerPortalUser != null)
             {
-                var customPortalUserClone = CommonHelper.Clone(customerPortalUser);
-
                 var customerPortalAvailableTenants = parseListOfObject<PortalUserAvailableTenant>(customerPortalUser.AvailableTenants);
 
                 var customerPortalAvailableTenantsClone = CommonHelper.Clone(customerPortalAvailableTenants);
@@ -78,7 +76,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var customerIds = customerPortalAvailableTenants[activeTenantIndex].CustomerIds;
 
-                    if (customerIds == null) new List<int>();
+                    if (customerIds == null) customerIds = new List<int>();
 
                     if (customerIds != null && !customerIds.Contains(contactObj.Customer_Id))
                     {
@@ -99,7 +97,7 @@ namespace Avalia.Urdal.API.Services
                 customerPortalUser = await _customerPortalUserRepository.Update(customerPortalUser);
 
                 // #25437
-                sendPasswordResetMail = await canSendPasswordResetMail(customerPortalAvailableTenantsClone, customPortalUserClone);
+                sendPasswordResetMail = canSendPasswordResetMail(customerPortalAvailableTenantsClone);
             }
             else
             {
@@ -134,14 +132,14 @@ namespace Avalia.Urdal.API.Services
                 sendPasswordResetMail = true;
             }
 
-            var systemUserObj = await syncSystemUser(email, customerPortalUser, sendPasswordResetMail);
+            var systemUserObj = await syncSystemUser(email, tenant.CustomerSubDomain, customerPortalUser, sendPasswordResetMail);
 
             var user = await syncUser(email, systemUserObj);
 
             return isUserCreated;
         }
 
-        private async Task<SystemUser> syncSystemUser(string email, PortalUserLogin customerPortalUser, bool sendPasswordResetMail)
+        private async Task<SystemUser> syncSystemUser(string email, string customerSubDomain, PortalUserLogin customerPortalUser, bool sendPasswordResetMail)
         {
             // check the username in system user and user table and throw exception
             var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email);
@@ -182,6 +180,8 @@ namespace Avalia.Urdal.API.Services
 
                 await _passwordResetServices.SendPasswordSetLink(systemUserObj, false, true);
 
+                systemUserObj.Tenants = JsonConvert.SerializeObject(new List<string>() { customerSubDomain });
+
                 systemUserObj.IsCustomerUser = true;
 
                 systemUser = await _systemUserRepository.Add(systemUserObj);
@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Services
             return systemUser;
         }
 
-        private async Task<bool> canSendPasswordResetMail(List<PortalUserAvailableTenant> availableTenants, PortalUserLogin customerPortalUser)
+        private bool canSendPasswordResetMail(List<PortalUserAvailableTenant> availableTenants)
         {
             var generateAndSendNewPassword = false;
             if (availableTenants != null && availableTenants.Any())
