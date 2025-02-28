@@ -310,29 +310,36 @@ namespace Avalia.Urdal.API.Services
 
                     if (resposeContentType != null)
                     {
-                        var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
-                        if (_docPDF != null)
+                        string attachmentContent = String.Empty;
+
+                        if (item.StorageType == 3) // 3 = Image
                         {
-                            var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
-                            string attachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
-
-                            StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
-                            attadr.Id = new StralforsId() { Value = item.FileName };
-                            attadr.DocumentType = "layout";
-
-                            if (!string.IsNullOrEmpty(attachmentContent))
+                            attachmentContent = await CommonHelper.ConvertFileToBase64FromUrl(item.FileId);
+                        } else
+                        {
+                            var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
+                            if (_docPDF != null)
                             {
-                                StralforsEmbeddedDocumentBinaryObject attedbo = new StralforsEmbeddedDocumentBinaryObject();
-                                attedbo.MimeCode = resposeContentType;
-                                attedbo.Filename = item.FileName;
-                                attedbo.Value = attachmentContent;
-
-                                StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
-                                attadr.Attachment = att;
-                                invoiceAttachments.Add(attadr);
+                                var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                                attachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
                             }
                         }
 
+                        StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
+                        attadr.Id = new StralforsId() { Value = item.FileName };
+                        attadr.DocumentType = "layout";
+
+                        if (!string.IsNullOrEmpty(attachmentContent))
+                        {
+                            StralforsEmbeddedDocumentBinaryObject attedbo = new StralforsEmbeddedDocumentBinaryObject();
+                            attedbo.MimeCode = resposeContentType;
+                            attedbo.Filename = item.FileName;
+                            attedbo.Value = attachmentContent;
+
+                            StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
+                            attadr.Attachment = att;
+                            invoiceAttachments.Add(attadr);
+                        }
                     }
                 }
 
