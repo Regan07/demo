@@ -70,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IMapper _mapper;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IStralforsServices _stralforsServices;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -97,7 +98,8 @@ namespace Avalia.Urdal.API.Controllers
             ILoggerManager logger,
             IMapper mapper,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
-            IDBRepository<Equipment> equipmentRepository)
+            IDBRepository<Equipment> equipmentRepository,
+            IStralforsServices stralforsServices)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -126,6 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             _mapper = mapper;
             _orderEquipmentRepository = orderEquipmentRepository;
             _equipmentRepository = equipmentRepository;
+            _stralforsServices = stralforsServices; 
         }
 
         [HttpGet]
@@ -147,6 +150,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("stralfors/channels")]
+        public async Task<List<string>> Stralfors([FromServices] IDBProcedureRepository procedureRepo)
+        {
+            var response = await _stralforsServices.GetInvoiceChannels();
+            return response;
         }
 
         [HttpPost]
@@ -1119,7 +1130,11 @@ namespace Avalia.Urdal.API.Controllers
 
             if (recordsCount != null)
             {
-                var ehfResult = await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
+                bool useStralforsApi = false;
+                var invoiceConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (invoiceConfig != null) useStralforsApi = (bool)invoiceConfig.InvoiceUseStralforsAPI;
+
+                var ehfResult = useStralforsApi ? await _stralforsServices.GenerateInvoiceDTO(recordsCount, invoiceParams) : await iEHFServices.GenerateEHFInvoiceReport(webRootPath, recordsCount, invoiceParams);
                 if (ehfResult)
                 {
                     result.Status = 200;
