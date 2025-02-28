@@ -600,6 +600,8 @@ namespace Avalia.Urdal.API.Services
                 //var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
                 if (orderObj != null)
                 {
+                    creationModel.ContactName = "";
+
                     creationModel.OrderObj = orderObj;
                     creationModel.Order_Number = orderObj.Number.ToString();
                     creationModel.Order_Name = orderObj.Name;
@@ -6965,12 +6967,12 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + payload.CustomerObjData.Custom_Number + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + "Bestiller" + @"</td>
-                                    <td class='text-right'>" + "" + @"</td>
+                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoicePdf.bestiller", locale, allTranslations) + @"</td>
+                                    <td class='text-right'>" + payload.Your_Reference + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + payload.Your_Reference + @"</td>
+                                    <td class='text-right'>" + payload.ContactName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations) + @"</td>
