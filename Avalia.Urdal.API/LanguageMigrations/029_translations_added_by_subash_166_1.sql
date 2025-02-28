@@ -2048,5 +2048,5 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'skipPrint')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'skipProduct', N'Skip print', N'Skjul print', N'Skip print', N'Skip print')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'skipPrint', N'Skip print', N'Skjul print', N'Skip print', N'Skip print')
 END;
