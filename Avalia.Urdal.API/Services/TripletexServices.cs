@@ -1893,7 +1893,16 @@ namespace Avalia.Urdal.API.Services
 
             //mapping from product
             tripletexSupplierProduct.description = product.Description;
-            tripletexSupplierProduct.ean = product.Barcode;
+
+            //as #24919 if this flag is set, dont set the barcode on product
+            if (tripletexConfiguration.DontSetEanOnProduct != null && (bool)tripletexConfiguration.DontSetEanOnProduct)
+            {
+                tripletexSupplierProduct.ean = null;
+            }
+            else
+            {
+                tripletexSupplierProduct.ean = product.Barcode;
+            }
 
             tripletexSupplierProduct.costExcludingVatCurrency = productSupplier.RealCost ?? 0;
             tripletexSupplierProduct.name = productSupplier.ArticleName;
