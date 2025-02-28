@@ -8206,9 +8206,6 @@ namespace Avalia.Urdal.API.Services
                                     <div class='col-xs-12 pl-3'>
                                         NO-" + payload.ProjectAddressObjData.PostCode + " " + payload.ProjectAddressObjData.City + " " + deliveryCountry + @"
                                     </div>
-                                    <div class='col-xs-12 pl-3'>
-                                        " + translation.uppercaseMVA + "-Nr NO " + vatNr + @" " + translation.uppercaseMVA + @"
-                                    </div>
                                     <div class='clearfix'></div>
                                 </div>
                             </div>
