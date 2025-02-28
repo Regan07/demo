@@ -6983,7 +6983,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoicePdf.bestiller", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + payload.Your_Reference + @"</td>
+                                    <td class='text-right'>" + payload.OrderObj.Your_Reference + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @"</td>
