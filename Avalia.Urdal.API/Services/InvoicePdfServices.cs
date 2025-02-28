@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Customer> _companyRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<User> _usersRepository;
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoiceRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Customer> companyRepository,
+            IDBRepository<Contact> contactRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<Offer> offerRepository,
@@ -117,6 +119,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceRepository = invoiceRepository;
             _invoiceItemRepository = invoiceItemRepository;
             _companyRepository = companyRepository;
+            _contactRepository = contactRepository;
             _orderRepository = orderRepository;
             _usersRepository = usersRepository;
             _offerRepository = offerRepository;
@@ -601,6 +604,14 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null)
                 {
                     creationModel.ContactName = "";
+                    if (orderObj.Contact_Id != null && orderObj.Contact_Id > 0)
+                    {
+                        var contactObj = await _contactRepository.GetById(orderObj.Contact_Id ?? 0);
+                        if (contactObj != null) 
+                        {
+                            creationModel.ContactName = String.Join(" ", new List<string>() { contactObj.FirstName, contactObj.LastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                        }
+                    }
 
                     creationModel.OrderObj = orderObj;
                     creationModel.Order_Number = orderObj.Number.ToString();
