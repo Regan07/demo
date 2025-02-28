@@ -72,7 +72,19 @@ BEGIN
             AND (@responsibleid = 0 OR @responsibleid = [ServiceContract].ResponsibleId)
             AND (@responsibleids = '' OR ([ServiceContract].ResponsibleId in (SELECT value FROM OPENJSON(@responsibleids))))
             AND (@interval = 0 OR @interval = [ServiceContract].Interval)
-            AND (@monthids = '' OR (SELECT COUNT(T1.value) FROM OPENJSON(@monthids) AS T1 JOIN OPENJSON([ServiceContract].Months) AS T2 ON T2.value = T1.value) > 0)
+            AND (@monthids = '' OR (
+						(SELECT COUNT(*) 
+							FROM (
+								SELECT value 
+								FROM OPENJSON(CASE WHEN ISJSON(@monthids) = 1 THEN @monthids ELSE '[]' END)
+								INTERSECT
+								SELECT value 
+								FROM OPENJSON(CASE WHEN ISJSON([ServiceContract].Months) = 1 
+											THEN [ServiceContract].Months 
+											ELSE '[]' END)
+							) AS common_values) > 0
+					))
+            -- AND (@monthids = '' OR (SELECT COUNT(T1.value) FROM OPENJSON(@monthids) AS T1 JOIN OPENJSON([ServiceContract].Months) AS T2 ON T2.value = T1.value) > 0)
             AND ((@datefrom = '1950-01-01 00:00:00' AND @dateto = '9999-01-01 00:00:00') OR ([ServiceContract].StartDate >= CONVERT(DATETIME, @datefrom, 102) AND [ServiceContract].StartDate <= CONVERT(DATETIME, @dateto, 102)))
             AND ((@lastorderstartdatefrom = '1950-01-01 00:00:00' AND @lastorderstartdateto = '9999-01-01 00:00:00') OR (LastOrder.StartDate >= CONVERT(DATETIME, @lastorderstartdatefrom, 102) AND LastOrder.StartDate <= CONVERT(DATETIME, @lastorderstartdateto, 102)))
     )
