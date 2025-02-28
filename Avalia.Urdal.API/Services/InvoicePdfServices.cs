@@ -307,6 +307,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_attachmentFiles != null && _attachmentFiles.Any())
             {
+                _attachmentFiles = _attachmentFiles.Where(x => x.StorageType != 3).ToList();
                 foreach (var item in _attachmentFiles)
                 {
                     if (!string.IsNullOrEmpty(item.FileId))
@@ -355,7 +356,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    StorageType = item.Storage_Types,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return invoiceAttachments;
@@ -374,7 +377,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         FileId = item.FilePath,
                         FileName = item.FileName,
-                        Position = (int)item.Position
+                        Position = (int)item.Position,
+                        StorageType = item.Storage_Types,
+                        Source = item.Storage_Types == 3 ? "image" : "document"
                     });
                 }
             }
