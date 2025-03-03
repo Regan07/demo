@@ -111,7 +111,7 @@
             <table align="center" border="0" cellpadding="1" cellspacing="0" class="{{bordertop}} table table-bordered table-hover custom-table rep-style footer-sections" width="100%">
                 <tbody class="align-top-vertically">
                     <tr width="100%" >
-                      <td width="15%" style="align-content: center;">
+                      <td width="10%" style="align-content: center;">
                         <div class="row" style="margin-top: 30px;">
                         	<img class="footer_logo1" src="https://api.novapdigital.no//system_logos/e243b91d-89f1-4bdc-ba40-92280687728e.png">
                         </div>         
@@ -123,7 +123,7 @@
                             <p class="mb-0">NO {{organization_number}} {{organization_number_postfix}}</p>
                         </div>            
                       </td>
-                      <td width="25%" style="align-content: center;">
+                      <td width="22%" style="align-content: center;">
                         <div style="margin-top: 30px;">
                             <br>
                             <p class="mb-0">{{lang_telePhone}} {{phone}}</p>
@@ -131,7 +131,7 @@
                             <p class="mb-0">{{website}}</p>
                         </div> 
                       </td>
-                      <td width="20%" style="align-content: center;">
+                      <td width="25%" style="align-content: center;">
                         <div class="row" style="align-content: center; margin-top: 50px;">
                         	<img class="footer_logo3" src="https://api.novapdigital.no//system_logos/80b58ca5-1755-4d59-8c94-a31468f95906.png">
                         </div>
