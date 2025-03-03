@@ -788,14 +788,25 @@ namespace Avalia.Urdal.API.Services
                 // Load the client certificate (.pfx format, with or without password)
                 string certPath = config.CertificatePFXPath;
                 string certPassword = config.CertificatePFXPassword;
-                var clientCertificate = new X509Certificate2(certPath, certPassword);
+
+                var cert = new X509Certificate2(certPath, certPassword, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable);
+
+                // Use RSACng instead of RSACryptoServiceProvider
+                var rsa = cert.GetRSAPrivateKey();
+
+                if (rsa == null)
+                {
+                    throw new Exception("Private key is unavailable or cannot be accessed.");
+                }
+
 
                 // Set up HttpClientHandler to include the client certificate
                 var handler = new HttpClientHandler();
-                handler.ClientCertificates.Add(clientCertificate);
+                handler.ClientCertificates.Add(cert);
+                handler.SslProtocols = System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13;
 
                 // Optional: Disable SSL verification for testing purposes (not recommended in production)
-                // handler.ServerCertificateCustomValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
+                //handler.ServerCertificateCustomValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
 
                 string token = string.Empty;
                 if (!string.IsNullOrEmpty(_accessToken))
