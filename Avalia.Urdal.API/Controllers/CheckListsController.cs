@@ -830,8 +830,11 @@ namespace Avalia.Urdal.API.Controllers
                 sortOrder = "DESC";
             }
 
+            int rowsPerPage = paginationRequest.rowsPerPage;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
             start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            length = rowsPerPage;
             DynamicParameters parameters = new DynamicParameters();
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
