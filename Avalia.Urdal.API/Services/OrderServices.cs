@@ -3107,6 +3107,19 @@ namespace Avalia.Urdal.API.Services
                         await CloneEarningAndDiscountsFromCustomer(order.Id, order.CustomerId);
                         await CloneFixedPricingFromCustomerIntoOrder(order.Id, order.CustomerId);
                         break;
+                    case "invoiceto":
+                        Customer invoiceToObj = await _customersRepository.GetById(order.InvoiceTo);
+
+                        if (invoiceToObj != null)
+                        {
+                            order.HasFixedPrice = invoiceToObj.HasFixedPrice;
+                            order.IsHourlyBased = invoiceToObj.IsHourlyBased;
+                            await _ordersRepository.Update(order);
+                        }
+
+                        await CloneEarningAndDiscountsFromCustomer(order.Id, order.InvoiceTo);
+                        await CloneFixedPricingFromCustomerIntoOrder(order.Id, order.InvoiceTo);
+                        break;
                 }
             }
             return true;
