@@ -25,6 +25,9 @@
             .borderbottom {
               border-bottom: 1px solid !important;
             }
+            body {
+              margin-bottom: 0px;
+            }
             .bordertop {
               border-top: 1px solid !important;
             }
