@@ -6965,9 +6965,9 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
                                     <td class='text-right'>" + invoiceDate + @"</td>
                                   </tr>
-                                  <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
-                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + reminderDate + @"</td>
+                                  <tr>
+                                    <td class='fw-bold'>" + translation.dueDate + @"</td>
+                                    <td class='text-right'>" + (payload.IsReminderInvoice ? reminderDueDate : dueDate) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.order.customer", locale, allTranslations) + @"</td>
