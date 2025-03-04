@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Helpers
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
 
-        private static string createDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
+        private static string createDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)//7 Digits
         {
             if (string.IsNullOrEmpty(invoiceNumber))
             {
