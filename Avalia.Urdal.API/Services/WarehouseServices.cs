@@ -1554,37 +1554,6 @@ namespace Avalia.Urdal.API.Services
             return supplierOrderExchangeRate;
         }
 
-        public async Task<List<SupplierOrderCustomerAndContact>> GetSaleCustomerAndContacts(int supplierOrderId)
-        {
-            List<SupplierOrderCustomerAndContact> contacts = new List<SupplierOrderCustomerAndContact>();
-            var warehouseOrderItems = await _warehouseOrderItemManipulations.GetMultiple(x => x.OrderId == supplierOrderId && x.SaleOrderId != null && x.SaleOrderId != 0);
-            if (warehouseOrderItems != null)
-            {
-                var saleOrderIds = warehouseOrderItems.Select(x => x.SaleOrderId);
-                var allSaleOrders = await _saleOrdersRepository.GetMultiple(x => saleOrderIds.Contains(x.Id));
-                var saleCustomerIds = allSaleOrders.Select(x => x.CustomerId).ToList();
-
-                if (saleCustomerIds == null) saleCustomerIds = new List<int>();
-                var saleCustomerContacts = await _contactRepository.GetMultiple(x => saleCustomerIds.Contains(x.Customer_Id));
-                if (saleCustomerContacts != null && saleCustomerContacts.Any())
-                {
-                    foreach (var item in saleCustomerIds)
-                    {
-                        SupplierOrderCustomerAndContact customer = new SupplierOrderCustomerAndContact();
-                        customer.CustomerId = item;
-                        customer.Contacts = new List<Contact>();
-                        var customerContacts = saleCustomerContacts.Where(x => x.Customer_Id == item);
-                        if (customerContacts != null)
-                        {
-                            customer.Contacts.AddRange(customerContacts);
-                        }
-                        contacts.Add(customer);
-                    }
-                }
-            }
-            return contacts;
-        }
-
         public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool isFromBackOrder = false)
         {
             List<int> orderItemIds = orderlines.Select(x => x.OrderItemId).ToList();
@@ -1716,6 +1685,18 @@ namespace Avalia.Urdal.API.Services
                             {
                                 var allSaleNumbers = saleOrdersForCurrentPO.Select(x => x.Number);
                                 warehouseOrder.SalesReference = string.Join(",", allSaleNumbers);
+                            }
+
+                            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                            if (systemConfig != null && systemConfig.SetCustomerContactOnSupplierOrder == true)
+                            {
+                                var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id != 0);
+                                if (saleOrderObj != null)
+                                {
+                                    warehouseOrder.DeliverTo = saleOrderObj.CustomerId;
+                                    warehouseOrder.DeliveryAddress = saleOrderObj.DeliveryAddress;
+                                    warehouseOrder.CustomerContactId = saleOrderObj.Contact_Id;
+                                }
                             }
                         }
 

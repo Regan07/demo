@@ -98,13 +98,6 @@ namespace Avalia.Urdal.API.Controllers
             return result.OrderByDescending(x => x.OrderDate).ToList();
         }
 
-        [HttpGet]
-        [Route("get_contacts_from_saleorder/{supplierOrderId}")]
-        public async Task<ActionResult<List<SupplierOrderCustomerAndContact>>> GetContactsFromSaleOrder(int supplierOrderId)
-        {
-            return await _warehouseServices.GetSaleCustomerAndContacts(supplierOrderId);
-        }
-
         [HttpGet("{id}")]
         public async Task<ActionResult<WarehouseOrder>> Get(int id)
         {
