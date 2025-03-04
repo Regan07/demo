@@ -2742,7 +2742,7 @@ namespace Avalia.Urdal.API.Services
 
                     serviceContractObj = servicecontract;
                     obj.IsHourlyBased = servicecontract.IsHourlyBased;
-                    obj.HasFixedPrice = fixedPriceOrder;
+                    obj.HasFixedPrice = servicecontract.HasFixedPrice;
                     obj.IsFixedPriceOrder = fixedPriceOrder;
                     wasAddedFromServiceContract = true;
                 }
