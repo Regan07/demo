@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<Customer> _companyRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<User> _usersRepository;
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoiceRepository,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Customer> companyRepository,
+            IDBRepository<Contact> contactRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<Offer> offerRepository,
@@ -117,6 +119,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceRepository = invoiceRepository;
             _invoiceItemRepository = invoiceItemRepository;
             _companyRepository = companyRepository;
+            _contactRepository = contactRepository;
             _orderRepository = orderRepository;
             _usersRepository = usersRepository;
             _offerRepository = offerRepository;
@@ -600,6 +603,16 @@ namespace Avalia.Urdal.API.Services
                 //var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
                 if (orderObj != null)
                 {
+                    creationModel.ContactName = "";
+                    if (orderObj.Contact_Id != null && orderObj.Contact_Id > 0)
+                    {
+                        var contactObj = await _contactRepository.GetById(orderObj.Contact_Id ?? 0);
+                        if (contactObj != null) 
+                        {
+                            creationModel.ContactName = String.Join(" ", new List<string>() { contactObj.FirstName, contactObj.LastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                        }
+                    }
+
                     creationModel.OrderObj = orderObj;
                     creationModel.Order_Number = orderObj.Number.ToString();
                     creationModel.Order_Name = orderObj.Name;
@@ -958,7 +971,18 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA)
                 {
-                    base64Content = await urdKlimaInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, locale, allTranslations);
+                    IEnumerable<Building> buildings = new List<Building>();
+                    var orderBuildings = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
+                    if (orderBuildings != null && orderBuildings.Any())
+                    {
+                        var buildingIds = orderBuildings.Select(building => building.Building_Id).ToArray();
+                        if (buildingIds != null && buildingIds.Any())
+                        {
+                            buildings = await _buildingRepository.GetMultiple(x => buildingIds.Contains(x.Id));
+                        }
+                    }
+
+                    base64Content = await urdKlimaInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote, buildings, locale, allTranslations);
                 }
                 else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_NOSO)
                 {
@@ -1227,7 +1251,8 @@ namespace Avalia.Urdal.API.Services
             }
             footerText = footerText.Replace("{{standard_invoice_text}}", standardInvoiceText);
             footerText = footerText.Replace("{{phone}}", commonSettingForInvoiceRendering.ContactTelephone);
-            footerText = footerText.Replace("{{company_information}}", commonSettingForInvoiceRendering.Company_Information);
+            string companyInformation = (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Company_Information) ? commonSettingForInvoiceRendering.Company_Information.Replace("\n", "<br />") : "");
+            footerText = footerText.Replace("{{company_information}}", companyInformation);
             footerText = footerText.Replace("{{post_address}}", postAddress);
             footerText = footerText.Replace("{{email}}", commonSettingForInvoiceRendering.ContactEmail);
             footerText = footerText.Replace("{{vat}}", commonSettingForInvoiceRendering.VAT);
@@ -1286,6 +1311,7 @@ namespace Avalia.Urdal.API.Services
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_ALPHAMASKIN
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_JAKOBSEN
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE
+                || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA
                 || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_POWERMEC) //3-trucktech template, 4- Df Rental template from trucktech
             {
                 footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(standardInvoiceText) ? string.Empty : "bordertop");
@@ -6689,10 +6715,16 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task<string> urdKlimaInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote, IEnumerable<Building> buildings, string locale, IEnumerable<DAL.Models.Translation> allTranslations)
         {
             try
             {
+                var buildingsText = string.Empty;
+                if (buildings != null && buildings.Any())
+                {
+                    buildingsText = string.Join(", ", buildings.Where(x => !string.IsNullOrEmpty(x.Address)).Select(x => x.Address).ToList());
+                }
+
                 string getHeaders = string.Empty;
                 string getContent = string.Empty;
                 string vatContent = string.Empty;
@@ -6785,8 +6817,8 @@ namespace Avalia.Urdal.API.Services
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
                 var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(payload.DontDoTotalRounding, getTotalAmount);
-                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
-                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
 
                 string dueDate = string.Empty;
                 if (payload.Due_Date != null)
@@ -6929,13 +6961,13 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
                                     <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
-                                  <tr>
-                                    <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
-                                    <td class='text-right'>" + invoiceDate + @"</td>
-                                  </tr>
                                   <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) + @"</td>
                                     <td class='text-right'>" + reminderDate + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <td class='fw-bold'>" + translation.dueDate + @"</td>
+                                    <td class='text-right'>" + (payload.IsReminderInvoice ? reminderDueDate : dueDate) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.order.customer", locale, allTranslations) + @"</td>
@@ -6946,12 +6978,12 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + payload.CustomerObjData.Custom_Number + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + "Bestiller" + @"</td>
-                                    <td class='text-right'>" + "" + @"</td>
+                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoicePdf.bestiller", locale, allTranslations) + @"</td>
+                                    <td class='text-right'>" + payload.Your_Reference + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + payload.Your_Reference + @"</td>
+                                    <td class='text-right'>" + payload.Your_Contact + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations) + @"</td>
@@ -6961,9 +6993,13 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", locale, allTranslations) + @"</td>
                                     <td class='text-right'>" + payload.OurReferenceName + @"<br></td>
                                   </tr>
+                                  <tr>
+                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.facilities.address", locale, allTranslations) + @"</td>
+                                    <td class='text-right'>" + buildingsText + @"<br></td>
+                                  </tr>
                                 </tbody>
                               </table>
-                              <div class='row'>
+                              <div class='row pl-2'>
                                   <div class='col-xs-12 padding-top'>
                                     <strong>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.description", locale, allTranslations) + @": </strong>" 
                                     + payload.Comments + @"
@@ -6996,18 +7032,31 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              <div class='row'>
-                                <div class='col-xs-12 padding-top'>
-                                    <strong>" + TranslationHelper.GetTextByTranslationKey("message.order.projectAddress", locale, allTranslations) + @": </strong>
-                                " + payload.ProjectAddressString + @"
-                                </div>" 
-                                
-                                + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div>") + 
-                                
-                                @"<div class='col-xs-12 padding-top word-wrapper'>
-                                    <strong>" + TranslationHelper.GetTextByTranslationKey("message.invoice.done", locale, allTranslations) + @": </strong>
-                                    " + payload.Tasks_Performed + 
-                                @"</div>
+                              <div class='row px-4'>
+                                <table style='width: 100%'>
+                                    <tbody>
+                                        <tr>
+                                            <th width='40%' class='pl-2'>" + TranslationHelper.GetTextByTranslationKey("message.facilities.address", locale, allTranslations) + @":</th>
+                                            <td width='70%' class='text-right word-wrapper'>" + buildingsText + @"</td>
+                                        </tr>
+                                        <tr class='" + (systemInfo.HideEquipmentDetailsOnInvoice == true ? "hide-element" : "") + @"'>
+                                            <th class='pl-2'>" + translation.machineName + @":</th>
+                                            <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNames + @"</td>
+                                        </tr>
+                                        <tr class='" + (systemInfo.HideEquipmentDetailsOnInvoice == true ? "hide-element" : "") + @"'>
+                                            <th class='pl-2'>" + translation.machineNumber + @":</th>
+                                            <td class='text-right'>" + payload.InvoiceEquipmentModel.MachineNumbers + @"
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th class='pl-2'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.done", locale, allTranslations) + @":</th>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan='2' class='pl-2 word-wrapper'>" + payload.Tasks_Performed + @"</th>
+                                        </tr>
+                                    </tbody>
+                                </table>
                               </div>
                             </div>
                           </div>
