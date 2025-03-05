@@ -241,7 +241,7 @@ namespace Avalia.Urdal.API.Controllers
             var currencies = await _currencyRepository.GetAll();
             foreach (var item in orderList)
             {
-                var currency = await _currencyListRepository.GetSingle(x => x.Id == item.InvoiceCurrencyId);
+                var currency = await _currencyListRepository.GetById(item.InvoiceCurrencyId ?? 0);
                 item.Currency = currency != null ? currency.Name : "";
 
                 var exchangeRate = item.InvoiceCurrencyId != null ? _orderServices.GetExchangeRate((int)item.InvoiceCurrencyId, currencies) : 1;
