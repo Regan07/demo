@@ -79,6 +79,7 @@ BEGIN
 						[Offer].ChildOrderId,
 						[Offer].DeliveryTime,
 						[Offer].DeliveryTerm,
+						[Offer].InvoiceCurrencyId,
 						OfferType.Name As Type_Name,
 						OfferStatusList.Name As Status_Name,
 						OfferStatusList.Color As Status_Color,
