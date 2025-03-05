@@ -34,6 +34,8 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Incl_Vat { get; set; }
+        public decimal? Total_Cost { get; set; }
+        public decimal? Total_Invoiced_Cost { get; set; }
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
         public string LeadName { get; set; }
