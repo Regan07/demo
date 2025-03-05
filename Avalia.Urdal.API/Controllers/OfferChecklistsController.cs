@@ -135,6 +135,9 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                     checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
                     checklist.Checklist_Template_Id = checklistTemplate.Id;
+                    checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklist.HeaderId = checklistTemplate.HeaderId;
+                    checklist.FooterId = checklistTemplate.FooterId;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -251,6 +254,9 @@ namespace Avalia.Urdal.API.Controllers
                             // checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false; --
                             checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                             checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
+                            checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                            checklist.HeaderId = checklistTemplate.HeaderId;
+                            checklist.FooterId = checklistTemplate.FooterId;
                         }
 
                         checklists.Add(checklist);
