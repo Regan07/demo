@@ -16,6 +16,8 @@
         </script>
         <style>
         	html {
+              margin-top: 50px !important;
+              margin-top: 50px !important;
               font-family: 'Roboto', sans-serif;
     		  font-size: 13px;
     		}
@@ -80,10 +82,10 @@
                         <p>{{email}}</p>
                         <p>{{website}}</p>
                       </td>
-                      <td width="25%" style="vertical-align: middle;">
+                      <td width="28%" style="vertical-align: middle;">
                         <img class="footer_logo3" src="https://api.novapdigital.no//system_logos/80b58ca5-1755-4d59-8c94-a31468f95906.png">
                       </td>
-                      <td width="15%" style="align: end;">
+                      <td width="12%" style="text-align: end;">
                          <img class="footer_logo4" src="https://api.novapdigital.no//system_logos/0aa65302-2415-4003-acb1-4e80f831ee33.jpg">
                       </td>
                     </tr>
