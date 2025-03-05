@@ -16,8 +16,6 @@
         </script>
         <style>
         	html {
-              margin-top: 50px !important;
-              margin-top: 50px !important;
               font-family: 'Roboto', sans-serif;
     		  font-size: 13px;
     		}
@@ -35,6 +33,7 @@
             }
             .hide-element { display: none !important; }
             .row {
+                display: flex;
                 width: 100%;
             }
             .text-right {
@@ -43,19 +42,22 @@
             .footer_logo1 {
                 border: 0 !important;
             	max-width: 100%;
-			    max-height: 14mm;
+			    max-height: 15mm;
             }
             .footer_logo3 {
                 border: 0 !important;
 			    max-width: 100%;
 			    max-height: 9mm;
+                position: relative;
+                bottom: 15px; /* Moves it downward */
 		    }
             .footer_logo4 {
                 border: 0 !important;
 			    max-width: 100%;
 			    max-height: 30mm;
                 display: block;
-                margin-top: -50px !important;
+                position: relative;
+                top: 5px; /* Moves it downward */
 		    }
             .footer-sections {
             	color: #bdb9b9;
@@ -64,33 +66,33 @@
     </head>
     <body onload="setFooter()">
         <hr style="margin: 1px;">
-        <form id="firstPage">
-            <table align="center" border="0" cellpadding="1" cellspacing="0" width="100%" style="margin-top: 52px;">
+        <div class="row">
+            <table align="center" border="0" cellpadding="1" cellspacing="0" width="100%">
                 <tbody class="align-top-vertically">
                     <tr width="100%" >
-                      <td width="12%" style="vertical-align: middle;">
+                      <td width="12%" style="vertical-align: bottom;">
                         <img class="footer_logo1" src="https://api.novapdigital.no//system_logos/e243b91d-89f1-4bdc-ba40-92280687728e.png">
                       </td>
-                      <td width="25%" style="vertical-align: middle;">
+                      <td width="25%" style="vertical-align: bottom;">
                         <p>{{company_name}}</p>
                         <p>{{company_information}}</p>
                         <p>NO {{organization_number}} {{organization_number_postfix}}</p>
                       </td>
-                      <td width="22%" style="vertical-align: middle;">
+                      <td width="25%" style="vertical-align: bottom;">
                         <p>&nbsp;</p>
                         <p>{{lang_telePhone}} {{phone}}</p>
                         <p>{{email}}</p>
                         <p>{{website}}</p>
                       </td>
-                      <td width="28%" style="vertical-align: middle;">
+                      <td width="25%" style="vertical-align: bottom;">
                         <img class="footer_logo3" src="https://api.novapdigital.no//system_logos/80b58ca5-1755-4d59-8c94-a31468f95906.png">
                       </td>
-                      <td width="12%" style="text-align: end;">
-                         <img class="footer_logo4" src="https://api.novapdigital.no//system_logos/0aa65302-2415-4003-acb1-4e80f831ee33.jpg">
+                      <td width="12%" style="text-align: end;vertical-align: bottom;">
+                        <img class="footer_logo4" src="https://api.novapdigital.no//system_logos/0aa65302-2415-4003-acb1-4e80f831ee33.jpg">
                       </td>
                     </tr>
                 </tbody>
             </table>
-        </form>
+        </div>
 	</body>
 </html>
