@@ -6961,13 +6961,13 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
                                     <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
-                                  <tr>
-                                    <td class='fw-bold'>" + (payload.IsReminderInvoice ? translation.originalInvoiceDate : translation.invoiced_date) + @"</td>
-                                    <td class='text-right'>" + invoiceDate + @"</td>
-                                  </tr>
                                   <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) + @"</td>
                                     <td class='text-right'>" + reminderDate + @"</td>
+                                  </tr>
+                                  <tr>
+                                    <td class='fw-bold'>" + translation.dueDate + @"</td>
+                                    <td class='text-right'>" + (payload.IsReminderInvoice ? reminderDueDate : dueDate) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.order.customer", locale, allTranslations) + @"</td>
@@ -8042,8 +8042,8 @@ namespace Avalia.Urdal.API.Services
                     totalMVANOK += Math.Round((((decimal)nokInvoiceItem.Sum_Ex_Vat * (decimal)nokInvoiceItem.Vat) / 100), 2, MidpointRounding.AwayFromZero);
                     totalAmountMVANOK += Math.Round((decimal)nokInvoiceItem.Price, 2, MidpointRounding.AwayFromZero);
                 }
-                totalMVASEK = totalMVANOK * sekCurrencyRate;
-                totalAmountMVASEK = totalAmountMVANOK * sekCurrencyRate;
+                totalMVASEK = totalMVANOK / sekCurrencyRate;
+                totalAmountMVASEK = totalAmountMVANOK / sekCurrencyRate;
             } else
             {
                 totalMVANOK = sumMva;
