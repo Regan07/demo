@@ -75,7 +75,7 @@
                         <p>NO {{organization_number}} {{organization_number_postfix}}</p>
                       </td>
                       <td width="22%" style="vertical-align: middle;">
-                        <p></p>
+                        <p>&nbsp;</p>
                         <p>{{lang_telePhone}} {{phone}}</p>
                         <p>{{email}}</p>
                         <p>{{website}}</p>
