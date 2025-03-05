@@ -94,10 +94,12 @@ namespace Avalia.Urdal.API.Services
 
             newObj = await _customerRepository.Update(newObj);
 
+            createBuiliding = createBuiliding || newObj.CustomerType == "private" || newObj.IsPrivateCustomer == true; // #25291
+
             await CreateMainAddressAndFacilityAddress(newObj, createBuiliding);
 
             //if the customer is a private customer, create a contact for the customer with same name as mentioned in the task #19528
-            if (newObj.IsPrivateCustomer != null && (bool)newObj.IsPrivateCustomer)
+            if (newObj.IsPrivateCustomer == true)
             {
                 Contact contact = new Contact();
                 contact.Customer_Id = newObj.Id;
