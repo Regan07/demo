@@ -109,6 +109,18 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<bool> deleteRelatedEquipment(ServiceContractDeleteEquipmentRequest request)
+        {
+            ServiceContract obj = await _serviceContractRepository.GetById(request.ServiceContractId);
+            if (obj != null)
+            {
+                Equipment equipment = await _equipmentRepository.GetById(request.EquipmentId);
+                equipment.ServiceContractId = null;
+                await _equipmentRepository.Update(equipment);
+            }
+            return true;
+        }
+
         public async Task<bool> recalculatePriceIndexAndPercentage (ServiceContractRecalculateRequest request)
         {
             ServiceContractSetting serviceContractSettingObj = await _serviceContractSettingRepository.GetSingle(x => x.Id != 0);
