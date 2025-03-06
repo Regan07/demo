@@ -2725,10 +2725,20 @@ namespace Avalia.Urdal.API.Services
                 var servicecontract = await _serviceContractRepository.GetById((int)obj.ServiceContractId);
                 if (servicecontract != null)
                 {
+                    bool fixedPriceOrder = (bool)servicecontract.FixedPriceAgreement;
+                    List<ServiceContractFixedPriceAgreement> fixedPriceProducts = (List<ServiceContractFixedPriceAgreement>)await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == servicecontract.Id && x.OrderType == obj.Type_Id);
+                    if (fixedPriceProducts.Any())
+                    {
+                        List<ServiceContractFixedPriceAgreement> addonProducts = fixedPriceProducts.Where(x => x.Addon == true).ToList();
+                        int fixedPriceCount = fixedPriceProducts.Count;
+                        int addonCount = addonProducts.Count;
+                        fixedPriceOrder = !(fixedPriceCount == addonCount);
+                    }
+
                     serviceContractObj = servicecontract;
                     obj.IsHourlyBased = servicecontract.IsHourlyBased;
                     obj.HasFixedPrice = servicecontract.HasFixedPrice;
-                    obj.IsFixedPriceOrder = servicecontract.FixedPriceAgreement;
+                    obj.IsFixedPriceOrder = fixedPriceOrder;
                     wasAddedFromServiceContract = true;
                 }
             }
@@ -2807,7 +2817,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                     List<OrderOverview> orderOverviews = await _orderOverviewServices.AddProductsToOrderFromServiceContract((int)newObj.ServiceContractId, newObj.Id, allProducts.ToList(), userId);
-                    await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews);
+                    if ((bool)newObj.IsFixedPriceOrder) await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews);
 
                     // recalculate
                     var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == newObj.Id);
@@ -3106,6 +3116,19 @@ namespace Avalia.Urdal.API.Services
 
                         await CloneEarningAndDiscountsFromCustomer(order.Id, order.CustomerId);
                         await CloneFixedPricingFromCustomerIntoOrder(order.Id, order.CustomerId);
+                        break;
+                    case "invoiceto":
+                        Customer invoiceToObj = await _customersRepository.GetById(order.InvoiceTo);
+
+                        if (invoiceToObj != null)
+                        {
+                            order.HasFixedPrice = invoiceToObj.HasFixedPrice;
+                            order.IsHourlyBased = invoiceToObj.IsHourlyBased;
+                            await _ordersRepository.Update(order);
+                        }
+
+                        await CloneEarningAndDiscountsFromCustomer(order.Id, order.InvoiceTo);
+                        await CloneFixedPricingFromCustomerIntoOrder(order.Id, order.InvoiceTo);
                         break;
                 }
             }

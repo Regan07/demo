@@ -4114,7 +4114,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
                         orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
                         orderProduct.Price = fixedPriceAgreementsProduct.CurrentPrice ?? 0;
-                        orderProduct.AddToFixedPriceRow = true;
+                        orderProduct.AddToFixedPriceRow = fixedPriceAgreementsProduct.Addon == true ? false : true;
                         orderProduct = await getProductEarningAndDiscount(orderProduct);
 
                         var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);

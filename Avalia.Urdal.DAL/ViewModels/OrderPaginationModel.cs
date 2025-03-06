@@ -51,6 +51,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? Total_DG { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Cost { get; set; }
+        public decimal? Total_Invoiced_Cost { get; set; }
 
         public int? Total { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }
@@ -67,6 +68,13 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? CustomerBookingId { get; set; }
         public int? LatestBookingStatus { get; set; }
         public int? BookingSentConfirmation { get; set; }
+        public string Currency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_ExVAT_NOK { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_InclVAT_NOK { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel
