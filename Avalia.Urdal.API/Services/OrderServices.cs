@@ -2730,7 +2730,7 @@ namespace Avalia.Urdal.API.Services
                 var servicecontract = await _serviceContractRepository.GetById((int)obj.ServiceContractId);
                 if (servicecontract != null)
                 {
-                    bool fixedPriceOrder = (bool)servicecontract.FixedPriceAgreement;
+                    bool fixedPriceOrder = servicecontract.FixedPriceAgreement ?? false;
                     List<ServiceContractFixedPriceAgreement> fixedPriceProducts = (List<ServiceContractFixedPriceAgreement>)await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == servicecontract.Id && x.OrderType == obj.Type_Id);
                     if (fixedPriceProducts.Any())
                     {
@@ -2830,6 +2830,23 @@ namespace Avalia.Urdal.API.Services
                     if (fixedPriceRow != null)
                     {
                         await _orderOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
+                    }
+                }
+
+                // add service contract related equipments to order
+                if (serviceContractObj != null)
+                {
+                    var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+
+                    if (equipments.Any())
+                    {
+                        foreach(var equipment in equipments)
+                        {
+                            OrderEquipment orderEquipment = new OrderEquipment();
+                            orderEquipment.Order_Id = newObj.Id;
+                            orderEquipment.Equipment_Id = equipment.Id;
+                            orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+                        }
                     }
                 }
             }

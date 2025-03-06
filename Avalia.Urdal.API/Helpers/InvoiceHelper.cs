@@ -102,19 +102,19 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return createFikenKidNumber(invoiceNumber);
                 }
-                else if(systemConfiguration.KidNumberTemplate == Constants.KID_CUSTOMERNUM_INVOICENUM_CHECKDIGIT_11_DIGITS)
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_CUSTOMERNUM_INVOICENUM_CHECKDIGIT_11_DIGITS)
                 {
                     return createKid_CustomerNum5_InvoiceNum5_CheckDigit_11Digits(invoiceNumber, customerAccNo);
                 }
-                else if(systemConfiguration.KidNumberTemplate == Constants.KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR)
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR)
                 {
                     return create_KID_16DIGIT_CUSTOMERNR_2LEADINGZEROS_INVOICENR_3LEADINGZEROS_CONTROLNR(invoiceNumber, customerAccNo);
                 }
-                else if(systemConfiguration.KidNumberTemplate == Constants.KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR)
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR)
                 {
                     return create10KIDNumberWithFixedNumberAsSuffix(invoiceNumber, customerAccNo);
                 }
-                else if(systemConfiguration.KidNumberTemplate == Constants.KID_16DIGIT_7CUSTOMERNR_8INVOICEDIGITS_CHECKDIGIT)
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_16DIGIT_7CUSTOMERNR_8INVOICEDIGITS_CHECKDIGIT)
                 {
                     return createKid_CustomerNum7_InvoiceNum8_CheckDigit_16Digits(invoiceNumber, customerAccNo);
                 }
@@ -122,12 +122,16 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     string customerKidGeneration = $"0{systemConfiguration.CustomerNumberForKidNumberGeneration.ToString()}"; // Added 0, because 'CustomerNumberForKidNumberGeneration' stores only int!
                     return createInvoiceKIDNumberForNOSOTemplate(invoiceNumber, customerKidGeneration);
+                } 
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_9DIGIT)
+                {
+                    return create_9_DIGITSKid(invoiceNumber);
                 }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
 
-        private static string createDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
+        private static string createDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)//7 Digits
         {
             if (string.IsNullOrEmpty(invoiceNumber))
             {
@@ -366,15 +370,26 @@ namespace Avalia.Urdal.API.Helpers
 
         private static string createInvoiceKIDNumberForNOSOTemplate(string invoiceNumber, string customerNumberForKid)
         {
-            int[][] sumTable = { new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9},
-                                 new int[] { 0, 2, 4, 6, 8, 1, 3, 5, 7, 9 }
-                               };
             if (string.IsNullOrEmpty(invoiceNumber))
             {
                 invoiceNumber = "00000";
             }
             invoiceNumber = invoiceNumber.PadLeft(8, '0');
             string kidNumber = $"9{customerNumberForKid}{invoiceNumber}00";
+
+            var value = checkKidDigit(kidNumber);
+            kidNumber = kidNumber + value;
+            return kidNumber;
+        }
+
+        private static string create_9_DIGITSKid(string invoiceNumber)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            invoiceNumber = invoiceNumber.PadLeft(6, '0');
+            string kidNumber = $"10{invoiceNumber}";
 
             var value = checkKidDigit(kidNumber);
             kidNumber = kidNumber + value;

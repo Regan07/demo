@@ -126,5 +126,12 @@ namespace Avalia.Urdal.Test
             Assert.True(value == "005678");
         }
 
+        [Fact]
+        public void Test9DigitsKid()
+        {
+            string value = InvoiceHelper.CreateInvoiceKIDNumber("56713", customerAccNo, new DAL.Models.SystemConfiguration { KidNumberTemplate = Constants.KID_9DIGIT });
+            Assert.True(value == "100567130");
+        }
+
     }
 }
