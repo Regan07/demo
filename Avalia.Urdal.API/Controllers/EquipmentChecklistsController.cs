@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -33,17 +34,20 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly ILoggerManager _logger;
+        private readonly IChecklistServices _checklistServices;
         public EquipmentChecklistsController(IDBRepository<EquipmentChecklist> dBRepository,
             IConfiguration configuration,
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IChecklistServices checklistServices)
         {
             _dBRepository = dBRepository;
             _configuration = configuration;
             _drainFillRepository = drainFillRepository;
             _logger = logger;
             _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
+            _checklistServices = checklistServices;
         }
 
         [HttpGet]
@@ -398,6 +402,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<EquipmentChecklist>> Post(
+            [FromServices] IUserAccessService userAccessServices,
             [FromServices] IAuthServices authServices,
             EquipmentChecklist obj)
         {
@@ -407,10 +412,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 circleNo = equipmentRefrigerants.Max(x => x.CircleNo);
             }
+            var userId = authServices.GetUserId();
             obj.Created_On = DateTime.Now;
-            obj.Created_By = authServices.GetUserId();
+            obj.Created_By = userId;
             obj.Updated_On = DateTime.Now;
-            obj.Updated_By = authServices.GetUserId();
+            obj.Updated_By = userId;
+            obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
             obj.CircleCount = circleNo;
             var newObj = await _dBRepository.Add(obj);
             return newObj;
@@ -594,6 +601,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("precreateupdateequipment")]
+        public async Task<ActionResult<PostCreateEquipmentModel>> PreCreateUpdateEquipment(PreCreateUpdateEquipmentModel model)//, Query query
+        {
+            return await _checklistServices.PreCreateUpdateEquipmentValues(model);
         }
     }
 }

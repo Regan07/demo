@@ -275,7 +275,7 @@ namespace Avalia.Urdal.API.Controllers
             //    InvoiceItems = invoiceItems
             //};
 
-            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
+            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, adminDBRepository, tenant);
 
             //var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
 
@@ -358,7 +358,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
-            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
+            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, adminDBRepository, tenant);
             var fileWithPath = await invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
             string pdfPath = string.Empty;
             if (fileWithPath != null) pdfPath = fileWithPath.FilePath;

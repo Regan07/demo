@@ -18,7 +18,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<WarehouseOrderItemViewModel>> GetWarehouseOrderItemsForReportByOrderId(int orderId);
         Task SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems);
         string GenerateXlsx(List<WarehouseOrderPaginationModel> orders);
-        Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool isFromBackOrder);
+        Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool includeComments = false, bool isFromBackOrder = false);
         Task<string> GetTypeOfOrderOrProduct(string value);
         Task<List<WarehouseWithLocations>> GetMyWarehousesWithLocations();
         Task<List<StockPickReport>> GenerateReportToBePickedFromBackOrder(StockPickFilter filter, bool isMail);
@@ -26,5 +26,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients, string actionFor, string toStatus);
         string FindOrderStatusTextByValue(string status);
         string FindOrderStatusTranslationByValue(string status);
+        Task<ProductsViewWithStock> GetProductView(string productCode);
     }
 }

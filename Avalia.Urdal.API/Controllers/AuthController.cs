@@ -74,16 +74,15 @@ namespace Avalia.Urdal.API.Controllers
             _tenantOpenServices = tenantOpenServices;
         }
 
-        [HttpGet]
+        [HttpPost]
         //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(
-          //  [FromServices] IUniMicroServices uniMicroServices,
-            string testVal)//
+        public async Task<ActionResult<bool>> Test(AirParserOrderCreationModel model)//
         {
             try
             {
-                var val = EncryptDecryptHelper.Decrypt("84rUrSE4roLybyOrcMgh+yecPZQ/mHhVAm53IhuBXIE=");
+
+                var val = EncryptDecryptHelper.Decrypt("gPJ3K/x91BD9Rh8TXGcgnuM+evdiCAS8y4cE9DEKSys=");
 
                 // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
@@ -587,6 +586,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.DepartmentIds,
                     user.Employee_DepartmentId,
                     user.ChangelogMD5,
+                    user.Default_Map_Navigation,
                     commonSetting,
                     modules,
                     isSuperAdmin,
@@ -869,6 +869,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Default_Dashboard,
                     user.DepartmentIds,
                     user.Employee_DepartmentId,
+                    user.Default_Map_Navigation,
                     commonSetting,
                     modules,
                     isSuperAdmin,

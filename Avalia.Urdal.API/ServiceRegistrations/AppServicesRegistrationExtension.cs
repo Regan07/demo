@@ -70,10 +70,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IEHFServices, EHFServices>();
             services.AddScoped<IPdfMergerServices, PdfMergerServices>();
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
+            services.AddScoped<IOrderOverviewUtilityServices, OrderOverviewUtilityServices>();
             services.AddScoped<IDigicareServices, DigicareServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
             services.AddScoped<IBoligmappaServices, BoligmappaServices>();
+            services.AddScoped<IStralforsServices, StralforsServices>();
             services.AddScoped<IUserAccessService, UserAccessService>();
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             services.AddScoped<ISharePointTokenServices, SharePointTokenServices>();

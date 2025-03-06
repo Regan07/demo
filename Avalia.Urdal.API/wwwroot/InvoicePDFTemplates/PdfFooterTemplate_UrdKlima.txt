@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <script>
+            function setFooter() {
+              var vars={};
+              var x=document.location.search.substring(1).split('&');
+              for (var i in x) {var z=x[i].split('=',2);vars[z[0]] = unescape(z[1]);}
+              var x=['topage','page'];
+              for (var i in x) {
+                var y = document.getElementsByClassName(x[i]);
+                for (var j=0; j<y.length; ++j) y[j].textContent = vars[x[i]];
+              }
+            }
+        </script>
+        <style>
+        	html {
+              font-family: 'Roboto', sans-serif;
+    		  font-size: 13px;
+    		}
+            p {
+                word-break: break-word;
+            }
+            .borderbottom {
+              border-bottom: 1px solid !important;
+            }
+            body {
+              margin-bottom: 0px;
+            }
+            .bordertop {
+              border-top: 1px solid !important;
+            }
+            .bottom_border {
+              border-bottom: 0.5px solid black;
+            }
+            .hide-element { display: none !important; }
+            .fw-light {
+                font-weight: 300 !important;
+            }
+            .fw-lighter {
+                font-weight: lighter !important;
+            }
+            .fw-normal {
+                font-weight: 400 !important;
+            }
+            .fw-bold {
+                font-weight: 700 !important;
+            }
+            .fw-semibold {
+                font-weight: 600 !important;
+            }
+            .fw-bolder {
+                font-weight: bolder !important;
+            }
+            .mb-0 {
+                margin: 0;
+            }
+            .mb-1 {
+                margin-bottom: 4px;
+            }
+            .row {
+                width: 100%;
+            }
+            .col-3 {
+                width: 30%;
+                float: left;
+            }
+            .col-9 {
+                width: 70%;
+                float: left;
+            }
+            .col-6 {
+                width: 49.75%;
+                float: left;
+            }
+            .text-right {
+                text-align: right;
+            }
+            .align-top-vertically {
+                vertical-align: top;
+            }
+            .footer-sections {
+              font-size: 12px;
+            }
+            .footer-section2 {
+              font-size: 12px;
+            }
+            .footer-section3 {
+              font-size: 12px;
+            }
+            .footer_logo1 {
+                border: 0 !important; /* Removes borders for specific image classes */
+            	max-width: 100%;
+			    max-height: 18mm;
+            }
+            .footer_logo3 {
+                border: 0 !important; /* Removes borders for specific image classes */
+			    max-width: 100%;
+			    max-height: 15mm;
+		    }
+            .footer_logo4 {
+                border: 0 !important; /* Removes borders for specific image classes */
+			    max-width: 100%;
+			    max-height: 35mm;
+		    }
+            .footer-sections {
+            	color: #bdb9b9;
+            }
+        </style>
+    </head>
+    <body onload="setFooter()">
+        <form id="firstPage">
+            <table align="center" border="0" cellpadding="1" cellspacing="0" class="{{bordertop}} table table-bordered table-hover custom-table rep-style footer-sections" width="100%">
+                <tbody class="align-top-vertically">
+                    <tr width="100%" >
+                      <td width="10%" style="align-content: center;">
+                        <div class="row" style="margin-top: 30px;">
+                        	<img class="footer_logo1" src="https://api.novapdigital.no//system_logos/e243b91d-89f1-4bdc-ba40-92280687728e.png">
+                        </div>         
+                      </td>
+                      <td width="25%"  style="align-content: center;">
+                        <div style="margin-top: 30px;">
+                            <p class="mb-0">{{company_name}}</p>
+                            <p class="mb-0">{{company_information}}</p>
+                            <p class="mb-0">NO {{organization_number}} {{organization_number_postfix}}</p>
+                        </div>            
+                      </td>
+                      <td width="22%" style="align-content: center;">
+                        <div style="margin-top: 30px;">
+                            <br>
+                            <p class="mb-0">{{lang_telePhone}} {{phone}}</p>
+                            <p class="mb-0">{{email}}</p>
+                            <p class="mb-0">{{website}}</p>
+                        </div> 
+                      </td>
+                      <td width="25%" style="align-content: center;">
+                        <div class="row" style="align-content: center; margin-top: 50px;">
+                        	<img class="footer_logo3" src="https://api.novapdigital.no//system_logos/80b58ca5-1755-4d59-8c94-a31468f95906.png">
+                        </div>
+                      </td>
+                      <td width="15%" style="align-content: center;text-align: end;">
+                        <div class="row">
+                        	<img class="footer_logo4" src="https://api.novapdigital.no//system_logos/363a0de9-92b7-4605-bf97-172ea7de2229.png">
+                        </div>
+                      </td>
+                    </tr>
+                </tbody>
+            </table>
+        </form>
+	</body>
+</html>

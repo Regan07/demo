@@ -8,6 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOrderServices
     {
+        decimal GetExchangeRate(int invoiceCurrencyId, IEnumerable<Currency> allCurrencies);
         Task<List<OrderReportResult>> GetReportResult(OrderReportRequestModel request);
         Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request);
         Task<string> GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
@@ -28,7 +29,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task CloneFixedPricingFromProjectIntoOrder(int orderId, int? projectId);
         Task CloneFixedPricingFromAnotherOrder(int targetOrderId, int? sourceOrderId);
         Task CloneEarningAndDiscountsFromAnotherOrder(int targetOrderId, int sourceOrderId);
-
+        Task<bool> UpdatePriceFromSource(int orderId, string source);
         Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId);
         Task CloneFixedPricingFromCustomerIntoOrder(int orderId, int? customerId);
         Task<List<int>> CreateOrderFromEquipments(CreateOrderFromEquipmentsModel model);

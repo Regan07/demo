@@ -119,7 +119,10 @@ namespace Avalia.Urdal.BLL.Models
         public bool? Include_Sub_Project { get; set; }
         public List<string> Columns { get; set; }
         public int? ProjectLeadId { get; set; }
+        public int? Responsible_Id { get; set; }
         public int? Standard_Id { get; set; }
+
+        public bool ShowOnlyRowsWithVat0 { get; set; }
     }
 
     public class OrderReportResult
@@ -179,6 +182,8 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal Total_Cost { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Earning { get; set; }
 
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -207,6 +212,26 @@ namespace Avalia.Urdal.BLL.Models
         public int? ProjectNumber { get; set; }
         public int? Project_Id { get; set; }
         public string Currency {  get; set; }
+
+        //
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Invoiced_Excl_Vat_Nok { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Invoiced_Incl_Vat_Nok { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal UnInvoiced_Excl_Vat_Nok { get; set; }
+
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Total_Cost_Nok { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal Earning_Nok { get; set; }
     }
 
     public class OrderProductRequest

@@ -11,6 +11,7 @@
     @standardIds NVARCHAR(max),
 	--@ProjectLeadDepartmentIds NVARCHAR(max),
 	@projectleadids NVARCHAR(max),
+	@ourreferenceids NVARCHAR(max),
     @typeIds NVARCHAR(max),
     @projectIds NVARCHAR(max),
 	@status NVARCHAR(MAX),
@@ -116,7 +117,7 @@ BEGIN
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
 					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
-					AND (@projectleadids = '''' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
+					AND (@ourreferenceids = '''' OR ([Order].Our_Reference IN (SELECT value FROM OPENJSON(@ourreferenceids))))
 					AND (@departmentIds = '''' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds)))) -- type filter
 					--AND (@ProjectLeadDepartmentIds = '''' OR ((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON(@ProjectLeadDepartmentIds) 
 
@@ -203,6 +204,7 @@ BEGIN
 			(SELECT ISNULL(SUM(DB), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_DB,
 			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
 			(SELECT ISNULL(SUM(Cost), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Cost,
+			(SELECT ISNULL(SUM(Cost), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0) AND ([OrderOverview].Invoice_Id is not null OR [OrderOverview].Invoice_Id != 0)) AS Total_Invoiced_Cost,
 			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
 				IN (Select OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = OrderRecords_3.Id) FOR JSON AUTO
 			) AS Buildings
@@ -217,6 +219,7 @@ BEGIN
 			[Customer].Name AS CustomerName,
 			[Order].ProjectLead_Id,
 			ProjectLead.Name AS ProjectLead_Name,
+			OurReference.Name as OurReference_Name,
 			--ProjectLead.DepartmentIds AS ProjectLead_DepartmentIds,
 			[Order].DepartmentId,
             [Order].Responsible_Id,
@@ -231,8 +234,10 @@ BEGIN
 			[Order].EndAt,
             [Order].Type_Id,
             [Order].OrderDate,
+			[Order].DeliveryDate,
             [Order].DeliveryTime,
             [Order].DeliveryTerm,
+			[Order].InvoiceCurrencyId,
 			OrderType.Name AS Type,
 			[OrderStandard].Name AS Standard,
 			[Department].Name AS DepartmentName,
@@ -294,6 +299,7 @@ BEGIN
 				LEFT JOIN [dbo].EquipmentFabricate EF ON EF.Id = Equipment.Fabricate_Id
 				LEFT JOIN [dbo].EquipmentModel EM ON EM.Id = Equipment.Model_Id
 				LEFT JOIN [dbo].[User] Responsible ON Responsible.Id = [Order].Responsible_Id
+				LEFT JOIN [dbo].[User] OurReference ON OurReference.Id = [Order].Our_Reference
 				LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = ProjectLead_Id
 				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
 				LEFT JOIN [dbo].[Customer] ON [Customer].Id = [Order].CustomerId
@@ -356,12 +362,12 @@ BEGIN
 			'
 
 	EXEC sp_executesql @SqlQuery, 
-        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @departmentIds NVARCHAR(max), 
+        N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @ourreferenceids NVARCHAR(max), @departmentIds NVARCHAR(max), 
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
 		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @bookingsentconfirmation int, @latestbookingstatus varchar(MAX)',
 
-        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @departmentIds,
+        @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @ourreferenceids, @departmentIds,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id,
 		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @bookingsentconfirmation, @latestbookingstatus;

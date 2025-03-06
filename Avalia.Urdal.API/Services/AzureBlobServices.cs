@@ -7,6 +7,8 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
+using Azure.Storage.Files.Shares.Models;
+using Azure.Storage.Files.Shares;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.Graph;
@@ -51,35 +53,42 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> UploadFile(string filePath) // fileName should be guid
         {
-            string imageUrl = string.Empty;
-            var _azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
-            if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && System.IO.File.Exists(filePath))
+            try
             {
-                BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
-
-                // Get a BlobContainerClient for your container
-                string containerName = GetAzureBlobContainerName();
-                BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
-                await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
-
-                /*BlobUploadOptions options = new BlobUploadOptions
+                string imageUrl = string.Empty;
+                var _azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
+                if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && System.IO.File.Exists(filePath))
                 {
+                    BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
 
-                    HttpHeaders = new BlobHttpHeaders
+                    // Get a BlobContainerClient for your container
+                    string containerName = GetAzureBlobContainerName();
+                    BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+                    await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
+
+                    /*BlobUploadOptions options = new BlobUploadOptions
                     {
-                        ContentType = getContentType(filePath), // Set the appropriate content type for your image
-                        ContentDisposition = "inline" // Set to "inline" for browser display
-                    }
-                };*/
-                using FileStream fs = System.IO.File.OpenRead(filePath);
-                BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
-                await blobClient.UploadAsync(fs, true);
 
-                Uri blobUri = blobClient.Uri;
-                imageUrl = blobUri.ToString();
+                        HttpHeaders = new BlobHttpHeaders
+                        {
+                            ContentType = getContentType(filePath), // Set the appropriate content type for your image
+                            ContentDisposition = "inline" // Set to "inline" for browser display
+                        }
+                    };*/
+                    using FileStream fs = System.IO.File.OpenRead(filePath);
+                    BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
+                    await blobClient.UploadAsync(fs, true);
+
+                    Uri blobUri = blobClient.Uri;
+                    imageUrl = blobUri.ToString();
+                }
+
+                return imageUrl;
             }
-
-            return imageUrl;
+            catch(Exception ex)
+            {
+                return null;
+            }
         }
 
         public async Task DeleteFile(string blobUrl)
@@ -148,5 +157,6 @@ namespace Avalia.Urdal.API.Services
 
             return htmlContent;
         }
+
     }
 }

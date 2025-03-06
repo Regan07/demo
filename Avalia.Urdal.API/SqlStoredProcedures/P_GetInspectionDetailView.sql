@@ -26,6 +26,7 @@ BEGIN
 	[Equipment].Barcode as Barcode,
 	[Equipment].ServiceInterval as ServiceInterval,
 	[Equipment].CategoryId as EquipmentCategoryId,
+	[Equipment].Building_Id as EquipmentBuilding_Id,
 	[EquipmentFabricate].Name as EquipmentFabricate_Name,
 	[EquipmentModel].Name as EquipmentModel_Name,
 	[Building].Address as EquipmentFacilityAddress,

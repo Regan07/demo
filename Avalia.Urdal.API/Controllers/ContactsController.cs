@@ -17,6 +17,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Helpers;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -72,6 +73,31 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [PublicEndpoint]
+        [HttpGet]
+        [Route("get_by_equipment_building/{equipment_id}")]
+        public async Task<IEnumerable<Contact>> GetByEquipmentBuilding(
+            [FromServices] IDBRepository<Equipment> equipmentRepo, int equipment_id)
+        {
+            var equipmentObj = await equipmentRepo.GetById(equipment_id);
+            var contacts = new List<Contact>();
+            if (equipmentObj != null && equipmentObj.Customer_Id != null && equipmentObj.Customer_Id > 0)
+            {
+                var allContacts = await _dBRepository.GetMultiple(x => x.Customer_Id == equipmentObj.Customer_Id);
+                if (equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
+                {
+                    contacts = allContacts.Where(x => !string.IsNullOrEmpty(x.Building_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Building_Ids).Contains(equipmentObj.Building_Id ?? 0)).ToList();
+                }
+
+                if (!contacts.Any())
+                {
+                    contacts = allContacts.ToList();
+                }
+            }
+
+            return contacts;
+        }
+
+        [PublicEndpoint]
         [HttpPost]
         [Route("copy_contacts_another_customer/{customer_id}")]
         public async Task<ActionResult<bool>> CopyContactsToAnotherCustomer(
@@ -86,10 +112,10 @@ namespace Avalia.Urdal.API.Controllers
 
             if (contact_ids != null && contact_ids.Any())
             {
-                var existingContacts = await _dBRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                 var contacts = await _dBRepository.GetMultiple(x => contact_ids.Contains(x.Id));
                 if (contacts != null && contacts.Any())
                 {
+                    var existingContacts = await _dBRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                     foreach (var contact in contacts) 
                     {
                         var sameEmailContactAlreadyExists = false;

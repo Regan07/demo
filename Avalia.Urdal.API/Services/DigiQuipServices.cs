@@ -34,6 +34,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<InspectionDigiQuip> _inspectionDigiQuipRepository;
+        private readonly IDBRepository<InspectionHistory> _inspectionHistoryRepository;
+        private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
+        private readonly ISecondarySharePointGraphServices _secondarySharePointServices;
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -49,6 +52,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Inspection> inspectionRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<InspectionDigiQuip> inspectionDigiQuipRepository,
+            IDBRepository<InspectionHistory> inspectionHistoryRepository,
+            IDBRepository<SharePointSetting> sharePointSettingRepository,
+            ISecondarySharePointGraphServices secondarySharePointServices,
             ILoggerManager logger,
             IMapper mapper)
         {
@@ -62,6 +68,9 @@ namespace Avalia.Urdal.API.Services
             _inspectionRepository = inspectionRepository;
             _usersRepository = usersRepository;
             _inspectionDigiQuipRepository = inspectionDigiQuipRepository;
+            _inspectionHistoryRepository = inspectionHistoryRepository;
+            _sharePointSettingRepository = sharePointSettingRepository;
+            _secondarySharePointServices = secondarySharePointServices;
 
             _logger = logger;
             _mapper = mapper;
@@ -74,7 +83,8 @@ namespace Avalia.Urdal.API.Services
             IDBBackgroundActionsManager backgroundActionsManager,
             ILoggerManager logger,
             IMapper mapper,
-            Tenant tenant)
+            Tenant tenant,
+            ISecondarySharePointGraphServices secondarySharePointGraphServices)
         {
             _configuration = configuration;
             _digiQuipAppSettings = digiQuipAppSettings;
@@ -88,7 +98,9 @@ namespace Avalia.Urdal.API.Services
             _inspectionRepository = new DBRepository<Inspection>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _usersRepository = new DBRepository<User>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _inspectionDigiQuipRepository = new DBRepository<InspectionDigiQuip>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
-
+            _inspectionHistoryRepository = new DBRepository<InspectionHistory>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _sharePointSettingRepository= new DBRepository<SharePointSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _secondarySharePointServices = secondarySharePointGraphServices;
             _logger = logger;
             _mapper = mapper;
         }
@@ -126,10 +138,11 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Fabricate is mandatory for syncing equipment to DigiQuip.");
             }
 
-            var digiQuipAssetObj = await FindOrCreateEquipment(serialNumber, modelValue, fabricateValue);
+            string accessToken = await GetAccessToken();
+            var digiQuipAssetObj = await FindOrCreateEquipment(accessToken, serialNumber, modelValue, fabricateValue);
             if (digiQuipAssetObj != null)
             {
-                if(!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
+                if (!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
                 {
                     bool identifierFound = false;
                     if (digiQuipAssetObj.identifiers != null && digiQuipAssetObj.identifiers.Any(x => x.identity == barcodeValue))
@@ -137,14 +150,62 @@ namespace Avalia.Urdal.API.Services
                         identifierFound = true;
                     }
 
-                    if (!identifierFound)
+                    if (identifierFound)
                     {
-                        //create identifier
-                        await CreateIdentifier(digiQuipAssetObj.id, "asset", barcodeValue, equipment.QrCodeSource, tenantDomain);
+                        //if the identifier is found, delete it and create new
+                        var identifierObj = digiQuipAssetObj.identifiers.FirstOrDefault(x => x.identity == barcodeValue);
+                        if(identifierObj != null)
+                        {
+                            await DeleteIdentifier(accessToken, identifierObj.identity, identifierObj.source);
+                        }
                     }
+
+                    //create identifier
+                    await CreateIdentifier(digiQuipAssetObj.id, "asset", barcodeValue, equipment.QrCodeSource, tenantDomain);
+
                 }
                 equipment.DigiQuipId = digiQuipAssetObj.id;
                 await _equipmentRepository.Update(equipment);
+
+
+                //check if equipment has actions, and inspection exists and create it for status update
+                var equipmenInspections = await _inspectionRepository.GetMultiple(x => x.EquipmentId != null && x.EquipmentId == equipment.Id);
+                if(equipmenInspections != null && equipmenInspections.Any())
+                {
+                    var latestInspection = equipmenInspections.OrderByDescending(x => x.Date).FirstOrDefault();
+                    if(latestInspection != null)
+                    {
+                        var digiquipInspectionObj = await _inspectionDigiQuipRepository.GetSingle(x => x.InspectionId == latestInspection.Id);
+                        if(digiquipInspectionObj == null)
+                        {
+                            //so it means the inspections is not synced yet, so sync it
+                            var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => x.Inspection_Id == latestInspection.Id);
+                            if(inspectionHistories != null && inspectionHistories.Any())
+                            {
+                                var lastHistory = inspectionHistories.OrderByDescending(x => x.CreatedAt).Where(x => !string.IsNullOrEmpty(x.SharePointId) || !string.IsNullOrEmpty(x.AzurePath)).FirstOrDefault();
+                                if(lastHistory != null)
+                                {
+                                    string filePath = null;
+                                    if (!string.IsNullOrEmpty(lastHistory.SharePointId))
+                                    {
+                                        var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
+                                        if(sharePointSetting != null)
+                                        {
+                                            var sharePointAccessToken = await _secondarySharePointServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                                            filePath = await _secondarySharePointServices.DownloadFile(lastHistory.SharePointId, sharePointAccessToken, sharePointSetting);
+                                        }
+                                        
+                                    }
+                                    else if (!string.IsNullOrEmpty(lastHistory.AzurePath))
+                                    {
+                                        //need to implement for azure
+                                    }
+                                    await CreateActionAndActionDocument(tenantDomain, lastHistory.Id, latestInspection, filePath);
+                                }
+                            }
+                        }
+                    }
+                }
 
                 return equipment;
             }
@@ -154,14 +215,13 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<DigiQuipAsset> FindOrCreateEquipment(string serialNumber, string model, string fabricate)
+        public async Task<DigiQuipAsset> FindOrCreateEquipment(string accessToken, string serialNumber, string model, string fabricate)
         {
             DigiQuipAssetFindOrCreate findOrCreateModel = new DigiQuipAssetFindOrCreate();
             findOrCreateModel.serial_number = serialNumber;
             findOrCreateModel.model = model;
             findOrCreateModel.brand = fabricate;
             string url = $"assets/find?create=true";
-            string accessToken = await GetAccessToken();
             var response = await MakeAPIRequest("POST", accessToken, url, findOrCreateModel);
             var newAssetObj = JsonConvert.DeserializeObject<DigiQuipAsset>(response);
             return newAssetObj;
@@ -169,20 +229,32 @@ namespace Avalia.Urdal.API.Services
 
         public async Task CreateIdentifier(string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain)
         {
-            DigiQuipIdentifier identifier = new DigiQuipIdentifier();
+            DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
             if (string.IsNullOrEmpty(qrCodeSource))
             {
                 qrCodeSource = _digiQuipAppSettings.Source;
+            }
+            if (qrCodeSource.StartsWith("https"))
+            {
+                if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == "qr.digiquip.com")
+                {
+                    qrCodeSource = "digiquip_qr";
+                }
             }
             identifier.source = qrCodeSource;
             identifier.foreign_id = foreingId;
             identifier.type = type;
             identifier.identity = identityValue;
-            identifier.external_content = JsonConvert.SerializeObject(new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}"});
+            identifier.external_content = new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}", Source = _digiQuipAppSettings.Source };
             string url = $"identifiers/";
             string accessToken = await GetAccessToken();
             var response = await MakeAPIRequest("POST", accessToken, url, identifier);
-            // var newAssetObj = JsonConvert.DeserializeObject<DigiQuipAsset>(response);
+        }
+
+        public async Task DeleteIdentifier(string accessToken, string identityValue, string qrCodeSource)
+        {
+            string url = $"identifiers/{identityValue}?source={qrCodeSource}";
+            var response = await MakeAPIRequest("DELETE", accessToken, url, null);
         }
 
         public async Task<T> GetEntity<T>(string url)
@@ -265,7 +337,6 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception("Inspection 'by' is missing");
                 }
 
-
                 var userObj = await _usersRepository.GetById((int)inspection.InspectedBy);
                 string performedByName = null;
                 if (userObj != null)
@@ -297,7 +368,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var inspectionDigiQuip = await _inspectionDigiQuipRepository.GetSingle(x => x.InspectionId == inspection.Id);
-                if(inspectionDigiQuip == null)
+                if (inspectionDigiQuip == null)
                 {
                     inspectionDigiQuip = new InspectionDigiQuip();
                     inspectionDigiQuip.InspectionId = inspection.Id;
@@ -309,18 +380,21 @@ namespace Avalia.Urdal.API.Services
                 inspectionDigiQuip.DigiQuipId = actionModel.id;
                 await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
 
-                //create action document
-                if (string.IsNullOrEmpty(inspectionDigiQuip.DigiQuipActionDocumentId))
+                if (!string.IsNullOrEmpty(filePath))
                 {
-                    var actionDoc = await CreateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId);
+                    //create action document
+                    if (string.IsNullOrEmpty(inspectionDigiQuip.DigiQuipActionDocumentId))
+                    {
+                        var actionDoc = await CreateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId);
 
-                    inspectionDigiQuip.DigiQuipActionDocumentId = actionDoc.id;
-                    await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
-                }
-                else
-                {
-                    //Update the action document
-                    await UpdateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId, inspectionDigiQuip.DigiQuipActionDocumentId);
+                        inspectionDigiQuip.DigiQuipActionDocumentId = actionDoc.id;
+                        await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
+                    }
+                    else
+                    {
+                        //Update the action document
+                        await UpdateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId, inspectionDigiQuip.DigiQuipActionDocumentId);
+                    }
                 }
 
             }
@@ -401,7 +475,7 @@ namespace Avalia.Urdal.API.Services
 
                 DigiQuipActionCreateModel digiQuipAction = new DigiQuipActionCreateModel();
                 digiQuipAction.asset_id = assetId;
-                
+
                 digiQuipAction.organization_id = orgId;
                 digiQuipAction.performed_by_organization = orgName;
 
@@ -419,11 +493,7 @@ namespace Avalia.Urdal.API.Services
 
                 digiQuipAction.status_ok = true;
                 digiQuipAction.status_finalized = true;
-
-                if (inspection.Status == Constants.INSPECTION_STATUS_APPROVED || inspection.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                {
-                    digiQuipAction.status_use_ok = true;
-                }
+                digiQuipAction.status_use_ok = true;
 
                 if (inspection.Status == Constants.INSPECTION_STATUS_NOT_APPROVED)
                 {

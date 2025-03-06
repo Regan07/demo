@@ -12,7 +12,6 @@ using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -26,7 +25,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
-using NLog.Targets.Wrappers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -372,6 +370,39 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPut("update_shopify_description/{id}")]
+        public async Task<ActionResult<Product>> UpdateShopifyComments([FromServices] IAuthServices authServices, int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            await canCreateEditProduct();
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                obj.UpdatedAt = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
+                if (!string.IsNullOrEmpty(obj.ShopifyDescription))
+                {
+                    if (parameters.ContainsKey(nameof(obj.ShopifyDescription)))
+                    {
+                        parameters[nameof(obj.ShopifyDescription)] = obj.ShopifyDescription + "<br />" + parameters[nameof(obj.ShopifyDescription)];
+                    }
+                    else
+                    {
+                        parameters[nameof(obj.ShopifyDescription)] = obj.ShopifyDescription;
+                    }
+                }
+
+                var newObj = await _dBRepository.Update(obj, parameters);
+                //sync for integrations
+                newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
 
         [HttpPost]
         [Route("mass_adjust_prices")]
@@ -1012,7 +1043,7 @@ namespace Avalia.Urdal.API.Controllers
             return productEarningAndDiscount;
         }
 
-        private string printerSize51_26Content()
+        private string printerSize51_26Content(bool withPrice)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1024,12 +1055,12 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,45 
                         ^FO0,160
                         ^FB390,1,0,R,0
-                        ^FD{price}^FS
+                        " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
-        private string printerSize57_32Content()
+        private string printerSize57_32Content(bool withPrice)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1041,12 +1072,12 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,50 
                         ^FO20,205
                         ^FB430,1,0,R,0
-                        ^FD{price}^FS
+                        " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
-        private string printerSize106_32Content()
+        private string printerSize106_32Content(bool withPrice)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1058,18 +1089,42 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,65 
                         ^FO400,180
                         ^FB430,1,0,R,0
-                        ^FD{price}^FS
+                        " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
         [HttpPost]
         [Route("generate_label_pdf")]
-        public async Task<ActionResult<string>> GenerateLabelPdf(ProductPrintLabelModel model)
+        public async Task<ActionResult<string>> GenerateLabelPdf(ProductPrintLabelModel model,
+            [FromServices] IMapper mapper,
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository)
         {
             if (model != null && model.ids != null && model.ids.Count > 0)
             {
-                var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                List<ProductPrintWithMeta> productsToPrint = new List<ProductPrintWithMeta>();
+                if (model.is_from_supplierorder)
+                {
+                    var orderItems = await orderItemRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (orderItems.Any())
+                    {
+                        var productIds = orderItems.Select(x => x.ProductId).ToList();
+                        var products = await _dBRepository.GetMultiple(x => productIds.Contains(x.Id));
+                        foreach (var item in orderItems)
+                        {
+                            var productModel = products.FirstOrDefault(x => x.Id == item.ProductId);
+                            if (productModel != null)
+                            {
+                                productsToPrint.Add(new ProductPrintWithMeta() { Number = item.ProductNumber, Name = item.ProductText, SalesPrice = productModel.SalesPrice });
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    productsToPrint = mapper.Map<List<ProductPrintWithMeta>>(products);
+                }
 
                 string content = string.Empty;
                 int descriptionSize = 50;
@@ -1078,17 +1133,17 @@ namespace Avalia.Urdal.API.Controllers
                 switch (model.size)
                 {
                     case PrinterSize.Small:
-                        content = printerSize51_26Content();
+                        content = printerSize51_26Content(model.with_price);
                         descriptionSize = 50;
                         numberSize = 30;
                         break;
                     case PrinterSize.Medium:
-                        content = printerSize57_32Content();
+                        content = printerSize57_32Content(model.with_price);
                         descriptionSize = 85;
                         numberSize = 32;
                         break;
                     case PrinterSize.Large:
-                        content = printerSize106_32Content();
+                        content = printerSize106_32Content(model.with_price);
                         descriptionSize = 90;
                         numberSize = 35;
                         break;
@@ -1096,7 +1151,7 @@ namespace Avalia.Urdal.API.Controllers
                         break;
                 }
                 StringBuilder pdfText = new StringBuilder();
-                foreach (var item in products)
+                foreach (var item in productsToPrint)
                 {
                     string currentRecord = content;
                     

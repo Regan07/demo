@@ -101,6 +101,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> WarehouseIds { get; set; }
         public List<int> LocationIds { get; set; }
         public int? ProductId { get; set; }
+        public List<int> ProductIds { get; set; }
         public string LocationSearchTerm { get; set; }
         public int? MainSupplier { get; set; }
         public int? GroupId { get; set; }
@@ -109,11 +110,6 @@ namespace Avalia.Urdal.BLL.Models
         //public int Order { get; set; }
         //public string SortColumn { get; set; }
 
-    }
-
-    public class StockListFilterForOrder : StockListFilter
-    {
-       public List<int> ProductIds { get; set; }
     }
 
     public class InventoryRequestModel
@@ -131,6 +127,14 @@ namespace Avalia.Urdal.BLL.Models
         public int TotalWarehouses { get; set; }
         public int TotalLocations { get; set; }
         public List<InventoryRecord> InventoryRecords { get; set; }
+    }
+
+    public class ProductUsageReportRequestModel
+    {
+        public List<int> SupplierIds { get; set; }
+        public List<int> ProductGroupIds { get; set; }
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
     }
 
     public class InventoryRecord
@@ -190,6 +194,7 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductDescription { get; set; }
         public string ProductGroupName { get; set; }
         public string MainSupplierName { get; set; }
+        public int MainSupplierId { get; set; }
         public string WarehouseName { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]

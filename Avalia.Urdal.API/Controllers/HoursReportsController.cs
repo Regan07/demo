@@ -125,6 +125,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("generate_pogo_hlt_report")]
+        public async Task<ActionResult<string>> GeneratePogoHLTReport(
+            [FromServices] IPowerOfficeServices powerOfficeServices,
+            OrderHourReportFilter filter)
+        {
+            var hourRecords = await GetStandardReportResultPerEmployee(filter);
+            var filePath = await powerOfficeServices.PrepareHourReportHLTFile(hourRecords);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
         [Route("preview_per_customer")]
         public async Task<ActionResult<List<HourReportsByCustomer>>> PreviewPerCustomer(OrderHourReportFilter filter)
         {
@@ -1640,6 +1651,12 @@ namespace Avalia.Urdal.API.Controllers
                 workTypes = JsonConvert.SerializeObject(filter.WorkTypes);
             }
 
+            string absenceTypes = string.Empty;
+            if (filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
+            {
+                absenceTypes = JsonConvert.SerializeObject(filter.AbsenceTypes);
+            }
+
             string departmentIds = string.Empty;
             if (filter.DepartmentIds != null && filter.DepartmentIds.Count > 0)
             {
@@ -1656,6 +1673,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@type", type);
             parameters.Add("@state", status);
             parameters.Add("@workTypes", workTypes);
+            parameters.Add("@absenceTypes", absenceTypes);
             parameters.Add("@fromdate", paramStart);
             parameters.Add("@tilldate", paramEnd);
 
@@ -1665,10 +1683,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@departmentIds", departmentIds);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
-            if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Count > 0)
+
+            if (filter.IncludeProjectNumberWithOrderNumber == true)
             {
-                hours = hours.Where(x => filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+                foreach (var hour in hours)
+                {
+                    if (!string.IsNullOrEmpty(hour.OrderNumber) && !string.IsNullOrEmpty(hour.ProjectNumber))
+                    {
+                        hour.OrderNumber = $"{hour.ProjectNumber}.{hour.OrderNumber}";
+                    }
+                }
             }
+            // if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
+            // {
+            //     hours = hours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING || filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+            // }
 
             hours = hours.OrderByDescending(x => x.Start_Date).ToList();
 
@@ -1691,7 +1720,9 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             //exlcude the entries of system users #24516
-            var systemUsers = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != null && x.IsSystemUser == true);
+            //and customer users #25257
+            var systemUsers = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => (x.IsSystemUser != null && x.IsSystemUser == true) 
+                                                                                                            || (x.IsCustomerUser != null && x.IsCustomerUser == true));
             if(systemUsers != null && systemUsers.Count() > 0)
             {
                 var systemUserIds = systemUsers.Select(x => x.Id).ToList();

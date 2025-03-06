@@ -241,6 +241,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         await CancelBookingHangfireJob((int)customerBooking.HangfireJobId);
                     }
+                    if (customerBooking.HangfireJobId2 != null)
+                    {
+                        await CancelBookingHangfireJob((int)customerBooking.HangfireJobId2);
+                    }
                     await _customerBookingRepository.Delete(customerBooking);
                 }
 
@@ -290,6 +294,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (booking.ModuleId == (int)ModuleIdConstants.CUSTOMER)
+            {
+                List<BookingCustomerModel> customers = await GetCustomers(queryFrom, booking.ZipStart, booking.ZipEnd, queryIds);
+                foreach (var customer in customers)
+                {
+                    records.Add(new BookingRecordModel()
+                    {
+                        Id = customer.Id,
+                        CustomerId = (int)customer.Id,
+                        AddressName = customer.AddressName
+                    });
+                }
+            }
+
             // Filter records based on the selected streets
             if (booking.Streets != null)
             {
@@ -335,14 +353,17 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
+                            // Main reminder
                             BookingNotificationView notificationView = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
                             notificationView.CustomerId = customer.Id;
                             notificationView.CustomerBookingId = customerBooking.Id;
                             notificationView.RecordId = record.Id;
+                            notificationView.RunAt = booking.NotificationTime;
+                            notificationView.HangFireIdColumnName = "HangfireJobId";
 
                             if (booking.NotifyByEmail == true)
                             {
-                                var emailViewObj = await EmailForBooking(booking, customerBooking, customer, action);
+                                var emailViewObj = await EmailForBooking(booking, customerBooking, customer, action, booking.NotificationTemplateEmailId ?? 0);
                                 notificationView.CustomerEmail = emailViewObj.CustomerEmail;
                                 notificationView.Subject = emailViewObj.Subject;
                                 notificationView.Body = emailViewObj.Body;
@@ -352,13 +373,39 @@ namespace Avalia.Urdal.API.Services
 
                             if (booking.NotifyBySMS == true)
                             {
-                                var smsViewObj = await SmsForBooking(booking, customerBooking, customer, action);
+                                var smsViewObj = await SmsForBooking(booking, customerBooking, customer, action, booking.NotificationTemplateSMSId ?? 0);
                                 notificationView.SmsSendModels = smsViewObj.SmsSendModels;
                                 notificationSMSCount++;
                                 // await SendSms(notificationView);
                             }
 
                             views.Add(notificationView);
+
+                            // 2nd Reminder
+                            BookingNotificationView notificationView2 = new BookingNotificationView { Booking = booking, CustomerBooking = customerBooking };
+                            notificationView2.CustomerId = customer.Id;
+                            notificationView2.CustomerBookingId = customerBooking.Id;
+                            notificationView2.RecordId = record.Id;
+                            notificationView2.RunAt = booking.NotificationTime2;
+                            notificationView2.HangFireIdColumnName = "HangfireJobId2";
+
+                            if (booking.NotifyByEmail2 == true)
+                            {
+                                var emailViewObj = await EmailForBooking(booking, customerBooking, customer, action, booking.NotificationTemplateEmailId2 ?? 0);
+                                notificationView2.CustomerEmail = emailViewObj.CustomerEmail;
+                                notificationView2.Subject = emailViewObj.Subject;
+                                notificationView2.Body = emailViewObj.Body;
+                                notificationEmailCount++;
+                            }
+
+                            if (booking.NotifyBySMS2 == true)
+                            {
+                                var smsViewObj = await SmsForBooking(booking, customerBooking, customer, action, booking.NotificationTemplateSMSId2 ?? 0);
+                                notificationView2.SmsSendModels = smsViewObj.SmsSendModels;
+                                notificationSMSCount++;
+                            }
+
+                            views.Add(notificationView2);
                         }
                         else
                         {
@@ -376,7 +423,7 @@ namespace Avalia.Urdal.API.Services
             return views;
         }
         /* TODO : Continue here */
-        public async Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action)
+        public async Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action, int templateId)
         {
             BookingNotificationView notificationView = new BookingNotificationView();
             BookingMailContentViewModel mailContentGetModel = new BookingMailContentViewModel();
@@ -388,8 +435,8 @@ namespace Avalia.Urdal.API.Services
             mailContentGetModel.Action = action;
             mailContentGetModel.Module = (int)ModuleIdConstants.BOOKING;
 
-            var subject = await _bookingMailContentServices.GetMailSubjectContent(mailContentGetModel);
-            var body = await _bookingMailContentServices.GetBodyContent(mailContentGetModel);
+            var subject = await _bookingMailContentServices.GetMailSubjectContent(mailContentGetModel, templateId);
+            var body = await _bookingMailContentServices.GetBodyContent(mailContentGetModel, templateId);
             
             notificationView.CustomerEmail = customer.Email;
             notificationView.Subject = subject;
@@ -406,7 +453,7 @@ namespace Avalia.Urdal.API.Services
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, emails, null, null, notificationView.Subject, notificationView.Body, null);
         }
 
-        public async Task<BookingNotificationView> SmsForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action)
+        public async Task<BookingNotificationView> SmsForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action, int templateId)
         {
             BookingNotificationView notificationView = new BookingNotificationView();
             BookingMailContentViewModel mailContentGetModel = new BookingMailContentViewModel();
@@ -423,7 +470,7 @@ namespace Avalia.Urdal.API.Services
             phones.Add($"{dialCode}{customer.Phone}");
 
             var smsList = new List<SmsSendModel>();
-            var content = await _bookingMailContentServices.GetSmsBodyContent(mailContentGetModel);
+            var content = await _bookingMailContentServices.GetSmsBodyContent(mailContentGetModel, templateId);
             if (!string.IsNullOrEmpty(content))
             {
                 var smsModel = new SmsSendModel
@@ -464,6 +511,11 @@ namespace Avalia.Urdal.API.Services
                     if (customerBooking.HangfireJobId > 0)
                     {
                         _bookingHangfireService.DeleteHangfireJobId((int)customerBooking.HangfireJobId);
+                    }
+
+                    if (customerBooking.HangfireJobId2 > 0)
+                    {
+                        _bookingHangfireService.DeleteHangfireJobId((int)customerBooking.HangfireJobId2);
                     }
                 }
             }
@@ -820,6 +872,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (obj.ModuleId == (int)ModuleIdConstants.CUSTOMER)
+            {
+                List<BookingCustomerModel> csutomers = await GetCustomers(obj.QueryFrom, obj.ZipStart, obj.ZipEnd, obj.QueryIds);
+                foreach (var csutomer in csutomers)
+                {
+                    records.Add(new BookingRecordModel()
+                    {
+                        Id = csutomer.Id,
+                        CustomerId = (int)csutomer.Id,
+                        AddressName = csutomer.AddressName
+                    });
+                }
+            }
+
             // Filter records based on the selected streets
             if (obj.Streets != null)
             {
@@ -872,6 +938,8 @@ namespace Avalia.Urdal.API.Services
 
                         if (obj.NotifyByEmail == true) notificationEmailCount++;
                         if (obj.NotifyBySMS == true) notificationSMSCount++;
+                        if(obj.NotifyByEmail2 == true) notificationEmailCount++;
+                        if (obj.NotifyBySMS2 == true) notificationSMSCount++;
                     }
                 }
             }
@@ -960,6 +1028,7 @@ namespace Avalia.Urdal.API.Services
                     string recordName = string.Empty;
                     if ((int)booking.ModuleId == (int)ModuleIdConstants.ORDER) recordName = (!string.IsNullOrEmpty(item.OrderNumber.ToString()) ? item.OrderNumber + " - " : "") + item.OrderName;
                     if ((int)booking.ModuleId == (int)ModuleIdConstants.EQUIPMENT) recordName = (!string.IsNullOrEmpty(item.EquipmentSerialNumber) ? item.EquipmentSerialNumber + " - " : "") + item.EquipmentName;
+                    if ((int)booking.ModuleId == (int)ModuleIdConstants.CUSTOMER) recordName = item.CustomerName;
                     worksheet.Cells[$"D{row}"].Value = recordName;
 
                     string accepted = string.Empty;
@@ -1015,13 +1084,106 @@ namespace Avalia.Urdal.API.Services
             }
             return filePath;
         }
+
+        public async Task<bool> HaveActiveBooking(int moduleId, int recordId, int? buildingId, string zipCode)
+        {
+            bool ret = false;
+
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"SELECT 
+                            [Booking].*
+                            FROM [Booking]
+                            JOIN [CustomerBooking] ON [CustomerBooking].MainBookingId = [Booking].Id
+                            WHERE [CustomerBooking].RecordId = @recordId
+                                AND [Booking].ModuleId = @moduleId
+                                AND [Booking].BookingStatus = @bookingStatus";
+
+            if (moduleId == (int)ModuleIdConstants.CUSTOMER)
+            {
+                query = @"SELECT 
+                            [Booking].*
+                            FROM [Booking]
+                            JOIN [CustomerBooking] ON [CustomerBooking].MainBookingId = [Booking].Id
+                            WHERE [CustomerBooking].CustomerId = @recordId
+                                AND [Booking].BookingStatus = @bookingStatus";
+            }
+
+            parameters.Add("@recordId", recordId);
+            parameters.Add("@moduleId", moduleId);
+            parameters.Add("@bookingStatus", Constants.BOOKING_STATUS_OPEN);
+
+            List<Booking> bookings = (List<Booking>)await _dbProcedureRepository.ExecuteCustomScript<Booking>(query, parameters);
+
+            if (moduleId == (int)ModuleIdConstants.EQUIPMENT)
+            {
+                Equipment equipment = await _equipmentRepository.GetById(recordId);
+                if (equipment != null)
+                {
+                    equipment.Building_Id = equipment.Building_Id ?? 0; // Remove null
+                    if (equipment.Building_Id != buildingId && bookings.Any()) ret = true;
+                }
+            }
+
+            if (moduleId == (int)ModuleIdConstants.CUSTOMER)
+            {
+                Customer customer = await _customerRepository.GetById(recordId);
+                if (customer != null)
+                {
+                    if (customer.PostCode != zipCode && bookings.Any()) ret = true;
+                }
+            }
+
+            return ret;
+        }
+
+        public async Task<bool> CancelActiveBooking(int moduleId, int recordId)
+        {
+            List<Booking> bookings = (List<Booking>)await _bookingRepository.GetMultiple(x => x.BookingStatus == Constants.BOOKING_STATUS_OPEN);
+            if (moduleId != (int)ModuleIdConstants.CUSTOMER)
+            {
+                bookings = bookings.Where(x => x.ModuleId == moduleId).ToList();
+            }
+
+            if (bookings.Any())
+            {
+                foreach (Booking booking in bookings)
+                {
+                    var allCustomerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id);
+                    var customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id && x.RecordId == recordId);
+                    if (moduleId == (int)ModuleIdConstants.CUSTOMER)
+                    {
+                        customerBookings = await _customerBookingRepository.GetMultiple(x => x.MainBookingId == booking.Id && x.CustomerId == recordId);
+                    }
+
+                    if (customerBookings.Any() && allCustomerBookings.Any())
+                    {
+                        int count = (int)booking.RecordQty;
+
+                        foreach (CustomerBooking customerBooking in customerBookings)
+                        {
+                            if (customerBooking.HangfireJobId != null) _bookingHangfireService.DeleteHangfireJobId((int)customerBooking.HangfireJobId);
+                            if (customerBooking.HangfireJobId2 != null) _bookingHangfireService.DeleteHangfireJobId((int)customerBooking.HangfireJobId2);
+                            await _customerBookingRepository.Delete(customerBooking);
+
+                            booking.RecordQty -= 1;
+                        }
+
+                        booking.RecordQty = booking.RecordQty >= 0 ? booking.RecordQty : 0;
+                        await _bookingRepository.Update(booking);
+                    }
+                }
+            }
+
+            return true;
+        }
+
         private async Task<int> getOrderNumber(IDBRepository<Order> orderRepository)
         {
             var allRecords = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
         }
 
-        private async Task<List<BookingEquipmentModel>> GetEquipmentsByCustomerAddress(string zipStart, string zipEnd, List<int> excludeEquipmentIds = null)
+        private async Task<List<BookingEquipmentModel>> GetEquipmentsByCustomerAddress(string zipStart, string zipEnd, List<int> excludeEquipmentIds = null, int equipmentId = 0)
         {
             DynamicParameters parameters = new DynamicParameters();
             var query = @"Select 
@@ -1038,6 +1200,11 @@ namespace Avalia.Urdal.API.Services
                 query += $" and [Equipment].Id NOT IN ({String.Join(",", excludeEquipmentIds)}) ";
             }
 
+            if (equipmentId > 0)
+            {
+                query += $" and [Equipment].Id = {equipmentId} ";
+            }
+
             parameters.Add("@from", zipStart);
             parameters.Add("@to", zipEnd);
 
@@ -1045,7 +1212,7 @@ namespace Avalia.Urdal.API.Services
             return equipments;
         }
 
-        private async Task<List<BookingEquipmentModel>> GetEquipmentsByBuildingAddress(string zipStart, string zipEnd, List<int> excludeEquipmentIds = null)
+        private async Task<List<BookingEquipmentModel>> GetEquipmentsByBuildingAddress(string zipStart, string zipEnd, List<int> excludeEquipmentIds = null, int equipmentId = 0)
         {
             DynamicParameters parameters = new DynamicParameters();
             var query = @"Select 
@@ -1061,6 +1228,11 @@ namespace Avalia.Urdal.API.Services
             if (excludeEquipmentIds != null && excludeEquipmentIds.Count > 0)
             {
                 query += $" and [Equipment].Id NOT IN ({String.Join(",", excludeEquipmentIds)}) ";
+            }
+
+            if (equipmentId > 0)
+            {
+                query += $" and [Equipment].Id = {equipmentId} ";
             }
 
             parameters.Add("@from", zipStart);
@@ -1194,6 +1366,56 @@ namespace Avalia.Urdal.API.Services
 
             return orders;
         }
+
+        private async Task<List<BookingCustomerModel>> GetCustomersByAddress(string zipStart, string zipEnd)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+                            [Customer].*,
+                            [Customer].Address AS AddressName
+                            from [Customer]
+                            where (@from IS NOT NULL and @from != '' and Try_Cast([Customer].PostCode As int) >= @from)
+                            and (@to IS NOT NULL and @to != '' and Try_Cast([Customer].PostCode As int) <= @to)"
+            ;
+            parameters.Add("@from", zipStart);
+            parameters.Add("@to", zipEnd);
+
+            List<BookingCustomerModel> customers = (List<BookingCustomerModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingCustomerModel>(query, parameters);
+            return customers;
+        }
+
+        private async Task<List<BookingCustomerModel>> GetCustomersByIds(List<string> ids)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select [Customer].*,
+                            [Customer].Address AS AddressName
+                            from [Customer]
+                            where [Customer].Id IN (SELECT value FROM OPENJSON(@ids))"
+            ;
+            var stringIds = JsonConvert.SerializeObject(ids);
+            parameters.Add("@ids", stringIds);
+
+            List<BookingCustomerModel> customers = (List<BookingCustomerModel>)await _dbProcedureRepository.ExecuteCustomScript<BookingCustomerModel>(query, parameters);
+            return customers;
+        }
+
+        private async Task<List<BookingCustomerModel>> GetCustomers(string queryFrom, string zipStart, string zipEnd, List<string> ids)
+        {
+            // Get order ids from Customers
+            List<BookingCustomerModel> customers = null;
+
+            if (!string.IsNullOrEmpty(queryFrom) && ids != null && ids.Count > 0)
+            {
+                customers = await GetCustomersByIds(ids);
+            }
+            else
+            {
+                customers = await GetCustomersByAddress(zipStart, zipEnd);
+            }
+
+            return customers;
+        }
+
 
         private async Task<CustomerBooking> CreateCustomerBooking (Booking bookingObj, int customerId, int equipmentId)
         {

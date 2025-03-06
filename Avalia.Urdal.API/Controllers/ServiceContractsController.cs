@@ -110,13 +110,13 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ServiceContract>> Post([FromServices] IModuleFolderServices sharePointFolderServices, ServiceContract obj)
         {
             obj.Number = await GetNextServiceContractNumber();
+            obj = await sharePointFolderServices.SyncServiceContractFolder(obj);
             var newObj = await _dbRepository.Add(obj);
-            newObj = await sharePointFolderServices.SyncServiceContractFolder(newObj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ServiceContract>> Put([FromServices] IModuleFolderServices sharePointFolderServices, 
+        public async Task<ActionResult<ServiceContract>> Put([FromServices] IModuleFolderServices sharePointFolderServices, bool? updateFacilityRelatedModule,
             [FromBody] Dictionary<string, object> parameters,
             int id)
         {
@@ -124,6 +124,10 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _dbRepository.Update(obj, parameters);
+                if (updateFacilityRelatedModule == true)
+                {
+                    await _serviceContractService.UpdateFacilityRelatedModule(id);
+                }
                 newObj = await sharePointFolderServices.SyncServiceContractFolder(newObj);
                 return newObj;
             }
@@ -175,10 +179,31 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("relate_equipments/{id}")]
-        public async Task<ActionResult<bool>> RelateEquipments(int id)
+        [Route("relate_existing_equipments/{id}")]
+        public async Task<ActionResult<bool>> RelateExistingEquipments(int id)
         {
-            return await _serviceContractService.relateEquipmentToServiceContract(id);
+            return await _serviceContractService.relateExistingEquipmentToServiceContract(id);
+        }
+
+        [HttpPost]
+        [Route("relate_selected_equipments")]
+        public async Task<ActionResult<bool>> RelateSelectedEquipments(ServiceContractRelateEquipmentRequest request)
+        {
+            return await _serviceContractService.relateSelectedEquipmentToServiceContract(request);
+        }
+
+        [HttpPost]
+        [Route("recalculate")]
+        public async Task<ActionResult<bool>> RecalculatePriceIndexAndPercentage(ServiceContractRecalculateRequest request)
+        {
+            return await _serviceContractService.recalculatePriceIndexAndPercentage(request);
+        }
+
+        [HttpPost]
+        [Route("copy/{id}")]
+        public async Task<ActionResult<ServiceContract>> Copy(int id)
+        {
+            return await _serviceContractService.cloneServiceContract(id);
         }
 
         private async Task<int> GetNextServiceContractNumber()
@@ -240,6 +265,9 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@datefrom", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@dateto", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
+            
+            parameters.Add("@lastorderstartdatefrom", paginationRequest.LastOrderStartDateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastOrderStartDateFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@lastorderstartdateto", paginationRequest.LastOrderStartDateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastOrderStartDateTo) : "9999-01-01 00:00:00");
 
             bool filterFixedPriceAgreement = (paginationRequest.FixedPriceAgreement != null && paginationRequest.FixedPriceAgreement == true);
             parameters.Add("@fixedpriceagreement", filterFixedPriceAgreement);
