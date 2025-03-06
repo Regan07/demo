@@ -5,6 +5,10 @@ using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
+    public class MachineServiceCheckpointLabelModel
+    {
+        public string explaination { get; set; }
+    }
     public class ChecklistPaginationModel : CheckList
     {
         public string Updated_By_Name { get; set; }

@@ -95,6 +95,11 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_On = DateTime.Now;
             obj.Updated_By = obj.Created_By;
             obj.Updated_On = DateTime.Now;
+            if (string.IsNullOrEmpty(obj.CheckPointLabels))
+            {
+                obj.CheckPointLabels = JsonConvert.SerializeObject(new MachineServiceCheckpointLabelModel() { explaination = "NA: Ikke relevant, 0: OK, 1: Feil rettes, ingen etterkontroll, 2: Feil rettes, krever etterkontroll,3: Anbefalt bruksforbud, krever etterkontroll, -: Ikke aktuell" });
+            }
+
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }

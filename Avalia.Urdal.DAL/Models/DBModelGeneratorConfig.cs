@@ -2674,8 +2674,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? HeaderId { get; set; }
         public virtual int? FooterId { get; set; }
         public virtual string CheckPointLabels { get; set; }
+        public virtual bool? HideMachineServiceCheckpointIfNoLabelSet { get; set; }
         public virtual bool? IsPdfLandscape { get; set; }
-        public virtual string? PdfPageSize { get; set; }
+        public virtual string PdfPageSize { get; set; }
 
     }
 
