@@ -624,21 +624,29 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-
+                decimal calcualtedTotalDaysOfRental = 0;
                 if (orderlinesAddedTill != null && orderlinesAddedTill.Value.Date <= rentalEndDate.Date)
                 {
                     //if some orderlines were added, then set the rentalstartdate to next day of the orderline's date, so the next calculation will start from there.
                     rentalStartDate = orderlinesAddedTill.Value.AddDays(1);
+
+                    calcualtedTotalDaysOfRental = calculateRentalQty(rentalEquipment, rentalStartDate, rentalEndDate, allRentalPauseAndResumes, allHolidays);
                 }
-
-
-                decimal calcualtedTotalDaysOfRental = calculateRentalQty(rentalEquipment, rentalStartDate, rentalEndDate, allRentalPauseAndResumes, allHolidays);
+                else
+                {
+                    //this means already the orderlines have covered all summing and qty calculation, so no need of calculating any more qties with start and end dates
+                    calcualtedTotalDaysOfRental = 0;
+                }
 
                 rentalEquipment.RentalDays = totalRecurringQtyFromOrderLines + calcualtedTotalDaysOfRental;
 
                 rentalEquipment.Total = totalRecurringSumFromOrderLines + ((rentalEquipment.PricePerRental ?? 0) * calcualtedTotalDaysOfRental); // + (rentalEquipment.PriceOneTime ?? 0); // Don't include one time price on rental #22525
 
-                rentalEquipment.PricePerRental = Math.Round((rentalEquipment.Total ?? 0)/ (rentalEquipment.RentalDays ?? 1), 2);
+                if(rentalEquipment.RentalDays == null || rentalEquipment.RentalDays == 0)
+                {
+                    rentalEquipment.RentalDays = 1;
+                }
+                rentalEquipment.PricePerRental = Math.Round((rentalEquipment.Total ?? 0) / (decimal)rentalEquipment.RentalDays, 2);
             }
 
             return rentalEquipments;
