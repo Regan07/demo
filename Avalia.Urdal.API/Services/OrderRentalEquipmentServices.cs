@@ -623,15 +623,19 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-
+                decimal calcualtedTotalDaysOfRental = 0;
                 if (orderlinesAddedTill != null && orderlinesAddedTill.Value.Date <= rentalEndDate.Date)
                 {
                     //if some orderlines were added, then set the rentalstartdate to next day of the orderline's date, so the next calculation will start from there.
                     rentalStartDate = orderlinesAddedTill.Value.AddDays(1);
+
+                    calcualtedTotalDaysOfRental = calculateRentalQty(rentalEquipment, rentalStartDate, rentalEndDate, allRentalPauseAndResumes, allHolidays);
                 }
-
-
-                decimal calcualtedTotalDaysOfRental = calculateRentalQty(rentalEquipment, rentalStartDate, rentalEndDate, allRentalPauseAndResumes, allHolidays);
+                else
+                {
+                    //this means already the orderlines have covered all summing and qty calculation, so no need of calculating any more qties with start and end dates
+                    calcualtedTotalDaysOfRental = 0;
+                }
 
                 rentalEquipment.RentalDays = totalRecurringQtyFromOrderLines + calcualtedTotalDaysOfRental;
 
