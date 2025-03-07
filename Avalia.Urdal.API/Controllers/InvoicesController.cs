@@ -708,6 +708,22 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@filterdate", request.FilterDate != null ? CommonHelper.GetSQLDateTime((DateTime)request.FilterDate) : null);
             parameters.Add("@orderstatus_to_exclude_ids", request.OrderStatus_To_Exclude_Ids);
+
+            var customerIds = string.Empty;
+            if (request.CustomerIds != null && request.CustomerIds.Any())
+            {
+                customerIds = JsonConvert.SerializeObject(request.CustomerIds);
+            }
+            parameters.Add("@customerIds", customerIds);
+
+
+            var projectLeadIds = string.Empty;
+            if (request.ProjectLeadIds != null && request.ProjectLeadIds.Any())
+            {
+                projectLeadIds = JsonConvert.SerializeObject(request.ProjectLeadIds);
+            }
+            parameters.Add("@projectLeadIds", projectLeadIds);
+
             return parameters;
         }
 
