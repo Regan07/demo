@@ -110,8 +110,8 @@ BEGIN
 							AND (CustomerLastNote.CreatedOn <= @lastNoteAddedAtTill OR @lastNoteAddedAtTill IS NULL)
 							AND ((@zipfrom = 0 AND @zipto = 0) OR 
 									(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer.PostCode as int) >= @zipfrom AND TRY_CAST(Customer.PostCode as int) <= @zipto) OR
-									(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer.PostCode as int) = @zipfrom) OR
-									(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Customer.PostCode as int) = @zipto))
+									(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer.PostCode as int) >= @zipfrom) OR
+									(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Customer.PostCode as int) <= @zipto))
 							AND 
 							(
 								(@showOnlyAvailable = 1 AND (Customer.ResponsibleId IS NULL OR Customer.ResponsibleId = 0))
