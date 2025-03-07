@@ -2722,15 +2722,15 @@ namespace Avalia.Urdal.API.Services
             ServiceContract serviceContractObj = null;
             if (from_module == "servicecontracts" || obj.ServiceContractId > 0)
             {
-                var servicecontract = await _serviceContractRepository.GetById((int)obj.ServiceContractId);
+                var servicecontract = await _serviceContractRepository.GetById(obj.ServiceContractId ?? 0);
                 if (servicecontract != null)
                 {
-                    bool fixedPriceOrder = (bool)servicecontract.FixedPriceAgreement;
-                    List<ServiceContractFixedPriceAgreement> fixedPriceProducts = (List<ServiceContractFixedPriceAgreement>)await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == servicecontract.Id && x.OrderType == obj.Type_Id);
+                    bool fixedPriceOrder = servicecontract.FixedPriceAgreement ?? false;
+                    var fixedPriceProducts = await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == servicecontract.Id && x.OrderType == obj.Type_Id);
                     if (fixedPriceProducts.Any())
                     {
-                        List<ServiceContractFixedPriceAgreement> addonProducts = fixedPriceProducts.Where(x => x.Addon == true).ToList();
-                        int fixedPriceCount = fixedPriceProducts.Count;
+                        var addonProducts = fixedPriceProducts.Where(x => x.Addon == true).ToList();
+                        int fixedPriceCount = fixedPriceProducts.Count();
                         int addonCount = addonProducts.Count;
                         fixedPriceOrder = !(fixedPriceCount == addonCount);
                     }
