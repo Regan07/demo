@@ -641,7 +641,11 @@ namespace Avalia.Urdal.API.Services
 
                 rentalEquipment.Total = totalRecurringSumFromOrderLines + ((rentalEquipment.PricePerRental ?? 0) * calcualtedTotalDaysOfRental); // + (rentalEquipment.PriceOneTime ?? 0); // Don't include one time price on rental #22525
 
-                rentalEquipment.PricePerRental = Math.Round((rentalEquipment.Total ?? 0)/ (rentalEquipment.RentalDays ?? 1), 2);
+                if(rentalEquipment.RentalDays == null || rentalEquipment.RentalDays == 0)
+                {
+                    rentalEquipment.RentalDays = 1;
+                }
+                rentalEquipment.PricePerRental = Math.Round((rentalEquipment.Total ?? 0) / (decimal)rentalEquipment.RentalDays, 2);
             }
 
             return rentalEquipments;
