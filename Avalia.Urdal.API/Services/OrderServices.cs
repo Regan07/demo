@@ -2733,6 +2733,9 @@ namespace Avalia.Urdal.API.Services
                         int fixedPriceCount = fixedPriceProducts.Count();
                         int addonCount = addonProducts.Count;
                         fixedPriceOrder = !(fixedPriceCount == addonCount);
+                    } else
+                    {
+                        fixedPriceOrder = false;
                     }
 
                     serviceContractObj = servicecontract;
@@ -2817,7 +2820,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                     List<OrderOverview> orderOverviews = await _orderOverviewServices.AddProductsToOrderFromServiceContract((int)newObj.ServiceContractId, newObj.Id, allProducts.ToList(), userId);
-                    if ((bool)newObj.IsFixedPriceOrder) await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews);
+                    if ((bool)newObj.IsFixedPriceOrder) await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews, true);
 
                     // recalculate
                     var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == newObj.Id);
