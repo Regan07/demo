@@ -594,7 +594,9 @@ namespace Avalia.Urdal.API.Services
                         if (oneTimeRentalProductsInCurrentOrder != null && oneTimeRentalProductsInCurrentOrder.Any())
                         {
                             var oneTimeRentalProductsInCurrentOrderIds = oneTimeRentalProductsInCurrentOrder.Select(x => x.Id).ToList();
-                            var oneTimeProductOrderLines = currentRentalOrderLines.Where(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
+                            var oneTimeProductOrderLines = currentRentalOrderLines.Where(x => (x.Is_Excluded == null || x.Is_Excluded == false)
+                                                                                            && (x.Is_Excluded_From_Invoice == null || x.Is_Excluded_From_Invoice == false)
+                                                                                            && x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
                                                                                             && oneTimeRentalProductsInCurrentOrderIds.Contains((int)x.EquipmentRentalProductId)).ToList();
                             if (oneTimeProductOrderLines != null && oneTimeProductOrderLines.Any())
                             {
@@ -608,7 +610,9 @@ namespace Avalia.Urdal.API.Services
                         if (recurringRentalProductsInCurrentOrder != null && recurringRentalProductsInCurrentOrder.Any())
                         {
                             var recurringRentalProductsInCurrentOrderIds = recurringRentalProductsInCurrentOrder.Select(x => x.Id).ToList();
-                            var recurringProductOrderLines = currentRentalOrderLines.Where(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
+                            var recurringProductOrderLines = currentRentalOrderLines.Where(x => (x.Is_Excluded == null || x.Is_Excluded == false)
+                                                                                            && (x.Is_Excluded_From_Invoice == null || x.Is_Excluded_From_Invoice == false)
+                                                                                            && x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
                                                                                             && recurringRentalProductsInCurrentOrderIds.Contains((int)x.EquipmentRentalProductId));
                             if (recurringProductOrderLines != null && recurringProductOrderLines.Any())
                             {
