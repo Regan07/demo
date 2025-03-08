@@ -120,10 +120,13 @@ BEGIN
 		[Equipment].HourMeter as Equipment_HourMeter,
 		[EquipmentModel].Name as Equipment_Model_Name,
 		[EquipmentFabricate].Name as Equipment_Fabricate_Name,
-		 IIF(Results.ChecklistModule = 1, [Order].CustomerId, 
-				IIF(Results.ChecklistModule = 2, Results.Customer_Id, 
-										IIF(Results.ChecklistModule = 3, [Equipment].Customer_Id,
-											IIF(Results.ChecklistModule = 4, [Offer].Customer_Id, 0)))) As Customer_Id,
+		CASE 
+			WHEN Results.ChecklistModule = 1 THEN [Order].CustomerId
+			WHEN Results.ChecklistModule = 2 THEN Results.Customer_Id
+			WHEN Results.ChecklistModule = 3 THEN [Equipment].Customer_Id
+			WHEN Results.ChecklistModule = 4 THEN [Offer].Customer_Id
+			ELSE 0
+		END AS Customer_Id,
 		[Order].Name AS Order_Name,
 		[Order].Number AS Order_Number,
 		[Offer].Name AS Offer_Name,
@@ -466,7 +469,7 @@ BEGIN
 		Where 
 			(@customerId = 0 OR Results2.Customer_Id = @customerId)
 			AND (@controlTypeIds = '''' OR Results2.ControlTypeId In (SELECT value FROM OPENJSON(@controlTypeIds)))
-			AND @inspectionFilterApplied = 0 OR (@inspectionFilterApplied = 1 AND Results2.Inspection_Id In (SELECT value FROM OPENJSON(@inspectionIds)))
+			AND (@inspectionFilterApplied = 0 OR (@inspectionFilterApplied = 1 AND Results2.Inspection_Id In (SELECT value FROM OPENJSON(@inspectionIds))))
 		ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N'
 		OFFSET @offset ROWS  
 		FETCH NEXT @limit ROWS ONLY'
