@@ -460,6 +460,11 @@ namespace Avalia.Urdal.API.Controllers
 
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
 
+            if(string.IsNullOrEmpty(obj.ControlNumber))
+            {
+                throw new Exception("Inspection can't be created with empty number!");
+            }
+
             // sync to sharepoint
             obj = await _moduleFolderServices.SyncInspectionFolder(obj);
             Contact contact = null;
