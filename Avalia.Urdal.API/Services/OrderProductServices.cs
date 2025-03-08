@@ -409,7 +409,7 @@ namespace Avalia.Urdal.API.Services
             return item;
         }
 
-        public async Task<bool> CreateFixedPriceRow(int orderId, int userId, List<OrderOverview> orderOverviews)
+        public async Task<bool> CreateFixedPriceRow(int orderId, int userId, List<OrderOverview> orderOverviews, bool useOrderTypeInName = false)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             var lang = _authServices.GetSystemLang();
@@ -420,7 +420,7 @@ namespace Avalia.Urdal.API.Services
             // generate fixed price row description
             if (orderOverviews.Count > 0)
             {
-                if (orderOverviews.Count > 1)
+                if (orderOverviews.Count > 1 || useOrderTypeInName)
                 {
                     OrderType orderTypeObj = await _orderTypeRepository.GetById((int)orderObj.Type_Id);
                     if (orderTypeObj != null)
