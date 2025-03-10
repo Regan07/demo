@@ -21,7 +21,7 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-
+        
         public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
         {
             var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
@@ -1295,6 +1295,17 @@ namespace Avalia.Urdal.API.Helpers
             PdfConvert.Convert(settings);
 
             return filePath;
+        }
+
+        public static string StripHtmlTags(string htmlContent)
+        {
+            if (string.IsNullOrWhiteSpace(htmlContent))
+                return string.Empty;
+
+            var doc = new HtmlDocument();
+            doc.LoadHtml(htmlContent);
+
+            return doc.DocumentNode.InnerText.Trim();
         }
 
         public static bool IsContentContainsHtmlStructure(string htmlContent) // for now checking only DOCTYPE
