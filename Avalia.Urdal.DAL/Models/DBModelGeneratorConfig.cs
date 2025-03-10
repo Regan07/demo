@@ -7069,10 +7069,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyVarientId { get; set; }
         public virtual string ShopifyCollectionIds { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
-        public virtual string ShopifyMetaFieldsData { get; set; }
         public virtual bool? IsHosePackage { get; set; }
         public virtual string OrderLineDescription { get; set; }
         public virtual string ShopifyDescription { get; set; }
+        public virtual bool? IsActiveOnShopify { get; set; }
     }
 
     /// <summary>
@@ -8502,25 +8502,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
     }
 
-
-    /// <summary>
-    /// A class which represents the MaterialSetting table.
-    /// </summary>
-    [Table("ShopifyCustomField", Schema = "dbo")]
-    public partial class ShopifyCustomField
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Module { get; set; }
-        public virtual string Key { get; set; }
-        public virtual string Name { get; set; }
-        public virtual string Ref { get; set; }
-        public virtual string Type { get; set; }
-        public virtual string Validations { get; set; }
-        public virtual int? SortOrder { get; set; }
-    }
-
     /// <summary>
     /// A class which represents the ContactAddressRelation table.
     /// </summary>
@@ -8535,7 +8516,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CustomerAddressId { get; set; }
         public virtual long? ShopifyId { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
-
     }
 
     /// <summary>

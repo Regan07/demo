@@ -3720,6 +3720,11 @@ namespace Avalia.Urdal.API.Services
                 await _syncForIntegrations.OnStock_Update(productObj.Id, 0, whsIdToSyncWithOc);
             }
 
+            if (stockObj != null)
+            {
+                await _syncForIntegrations.OnStock_Update(productObj.Id, 0, 0);
+            }
+
             await AddAdjustReturnHistory(order, item, allProducts);
         }
 
@@ -3775,6 +3780,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
                 }
+
+                if (stockObj != null)
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
+                }
             }
         }
 
@@ -3828,6 +3838,11 @@ namespace Avalia.Urdal.API.Services
                 if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
                 {
                     await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
+                }
+
+                if (stockObj != null)
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
                 }
             }
         }

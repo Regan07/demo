@@ -22,7 +22,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
     {
         private readonly IDBRepository<DAL.Models.Product> _productRepository;
         private readonly IDBRepository<ShopifyCollection> _shopifyCollectionRepository;
-        private readonly IDBRepository<ShopifyCustomField> _shopifyCustomFieldRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountRepository;
         private readonly IDBRepository<ProductGroup> _productGroupRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
@@ -34,7 +33,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
         public ShopifyProductServices(IDBRepository<DAL.Models.Product> productRepository,
             IDBRepository<ShopifyCollection> shopifyCollectionRepository,
-            IDBRepository<ShopifyCustomField> shopifyCustomFieldRepository,
             IDBRepository<SalesAccount> saleAccountRepository,
             IDBRepository<ProductGroup> productGroupRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
@@ -45,7 +43,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         {
             _productRepository = productRepository;
             _shopifyCollectionRepository = shopifyCollectionRepository;
-            _shopifyCustomFieldRepository = shopifyCustomFieldRepository;
             _saleAccountRepository = saleAccountRepository;
             _productGroupRepository = productGroupRepository;
             _tenantsRepository = tenantsRepository;
@@ -105,7 +102,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             return null;
         }
 
-        public async Task ImportAllShopifyCollectionsIntoNoso()
+        public async Task ImportAllShopifyCollections()
         {
             var allExistingRecords = await _shopifyCollectionRepository.GetAll();
 
@@ -135,124 +132,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             }
         }
 
-        public async Task ImportAllShopifyProductMetaFieldsIntoNoso()
-        {
-            var module = "product";
-
-
-            var requestedModuleDefintionTypes = new List<string>()
-            {
-                // "category": "TEXT",
-                "single_line_text_field",
-                "multi_line_text_field",
-                // "category": "NUMBER",
-                "number_integer",
-                "number_decimal",
-                // "category": "MEASUREMENT",
-                "volume",
-                "weight",
-                "dimension",
-                // "category": "DATE_TIME"
-                "date_time",
-                "date",
-                // "category": "TRUE_FALSE",
-                "boolean"
-            };
-
-            var allExistingRecords = await _shopifyCustomFieldRepository.GetMultiple(x => x.Module == module);
-
-            var existingRecordIds = allExistingRecords.Select(x => x.Id).ToList();
-
-            var shopifyCustomFields = await ReadProductMetaFieldsFromShopify();
-
-            if (shopifyCustomFields != null && shopifyCustomFields.Any())
-            {
-                foreach (var item in shopifyCustomFields)
-                {
-                    if (item.node != null && item.node.@namespace == "custom")
-                    {
-                        // if (!allExistingRecords.Any(x => x.Key == item.node.key))
-                        {
-                            ShopifyCustomField shopifyCustomField = new ShopifyCustomField()
-                            {
-                                Module = module,
-                                Name = item.node.name,
-                                Ref = item.node.@namespace,
-                                Key = item.node.key,
-                                Type = item.node.type.name,
-                                SortOrder = item.node.pinnedPosition
-                            };
-
-                            if (item.node.validations != null && item.node.validations.Any())
-                            {
-                                shopifyCustomField.Validations = JsonConvert.SerializeObject(item.node.validations);
-                            }
-
-                            if (requestedModuleDefintionTypes.Contains(shopifyCustomField.Type))
-                            {
-                                shopifyCustomField = await _shopifyCustomFieldRepository.Add(shopifyCustomField);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // to cleanup old records
-            if (existingRecordIds.Any())
-            {
-                await _shopifyCustomFieldRepository.DeleteMultiple(x => existingRecordIds.Contains(x.Id));
-            }
-        }
-
-        public async Task<List<ShopifyEdge>> ReadProductMetaFieldsFromShopify()
-        {
-            string query = @"{
-                                metafieldDefinitions(first: 250, ownerType: PRODUCT) {
-                                    edges {
-                                        node {
-                                            name
-                                            key
-                                            namespace
-                                            pinnedPosition
-                                            validations { 
-                                                name
-                                                type
-                                                value
-                                            }
-                                            type {
-                                                name
-                                            }
-                                        }
-                                    }
-                                }
-                            }";
-
-            // Create the JSON payload for the POST request
-            var jsonPayload = JsonConvert.SerializeObject(new { query });
-
-            try
-            {
-                // Send the request
-                var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
-
-                // Parse and handle the JSON response
-                ShopifyGraphQlResponse<ShopifyMetafieldData> responseObj = JsonConvert.DeserializeObject<ShopifyGraphQlResponse<ShopifyMetafieldData>>(JsonConvert.SerializeObject(response));
-                if (responseObj != null && responseObj.data != null && responseObj.data.metafieldDefinitions != null && responseObj.data.metafieldDefinitions.edges != null && responseObj.data.metafieldDefinitions.edges.Any())
-                {
-                    var productMetaFields = responseObj.data.metafieldDefinitions.edges;
-                    return productMetaFields;
-                }
-
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error retrieving metafield definitions: {ex.Message}");
-            }
-
-            return null;
-        }
-
-        public async Task<CustomCollection> AddOrUpdateCustomCollection(ShopifyCollection shopifyCollection)
+        public async Task<CustomCollection> AddOrUpdateCollection(ShopifyCollection shopifyCollection)
         {
 
             var config = await _shopifyHelperServices.GetConfiguration();
@@ -286,40 +166,51 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
         private async Task SetProductCollection(DAL.Models.Product nosoProduct)
         {
-            if (nosoProduct != null && !string.IsNullOrEmpty(nosoProduct.ShopifyCollectionIds) && !string.IsNullOrWhiteSpace(nosoProduct.ShopifyCollectionIds) && nosoProduct.ShopifyId != null && nosoProduct.ShopifyId != 0)
+            if (nosoProduct == null || nosoProduct.ShopifyId == null || nosoProduct.ShopifyId == 0)
             {
-                var config = await _shopifyHelperServices.GetConfiguration();
-                CollectService collectService = new CollectService(config.ShopUrl, config.AccessToken);
+                return;
+            }
 
-                List<int> shopifyCollectionIds = JsonConvert.DeserializeObject<List<int>>(nosoProduct.ShopifyCollectionIds);
-                if (shopifyCollectionIds != null)
+            var config = await _shopifyHelperServices.GetConfiguration();
+            CollectService collectService = new CollectService(config.ShopUrl, config.AccessToken);
+
+            var productExistingCollectionsList = await collectService.ListAsync(new CollectListFilter { ProductId = nosoProduct.ShopifyId });
+            var existingCollections = productExistingCollectionsList?.Items?.ToList() ?? new List<Collect>();
+            var existingCollectionIds = existingCollections.Select(c => c.CollectionId).ToList();
+
+            if (string.IsNullOrEmpty(nosoProduct.ShopifyCollectionIds) || string.IsNullOrWhiteSpace(nosoProduct.ShopifyCollectionIds))
+            {
+                foreach (var collect in existingCollections)
                 {
-                    var shopifyCollections = await _shopifyCollectionRepository.GetMultiple(x => shopifyCollectionIds.Contains(x.Id));
-                    if (shopifyCollections != null && shopifyCollections.Any())
-                    {
-                        var productExistingCollectionsList = await collectService.ListAsync(new CollectListFilter { ProductId = nosoProduct.ShopifyId });
-                        var existingCollections = new List<Collect>();
-                        if (productExistingCollectionsList != null && productExistingCollectionsList.Items != null && productExistingCollectionsList.Items.Any())
-                        {
-                            existingCollections.AddRange(productExistingCollectionsList.Items);
-                        }
-                        foreach (var item in shopifyCollections)
-                        {
-                            if (item.ShopifyId != null && item.ShopifyId != 0)
-                            {
-                                if (!existingCollections.Any(x => x.CollectionId == item.ShopifyId))
-                                {
-                                    var collect = new Collect()
-                                    {
-                                        CollectionId = (long)item.ShopifyId,
-                                        ProductId = nosoProduct.ShopifyId
-                                    };
-                                    var newCollect = await collectService.CreateAsync(collect);
-                                }
-                            }
+                    await collectService.DeleteAsync(collect.Id.Value);
+                }
+                return;
+            }
 
-                        }
-                    }
+            List<int> selectedCollectionIds = JsonConvert.DeserializeObject<List<int>>(nosoProduct.ShopifyCollectionIds) ?? new List<int>();
+
+            var selectedShopifyCollections = await _shopifyCollectionRepository.GetMultiple(x => selectedCollectionIds.Contains(x.Id));
+
+            var selectedShopifyCollectionIds = selectedShopifyCollections.Where(c => c.ShopifyId != null && c.ShopifyId > 0).Select(c => (long)c.ShopifyId).ToList();
+
+            foreach (var collect in existingCollections)
+            {
+                if (!selectedShopifyCollectionIds.Contains(collect.CollectionId ?? 0))
+                {
+                    await collectService.DeleteAsync(collect.Id.Value);
+                }
+            }
+
+            foreach (var shopifyCollectionId in selectedShopifyCollectionIds)
+            {
+                if (!existingCollectionIds.Contains(shopifyCollectionId))
+                {
+                    var collect = new Collect
+                    {
+                        CollectionId = shopifyCollectionId,
+                        ProductId = nosoProduct.ShopifyId
+                    };
+                    await collectService.CreateAsync(collect);
                 }
             }
         }
@@ -327,7 +218,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         public async Task<ShopifySharp.Product> AddOrUpdateProduct(DAL.Models.Product nosoProduct)
         {
             List<string> errors = new List<string>();
-            var integrationName = "shopify";
             ShopifySharp.Product product = new ShopifySharp.Product();
 
             try
@@ -361,6 +251,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 product.Title = nosoProduct.Name;
                 product.Vendor = tenantName;//as said by Vitali #21956
                 product.BodyHtml = nosoProduct.ShopifyDescription;
+                product.Status = nosoProduct.IsActiveOnShopify == true ? "active" : "draft";
 
                 if (nosoProduct.Group_Id != null && nosoProduct.Group_Id != 0)
                 {
@@ -379,6 +270,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 {
                     product = await productService.CreateAsync(product);
                 }
+                nosoProduct.ShopifyId = product.Id;
 
                 if (product != null && product.Id != null && nosoProduct.Id > 0)
                 {
@@ -391,27 +283,15 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         errors.Add(ex.Message);
                     }
 
-                    var errorsFromMetaFieldSync = await syncProductMetaFields(product.Id ?? 0, nosoProduct);
-
-                    if (errorsFromMetaFieldSync != null && errorsFromMetaFieldSync.Any())
-                    {
-                        foreach (var item in errorsFromMetaFieldSync)
-                        {
-                            errors.Add(item);
-                        }
-                    }
-
                     try
                     {
-                        //sync collect
+                        //sync collection
                         await SetProductCollection(nosoProduct);
                     }
                     catch (Exception ex)
                     {
                         errors.Add(ex.Message);
                     }
-
-                    nosoProduct.ShopifyId = product.Id;
                     nosoProduct = await _productRepository.Update(nosoProduct);
                 }
             }
@@ -433,10 +313,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             var config = await _shopifyHelperServices.GetConfiguration();
             ProductVariantService productVariantServices = new ProductVariantService(config.ShopUrl, config.AccessToken);
             InventoryItemService inventoryItemServices = new InventoryItemService(config.ShopUrl, config.AccessToken);
-            InventoryLevelService inventoryLevelServices = new InventoryLevelService(config.ShopUrl, config.AccessToken);
 
             ProductVariant productVariant = await getProductDefaultVarient(product.Id ?? 0);
-            var option1Text = "DefaultVarient";
             if (productVariant != null)
             {
                 // map varient
@@ -446,7 +324,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 productVariant.Weight = (decimal)(nosoProduct.Weight ?? 0);
                 productVariant.Price = (decimal)(nosoProduct.SalesPrice ?? 0);
                 // it should be unique we can't same more than one wit same name
-                productVariant.Option1 = option1Text;
 
 
                 // Inventory adjustment should happen only, InventoryItem API levels
@@ -489,30 +366,42 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                     if (inventoryItem.Id != null && inventoryItem.Id > 0)
                     {
-                        inventoryItem = await inventoryItemServices.UpdateAsync((long)inventoryItem.Id, inventoryItem);
-                    }
-                    else
-                    {
-                        // inventoryItem = productVariantServices.CreateAsync((long)product.Id, productVariant).Result;
+                        await inventoryItemServices.UpdateAsync((long)inventoryItem.Id, inventoryItem);
                     }
 
+                    // update stock data!
+                    await UpdateStockValue(nosoProduct);
+                }
+
+                nosoProduct.ShopifyVarientId = productVariant?.Id;
+            }
+        }
+
+        public async Task UpdateStockValue(DAL.Models.Product productModel)
+        {
+            if (productModel.ShopifyId != null)
+            {
+                var config = await _shopifyHelperServices.GetConfiguration();
+                InventoryLevelService inventoryLevelServices = new InventoryLevelService(config.ShopUrl, config.AccessToken);
+
+                ProductVariant productVariant = await getProductDefaultVarient(productModel.ShopifyId ?? 0);
+                if (productVariant != null)
+                {
                     var locations = await ReadLocations();
 
-                    var availableQty = (long)(nosoProduct.Available ?? 0);
+                    var availableQty = (long)(productModel.Available ?? 0);
                     if (locations != null && locations.Any())
                     {
                         var inventoryLevel = new InventoryLevel()
                         {
                             InventoryItemId = productVariant.InventoryItemId,
                             LocationId = locations[0].Id,
-                            Available = availableQty // set the stock value here
+                            Available = availableQty
                         };
 
                         await inventoryLevelServices.SetAsync(inventoryLevel);
                     }
                 }
-
-                nosoProduct.ShopifyVarientId = productVariant?.Id;
             }
         }
 
@@ -532,132 +421,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             return locations;
         }
 
-        private async Task<List<string>> syncProductMetaFields(long productId, DAL.Models.Product nosoProduct)
-        {
-            var config = await _shopifyHelperServices.GetConfiguration();
-            MetaFieldService metaFieldService = new MetaFieldService(config.ShopUrl, config.AccessToken);
-
-            List<string> errors = new List<string>();
-            var integrationName = "shopify";
-
-            var shopifyMetaFields = await _shopifyCustomFieldRepository.GetMultiple(x => x.Module == "product");
-            if (shopifyMetaFields != null && shopifyMetaFields.Any())
-            {
-                var shopifyMetaFieldsData = JsonConvert.DeserializeObject<Dictionary<string, string>>(nosoProduct.ShopifyMetaFieldsData);
-                if (!string.IsNullOrEmpty(nosoProduct.ShopifyMetaFieldsData))
-                {
-                    List<MetaField> productMetaFields = new List<MetaField>();
-                    try
-                    {
-                        var productMetaFieldList = await metaFieldService.ListAsync(productId, "products");
-                        if (productMetaFieldList != null && productMetaFieldList.Items.Any())
-                        {
-                            productMetaFields.AddRange(productMetaFieldList.Items);
-                        }
-                    }
-                    catch
-                    {
-
-                    }
-
-                    foreach (var shopifyField in shopifyMetaFields)
-                    {
-                        var key = shopifyField.Key;
-                        try
-                        {
-                            MetaField productMetaField = productMetaFields.FirstOrDefault(x => x.Key == key);
-                            if (productMetaField == null)
-                            {
-                                productMetaField = new MetaField();
-                                productMetaField.Key = key;
-                                productMetaField.Namespace = shopifyField.Ref;
-                                productMetaField.Value = string.Empty;
-                                productMetaField.CreatedAt = DateTime.Now;
-                                productMetaField.UpdatedAt = DateTime.Now;
-                                productMetaField.OwnerId = productId;
-                                productMetaField.OwnerResource = "product";
-                                productMetaField.Type = shopifyField.Type;
-                            }
-
-                            var value = string.Empty;
-
-                            bool valueUpdated = false;
-
-                            if (shopifyField.Type == "weight" || shopifyField.Type == "volume" || shopifyField.Type == "dimension")
-                            {
-                                value = shopifyMetaFieldsData.ContainsKey(key) ? shopifyMetaFieldsData[key] : string.Empty;
-                                if (!string.IsNullOrEmpty(value))
-                                {
-                                    var unitValueObj = new ShopifUnitFieldObject()
-                                    {
-                                        value = CommonHelper.ParseStringToDecimal(value),
-                                        unit = shopifyMetaFieldsData[$"{key}_unit"]
-                                    };
-                                    value = JsonConvert.SerializeObject(unitValueObj);
-
-                                    valueUpdated = true;
-                                }
-
-                            }
-                            else if (shopifyField.Type == "date_time")
-                            {
-                                var dateKey = $"{key}_date";
-                                var timeKey = $"{key}_time";
-                                value = shopifyMetaFieldsData.ContainsKey(dateKey) ? shopifyMetaFieldsData[dateKey] : string.Empty;
-                                if (!string.IsNullOrEmpty(value))
-                                {
-                                    var date = shopifyMetaFieldsData[dateKey];
-                                    var time = shopifyMetaFieldsData[timeKey];
-                                    if (string.IsNullOrEmpty(time)) time = "00:00";
-
-                                    var datetime = CommonHelper.ParseStringToDate($"{date}T{time}", "yyyy-MM-ddTHH:mm");
-
-                                    value = datetime != null ? datetime.Value.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture) : string.Empty;
-
-                                    valueUpdated = true;
-                                }
-                            }
-                            else
-                            {
-                                value = shopifyMetaFieldsData.ContainsKey(key) ? shopifyMetaFieldsData[key] : string.Empty;
-
-                                valueUpdated = true;
-                            }
-
-                            productMetaField.Value = value;
-
-                            if (productMetaField.Id != null && productMetaField.Id > 0)
-                            {
-                                if (string.IsNullOrEmpty(value))
-                                {
-                                    await metaFieldService.DeleteAsync(productMetaField.Id ?? 0);
-                                }
-                                else
-                                {
-                                    productMetaField = await metaFieldService.UpdateAsync(productMetaField.Id ?? 0, productMetaField);
-                                }
-                            }
-                            else
-                            {
-                                if (!string.IsNullOrEmpty(value) && valueUpdated)
-                                {
-                                    productMetaField = await metaFieldService.CreateAsync(productMetaField);
-                                }
-                            }
-
-
-                        }
-                        catch (Exception ex)
-                        {
-                            errors.Add($"{key}: {ex.Message}");
-                        }
-                    }
-                }
-            }
-
-            return errors;
-        }
-
         private async Task<ProductVariant> getProductDefaultVarient(long productId)
         {
             var config = await _shopifyHelperServices.GetConfiguration();
@@ -665,12 +428,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
             ProductVariant productVariant = null;
 
-            var option1Text = "Default Title";
+            var option1Text = "DefaultVarient";
+            var option2Text = "Default Title";
 
             var existingVarients = await productVariantServices.ListAsync(productId);
             if (existingVarients != null && existingVarients.Items.Any())
             {
-                var existingVarient = existingVarients.Items.FirstOrDefault(x => x.Option1 == option1Text);
+                var existingVarient = existingVarients.Items.FirstOrDefault(x => x.Option1 == option1Text || x.Option1 == option2Text);
 
                 if (existingVarient != null)
                 {
