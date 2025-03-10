@@ -732,24 +732,35 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (havingDefects) // One or more checklist has defects
                     {
-                        var isAllDefectsApproved = inspectionChecklists.All(x => x.DefectCounts == x.DefectsApproved);
-                        if (havingDefects3 && !isAllDefectsApproved)
+                        if (havingDefects3)
                         {
-                            inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
-                        }
-                        else if (havingDefects3 && isAllDefectsApproved)
-                        {
-                            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                            var isAllDefectsApproved = inspectionChecklists.All(x => x.DefectCounts == x.DefectsApproved);
+                            if (isAllDefectsApproved)
+                            {
+                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                            }
+                            else
+                            {
+                                inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                            }
                         }
                         else if (havingDefects2)
                         {
                             inspectionStatus = Constants.INSPECTION_STATUS_APPROVED_WITH_REMARKS;
 
                             int defectsSolvedCountFor2 = inspectionChecklists.Sum(x => x.Defects2Approved ?? 0);
-
                             if(defectsSolvedCountFor2 > 0)
                             {
-                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                var isAllDefectsApproved = inspectionChecklists.All(x => (x.Defect2TotalCount ?? 0) == defectsSolvedCountFor2);
+
+                                if (isAllDefectsApproved)
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                                }
+                                else
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                }
                             }
                         }
                     }
