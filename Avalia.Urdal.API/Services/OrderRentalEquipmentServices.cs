@@ -14,6 +14,8 @@ using System.Threading.Tasks;
 using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Linq.Expressions;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -33,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
         private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalsRepository;
+        private readonly IDBRepository<OrderType> _orderTypesRepository;
         private readonly IDBRepository<Holiday> _holidaysRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentRepository;
@@ -41,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
+
         public OrderRentalEquipmentServices(
             IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
             IDBRepository<OrderRentalEquipmentProduct> rentalProductsRepository,
@@ -56,6 +60,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
+            IDBRepository<OrderType> orderTypesRepository,
             IDBRepository<Holiday> holidaysRepository,
             IDBRepository<OrderOverview> orderOverviewsRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository,
@@ -79,6 +84,7 @@ namespace Avalia.Urdal.API.Services
             _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
             _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
+            _orderTypesRepository = orderTypesRepository;
             _holidaysRepository = holidaysRepository;
             _orderOverviewsRepository = orderOverviewsRepository;
             _rentalAttachmentRepository = rentalAttachmentRepository;
@@ -540,8 +546,33 @@ namespace Avalia.Urdal.API.Services
 
             var allRentalPauseAndResumes = await _rentalResumeAndPauseRepository.GetAll();
 
-            var allOrderLines = await _orderOverviewsRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(x => x.EquipmentRentalId != null && x.EquipmentRentalId != 0
-                                                                                                 && x.Created_On != null && x.Created_On.Value.Date >= filter.RentFrom && x.Created_On.Value.Date <= filter.RentTill);
+            var rentalOrderTypes = await _orderTypesRepository.GetMultiple(x => x.IsRental != null && x.IsRental == true);
+            List<int> rentalOrderTypeIds = new List<int>();
+
+            if(rentalOrderTypes != null && rentalOrderTypes.Count() > 0)
+            {
+                rentalOrderTypeIds = rentalOrderTypes.Select(x => x.Id).ToList();
+            }
+
+            string sqlQueryToReadAllOrderLines = @"SELECT oo.Id, oo.Entry_Type, oo.Entry_Id, oo.Net_Price, oo.Qty, oo.Vat, oo.Sum_Ex_Vat, oo.Cost, oo.EquipmentRentalId, oo.EquipmentRentalProductId, oo.Created_On, oo.Is_Excluded, oo.Is_Excluded_From_Invoice
+                                                    FROM OrderOverview oo
+                                                    JOIN [Order] o ON oo.Order_Id = o.Id
+                                                    JOIN OrderType ot ON o.Type_Id = ot.Id
+                                                    WHERE (ot.IsRental = 1 OR oo.EquipmentRentalId is not null)
+                                                    AND oo.Created_On IS NOT NULL
+                                                    AND CAST(oo.Created_On AS DATE) >= @RentFrom
+                                                    AND CAST(oo.Created_On AS DATE) <= @RentTill"
+                                                ;
+
+            DynamicParameters dynamicParameters = new DynamicParameters();
+            dynamicParameters.Add("@RentFrom", CommonHelper.GetSQLDateTime(filter.RentFrom));
+            dynamicParameters.Add("@RentTill", CommonHelper.GetSQLDateTime(filter.RentTill));
+
+            var allOrderLines = await _dBProcedureRepository.ExecuteCustomScript<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(sqlQueryToReadAllOrderLines, dynamicParameters);
+
+            //var allOrderLines = await _orderOverviewsRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(x => 
+            //                                                                                        ( (x.EquipmentRentalId != null && x.EquipmentRentalId != 0) || x.or
+            //                                                                                     && x.Created_On != null && x.Created_On.Value.Date >= filter.RentFrom && x.Created_On.Value.Date <= filter.RentTill);
 
             IEnumerable<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId> oneTimeRentalOrderLines = new List<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>();
 
