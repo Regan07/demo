@@ -8914,29 +8914,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DateTime { get; set; }
     }
 
-    [Table("OrderEmployeeBudget", Schema = "dbo")]
-    public partial class OrderEmployeeBudget
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int OrderId { get; set; }
-        public virtual int UserId { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? HoursEstimation { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? HoursNotifyPercentage { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? SumEstimation { get; set; }
-
-        [JsonConverter(typeof(NumericConverter<decimal>))]
-        public virtual decimal? SumNotifyPercentage { get; set; }
-        public virtual bool? DoNotPermitToAdd { get; set; }
-    }
-
     [Table("ChecklistComment", Schema = "dbo")]
     public partial class ChecklistComment
     {
