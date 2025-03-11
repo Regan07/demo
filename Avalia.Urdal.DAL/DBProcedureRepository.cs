@@ -746,7 +746,7 @@ namespace Avalia.Urdal.DAL
                await _con.OpenAsync();
                 try
                 {
-                    string query = $"SELECT MAX(CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
+                    string query = $"SELECT COALESCE(MAX(TRY_CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))), 0) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
 
                     using (SqlCommand command = new SqlCommand(query, _con))
                     {

@@ -69,6 +69,15 @@ BEGIN
                             WHEN @PropertyName = 'RentalInvoicePeriod' THEN (SELECT Name FROM PricePeriodForRental WHERE Value = @Value)
                             ELSE NULL
                         END
+                    WHEN 'ServiceContract' THEN
+                        CASE 
+                            WHEN @PropertyName = 'CustomerId' THEN (SELECT Name FROM [Customer] WHERE Id = @Value)
+                            WHEN @PropertyName = 'EquipmentId' THEN (SELECT CONCAT(Number, IIF(Machine IS NOT NULL, CONCAT(' ', Machine), NULL)) FROM [Equipment] WHERE Id = @Value)
+                            WHEN @PropertyName = 'FacilityId' THEN (SELECT IIF(Short_Name is not null AND Short_Name != '', CONCAT(Short_Name, ', ', Address), Address) FROM [Building] WHERE Id = @Value)
+                            WHEN @PropertyName = 'Type' THEN (SELECT Name FROM [ServiceContractType] WHERE Id = @Value)
+                            WHEN @PropertyName = 'ResponsibleId' THEN (SELECT Name FROM [User] WHERE Id = @Value)
+                            ELSE NULL
+                        END
                     ELSE NULL
                  END;
 END;
