@@ -37,6 +37,12 @@ namespace Avalia.Urdal.BLL.Models
         public int EquipmentId { get; set; }
     }
 
+    public class ServiceContractDeleteEquipmentRequest
+    {
+        public int ServiceContractId { get; set; }
+        public int EquipmentId { get; set; }
+    }
+
     public class ServiceContractRecalculateRequest
     {
         public int AdjustmentBy { get; set; }
