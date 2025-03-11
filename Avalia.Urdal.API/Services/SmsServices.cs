@@ -131,13 +131,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     ClickSendComposeSms composeSms = new ClickSendComposeSms();
 
-                    var smsBody = sms.SmsContent;
-                    if (!string.IsNullOrEmpty(smsBody))
-                    {
-                        smsBody = CommonHelper.StripHtmlTags(smsBody);
-                    }
-
-                    composeSms.body = smsBody;
+                    composeSms.body = CommonHelper.StripHtmlTags(sms.SmsContent);
                     composeSms.source = "Digitool";
                     composeSms.to = string.Empty;
                     composeSms.from = authTokenAndSender.sender;
