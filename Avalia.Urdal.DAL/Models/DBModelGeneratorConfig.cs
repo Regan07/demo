@@ -373,6 +373,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ChecklistBackgroundJob table.
+    /// </summary>
+    [Table("ChecklistBackgroundJob", Schema = "dbo")]
+    public partial class ChecklistBackgroundJob
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ChecklistId { get; set; }
+        public virtual string FieldUniqueId { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string HangfireJobId { get; set; }
+
+    }
+
+    /// <summary>
     /// A class which represents the OrderRentalEquipment table.
     /// </summary>
     [Table("OrderRentalEquipment", Schema = "dbo")]
