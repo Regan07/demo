@@ -2792,6 +2792,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CurrencyId { get; set; }
         public virtual string SaleOrderIds { get; set; }
         public virtual decimal? CurrencyExchangeRate { get; set; }
+        public virtual string DeliveryTerm { get; set; }
     }
 
     /// <summary>
