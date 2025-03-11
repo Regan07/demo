@@ -1070,9 +1070,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ShopifyCollection>, DBRepository<ShopifyCollection>>();
             services.AddScoped<IPDOData<ShopifyCollection>, PDOData<ShopifyCollection>>();
 
-            services.AddScoped<IDBRepository<ShopifyCustomField>, DBRepository<ShopifyCustomField>>();
-            services.AddScoped<IPDOData<ShopifyCustomField>, PDOData<ShopifyCustomField>>();
-
             services.AddScoped<IDBRepository<ContactAddressRelation>, DBRepository<ContactAddressRelation>>();
             services.AddScoped<IPDOData<ContactAddressRelation>, PDOData<ContactAddressRelation>>();
 
@@ -1117,6 +1114,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ServiceContractHourPricingHistory>, DBRepository<ServiceContractHourPricingHistory>>();
             services.AddScoped<IPDOData<ServiceContractHourPricingHistory>, PDOData<ServiceContractHourPricingHistory>>();
+
+            services.AddScoped<IDBRepository<ServiceContractEarningAndDiscountHistory>, DBRepository<ServiceContractEarningAndDiscountHistory>>();
+            services.AddScoped<IPDOData<ServiceContractEarningAndDiscountHistory>, PDOData<ServiceContractEarningAndDiscountHistory>>();
 
             services.AddScoped<IDBRepository<OrderEmployeeBudget>, DBRepository<OrderEmployeeBudget>>();
             services.AddScoped<IPDOData<OrderEmployeeBudget>, PDOData<OrderEmployeeBudget>>();

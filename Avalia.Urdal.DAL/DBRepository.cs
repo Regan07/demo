@@ -35,7 +35,7 @@ namespace Avalia.Urdal.DAL
         private readonly string _dbName;
         private readonly int _userId = -1;
 
-        private readonly List<string> _tablesToDoDBAuditLog = new List<string> { nameof(Order), nameof(Customer), nameof(Offer) };
+        private readonly List<string> _tablesToDoDBAuditLog = new List<string> { nameof(Order), nameof(Customer), nameof(Offer), nameof(ServiceContract) };
 
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider,
