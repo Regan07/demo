@@ -3720,6 +3720,11 @@ namespace Avalia.Urdal.API.Services
                 await _syncForIntegrations.OnStock_Update(productObj.Id, 0, whsIdToSyncWithOc);
             }
 
+            if (stockObj != null)
+            {
+                await _syncForIntegrations.OnStock_Update(productObj.Id, 0, 0);
+            }
+
             await AddAdjustReturnHistory(order, item, allProducts);
         }
 
@@ -3775,6 +3780,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
                 }
+
+                if (stockObj != null)
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
+                }
             }
         }
 
@@ -3817,8 +3827,7 @@ namespace Avalia.Urdal.API.Services
                     stockObj.OnStock = stockObj.OnStock + warehouseReceivedOrder.ReceivedQty;
                     await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
                 }
-                await AddSupplierTransferHistory(orderId, productId, warehouseReceivedOrder,
-                    allProducts, null, false, fromLocationId);
+                await AddSupplierTransferHistory(orderId, productId, warehouseReceivedOrder, allProducts, null, false, fromLocationId);
                 await trackProductStock(order, warehouseReceivedOrder, allProducts, allCustomers, allCurrencies, false, fromLocationId);
 
                 if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
@@ -3829,6 +3838,11 @@ namespace Avalia.Urdal.API.Services
                 if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
                 {
                     await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
+                }
+
+                if (stockObj != null)
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
                 }
             }
         }
@@ -3849,11 +3863,19 @@ namespace Avalia.Urdal.API.Services
                 stock.Qty = warehouseReceivedOrder.ReceivedQty;
 
                 stock.Date = DateTime.Now;
-                stock.ReceivedDate = warehouseReceivedOrder.ReceivedOn;
-                if (stock.ReceivedDate == null)
+
+                if (fromSupplier)
+                {
+                    stock.ReceivedDate = warehouseReceivedOrder.ReceivedOn;
+                    if (stock.ReceivedDate == null)
+                    {
+                        stock.ReceivedDate = DateTime.Now;
+                    }
+                } else
                 {
                     stock.ReceivedDate = DateTime.Now;
                 }
+                
                 stock.Type = Constants.WAREHOUSE;
 
                 stock.OrderItemId = warehouseReceivedOrder.OrderItemId;

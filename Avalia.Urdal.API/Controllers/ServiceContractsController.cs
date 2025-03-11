@@ -25,6 +25,8 @@ using Avalia.Urdal.DAL;
 using GoApi.Party;
 using Newtonsoft.Json;
 using GoApi.Client;
+using System.Security.Cryptography;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -37,18 +39,49 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IServiceContractServices _serviceContractService;
         private readonly IDBRepository<ServiceContract> _dbRepository;
         private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
+        private readonly IDBRepository<ProductEarningGroup> _productEarningGroupRepository;
+        private readonly IDBRepository<WorkType> _workTypeRepository;
+        private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IDBRepository<DBAuditLog> _dbAuditLogRepo;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
+        private readonly IDBRepository<ServiceContractEarningAndDiscountHistory> _serviceContractEarningAndDiscountHistoryManipulations;
+        private readonly IDBRepository<ServiceContractHourPricingHistory> _serviceContractHourPricingHistoryManipulations;
+        private readonly IDBRepository<ServiceContractFixedPriceAgreementHistory> _serviceContractFixedPriceAgreementHistoryManipulations;
+
         public ServiceContractsController(
             IServiceContractServices serviceContractService,
             IDBRepository<ServiceContract> dbRepository,
             IDBProcedureRepository dBProcedureRepository,
-            IDBRepository<ServiceContractSetting> serviceContractSettingRepository
+            IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
+            IDBRepository<ProductEarningGroup> productEarningGroupRepository,
+            IDBRepository<WorkType> workTypeRepository,
+            IDBRepository<Product> productRepository,
+            IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<DBAuditLog> dbAuditLogRepo,
+            IAuthServices authServices,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<ServiceContractEarningAndDiscountHistory> serviceContractEarningAndDiscountHistoryManipulations,
+            IDBRepository<ServiceContractHourPricingHistory> serviceContractHourPricingHistoryManipulations,
+            IDBRepository<ServiceContractFixedPriceAgreementHistory> serviceContractFixedPriceAgreementHistoryManipulations
         )
         {
             _serviceContractService = serviceContractService;
             _dbRepository = dbRepository;
             _serviceContractSettingRepository = serviceContractSettingRepository;
+            _productEarningGroupRepository = productEarningGroupRepository;
+            _workTypeRepository = workTypeRepository;
+            _productRepository = productRepository;
+            _orderTypeRepository = orderTypeRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _dbAuditLogRepo = dbAuditLogRepo;
+            _authServices = authServices;
+            _translationRepository = translationRepository;
+            _serviceContractEarningAndDiscountHistoryManipulations = serviceContractEarningAndDiscountHistoryManipulations;
+            _serviceContractHourPricingHistoryManipulations = serviceContractHourPricingHistoryManipulations;
+            _serviceContractFixedPriceAgreementHistoryManipulations = serviceContractFixedPriceAgreementHistoryManipulations;
         }
 
         [HttpGet]
@@ -211,6 +244,282 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ServiceContract>> Copy(int id)
         {
             return await _serviceContractService.cloneServiceContract(id);
+        }
+
+        [HttpGet("get_history/{id}")]
+        public async Task<ActionResult<List<ServiceContractHistory>>> GetHistoryForLead(int id,
+            [FromServices] IDBRepository<User> _usersRepo)
+        {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            var alUsers = await _usersRepo.GetAll();
+            var allProductEarningGroups = await _productEarningGroupRepository.GetAll();
+            var allWorkType = await _workTypeRepository.GetAll();
+            var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
+            var allOrderType = await _orderTypeRepository.GetAll();
+
+            string langStatusInactive = TranslationHelper.GetTextByTranslationKey("message.customer.Inactive", lang, translations);
+            string langStatusActive = TranslationHelper.GetTextByTranslationKey("message.customer.active", lang, translations);
+            string langStatusEnded = TranslationHelper.GetTextByTranslationKey("message.servicecontract.ended", lang, translations);
+            string langHourDiscount = TranslationHelper.GetTextByTranslationKey("message.order.hourDiscounts", lang, translations);
+            string langProductDiscount = TranslationHelper.GetTextByTranslationKey("message.order.productDiscounts", lang, translations);
+            string langProductMargin = TranslationHelper.GetTextByTranslationKey("message.products.margin", lang, translations);
+            string langPercentage = TranslationHelper.GetTextByTranslationKey("message.products.percentage", lang, translations);
+            string langGroup = TranslationHelper.GetTextByTranslationKey("message.products.percentage", lang, translations);
+            string langFixedProductPrices = TranslationHelper.GetTextByTranslationKey("message.pricesInfo.fixedProductsRate", lang, translations);
+            string langFixedHourRates = TranslationHelper.GetTextByTranslationKey("message.pricesInfo.fixedHoursRate", lang, translations);
+            string langCurrentPrice = TranslationHelper.GetTextByTranslationKey("message.servicecontract.currentprice", lang, translations);
+            string langOriginalPrice = TranslationHelper.GetTextByTranslationKey("message.servicecontract.originalprice", lang, translations);
+            string langFixedPriceAgreement = TranslationHelper.GetTextByTranslationKey("message.servicecontract.fixedpriceagreement", lang, translations);
+            string langOrderType = TranslationHelper.GetTextByTranslationKey("message.order.orderType", lang, translations);
+            string langAddon = TranslationHelper.GetTextByTranslationKey("message.orderOverview.addon", lang, translations);
+            string langYes = TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, translations);
+            string langNo = TranslationHelper.GetTextByTranslationKey("message.common.no", lang, translations);
+
+            List<ServiceContractHistory> histories = new List<ServiceContractHistory>();
+            if (id > 0)
+            {
+                var dbAuditLog = await _dbAuditLogRepo.GetMultiple(x => x.TableName == "ServiceContract" && x.RecordId == id);
+                if (dbAuditLog != null && dbAuditLog.Any())
+                {
+                    // From Earning and Discount History
+                    var earningAndDiscountHistories = await _serviceContractEarningAndDiscountHistoryManipulations.GetMultiple(x => x.ServiceContractId == id);
+
+                    foreach (var earningAndDiscountHistory in earningAndDiscountHistories)
+                    {
+                        User updatedBy = alUsers.FirstOrDefault(x => x.Id == earningAndDiscountHistory.UserId);
+
+                        string oldValues = string.Empty;
+                        string newValues = string.Empty;
+
+                        List<string> listOldNames = new List<string>();
+                        if (!string.IsNullOrEmpty(earningAndDiscountHistory.BeforeGroupIds))
+                        {
+                            var oldGroups = JsonConvert.DeserializeObject<List<string>>(earningAndDiscountHistory.BeforeGroupIds);
+                            foreach (string oldGroup in oldGroups)
+                            {
+                                if (earningAndDiscountHistory.ModuleType == "product")
+                                {
+                                    var productObj = allProductEarningGroups.FirstOrDefault(x => x.Id == Convert.ToInt32(oldGroup));
+                                    if (productObj != null) listOldNames.Add(productObj.Name);
+                                }
+                                else // Hour
+                                {
+                                    var hourObj= allWorkType.FirstOrDefault(x => x.Id == Convert.ToInt32(oldGroup));
+                                    if (hourObj != null) listOldNames.Add(hourObj.Name);
+                                }
+                                
+                            }
+                            oldValues = $"{string.Join(", ", listOldNames.ToArray())} ({earningAndDiscountHistory.BeforePercentageValue})";
+                        }
+
+                        
+                        List<string> listNewNames = new List<string>();
+                        if (!string.IsNullOrEmpty(earningAndDiscountHistory.GroupIds))
+                        {
+                            var newGroups = JsonConvert.DeserializeObject<List<string>>(earningAndDiscountHistory.GroupIds);
+                            foreach (string newGroup in newGroups)
+                            {
+                                if (earningAndDiscountHistory.ModuleType == "product")
+                                {
+                                    var productObj = allProductEarningGroups.FirstOrDefault(x => x.Id == Convert.ToInt32(newGroup));
+                                    if (productObj != null) listNewNames.Add(productObj.Name);
+                                }
+                                else // Hour
+                                {
+                                    var hourObj = allWorkType.FirstOrDefault(x => x.Id == Convert.ToInt32(newGroup));
+                                    if (hourObj != null) listNewNames.Add(hourObj.Name);
+                                }
+                            }
+                            newValues = $"{string.Join(", ", listNewNames.ToArray())} ({earningAndDiscountHistory.PercentageValue})";
+                        }
+
+                        ServiceContractHistory recordHistory = new ServiceContractHistory();
+                        recordHistory.RecordId = earningAndDiscountHistory.ServiceContractEarningAndDiscountHistoryId;
+                        recordHistory.UpdatedOn = earningAndDiscountHistory.DateTime;
+                        recordHistory.UpdatedBy = earningAndDiscountHistory.UserId;
+                        recordHistory.UpdatedByName = updatedBy != null ? updatedBy.Name : string.Empty;
+                        recordHistory.PropertyOldValue = !string.IsNullOrEmpty(oldValues) ? oldValues : "--";
+                        recordHistory.PropertyNewValue = !string.IsNullOrEmpty(newValues) ? newValues : "--";
+
+                        string eadType = "--";
+                        if (earningAndDiscountHistory.ModuleType == "product" && earningAndDiscountHistory.EarningOrDiscountType == "discount") eadType = langProductDiscount;
+                        else if (earningAndDiscountHistory.ModuleType == "product" && earningAndDiscountHistory.EarningOrDiscountType == "margin") eadType = langProductMargin;
+                        else if (earningAndDiscountHistory.ModuleType == "hour" && earningAndDiscountHistory.EarningOrDiscountType == "discount") eadType = langHourDiscount;
+
+                        if (earningAndDiscountHistory.Action == "create")
+                        {
+                            recordHistory.Comments = $"<b>{eadType}</b>   added   <b>{recordHistory.PropertyNewValue}</b>";
+                        }
+                        else if (earningAndDiscountHistory.Action == "update")
+                        {
+                            recordHistory.Comments = $"<b>{eadType}</b>   updated   from   <b>{recordHistory.PropertyOldValue}</b>   to   <b>{recordHistory.PropertyNewValue}</b>";
+                        }
+                        else
+                        {
+                            recordHistory.Comments = $"<b>{eadType}</b>   removed   <b>{recordHistory.PropertyNewValue}</b>";
+                        }
+                        histories.Add(recordHistory);
+                    }
+
+                    // From Hour Pricing
+                    var hourPricingHistories = await _serviceContractHourPricingHistoryManipulations.GetMultiple(x => x.ServiceContractId == id);
+
+                    foreach (var hourPricingHistory in hourPricingHistories)
+                    {
+                        User updatedBy = alUsers.FirstOrDefault(x => x.Id == hourPricingHistory.UserId);
+
+                        string hpType = "--";
+                        string oldValues = string.Empty;
+                        string newValues = string.Empty;
+
+                        if (hourPricingHistory.ProductId != null) // Product
+                        {
+                            var product = allProducts.FirstOrDefault(x => x.Id == hourPricingHistory.ProductId);
+                            if (product != null)
+                            {
+                                oldValues = $"{product.Number}-{product.Name} | {langCurrentPrice}: {hourPricingHistory.BeforeSalePrice} | {langOriginalPrice}: {hourPricingHistory.BeforeOriginalPrice}";
+                                newValues = $"{product.Number}-{product.Name} | {langCurrentPrice}: {hourPricingHistory.SalePrice} | {langOriginalPrice}: {hourPricingHistory.OriginalPrice}";
+                            }
+                            hpType = langFixedProductPrices;
+                        }
+                        else if (hourPricingHistory.WorkTypeId != null) //Worktype
+                        {
+                            var worktype = allWorkType.FirstOrDefault(x => x.Id == (int)hourPricingHistory.WorkTypeId);
+                            if (worktype != null)
+                            {
+                                oldValues = $"{worktype.Name} | {langCurrentPrice}: {hourPricingHistory.BeforeSalePrice} | {langOriginalPrice}: {hourPricingHistory.BeforeOriginalPrice}";
+                                newValues = $"{worktype.Name} | {langCurrentPrice}: {hourPricingHistory.SalePrice} | {langOriginalPrice}: {hourPricingHistory.OriginalPrice}";
+                            }
+                            hpType = langFixedHourRates;
+                        }
+
+                        ServiceContractHistory recordHistory = new ServiceContractHistory();
+                        recordHistory.RecordId = hourPricingHistory.ServiceContractHourPricingHistoryId;
+                        recordHistory.UpdatedOn = hourPricingHistory.DateTime;
+                        recordHistory.UpdatedBy = hourPricingHistory.UserId;
+                        recordHistory.UpdatedByName = updatedBy != null ? updatedBy.Name : string.Empty;
+                        recordHistory.PropertyOldValue = !string.IsNullOrEmpty(oldValues) ? oldValues : "--";
+                        recordHistory.PropertyNewValue = !string.IsNullOrEmpty(newValues) ? newValues : "--";
+
+                        if (hourPricingHistory.Action == "create")
+                        {
+                            recordHistory.Comments = $"<b>{hpType}</b>   added   <b>{recordHistory.PropertyNewValue}</b>";
+                        }
+                        else if (hourPricingHistory.Action == "update")
+                        {
+                            recordHistory.Comments = $"<b>{hpType}</b>   updated   <br/>from   <b>{recordHistory.PropertyOldValue}</b>   <br/>to   <b>{recordHistory.PropertyNewValue}</b>";
+                        }
+                        else
+                        {
+                            recordHistory.Comments = $"<b>{hpType}</b>   removed   <b>{recordHistory.PropertyNewValue}</b>";
+                        }
+                        histories.Add(recordHistory);
+                    }
+
+                    // From Fixed Price Agreement
+                    var fixedPriceAgreementHistories = await _serviceContractFixedPriceAgreementHistoryManipulations.GetMultiple(x => x.ServiceContractId == id);
+
+                    foreach (var fixedPriceAgreementHistory in fixedPriceAgreementHistories)
+                    {
+                        User updatedBy = alUsers.FirstOrDefault(x => x.Id == fixedPriceAgreementHistory.UserId);
+                        var product = allProducts.FirstOrDefault(x => x.Id == fixedPriceAgreementHistory.ProductId);
+                        var ordertype = allOrderType.FirstOrDefault(x => x.Id == fixedPriceAgreementHistory.OrderType);
+                        var beforeOrdertype = allOrderType.FirstOrDefault(x => x.Id == fixedPriceAgreementHistory.BeforeOrderType);
+
+                        string oldValues = string.Empty;
+                        string newValues = string.Empty;
+
+                        oldValues = $"{product.Number}-{product.Name} | {langOrderType}: {beforeOrdertype?.Name} | {langCurrentPrice}: {fixedPriceAgreementHistory.BeforeCurrentPrice} | {langOriginalPrice}: {fixedPriceAgreementHistory.BeforeOriginalPrice} | {langAddon}: {(fixedPriceAgreementHistory.BeforeAddon == true ? langYes : langNo)}";
+                        newValues = $"{product.Number}-{product.Name} | {langOrderType}: {ordertype?.Name} | {langCurrentPrice}: {fixedPriceAgreementHistory.CurrentPrice} | {langOriginalPrice}: {fixedPriceAgreementHistory.OriginalPrice} | {langAddon}: {(fixedPriceAgreementHistory.Addon == true ? langYes : langNo)}";
+
+                        ServiceContractHistory recordHistory = new ServiceContractHistory();
+                        recordHistory.RecordId = fixedPriceAgreementHistory.ServiceContractFixedPriceAgreementId;
+                        recordHistory.UpdatedOn = fixedPriceAgreementHistory.DateTime;
+                        recordHistory.UpdatedBy = fixedPriceAgreementHistory.UserId;
+                        recordHistory.UpdatedByName = updatedBy != null ? updatedBy.Name : string.Empty;
+                        recordHistory.PropertyOldValue = !string.IsNullOrEmpty(oldValues) ? oldValues : "--";
+                        recordHistory.PropertyNewValue = !string.IsNullOrEmpty(newValues) ? newValues : "--";
+
+                        if (fixedPriceAgreementHistory.Action == "create")
+                        {
+                            recordHistory.Comments = $"<b>{langFixedPriceAgreement}</b>   added   <b>{recordHistory.PropertyNewValue}</b>";
+                        }
+                        else if (fixedPriceAgreementHistory.Action == "update")
+                        {
+                            recordHistory.Comments = $"<b>{langFixedPriceAgreement}</b>   updated   <br/>from   <b>{recordHistory.PropertyOldValue}</b>   <br/>to   <b>{recordHistory.PropertyNewValue}</b>";
+                        }
+                        else
+                        {
+                            recordHistory.Comments = $"<b>{langFixedPriceAgreement}</b>   removed   <b>{recordHistory.PropertyNewValue}</b>";
+                        }
+                        histories.Add(recordHistory);
+                    }
+
+                    // From DBAuditLog
+                    foreach (var auditLog in dbAuditLog)
+                    {
+                        User updatedBy = alUsers.FirstOrDefault(x => x.Id == auditLog.UserId);
+
+                        ServiceContractHistory recordHistory = new ServiceContractHistory();
+                        recordHistory.Id = auditLog.Id;
+                        recordHistory.RecordId = auditLog.RecordId;
+                        recordHistory.UpdatedOn = auditLog.DateOn;
+                        recordHistory.UpdatedBy = auditLog.UserId;
+                        recordHistory.UpdatedByName = updatedBy != null ? updatedBy.Name : string.Empty;
+                        recordHistory.PropertyName = auditLog.PropertyName;
+                        recordHistory.PropertyOldValue = !string.IsNullOrEmpty(auditLog.OldValueName) ? auditLog.OldValueName : "--";
+                        recordHistory.PropertyNewValue = !string.IsNullOrEmpty(auditLog.NewValueName) ? auditLog.NewValueName : "--";
+
+                        switch (auditLog.PropertyName)
+                        {
+                            case "Status":
+                                if (!string.IsNullOrEmpty(auditLog.OldValueName))
+                                {
+                                    if (auditLog.OldValueName == "1") recordHistory.PropertyOldValue = langStatusActive;
+                                    else if (auditLog.OldValueName == "2") recordHistory.PropertyOldValue = langStatusEnded;
+                                    else recordHistory.PropertyOldValue = langStatusInactive;
+                                }
+                                if (!string.IsNullOrEmpty(auditLog.NewValueName))
+                                {
+                                    if (auditLog.NewValueName == "1") recordHistory.PropertyNewValue = langStatusActive;
+                                    else if (auditLog.NewValueName == "2") recordHistory.PropertyNewValue = langStatusEnded;
+                                    else recordHistory.PropertyNewValue = langStatusInactive;
+                                }
+                                break;
+
+                            case "Months":
+                                if (!string.IsNullOrEmpty(auditLog.OldValueName))
+                                {
+                                    List<string> oldMonthsValue = new List<string>();
+                                    var oldMonths = JsonConvert.DeserializeObject<List<string>>(auditLog.OldValueName);
+                                    foreach(string month in oldMonths)
+                                    {
+                                        oldMonthsValue.Add(LanguageTranslatorService.GetMonthName(Convert.ToInt32(month), lang));
+                                    }
+                                    recordHistory.PropertyOldValue = string.Join(", ", oldMonthsValue.ToArray());
+                                }
+                                if (!string.IsNullOrEmpty(auditLog.NewValueName))
+                                {
+                                    List<string> newMonthsValue = new List<string>();
+                                    var newMonths = JsonConvert.DeserializeObject<List<string>>(auditLog.NewValueName);
+                                    foreach (string month in newMonths)
+                                    {
+                                        newMonthsValue.Add(LanguageTranslatorService.GetMonthName(Convert.ToInt32(month), lang));
+                                    }
+                                    recordHistory.PropertyNewValue = string.Join(", ", newMonthsValue.ToArray());
+                                }
+                                break;
+                        }
+
+                        recordHistory.Comments = $"<b>{auditLog.PropertyName}</b>   updated from   <b>{recordHistory.PropertyOldValue}</b>   to   <b>{recordHistory.PropertyNewValue}</b>";
+                        histories.Add(recordHistory);
+                    }
+                }
+            }
+            histories = histories.OrderByDescending(x => x.UpdatedOn).ToList();
+            return histories;
         }
 
         private async Task<int> GetNextServiceContractNumber()
