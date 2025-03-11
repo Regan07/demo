@@ -8837,6 +8837,9 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? BeforeOriginalPrice { get; set; }
         public virtual decimal? OriginalPrice { get; set; }
+
+        public virtual bool? BeforeAddon { get; set; }
+        public virtual bool? Addon { get; set; }
         public virtual string Action { get; set; }
         public virtual int? UserId { get; set; }
         public virtual DateTime? DateTime { get; set; }
@@ -8885,6 +8888,30 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CurrentIndex { get; set; }
         public virtual int? ContractPercentage { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractHourPricing table.
+    /// </summary>
+    [Table("ServiceContractEarningAndDiscountHistory", Schema = "dbo")]
+    public partial class ServiceContractEarningAndDiscountHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual int ServiceContractEarningAndDiscountHistoryId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string BeforeGroupIds { get; set; }
+        public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforePercentageValue { get; set; }
+        public virtual decimal? PercentageValue { get; set; }
+        public virtual string Action { get; set; }
+        public virtual int? UserId { get; set; }
+        public virtual DateTime? DateTime { get; set; }
     }
 
     [Table("ChecklistComment", Schema = "dbo")]
