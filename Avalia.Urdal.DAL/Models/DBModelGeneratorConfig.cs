@@ -8631,6 +8631,7 @@ namespace Avalia.Urdal.DAL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? CurrentIndex { get; set; }
         public virtual int? ContractPercentage { get; set; }
+        public virtual string OrderDescription { get; set; }
     }
 
     /// <summary>
