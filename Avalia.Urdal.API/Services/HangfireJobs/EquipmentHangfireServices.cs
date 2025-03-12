@@ -649,6 +649,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                 }
 
+                // Order rented
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.rentedOutOrder", lang, translations); // serviceinterval
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
                 var totalColumncount = columnIndex;
 
                 // loop the equipments
@@ -1024,6 +1029,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     }
                                 }
                             }
+
+                            // Order rented
+                            string[] orderRentedText = new string[] { item.RentedOrderNumber > 0 ? $"#{item.RentedOrderNumber}" : "", item.RentedOrderCustomerName, item.RentedOrderYourReference };
+                            orderRentedText = orderRentedText.Where(x => !string.IsNullOrEmpty(x)).ToArray();
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = string.Join(" - ", orderRentedText);
+                            columnIndex++;
                         }
                     }
 
