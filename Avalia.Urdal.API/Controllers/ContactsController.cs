@@ -256,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
                 await _contactServices.CreateOrUpdateCustomerPortalUser(newObj);
             }
 
-            await UpdateDefaultListItem(newObj);
+            await _contactServices.UpdateDefaultListItem(newObj);
 
             return newObj;
         }
@@ -270,7 +270,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _dBRepository.Update(contactObj);
 
-                await UpdateDefaultListItem(newObj);
+                await _contactServices.UpdateDefaultListItem(newObj);
 
                 var customerObj = await customerRepo.GetSingle(x => x.Name == (newObj.FirstName + " " +newObj.LastName));
                 if (customerObj != null && customerObj.IsPrivateCustomer == true)
@@ -362,7 +362,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = constructPaginationParams(paginationRequest);
             var items = await dBProcedureRepository.PaginateContacts(parameters);
 
-            var filePath = await ConstructXlsx(items);
+            var filePath = await _contactServices.ExportAsXlsx(items);
             return Path.GetFileName(filePath);
         }
 
@@ -391,7 +391,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        await importContactsFromExcel(fullPath);
+                        await _contactServices.ImportContactsFromExcel(fullPath);
                     }
                 }
             }
@@ -425,7 +425,7 @@ namespace Avalia.Urdal.API.Controllers
             if (ids != null && ids.ids != null)
             {
                 var contacts = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-                if (contacts != null && contacts.Count() > 0)
+                if (contacts != null && contacts.Any())
                 {
                     foreach (var contact in contacts)
                     {
@@ -444,295 +444,6 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(Contact obj)
-        {
-            if (obj.IsMain == true)
-            {
-                var allRecords = await _dBRepository.GetMultiple(x => x.Customer_Id == obj.Customer_Id && x.IsMain == true);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsMain).ToLower(), false);
-                        await _dBRepository.Update(item, param);
-                    }
-                }
-            }
-        }
-
-        private async Task<string> ConstructXlsx(IEnumerable<ContactPaginationModel> contacts)
-        {
-            var lang = _authServices.GetSystemLang();
-            var translations = await _translationRepository.GetAll();
-
-            // var internalApprovalList = await _approvalHistoryRepository.GetAll();
-            // var usersList = await _userDBRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Contacts_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            FileInfo file = new FileInfo(filePath);
-
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                // add a new worksheet to the empty workbook
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Contacts");
-                int row = 1;
-                worksheet.Cells[$"A{row}"].Value = "Id"; // "Serial Number";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"B{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.customNumber", lang, translations);
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerName", lang, translations);
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.firstname", lang, translations);
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.lastname", lang, translations);
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"F{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.contact.title", lang, translations);
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"G{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"H{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"I{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.note", lang, translations);
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                
-                worksheet.Cells[$"J{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations);
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-
-                worksheet.Cells[$"K{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.getInvoiceCopy", lang, translations);
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-
-                worksheet.Cells[$"L{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.isMain", lang, translations);
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-
-
-                if (contacts != null && contacts.Any())
-                {
-                    foreach (var contact in contacts)
-                    {
-                        row++;
-                        worksheet.Cells[$"A{row}"].Value = contact.Id;
-                        worksheet.Cells[$"B{row}"].Value = contact.Custom_Number; // customer number
-                        worksheet.Cells[$"C{row}"].Value = contact.Customer_Name;
-
-                        worksheet.Cells[$"D{row}"].Value = contact.FirstName ?? string.Empty;
-                        worksheet.Cells[$"E{row}"].Value = contact.LastName ?? string.Empty;
-                        
-                        worksheet.Cells[$"F{row}"].Value = contact.Title ?? string.Empty;
-
-                        worksheet.Cells[$"G{row}"].Value = contact.Email ?? string.Empty;
-
-                        var phoneDialCode = !string.IsNullOrEmpty(contact.Phone_Dialcode) ? contact.Phone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE;
-                        var phoneWithDialCode = string.Empty;
-                        if (!string.IsNullOrEmpty(contact.MobilePhone))
-                        {
-                            phoneWithDialCode = phoneDialCode + " " + contact.MobilePhone;
-                        }
-
-                        worksheet.Cells[$"H{row}"].Value = phoneWithDialCode;
-
-                        worksheet.Cells[$"I{row}"].Value = contact.Note ?? string.Empty;
-                        worksheet.Cells[$"J{row}"].Value = contact.IsActive ?? false;
-                        worksheet.Cells[$"K{row}"].Value = contact.GetInvoiceCopy ?? false;
-                        worksheet.Cells[$"L{row}"].Value = contact.IsMain ?? false;
-                    }
-                }
-
-                for (int i = 1; i <= 9; i++)
-                {
-                    worksheet.Column(i).AutoFit();
-                }
-                package.Save(); //Save the workbook.
-            }
-            return filePath;
-        }
-
-
-        public async Task importContactsFromExcel(string filePath)
-        {
-            var projects = await ExtractContactsFromExcel(filePath);
-            await importContacts(projects);
-        }
-
-        private async Task<List<Contact>> ExtractContactsFromExcel(string filePath)
-        {
-            List<Contact> models = new List<Contact>();
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                var workSheet = package.Workbook.Worksheets[0];
-                var cells = workSheet.Cells;
-                bool read = true;
-                int row = 1;//start from the 2nd row
-
-                var allCustomers = await _customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModelWithNameAndCustomNumber>();
-
-                while (read)
-                {
-                    row++;
-                    Contact model = new Contact();
-
-
-                    var columnIndex = 0;
-
-                    // A
-                    model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text); ;
-                    columnIndex++;
-
-                    // B
-                    {
-                        // Name
-                        var customerNumber = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        if (customerNumber > 0)
-                        {
-                            var customerObj = allCustomers.FirstOrDefault(x => x.Custom_Number == customerNumber);
-                            model.Customer_Id = (customerObj?.Id) ?? 0;
-                        }
-                        columnIndex++;
-                    }
-
-
-                    // C
-                    {
-                        // Name
-                        if ((model.Customer_Id == 0))
-                        {
-                            var customerName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            if (!string.IsNullOrEmpty(customerName))
-                            {
-                                var customerObj = allCustomers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == customerName.ToLower());
-                                model.Customer_Id = (customerObj?.Id) ?? 0;
-                            }
-                        }
-                        columnIndex++;
-                    }
-
-                    // D
-                    model.FirstName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                    columnIndex++;
-
-
-                    // E
-                    model.LastName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                    columnIndex++;
-
-                    // F
-                    model.Title = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                    columnIndex++;
-
-                    // G
-                    model.Email = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                    columnIndex++;
-
-                    // H
-                    var phoneWithDialCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                    var phoneNumberModel = CommonHelper.SplitPhoneNumber(phoneWithDialCode);
-                    if (phoneNumberModel != null)
-                    {
-                        model.Phone_Dialcode = phoneNumberModel.DialCode;
-                        model.MobilePhone = phoneNumberModel.PhoneNumber;
-                    }
-                    else
-                    {
-                        model.MobilePhone = phoneWithDialCode;
-                    }
-                    columnIndex++;
-
-
-                    // I
-                    model.Note = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                    columnIndex++;
-
-                    // J
-                    model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    columnIndex++;
-
-                    // K
-                    model.GetInvoiceCopy = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    columnIndex++;
-
-
-                    // K
-                    model.IsMain = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    columnIndex++;
-
-
-                    if ((!string.IsNullOrEmpty(model.FirstName) || !string.IsNullOrEmpty(model.LastName)) && model.Customer_Id > 0)
-                    {
-                        models.Add(model);
-                    }
-                    else
-                    {
-                        if (string.IsNullOrEmpty(model.FirstName) && string.IsNullOrEmpty(model.LastName))
-                        {
-                            read = false;
-                        }
-                    }
-
-                }
-            }
-            return models;
-
-        }
-
-        private async Task importContacts(IEnumerable<Contact> contacts)
-        {
-            var existingObjs = await _dBRepository.GetAll();
-            List<Contact> resultSet = new List<Contact>();
-            foreach (var item in contacts)
-            {
-                try
-                {
-                    Contact existingObj = new Contact();
-                    if (item.Id > 0)
-                    {
-                        existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
-                        if (existingObj == null)
-                        {
-                            existingObj.Id = 0;
-                        }
-                    }
-                    
-                    existingObj.Customer_Id = item.Customer_Id;
-                    existingObj.FirstName = item.FirstName;
-                    existingObj.LastName = item.LastName;
-                    existingObj.Title = item.Title;
-                    existingObj.Email = item.Email;
-                    existingObj.Phone_Dialcode = item.Phone_Dialcode;
-                    existingObj.MobilePhone = item.MobilePhone;
-                    existingObj.Note = item.Note;
-                    existingObj.IsActive = item.IsActive;
-                    existingObj.GetInvoiceCopy = item.GetInvoiceCopy;
-                    existingObj.IsMain = item.IsMain;
-
-                    if (existingObj.Id == 0)
-                    {
-                        existingObj = await _dBRepository.Add(existingObj);
-                    }
-                    else
-                    {
-                        existingObj = await _dBRepository.Update(existingObj);
-                    }
-
-                    await UpdateDefaultListItem(existingObj);
-
-                    resultSet.Add(existingObj);
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception(ex.Message);
-                }
             }
         }
     }
