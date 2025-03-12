@@ -23,6 +23,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class ChecklistBackgroundJobScheduleCanelModel
     {
+        public List<string> Action { get; set; }
         public string ChecklistId { get; set; }
         public string FieldUniqueId { get; set; }
     }

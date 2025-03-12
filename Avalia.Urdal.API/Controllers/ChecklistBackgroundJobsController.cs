@@ -55,7 +55,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             var userId = authServices.GetUserId();
             var dbName = authServices.GetDbName();
-            await checklistBackgroundJobHangfireServices.DeleteExistingBackgroundJobs(dbName, model.ChecklistId, model.FieldUniqueId);
+            if (model.Action != null && model.Action.Any())
+            {
+                foreach (var  action in model.Action)
+                {
+
+                    await checklistBackgroundJobHangfireServices.DeleteExistingBackgroundJobs(dbName, model.ChecklistId, model.FieldUniqueId, action);
+                }
+            }
 
             return Ok();
         }

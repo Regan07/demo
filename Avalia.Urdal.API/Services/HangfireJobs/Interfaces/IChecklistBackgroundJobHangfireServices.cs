@@ -9,6 +9,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.Interfaces
     public interface IChecklistBackgroundJobHangfireServices
     {
         Task<int> EnqueueBackgroundJob(ChecklistBackgroundJobScheduleModel view, int userId, string dbName);
-        Task DeleteExistingBackgroundJobs(string dbName, string checklistId, string fieldUniqueId);
+        Task DeleteExistingBackgroundJobs(string dbName, string checklistId, string fieldUniqueId, string action);
     }
 }
