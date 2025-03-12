@@ -2722,13 +2722,26 @@ namespace Avalia.Urdal.API.Services
             ServiceContract serviceContractObj = null;
             if (from_module == "servicecontracts" || obj.ServiceContractId > 0)
             {
-                var servicecontract = await _serviceContractRepository.GetById((int)obj.ServiceContractId);
+                var servicecontract = await _serviceContractRepository.GetById(obj.ServiceContractId ?? 0);
                 if (servicecontract != null)
                 {
+                    bool fixedPriceOrder = servicecontract.FixedPriceAgreement ?? false;
+                    var fixedPriceProducts = await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == servicecontract.Id && x.OrderType == obj.Type_Id);
+                    if (fixedPriceProducts.Any())
+                    {
+                        var addonProducts = fixedPriceProducts.Where(x => x.Addon == true).ToList();
+                        int fixedPriceCount = fixedPriceProducts.Count();
+                        int addonCount = addonProducts.Count;
+                        fixedPriceOrder = !(fixedPriceCount == addonCount);
+                    } else
+                    {
+                        fixedPriceOrder = false;
+                    }
+
                     serviceContractObj = servicecontract;
                     obj.IsHourlyBased = servicecontract.IsHourlyBased;
                     obj.HasFixedPrice = servicecontract.HasFixedPrice;
-                    obj.IsFixedPriceOrder = servicecontract.FixedPriceAgreement;
+                    obj.IsFixedPriceOrder = fixedPriceOrder;
                     wasAddedFromServiceContract = true;
                 }
             }
@@ -2807,7 +2820,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                     List<OrderOverview> orderOverviews = await _orderOverviewServices.AddProductsToOrderFromServiceContract((int)newObj.ServiceContractId, newObj.Id, allProducts.ToList(), userId);
-                    await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews);
+                    if ((bool)newObj.IsFixedPriceOrder) await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews, true);
 
                     // recalculate
                     var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == newObj.Id);
@@ -2815,6 +2828,23 @@ namespace Avalia.Urdal.API.Services
                     if (fixedPriceRow != null)
                     {
                         await _orderOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
+                    }
+                }
+
+                // add service contract related equipments to order
+                if (serviceContractObj != null)
+                {
+                    var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+
+                    if (equipments.Any())
+                    {
+                        foreach(var equipment in equipments)
+                        {
+                            OrderEquipment orderEquipment = new OrderEquipment();
+                            orderEquipment.Order_Id = newObj.Id;
+                            orderEquipment.Equipment_Id = equipment.Id;
+                            orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+                        }
                     }
                 }
             }
@@ -3106,6 +3136,19 @@ namespace Avalia.Urdal.API.Services
 
                         await CloneEarningAndDiscountsFromCustomer(order.Id, order.CustomerId);
                         await CloneFixedPricingFromCustomerIntoOrder(order.Id, order.CustomerId);
+                        break;
+                    case "invoiceto":
+                        Customer invoiceToObj = await _customersRepository.GetById(order.InvoiceTo);
+
+                        if (invoiceToObj != null)
+                        {
+                            order.HasFixedPrice = invoiceToObj.HasFixedPrice;
+                            order.IsHourlyBased = invoiceToObj.IsHourlyBased;
+                            await _ordersRepository.Update(order);
+                        }
+
+                        await CloneEarningAndDiscountsFromCustomer(order.Id, order.InvoiceTo);
+                        await CloneFixedPricingFromCustomerIntoOrder(order.Id, order.InvoiceTo);
                         break;
                 }
             }

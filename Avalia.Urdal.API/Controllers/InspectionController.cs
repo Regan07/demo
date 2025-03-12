@@ -143,6 +143,10 @@ namespace Avalia.Urdal.API.Controllers
                         result.UserHavePermissionOnEquipmentCategory = true;
                     }
                 }
+            } 
+            else
+            {
+                result.UserHavePermissionOnEquipmentCategory = true;
             }
 
             result.AttachmentsCount = await moduleAttachmentFileRepository.GetTotalCount(x => x.Record_Id == id && x.Module_Id == (int)ModuleIdConstants.INSPECTION);
@@ -456,6 +460,11 @@ namespace Avalia.Urdal.API.Controllers
 
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
 
+            if(string.IsNullOrEmpty(obj.ControlNumber))
+            {
+                throw new Exception("Inspection can't be created with empty number!");
+            }
+
             // sync to sharepoint
             obj = await _moduleFolderServices.SyncInspectionFolder(obj);
             Contact contact = null;
@@ -728,24 +737,35 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (havingDefects) // One or more checklist has defects
                     {
-                        var isAllDefectsApproved = inspectionChecklists.All(x => x.DefectCounts == x.DefectsApproved);
-                        if (havingDefects3 && !isAllDefectsApproved)
+                        if (havingDefects3)
                         {
-                            inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
-                        }
-                        else if (havingDefects3 && isAllDefectsApproved)
-                        {
-                            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                            var isAllDefectsApproved = inspectionChecklists.All(x => x.DefectCounts == x.DefectsApproved);
+                            if (isAllDefectsApproved)
+                            {
+                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                            }
+                            else
+                            {
+                                inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                            }
                         }
                         else if (havingDefects2)
                         {
                             inspectionStatus = Constants.INSPECTION_STATUS_APPROVED_WITH_REMARKS;
 
                             int defectsSolvedCountFor2 = inspectionChecklists.Sum(x => x.Defects2Approved ?? 0);
-
                             if(defectsSolvedCountFor2 > 0)
                             {
-                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                var isAllDefectsApproved = inspectionChecklists.All(x => (x.Defect2TotalCount ?? 0) == defectsSolvedCountFor2);
+
+                                if (isAllDefectsApproved)
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                                }
+                                else
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                }
                             }
                         }
                     }

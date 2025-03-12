@@ -2025,3 +2025,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'copyRowComments', N'Do you want to copy product comments to the supplier order?', N'Vil du kopiere produkt kommentarer til leverandørordre?', N'Do you want to copy product comments to the supplier order?', N'Do you want to copy product comments to the supplier order?')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'shopifyDescription')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'shopifyDescription', N'Shopify description', N'Shopify description', N'Shopify description', N'Shopify description')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'skipPrint')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'skipPrint', N'Skip print', N'Skjul print', N'Skip print', N'Skip print')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'activeInShopify')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'activeInShopify', N'Active in shopify', N'Active in shopify', N'Active in shopify', N'Active in shopify')
+END;

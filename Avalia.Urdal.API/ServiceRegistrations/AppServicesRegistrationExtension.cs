@@ -75,6 +75,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
             services.AddScoped<IBoligmappaServices, BoligmappaServices>();
+            services.AddScoped<IStralforsServices, StralforsServices>();
             services.AddScoped<IUserAccessService, UserAccessService>();
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             services.AddScoped<ISharePointTokenServices, SharePointTokenServices>();
@@ -206,6 +207,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ITurnOverReportServices, TurnOverReportServices>();
             services.AddScoped<IFactoringServices, FactoringServices>();
             services.AddScoped<IXledgerServices, XledgerServices>();
+            services.AddScoped <IChecklistBackgroundJobHangfireServices, ChecklistBackgroundJobHangfireServices>();
 
             services.AddScoped<IShopifyHelperServices, ShopifyHelperServices>();
             services.AddScoped<IShopifyIncomingCustomerServices, ShopifyIncomingCustomerServices>();

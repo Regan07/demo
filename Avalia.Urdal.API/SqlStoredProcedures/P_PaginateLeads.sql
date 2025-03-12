@@ -118,8 +118,8 @@ BEGIN
 							AND (@cites = '''' OR ([Lead].City IN (SELECT value FROM OPENJSON(@cites))))
 							AND ((@zipfrom = 0 AND @zipto = 0) OR 
 								(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) >= @zipfrom AND TRY_CAST([Lead].PostCode as int) <= @zipto) OR
-								(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST([Lead].PostCode as int) = @zipfrom) OR
-								(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) = @zipto))
+								(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST([Lead].PostCode as int) >= @zipfrom) OR
+								(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST([Lead].PostCode as int) <= @zipto))
 							AND (
 									(@employeescountfrom = 0 AND @employeescounttill = 0)
 									OR

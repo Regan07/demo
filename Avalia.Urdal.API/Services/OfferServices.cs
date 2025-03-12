@@ -80,6 +80,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IWarehouseServices _warehouseServices;
         private readonly IConfiguration _configuration;
         private readonly IOrderServices _orderServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDBRepository<TextTemplate> _textTemplateRepository;
         private readonly IModuleFolderServices _sharePointFolderServices;
 
@@ -116,6 +117,7 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
+            IOrderOverviewServices orderOverviewServices,
             IModuleFolderServices moduleFolderServices,
             IDocumentManagementServices documentManagementServices,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
@@ -191,6 +193,7 @@ namespace Avalia.Urdal.API.Services
 
             _authServices = authServices;
             _warehouseServices = warehouseServices;
+            _orderOverviewServices = orderOverviewServices;
 
             _configuration = configuration;
             _azureBlobServices = azureBlobServices;
@@ -489,6 +492,8 @@ namespace Avalia.Urdal.API.Services
 
                     if (copySubModuleRecordsSelect.set_cost_as_zero) orderOverview.Net_Price = 0;
 
+                    
+
                     //set the saleaccountId
                     var productObj = await _productsRepository.GetById(orderOverview.Product_Id ?? 0);
                     if (productObj != null)
@@ -514,6 +519,7 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.SaleAccountId = customerSaleTypeObj.SalesAccountId;
                     }
 
+
                     if (orderOverview.IsPackage == true)
                     {
                         // copy it's nested as well!
@@ -521,6 +527,8 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
+                        orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview);
+                        
                         orderOverview = await _orderOverviewRepository.Add(orderOverview);
                     }
                 }
@@ -695,6 +703,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         childItemObj.Net_Price = 0;
                     }
+
+                    childItemObj = _orderOverviewServices.DoAllSummingForOrderOverview(childItemObj);
 
                     await _orderOverviewRepository.Add(childItemObj);
                 }

@@ -67,6 +67,7 @@ BEGIN
 						[Offer].StartDate,  
 						[Offer].EndDate,  
 						[Offer].Customer_Id,  
+						OurReference.Name as OurReference_Name,
 						LeadId,
 						LD.Name as LeadName,
 						CP.Name AS CustomerName,  
@@ -78,6 +79,7 @@ BEGIN
 						[Offer].ChildOrderId,
 						[Offer].DeliveryTime,
 						[Offer].DeliveryTerm,
+						[Offer].InvoiceCurrencyId,
 						OfferType.Name As Type_Name,
 						OfferStatusList.Name As Status_Name,
 						OfferStatusList.Color As Status_Color,
@@ -95,7 +97,9 @@ BEGIN
 								IN (Select OfferBuilding.Building_Id FROM OfferBuilding Where OfferBuilding.Offer_Id = [Offer].Id) FOR JSON AUTO
 							) AS Buildings,
 						(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Ex_Vat,
-						(SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Incl_Vat
+						(SELECT ISNULL(SUM(Price), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
+						(SELECT ISNULL(SUM(Cost), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0)) AS Total_Cost,
+						(SELECT ISNULL(SUM(Cost), 0) FROM  [OfferOrderOverview] WHERE Offer_Id = [Offer].Id AND ([OfferOrderOverview].Parent_Row is null OR [OfferOrderOverview].Parent_Row = 0) AND ([OfferOrderOverview].PackageId is null OR [OfferOrderOverview].PackageId = 0) AND ([OfferOrderOverview].MainPackageId is null OR [OfferOrderOverview].MainPackageId = 0) AND ([OfferOrderOverview].Invoice_Id is not null OR [OfferOrderOverview].Invoice_Id != 0)) AS Total_Invoiced_Cost
 						FROM [Offer]
 						LEFT JOIN  [dbo].Equipment ON 
 						Equipment.Id = (
@@ -108,6 +112,7 @@ BEGIN
 						LEFT JOIN [dbo].[Customer] CP ON CP.Id = [Offer].Customer_Id  
 						LEFT JOIN [dbo].[Lead] LD ON LD.Id = LeadId  
 						LEFT JOIN [dbo].[User] Emp ON Emp.Id = ProjectLead_Id
+						LEFT JOIN [dbo].[User] OurReference ON OurReference.Id = [Offer].Our_Reference
 						LEFT JOIN [dbo].[OfferType] OfferType ON OfferType.Id = [Offer].Type
 						LEFT JOIN [dbo].[OfferStatusList] OfferStatusList ON OfferStatusList.Status = [Offer].Status
 						LEFT JOIN [dbo].[Order] ParentOrder ON ParentOrder.Id = [Offer].ParentOrderId

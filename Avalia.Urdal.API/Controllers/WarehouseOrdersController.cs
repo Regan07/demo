@@ -1137,11 +1137,30 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Contact = contact;
                 }
 
-                var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
-                if (deliverAddress != null)
+                if (warehouseOrderObj.DeliverTo != null && warehouseOrderObj.DeliverTo > 0)
                 {
-                    reportInfo.Delivery_Address = deliverAddress;
+                    var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
+                    if (deliverAddress != null)
+                    {
+                        reportInfo.Delivery_Address = deliverAddress;
+                    } else
+                    {
+                        var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == warehouseOrderObj.DeliverTo);
+                        if (customerAddress != null)
+                        {
+                            var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                            if (defaultAddress != null)
+                            {
+                                reportInfo.Delivery_Address = defaultAddress;
+                            }
+                            else
+                            {
+                                reportInfo.Delivery_Address = customerAddress.FirstOrDefault();
+                            }
+                        }
+                    } 
                 }
+
 
                 var ourConttact = await _userRepo.GetById(warehouseOrderObj.Responsible ?? 0);
                 if (ourConttact != null)

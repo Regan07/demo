@@ -416,7 +416,21 @@ namespace Avalia.Urdal.API.Services
                             costPrice = hourCostMartix.CostPrice;
                         }
                         currentLine.Append(HLT_FileHelper.FormatDecimalWithoutDecimalPlaces(costPrice ?? 0, 10, '0'));
-                        stringBuilder.AppendLine(currentLine.ToString());
+
+                        //Sum kostpris
+                        decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
+                        currentLine.Append(HLT_FileHelper.FormatDecimalWithoutDecimalPlaces(sumCostPrice ?? 0, 13, '0'));
+
+                        //filler, length = 30
+                        currentLine.Append(new string(' ', 30));
+
+                        //carrigae return, length = 1, ascii = 13
+                        currentLine.Append(((char)13).ToString());
+
+                        //new line feeder return, ascii = 10
+                        currentLine.Append(((char)10).ToString());
+
+                        stringBuilder.Append(currentLine.ToString());
                     }
                 }
             }
@@ -1640,40 +1654,41 @@ namespace Avalia.Urdal.API.Services
                             lines.Add(saleAccountLineInvoiceItem);
                         }
 
-                        if(_powerOfficeConfiguration.SyncCostAccountOnInvoice != null && (bool)_powerOfficeConfiguration.SyncCostAccountOnInvoice)
+                        if (_powerOfficeConfiguration.SyncCostAccountOnInvoice != null && (bool)_powerOfficeConfiguration.SyncCostAccountOnInvoice)
                         {
-                            //set cost account line 1
-                            if (item.CostAccountId != null && item.CostAccountId != 0)
+                            if (item.CostAccountId != null && item.CostAccountId != 0 && item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
                             {
-                                OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
+                                //set cost account line 1
+                                {
+                                    OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
 
-                                invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
-                                invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+                                    invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                                    invoiceItem.Description = saleAccountLineInvoiceItem.Description;
 
-                                invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
-                                invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                                long accountCode = item.CostAccountNumber ?? 0;
-                                invoiceItem.AccountCode = accountCode;//
-                                invoiceItem.VatCode = "0";
+                                    invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
+                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                    long accountCode = item.CostAccountNumber ?? 0;
+                                    invoiceItem.AccountCode = accountCode;//
+                                    invoiceItem.VatCode = "0";
 
-                                lines.Add(invoiceItem);
-                            }
+                                    lines.Add(invoiceItem);
+                                }
 
-                            //set cost account line 2
-                            if(item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
-                            {
-                                OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
+                                //set cost account line 2
+                                {
+                                    OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
 
-                                invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
-                                invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+                                    invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                                    invoiceItem.Description = saleAccountLineInvoiceItem.Description;
 
-                                invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
-                                invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                                long accountCode = item.WarehouseCostAccountNumber ?? 0;
-                                invoiceItem.AccountCode = accountCode;//
-                                invoiceItem.VatCode = "0";
+                                    invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
+                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                    long accountCode = item.WarehouseCostAccountNumber ?? 0;
+                                    invoiceItem.AccountCode = accountCode;//
+                                    invoiceItem.VatCode = "0";
 
-                                lines.Add(invoiceItem);
+                                    lines.Add(invoiceItem);
+                                }
                             }
                         }
                     }
@@ -2142,14 +2157,14 @@ namespace Avalia.Urdal.API.Services
         {
             var tenantDomain = _authServices.GetDomain();
 
-            if(tenantDomain == "dfgroup_as")
+            if (tenantDomain == "dfgroup_as")
             {
                 lastInvoiceNumberInDigitool = 10420;
             }
 
             var api = await Authenticate();
             var voucher = new List<OutgoingInvoiceVoucher>();
-            if(tenantDomain == "dfgroup_as")
+            if (tenantDomain == "dfgroup_as")
             {
                 voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo >= lastInvoiceNumberInDigitool && x.InvoiceNo < 30001).ToList();
             }
@@ -2308,7 +2323,7 @@ namespace Avalia.Urdal.API.Services
             var api = await Authenticate();
             var productList = api.Product.Get();
             var poProductId = CommonHelper.ParseStringToLong(product.External_Id);
-            if(poProductId != 0)
+            if (poProductId != 0)
             {
                 var getProduct = productList.FirstOrDefault(x => x.Id == poProductId);
                 if (getProduct != null)
@@ -2342,7 +2357,7 @@ namespace Avalia.Urdal.API.Services
         {
             var api = await Authenticate();
             var poProductId = CommonHelper.ParseStringToLong(product.External_Id);
-            if(poProductId != 0)
+            if (poProductId != 0)
             {
                 var productList = api.Product.Get();
                 var getProduct = productList.FirstOrDefault(x => x.Id == poProductId);

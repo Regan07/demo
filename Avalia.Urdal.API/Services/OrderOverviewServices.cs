@@ -4114,7 +4114,7 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
                         orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
                         orderProduct.Price = fixedPriceAgreementsProduct.CurrentPrice ?? 0;
-                        orderProduct.AddToFixedPriceRow = true;
+                        orderProduct.AddToFixedPriceRow = fixedPriceAgreementsProduct.Addon == true ? false : true;
                         orderProduct = await getProductEarningAndDiscount(orderProduct);
 
                         var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
@@ -5093,6 +5093,8 @@ namespace Avalia.Urdal.API.Services
 
                             // order.StockAdjusted = true;
                             // await _orderOverviewRepository.Update(order);
+
+                            await _syncForIntegrations.OnStock_Update(stockObj.ProductId, 0, 0);
                         }
 
                         await AddProductStockHistory(order, receivedQty * -1, allProducts.ToList());//multiply the qty with -1 to show in minus in history, only for DIGITOOL
