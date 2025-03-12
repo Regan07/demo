@@ -1960,6 +1960,15 @@ namespace Avalia.Urdal.API.Services
             {
                 await _opencartServices.OnStock_UpdateOpencart(productId, whsIdToSyncWithOc);
             }
+            
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                var productObj = await _productsRepository.GetSingle(x => x.Id == productId);
+                if (productObj != null)
+                {
+                    await _shopifyProductServices.UpdateStockValue(productObj);
+                }
+            }
 
             return true;
         }

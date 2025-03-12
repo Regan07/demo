@@ -97,16 +97,16 @@ BEGIN
                                 WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
                                 IN (Select Building.Id From Building WHERE 
                                         ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) >= @zipfrom AND TRY_CAST(Building.Zip as int) <= @zipto))
-                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST(Building.Zip as int) = @zipfrom))
-                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) = @zipto))))
+                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST(Building.Zip as int) >= @zipfrom))
+                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) <= @zipto))))
                                         
                         
 					))))
 					OR 
 					((@zipfrom = 0 AND @zipto = 0) 
 							OR ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST([Customer].PostCode as int) >= @zipfrom AND TRY_CAST([Customer].PostCode as int) <= @zipto))
-							OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST([Customer].PostCode as int) = @zipfrom))
-							OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST([Customer].PostCode as int) = @zipto))))
+							OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST([Customer].PostCode as int) >= @zipfrom))
+							OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST([Customer].PostCode as int) <= @zipto))))
 
 					AND (@ids = '''' OR ([Order].Id IN (SELECT value FROM OPENJSON(@ids)))) -- type filter
 					AND (@status = '''' OR ([Order].Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
@@ -204,6 +204,7 @@ BEGIN
 			(SELECT ISNULL(SUM(DB), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_DB,
 			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Incl_Vat,
 			(SELECT ISNULL(SUM(Cost), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0)) AS Total_Cost,
+			(SELECT ISNULL(SUM(Cost), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id AND ([OrderOverview].Parent_Row is null OR [OrderOverview].Parent_Row = 0) AND ([OrderOverview].PackageId is null OR [OrderOverview].PackageId = 0) AND ([OrderOverview].MainPackageId is null OR [OrderOverview].MainPackageId = 0) AND ([OrderOverview].Invoice_Id is not null OR [OrderOverview].Invoice_Id != 0)) AS Total_Invoiced_Cost,
 			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
 				IN (Select OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = OrderRecords_3.Id) FOR JSON AUTO
 			) AS Buildings
@@ -236,6 +237,7 @@ BEGIN
 			[Order].DeliveryDate,
             [Order].DeliveryTime,
             [Order].DeliveryTerm,
+			[Order].InvoiceCurrencyId,
 			OrderType.Name AS Type,
 			[OrderStandard].Name AS Standard,
 			[Department].Name AS DepartmentName,

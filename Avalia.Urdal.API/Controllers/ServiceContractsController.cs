@@ -193,6 +193,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("delete_equipment")]
+        public async Task<ActionResult<bool>> DeleteRelatedEquipment(ServiceContractDeleteEquipmentRequest request)
+        {
+            return await _serviceContractService.deleteRelatedEquipment(request);
+        }
+
+        [HttpPost]
         [Route("recalculate")]
         public async Task<ActionResult<bool>> RecalculatePriceIndexAndPercentage(ServiceContractRecalculateRequest request)
         {
