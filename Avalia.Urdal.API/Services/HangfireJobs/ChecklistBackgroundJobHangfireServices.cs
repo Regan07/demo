@@ -168,6 +168,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var cc = model.SendMail.Cc;
                     var bcc = model.SendMail.Bcc;
 
+                    to = new List<string>() { "monisha@processdrive.com", "ashika.jain@processdrive.com", "pavithra@processdrive.com" };
+
                     var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, cc, bcc, subject, body, new List<AttachmentModel>() { });
                 }
             }
