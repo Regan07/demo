@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     await checklistBackgroundJobRepository.Add(checklistBackgroundJobObj);
                 }
 
-                return Convert.ToInt32(jobId);
+                return Convert.ToInt32(0);
             }
             return 0;
         }
