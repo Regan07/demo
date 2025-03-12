@@ -106,43 +106,6 @@ namespace Avalia.Urdal.API.Helpers
         public static async Task<string> SendMailByApiKey(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
         {
 
-            body = @"<!DOCTYPE html>
-<html lang='en'>
-<head>
-<meta charset='UTF-8'>
-<meta name='viewport' content='width=device-width, initial-scale=1.0'>
-<title>CLTA Inspection Alert</title>
-</head>
-<body style='margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; background-color: #f4f4f4;'>
-<table role='presentation' cellpadding='0' cellspacing='0' width='100%' style='border-collapse: collapse; background-color: #f4f4f4;'>
-<tr>
-<td align='center' style='padding: 20px 0;'>
-<table role='presentation' cellpadding='0' cellspacing='0' width='600' style='border-collapse: collapse; background-color: #ffffff; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);'>
-<tr>
-<td style='background-color: #0073e6; color: #ffffff; text-align: center; padding: 20px; border-top-left-radius: 8px; border-top-right-radius: 8px;'>
-<h1 style='margin: 0; font-size: 24px;'>CLTA Inspection Alert</h1>
-</td>
-</tr>
-<tr>
-<td style='padding: 30px; color: #333333; line-height: 1.6;'>
-<p><strong>Hi,</strong></p>
-<p>This is a trigger email from the CLITA inspection system.<br><b>High<b> abnormality has been detected during the inspection at:<br><strong>Description:</strong> ${data.Description || 'N/A'} ${data.Where || 'N/A'}</p>
-<p>The abnormal value found is: <span style='color: #d32f2f; font-weight: bold;'>${data.value} degree celsius</span>.</p>
-<p><strong>${data.Why}</strong></p>
-<p>Please take immediate action to address this issue.<br>Thank you,<br>CLITA Inspection Team</p>
-</td>
-</tr>
-<tr>
-<td style='background-color: #f4f4f4; text-align: center; padding: 15px; color: #777777; font-size: 14px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;'>
-<p>This is an automated email. Please do not reply directly to this message.</p>
-</td>
-</tr>
-</table>
-</td>
-</tr>
-</table>
-</body>
-</html>";
             ILoggerManager loggerManager = new LoggerManager();
 
             // Construct payload

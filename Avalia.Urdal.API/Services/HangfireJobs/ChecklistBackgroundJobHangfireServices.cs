@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 using System.Linq;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using Microsoft.SqlServer.Management.XEvent;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -44,11 +45,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var tenant = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
-            if (tenant != null)
+            if (tenant != null && view.Action != null && view.Action.Any())
             {
+                await DeleteExistingBackgroundJobs(dbName, view.ChecklistId, view.FieldUniqueId, view.Action);
+
                 foreach (var action in view.Action)
                 {
-                    await DeleteExistingBackgroundJobs(dbName, view.ChecklistId, view.FieldUniqueId, action);
 
                     IDBRepository<ChecklistBackgroundJob> checklistBackgroundJobRepository = new DBRepository<ChecklistBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     string jobId = Hangfire.BackgroundJob.Schedule(() => DoBackgroundActionFromHangFireAsync(view, userId, action, dbName), TimeSpan.FromSeconds(1));
@@ -68,28 +70,33 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return 0;
         }
 
-        public async Task DeleteExistingBackgroundJobs(string dbName, string checklistId, string fieldUniqueId, string action)
+        public async Task DeleteExistingBackgroundJobs(string dbName, string checklistId, string fieldUniqueId, List<string> actions)
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var tenant = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
-            if (tenant != null)
+            if (tenant != null && actions != null && actions.Any())
             {
                 IDBRepository<ChecklistBackgroundJob> checklistBackgroundJobRepository = new DBRepository<ChecklistBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                var checklistBackgroundObjs = await checklistBackgroundJobRepository.GetMultiple(x => x.ChecklistId == checklistId && x.FieldUniqueId == fieldUniqueId && x.Action == action);
 
-
-                if (checklistBackgroundObjs != null && checklistBackgroundObjs.Any())
+                foreach (var action in actions)
                 {
-                    foreach (var checklistBackgroundObj in checklistBackgroundObjs)
-                    {
-                        if (!string.IsNullOrEmpty(checklistBackgroundObj.HangfireJobId))
-                        {
-                            Hangfire.BackgroundJob.Delete(checklistBackgroundObj.HangfireJobId);
-                        }
+                    var checklistBackgroundObjs = await checklistBackgroundJobRepository.GetMultiple(x => x.ChecklistId == checklistId && x.FieldUniqueId == fieldUniqueId && x.Action == action);
 
-                        await checklistBackgroundJobRepository.Delete(checklistBackgroundObj);
+
+                    if (checklistBackgroundObjs != null && checklistBackgroundObjs.Any())
+                    {
+                        foreach (var checklistBackgroundObj in checklistBackgroundObjs)
+                        {
+                            if (!string.IsNullOrEmpty(checklistBackgroundObj.HangfireJobId))
+                            {
+                                Hangfire.BackgroundJob.Delete(checklistBackgroundObj.HangfireJobId);
+                            }
+
+                            await checklistBackgroundJobRepository.Delete(checklistBackgroundObj);
+                        }
                     }
                 }
+                
             }
         }
 
