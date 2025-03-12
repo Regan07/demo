@@ -168,7 +168,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var cc = model.SendMail.Cc;
                     var bcc = model.SendMail.Bcc;
 
-                    var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, _smtpConfiguration.From, to, cc, bcc, subject, body, new List<AttachmentModel>() { });
+                    var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, to, cc, bcc, subject, body, new List<AttachmentModel>() { });
                 }
             }
         }
