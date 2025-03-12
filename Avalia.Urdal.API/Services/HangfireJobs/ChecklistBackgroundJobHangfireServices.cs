@@ -46,33 +46,36 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var tenant = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
             if (tenant != null)
             {
-                await DeleteExistingBackgroundJobs(dbName, view.ChecklistId, view.FieldUniqueId);
-
-                IDBRepository<ChecklistBackgroundJob> checklistBackgroundJobRepository = new DBRepository<ChecklistBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                string jobId = Hangfire.BackgroundJob.Schedule(() => DoBackgroundActionFromHangFireAsync(view, userId, dbName), TimeSpan.FromMinutes(1));
-                var checklistBackgroundJobObj = new ChecklistBackgroundJob()
+                foreach (var action in view.Action)
                 {
-                    HangfireJobId = jobId,
-                    ChecklistId = view.ChecklistId,
-                    FieldUniqueId = view.FieldUniqueId,
-                    Action = view.Action,
-                };
+                    await DeleteExistingBackgroundJobs(dbName, view.ChecklistId, view.FieldUniqueId, action);
 
-                await checklistBackgroundJobRepository.Add(checklistBackgroundJobObj);
+                    IDBRepository<ChecklistBackgroundJob> checklistBackgroundJobRepository = new DBRepository<ChecklistBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    string jobId = Hangfire.BackgroundJob.Schedule(() => DoBackgroundActionFromHangFireAsync(view, userId, action, dbName), TimeSpan.FromSeconds(1));
+                    var checklistBackgroundJobObj = new ChecklistBackgroundJob()
+                    {
+                        HangfireJobId = jobId,
+                        ChecklistId = view.ChecklistId,
+                        FieldUniqueId = view.FieldUniqueId,
+                        Action = action,
+                    };
+
+                    await checklistBackgroundJobRepository.Add(checklistBackgroundJobObj);
+                }
 
                 return Convert.ToInt32(jobId);
             }
             return 0;
         }
 
-        public async Task DeleteExistingBackgroundJobs(string dbName, string checklistId, string fieldUniqueId)
+        public async Task DeleteExistingBackgroundJobs(string dbName, string checklistId, string fieldUniqueId, string action)
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
             var tenant = await adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim());
             if (tenant != null)
             {
                 IDBRepository<ChecklistBackgroundJob> checklistBackgroundJobRepository = new DBRepository<ChecklistBackgroundJob>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                var checklistBackgroundObjs = await checklistBackgroundJobRepository.GetMultiple(x => x.ChecklistId == checklistId && x.FieldUniqueId == fieldUniqueId);
+                var checklistBackgroundObjs = await checklistBackgroundJobRepository.GetMultiple(x => x.ChecklistId == checklistId && x.FieldUniqueId == fieldUniqueId && x.Action == action);
 
 
                 if (checklistBackgroundObjs != null && checklistBackgroundObjs.Any())
@@ -90,7 +93,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        public async Task DoBackgroundActionFromHangFireAsync(ChecklistBackgroundJobScheduleModel model, int userId, string dbName)
+        public async Task DoBackgroundActionFromHangFireAsync(ChecklistBackgroundJobScheduleModel model, int userId, string action, string dbName)
         {
 
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
@@ -105,9 +108,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<ToDoStatusType> _toDoStatusRepo = new DBRepository<ToDoStatusType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Order> _ordersRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            if (!string.IsNullOrEmpty(model.Action))
+            if (!string.IsNullOrEmpty(action))
             {
-                if (model.Action == "task_creation" && model.ToDo != null)
+                if (action == "task_creation" && model.ToDo != null)
                 {
                     var obj = model.ToDo;
                     obj.CreatedBy = userId;
@@ -146,7 +149,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         taskAssignee = await _taksAssigneeRepository.Add(taskAssignee);
                     }
                 }
-                else if (model.Action == "mail_send")
+                else if (action == "mail_send")
                 {
                     ISmtpMailboxServices smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();

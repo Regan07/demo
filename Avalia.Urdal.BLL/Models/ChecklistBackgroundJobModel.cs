@@ -16,7 +16,7 @@ namespace Avalia.Urdal.BLL.Models
         public ShareAttachment SendMail {  get; set; }
         public ToDo ToDo {  get; set; }
         public int? TaskAssignee { get; set; }
-        public string Action { get; set; }
+        public List<string> Action { get; set; }
         public string ChecklistId { get; set; }
         public string FieldUniqueId { get; set; }
     }
