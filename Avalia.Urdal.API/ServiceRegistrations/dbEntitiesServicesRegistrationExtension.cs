@@ -1067,9 +1067,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ShopifyCollection>, DBRepository<ShopifyCollection>>();
             services.AddScoped<IPDOData<ShopifyCollection>, PDOData<ShopifyCollection>>();
 
-            services.AddScoped<IDBRepository<ShopifyCustomField>, DBRepository<ShopifyCustomField>>();
-            services.AddScoped<IPDOData<ShopifyCustomField>, PDOData<ShopifyCustomField>>();
-
             services.AddScoped<IDBRepository<ContactAddressRelation>, DBRepository<ContactAddressRelation>>();
             services.AddScoped<IPDOData<ContactAddressRelation>, PDOData<ContactAddressRelation>>();
 

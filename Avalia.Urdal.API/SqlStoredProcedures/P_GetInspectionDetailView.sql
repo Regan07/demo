@@ -10,6 +10,9 @@ BEGIN
     -- Insert statements for procedure here
 	SELECT 
 	Inspection.*,
+	[Contact].Email as ContactEmail,
+	[Contact].FirstName as Contact_FirstName,
+	[Contact].LastName as Contact_LastName,
 	[Customer].Name as CustomerName,
 	[Customer].Custom_Number as Customer_Custom_Number,
 	CreatedBy.Name as CreatedByName,
@@ -47,6 +50,7 @@ BEGIN
 			) As HasIncompleteChecklists
 	FROM Inspection
 	LEFT JOIN [Customer] On Customer.Id = Inspection.CustomerId
+	LEFT JOIN [Contact] On [Contact].Id = Inspection.ContactId
 	LEFT JOIN [User] CreatedBy on CreatedBy.Id = Inspection.CreatedBy
 	LEFT JOIN [User] ModifiedBy on ModifiedBy.Id = Inspection.ModifiedBy
 	LEFT JOIN [User] InspectedBy on InspectedBy.Id = Inspection.InspectedBy

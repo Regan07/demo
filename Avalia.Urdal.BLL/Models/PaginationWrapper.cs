@@ -287,6 +287,12 @@ namespace Avalia.Urdal.BLL.Models
         public int? CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
         public bool GlobalSearchCustomerName { get; set; }
 
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
+
+        public DateTime? LastNoteAddedAt_From { get; set; }
+        public DateTime? LastNoteAddedAt_To { get; set; }
+
     }
 
     public class EventPaginationRequest : PaginationRequest

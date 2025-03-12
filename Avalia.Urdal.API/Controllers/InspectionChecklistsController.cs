@@ -234,6 +234,10 @@ namespace Avalia.Urdal.API.Controllers
                     checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                     checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
                     checklistWrapper.InspectionId = inspection_id;
+                    checklistWrapper.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                    checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                    checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
+                    checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
                 }
 
                 inspectionChecklistViews.Add(checklistWrapper);
@@ -266,6 +270,10 @@ namespace Avalia.Urdal.API.Controllers
                         checklistWrapper.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                         checklistWrapper.EnableVersion = checklistTemplate.EnableVersion;
                         checklistWrapper.InspectionId = inspection_id;
+                        checklistWrapper.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                        checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                        checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
+                        checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
                     }
 
                     inspectionChecklistViews.Add(checklistWrapper);
