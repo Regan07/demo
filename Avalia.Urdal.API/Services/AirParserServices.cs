@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactsRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.API.Services
 
             _orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _contactsRepository = new DBRepository<Contact>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); 
             _customerAddressRepository = new DBRepository<CustomerAddress>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderHistoryRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderProductRepository = new DBRepository<OrderProduct>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -187,10 +189,29 @@ namespace Avalia.Urdal.API.Services
                 customerObj = await _customerRepository.Add(customerObj);
                 await createMainAddressAndFacilityAddress(customerObj);
             }
+            Contact contactObj = null;
+            //create contact
+            if(customerObj != null && customerObj.Id > 0 && model.Contact != null && !string.IsNullOrEmpty(model.Contact.FirstName))
+            {
+                contactObj = await _contactsRepository.GetSingle(x => x.Customer_Id == customerObj.Id
+                                                                        && !string.IsNullOrEmpty(x.FirstName) 
+                                                                        && x.FirstName.ToLower().Trim() == model.Contact.FirstName.ToLower().Trim());
+                if(contactObj == null)
+                {
+                    contactObj = model.Contact;
+                    contactObj.Id = 0;
+                    contactObj.Customer_Id = customerObj.Id;
+                    contactObj = await _contactsRepository.Add(contactObj);
+                }
+            }
 
             //create order
             Order order = model.Order;
             order.CustomerId = customerObj.Id;
+            if(contactObj != null)
+            {
+                order.Contact_Id = contactObj.Id;
+            }
             order.CustomerEmail = customerObj.Email;
             order.CustomerPhone = customerObj.Phone;
             order.Created_By = -1;

@@ -35,7 +35,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
         private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalsRepository;
-        private readonly IDBRepository<OrderType> _orderTypesRepository;
         private readonly IDBRepository<Holiday> _holidaysRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentRepository;
@@ -60,7 +59,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
-            IDBRepository<OrderType> orderTypesRepository,
             IDBRepository<Holiday> holidaysRepository,
             IDBRepository<OrderOverview> orderOverviewsRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository,
@@ -84,7 +82,6 @@ namespace Avalia.Urdal.API.Services
             _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
             _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
-            _orderTypesRepository = orderTypesRepository;
             _holidaysRepository = holidaysRepository;
             _orderOverviewsRepository = orderOverviewsRepository;
             _rentalAttachmentRepository = rentalAttachmentRepository;
@@ -546,14 +543,6 @@ namespace Avalia.Urdal.API.Services
 
             var allRentalPauseAndResumes = await _rentalResumeAndPauseRepository.GetAll();
 
-            var rentalOrderTypes = await _orderTypesRepository.GetMultiple(x => x.IsRental != null && x.IsRental == true);
-            List<int> rentalOrderTypeIds = new List<int>();
-
-            if(rentalOrderTypes != null && rentalOrderTypes.Count() > 0)
-            {
-                rentalOrderTypeIds = rentalOrderTypes.Select(x => x.Id).ToList();
-            }
-
             string sqlQueryToReadAllOrderLines = @"SELECT oo.Id, oo.Entry_Type, oo.Entry_Id, oo.Net_Price, oo.Qty, oo.Vat, oo.Sum_Ex_Vat, oo.Cost, oo.EquipmentRentalId, oo.EquipmentRentalProductId, oo.Created_On, oo.Is_Excluded, oo.Is_Excluded_From_Invoice
                                                     FROM OrderOverview oo
                                                     JOIN [Order] o ON oo.Order_Id = o.Id
@@ -656,8 +645,10 @@ namespace Avalia.Urdal.API.Services
                                 totalRecurringQtyFromOrderLines = calculateRentalQty(rentalEquipment, rentalStartDate.Date, orderlinesAddedTill.Value.Date, allRentalPauseAndResumes, allHolidays);
                             }
                         }
+
                     }
                 }
+
                 decimal calcualtedTotalDaysOfRental = 0;
                 if (orderlinesAddedTill != null && orderlinesAddedTill.Value.Date <= rentalEndDate.Date)
                 {
