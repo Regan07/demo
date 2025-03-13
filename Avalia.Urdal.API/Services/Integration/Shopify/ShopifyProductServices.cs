@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Integration.Shopify
@@ -147,11 +148,16 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             }
             if (!string.IsNullOrEmpty(shopifyCollection.ImagePath))
             {
-                customCollection.Image = new CustomCollectionImage
+                using (WebClient webClient = new WebClient())
                 {
-                    Src = shopifyCollection.ImagePath
-                };
+                    byte[] imageBytes = webClient.DownloadData(shopifyCollection.ImagePath);
+                    string base64Image = Convert.ToBase64String(imageBytes);
 
+                    customCollection.Image = new CustomCollectionImage
+                    {
+                        Attachment = base64Image
+                    };
+                }
             }
             if (shopifyCollection.ShopifyId != null && shopifyCollection.ShopifyId > 0)
             {
