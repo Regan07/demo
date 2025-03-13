@@ -124,6 +124,8 @@ namespace Avalia.Urdal.API.Controllers
                                 if (!string.IsNullOrEmpty(obj.ImagePath))
                                 {
                                     await _shopifyCollectionRepository.Update(obj);
+
+                                    await _shopifyServices.AddOrUpdateCollection(obj);
                                 }
                             }
                             else
