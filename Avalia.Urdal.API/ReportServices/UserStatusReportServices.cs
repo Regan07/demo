@@ -325,8 +325,10 @@ namespace Avalia.Urdal.API.ReportServices
                     worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
                     worksheet.Cells[$"C{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.layout.timer", lang, allTranslations); // "Timer";
                     worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoice", lang, allTranslations); // "Faktura";
+                    worksheet.Cells[$"D{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.workType.excludeFromTimeBank", lang, allTranslations); // "ExcludeFromTimeBank";
                     worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"E{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoice", lang, allTranslations); // "Faktura";
+                    worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
 
                     if (record.TotalWorkingHours == 0)
                     {
@@ -344,14 +346,16 @@ namespace Avalia.Urdal.API.ReportServices
                             worksheet.Cells[$"A{row}"].Value = item.Number;
                             worksheet.Cells[$"B{row}"].Value = item.Name;
                             worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Qty);
-                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
+                            worksheet.Cells[$"D{row}"].Value = item.ExcludeFromTimeBank ? TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, allTranslations) : TranslationHelper.GetTextByTranslationKey("message.common.no", lang, allTranslations);
+                            worksheet.Cells[$"E{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
                         }
                         row++;
                         worksheet.Cells[$"A{row}"].Value = "Fakturerbart totalt";
                         var getTotalWorkPercentage = (hours.Sum(x => x.Qty) / record.TotalWorkingHours) * 100;
                         worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTotalWorkPercentage);
                         worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.Qty));
-                        worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.ToInvoice));
+                        worksheet.Cells[$"D{row}"].Value = "";
+                        worksheet.Cells[$"E{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.ToInvoice));
                     }
 
                     //nobillable hours
@@ -366,7 +370,8 @@ namespace Avalia.Urdal.API.ReportServices
                             worksheet.Cells[$"A{row}"].Value = item.Number;
                             worksheet.Cells[$"B{row}"].Value = item.Name;
                             worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Qty);
-                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
+                            worksheet.Cells[$"D{row}"].Value = item.ExcludeFromTimeBank ? TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, allTranslations) : TranslationHelper.GetTextByTranslationKey("message.common.no", lang, allTranslations);
+                            worksheet.Cells[$"E{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
                         }
                         row++;
                         worksheet.Cells[$"A{row}"].Value = "Ikke fakturerbart totalt";
@@ -374,13 +379,15 @@ namespace Avalia.Urdal.API.ReportServices
                         worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTotalNonbillablePercentage);
                         worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.Qty));
                         worksheet.Cells[$"D{row}"].Value = "";
+                        worksheet.Cells[$"E{row}"].Value = "";
                         row++;
                         worksheet.Cells[$"A{row}"].Value = "Totalt arbeid";
                         var getWorkHours = (workHours.Sum(x => x.Qty) / record.TotalWorkingHours) * 100;
                         var getNonBillableHours = (hours.Sum(x => x.Qty) / record.TotalWorkingHours) * 100;
                         worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getWorkHours + getNonBillableHours);
                         worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(workHours.Sum(x => x.Qty) + hours.Sum(x => x.Qty));
-                        worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(workHours.Sum(x => x.ToInvoice));
+                        worksheet.Cells[$"D{row}"].Value = "";
+                        worksheet.Cells[$"E{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(workHours.Sum(x => x.ToInvoice));
                     }
 
                     //sick leave
@@ -394,7 +401,8 @@ namespace Avalia.Urdal.API.ReportServices
                             worksheet.Cells[$"A{row}"].Value = item.Number;
                             worksheet.Cells[$"B{row}"].Value = item.Name;
                             worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Qty);
-                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
+                            worksheet.Cells[$"D{row}"].Value = item.ExcludeFromTimeBank ? TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, allTranslations) : TranslationHelper.GetTextByTranslationKey("message.common.no", lang, allTranslations);
+                            worksheet.Cells[$"E{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
                         }
                         row++;
                         worksheet.Cells[$"A{row}"].Value = "Sykdom totalt";
@@ -402,6 +410,7 @@ namespace Avalia.Urdal.API.ReportServices
                         worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getSickLeavePercentage);
                         worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.Qty));
                         worksheet.Cells[$"D{row}"].Value = "";
+                        worksheet.Cells[$"E{row}"].Value = "";
                     }
 
                     //timeoff hours
@@ -415,7 +424,8 @@ namespace Avalia.Urdal.API.ReportServices
                             worksheet.Cells[$"A{row}"].Value = item.Number;
                             worksheet.Cells[$"B{row}"].Value = item.Name;
                             worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Qty);
-                            worksheet.Cells[$"D{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
+                            worksheet.Cells[$"D{row}"].Value = item.ExcludeFromTimeBank ? TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, allTranslations) : TranslationHelper.GetTextByTranslationKey("message.common.no", lang, allTranslations);
+                            worksheet.Cells[$"E{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.ToInvoice);
                         }
                         row++;
                         worksheet.Cells[$"A{row}"].Value = "Ikke fakturerbart totalt";
@@ -423,23 +433,31 @@ namespace Avalia.Urdal.API.ReportServices
                         worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTimeOffPercentage);
                         worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(hours.Sum(x => x.Qty));
                         worksheet.Cells[$"D{row}"].Value = "";
+                        worksheet.Cells[$"E{row}"].Value = "";
                     }
 
                     row++;
+                    var billableHours = record.Hours ?? new List<EmployeeStatusReportPerEntry>();
                     var nonBillableHours = record.NonbillableHours ?? new List<EmployeeStatusReportPerEntry>();
                     var sickLeaveHours = record.SickLeaves ?? new List<EmployeeStatusReportPerEntry>();
                     var timeOffHours = record.TimeOffs ?? new List<EmployeeStatusReportPerEntry>();
-                    var getTotalHours = nonBillableHours.Sum(x => x.Qty) + sickLeaveHours.Sum(x => x.Qty) + timeOffHours.Sum(x => x.Qty);
+
+                    var getExcludeFromTimeBankHours = GetTotalHours(billableHours, true) + GetTotalHours(nonBillableHours, true) + GetTotalHours(sickLeaveHours, true) + GetTotalHours(timeOffHours, true);
+                    var getFinalHours = GetTotalHours(billableHours, false) + GetTotalHours(nonBillableHours, false) + GetTotalHours(sickLeaveHours, false) + GetTotalHours(timeOffHours, false); // excludes Timebank
+                    var getTotalHours = GetTotalHours(billableHours) + GetTotalHours(nonBillableHours) + GetTotalHours(sickLeaveHours) + GetTotalHours(timeOffHours);
+
                     var totalPercentage = (getTotalHours / record.TotalWorkingHours) * 100;
                     worksheet.Cells[$"A{row}"].Value = "Registrert tid";
                     worksheet.Cells[$"B{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(totalPercentage);
                     worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTotalHours);
                     row++;
+                    worksheet.Cells[$"A{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.workType.excludeFromTimeBank", lang, allTranslations);
+                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getExcludeFromTimeBankHours);
+                    row++;
                     worksheet.Cells[$"A{row}"].Value = "Diff. I arb.timer";
-                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTotalHours - record.TotalWorkingHours);
+                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getFinalHours - record.TotalWorkingHours);
                     row++;
                     worksheet.Cells[$"A{row}"].Value = "Diff. I dager";
-                    
                     worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((getTotalHours - record.TotalWorkingHours) / (decimal)7.5M);
 
                     //rates
@@ -454,6 +472,7 @@ namespace Avalia.Urdal.API.ReportServices
                             worksheet.Cells[$"B{row}"].Value = item.Name;
                             worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Convert.ToDouble(item.Qty));
                             worksheet.Cells[$"D{row}"].Value = "";
+                            worksheet.Cells[$"E{row}"].Value = "";
                         }
                         row++;
                     }
@@ -462,6 +481,11 @@ namespace Avalia.Urdal.API.ReportServices
                 package.Save(); //Save the workbook.
             }
             return filePath;
+        }
+
+        private static decimal GetTotalHours(List<EmployeeStatusReportPerEntry> hours, bool? excludeFromTimeBank = null)
+        {
+            return hours.Where(x => excludeFromTimeBank == null || x.ExcludeFromTimeBank == excludeFromTimeBank) .Sum(x => x.Qty);
         }
     }
 }
