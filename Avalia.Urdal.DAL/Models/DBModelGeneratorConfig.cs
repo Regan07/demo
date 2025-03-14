@@ -1293,6 +1293,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual string CostAccountNumber { get; set; }
+        public virtual bool? ExcludeFromTimeBank { get; set; }
     }
 
     /// <summary>
@@ -8379,6 +8380,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int StartingNumber { get; set; }
         public virtual int? AdjustmentBy { get; set; }
+        public virtual int? OrderDateToShow { get; set; }
     }
 
     /// <summary>
