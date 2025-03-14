@@ -9,6 +9,10 @@ namespace Avalia.Urdal.BLL.Models
         public int? FooterId { get; set; }
         public bool? EnableVersion { get; set; }
         public int InspectionId { get; set; }
+        public bool? IsMachineServiceChecklist { get; set; }
+        public bool? IsBlikraComponent { get; set; }
+        public bool? IncludeFillAndDrain { get; set; }
+        public string PdfTemplatePath { get; set; }
     }
 
     public enum SignatureType
