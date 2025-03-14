@@ -2830,6 +2830,23 @@ namespace Avalia.Urdal.API.Services
                         await _orderOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
                     }
                 }
+
+                // add service contract related equipments to order
+                if (serviceContractObj != null)
+                {
+                    var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+
+                    if (equipments.Any())
+                    {
+                        foreach(var equipment in equipments)
+                        {
+                            OrderEquipment orderEquipment = new OrderEquipment();
+                            orderEquipment.Order_Id = newObj.Id;
+                            orderEquipment.Equipment_Id = equipment.Id;
+                            orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+                        }
+                    }
+                }
             }
 
             if (!pricesWereCopiedFromBuilding && !pricesWereCopiedFromServiceContract)

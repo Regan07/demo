@@ -52,4 +52,19 @@ namespace Avalia.Urdal.BLL.Models
         public virtual int? Percentage { get; set; }
         public virtual double? RoundBy { get; set; }
     }
+
+    public class ServiceContractHistory
+    {
+        public virtual int Id { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public string UpdatedByName { get; set; }
+        public string PropertyName { get; set; }
+        public string PropertyOldValue { get; set; }
+        public string PropertyNewValue { get; set; }
+    }
 }
