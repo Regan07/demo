@@ -8593,6 +8593,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int StartingNumber { get; set; }
         public virtual int? AdjustmentBy { get; set; }
+        public virtual int? OrderDateToShow { get; set; }
     }
 
     /// <summary>
