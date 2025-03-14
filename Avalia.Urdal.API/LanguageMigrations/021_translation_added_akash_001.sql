@@ -18,3 +18,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'hideCheckpointIfNoLabelSet', N'Hide checkpoint if no label set', N'Hide checkpoint if no label set', N'Hide checkpoint if no label set', N'Hide checkpoint if no label set')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'dialCode')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'dialCode', N'Dial code', N'Dial code', N'Dial code', N'Dial code')
+END;
