@@ -30,3 +30,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'searchAll', N'Search all', N'Search all', N'Search all', N'Search all')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'hidden')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'hidden', N'Hidden', N'Hidden', N'Hidden', N'Hidden')
+END;

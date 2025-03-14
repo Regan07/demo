@@ -7871,6 +7871,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ReasonForChange { get; set; }
         public virtual string RepairedBySignature { get; set; }
         public virtual int? RepairedBy { get; set; }
+        public virtual bool? IsHidden { get; set; }
     }
     /// <summary>
     /// A class which represents the InspectionChecklist table.
