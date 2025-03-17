@@ -585,6 +585,14 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@lastorderstartdatefrom", paginationRequest.LastOrderStartDateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastOrderStartDateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@lastorderstartdateto", paginationRequest.LastOrderStartDateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastOrderStartDateTo) : "9999-01-01 00:00:00");
 
+            int lastorderdatecolumn = 2;
+            var settingObj = await _serviceContractSettingRepository.GetSingle(x => x.Id != 0);
+            if (settingObj != null && settingObj.OrderDateToShow > 0)
+            {
+                lastorderdatecolumn = (int)settingObj.OrderDateToShow;
+            }
+            parameters.Add("@@lastorderdatecolumn", lastorderdatecolumn);
+
             bool filterFixedPriceAgreement = (paginationRequest.FixedPriceAgreement != null && paginationRequest.FixedPriceAgreement == true);
             parameters.Add("@fixedpriceagreement", filterFixedPriceAgreement);
 

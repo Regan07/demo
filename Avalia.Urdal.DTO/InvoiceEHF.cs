@@ -115,7 +115,9 @@ namespace Avalia.Urdal.DTO
         public string FileName { get; set; }
         public string FileUrl { get; set; }
         public string FileId { get; set; }
+        public string Source { get; set; }
         public int Position { get; set; }
+        public int? StorageType { get; set; }
 
     }
 
