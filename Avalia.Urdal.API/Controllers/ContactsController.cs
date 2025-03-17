@@ -18,6 +18,12 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Helpers;
 using Newtonsoft.Json;
+using System.IO;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interface;
+using Avalia.Urdal.DTO.Projections;
+using System.Net.Http.Headers;
+using OfficeOpenXml;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -28,15 +34,24 @@ namespace Avalia.Urdal.API.Controllers
     public class ContactsController : ControllerBase
     {
         private readonly IDBRepository<Contact> _dBRepository;
+        private readonly IDBRepository<Customer> _customerRepo;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IContactServices _contactServices;
+        private readonly IAuthServices _authServices;
         public ContactsController(IDBRepository<Contact> dBRepository,
+            IDBRepository<Customer> customerRepo,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             ISyncForIntegrations syncForIntegrations,
+            IAuthServices authServices,
             IContactServices contactServices)
         {
             _dBRepository = dBRepository;
+            _customerRepo = customerRepo;
             _syncForIntegrations = syncForIntegrations;
             _contactServices = contactServices;
+            _authServices = authServices;
+            _translationRepository = translationRepository;
         }
 
         [PublicEndpoint]
@@ -156,12 +171,23 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ContactPaginationRequest paginationRequest)
         {
+            DynamicParameters parameters = constructPaginationParams(paginationRequest);
+
+            PaginationResponse<ContactPaginationModel> contactPaginationResult = new PaginationResponse<ContactPaginationModel>();
+            contactPaginationResult.items = await dBProcedureRepository.PaginateContacts(parameters);
+            contactPaginationResult.total = contactPaginationResult.items != null && contactPaginationResult.items.Count() > 0 ? (int)contactPaginationResult.items.FirstOrDefault().Total : 0;
+            return contactPaginationResult;
+        }
+
+        private DynamicParameters constructPaginationParams(ContactPaginationRequest paginationRequest)
+        {
             int start = paginationRequest.page;
-            int length = paginationRequest.rowsPerPage;
 
-            if (length <= 0) length = Int32.MaxValue;
+            int rowsPerPage = paginationRequest.rowsPerPage;
 
-            int offset = (start * length) - length;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
+            int offset = (start * rowsPerPage) - rowsPerPage;
             if (offset < 0)
             {
                 offset = 0;
@@ -175,17 +201,23 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@search", paginationRequest.search);
             parameters.Add("@offset", offset);
-            parameters.Add("@limit", paginationRequest.rowsPerPage);
+            parameters.Add("@limit", rowsPerPage + 1);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", paginationRequest.descending);
             parameters.Add("@syncStatus", paginationRequest.SyncStatus);
 
-            PaginationResponse<ContactPaginationModel> contactPaginationResult = new PaginationResponse<ContactPaginationModel>();
-            contactPaginationResult.items = await dBProcedureRepository.PaginateContacts(parameters);
-            contactPaginationResult.total = contactPaginationResult.items != null && contactPaginationResult.items.Count() > 0 ? (int)contactPaginationResult.items.FirstOrDefault().Total : 0;
-            return contactPaginationResult;
+            var ids = string.Empty;
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            {
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
+            }
+            parameters.Add("@ids", ids);
+
+
+            return parameters;
         }
+
 
         [PublicEndpoint]
         [HttpPost]
@@ -224,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
                 await _contactServices.CreateOrUpdateCustomerPortalUser(newObj);
             }
 
-            await UpdateDefaultListItem(newObj);
+            await _contactServices.UpdateDefaultListItem(newObj);
 
             return newObj;
         }
@@ -238,7 +270,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _dBRepository.Update(contactObj);
 
-                await UpdateDefaultListItem(newObj);
+                await _contactServices.UpdateDefaultListItem(newObj);
 
                 var customerObj = await customerRepo.GetSingle(x => x.Name == (newObj.FirstName + " " +newObj.LastName));
                 if (customerObj != null && customerObj.IsPrivateCustomer == true)
@@ -313,6 +345,59 @@ namespace Avalia.Urdal.API.Controllers
             return vismaContactSyncStatus;
         }
 
+
+
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> ExportXlsx(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ContactPaginationRequest paginationRequest)
+        {
+
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
+
+            var parameters = constructPaginationParams(paginationRequest);
+            var items = await dBProcedureRepository.PaginateContacts(parameters);
+
+            var filePath = await _contactServices.ExportAsXlsx(items);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_excel")]
+        public async Task<ActionResult<bool>> ImportExcel()
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        await _contactServices.ImportContactsFromExcel(fullPath);
+                    }
+                }
+            }
+            return true;
+        }
+
         [PublicEndpoint]
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
@@ -340,7 +425,7 @@ namespace Avalia.Urdal.API.Controllers
             if (ids != null && ids.ids != null)
             {
                 var contacts = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-                if (contacts != null && contacts.Count() > 0)
+                if (contacts != null && contacts.Any())
                 {
                     foreach (var contact in contacts)
                     {
@@ -359,23 +444,6 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
-            }
-        }
-
-        private async Task UpdateDefaultListItem(Contact obj)
-        {
-            if (obj.IsMain == true)
-            {
-                var allRecords = await _dBRepository.GetMultiple(x => x.Customer_Id == obj.Customer_Id && x.IsMain == true);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsMain).ToLower(), false);
-                        await _dBRepository.Update(item, param);
-                    }
-                }
             }
         }
     }
