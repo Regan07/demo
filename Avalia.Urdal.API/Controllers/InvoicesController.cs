@@ -226,7 +226,7 @@ namespace Avalia.Urdal.API.Controllers
                     FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
                     Invoice_Id = Invoice_Id,
                     Position = _position,
-                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                    Storage_Types = item.Source == "image" ? 3 : 0,//share point ,1 local,2 aws or etc, 3 image module
                 });
                 _position = _position + 1;
             }
@@ -245,7 +245,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    StorageType = item.Storage_Types,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return invoiceAttachments;
@@ -706,6 +708,22 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@filterdate", request.FilterDate != null ? CommonHelper.GetSQLDateTime((DateTime)request.FilterDate) : null);
             parameters.Add("@orderstatus_to_exclude_ids", request.OrderStatus_To_Exclude_Ids);
+
+            var customerIds = string.Empty;
+            if (request.CustomerIds != null && request.CustomerIds.Any())
+            {
+                customerIds = JsonConvert.SerializeObject(request.CustomerIds);
+            }
+            parameters.Add("@customerIds", customerIds);
+
+
+            var projectLeadIds = string.Empty;
+            if (request.ProjectLeadIds != null && request.ProjectLeadIds.Any())
+            {
+                projectLeadIds = JsonConvert.SerializeObject(request.ProjectLeadIds);
+            }
+            parameters.Add("@projectLeadIds", projectLeadIds);
+
             return parameters;
         }
 
@@ -1150,7 +1168,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
+                    // await _invoiceServices.AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
                 }
 
                 if (invoiceObj != null)

@@ -14,6 +14,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using Avalia.Urdal.DAL.Models;
+using System.Linq;
+using Newtonsoft.Json;
+using Avalia.Urdal.API.Services;
+using Spire.Presentation.Charts;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -26,14 +32,23 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IEquipmentReportServices _equipmentReportServices;
+        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
+        private readonly IChecklistApiServices _checklistApiServices;
         public EquipmentReportsController(
             IConfiguration configuration,
             ISmtpMailboxServices smtpMailboxServices,
-            IEquipmentReportServices equipmentReportServices)
+            IEquipmentReportServices equipmentReportServices,
+            IChecklistApiConfiguration checklistApiConfiguration,
+            IChecklistApiServices checklistApiServices,
+            IDBRepository<EquipmentChecklist> equipmentChecklistRepository)
         {
             _configuration = configuration;
             _smtpMailboxServices = smtpMailboxServices;
             _equipmentReportServices = equipmentReportServices;
+            _checklistApiConfiguration = checklistApiConfiguration;
+            _checklistApiServices = checklistApiServices;
+            _equipmentChecklistRepository = equipmentChecklistRepository;
         }
 
         [HttpPost]
@@ -120,6 +135,213 @@ namespace Avalia.Urdal.API.Controllers
             var filePath = await _equipmentReportServices.CreateSerialNumberReport(filter);
             return Path.GetFileName(filePath);
         }
+
+        [HttpGet]
+        [Route("get_clita_report_numbers/{equipmentId}")]
+        public async Task<ActionResult<List<ClitaChartData>>> GetClitaSheetChartData(int equipmentId)
+        {
+            var equipmentChecklist = await _equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
+            if (equipmentChecklist != null)
+            {
+                var getLastEquipment = equipmentChecklist.OrderByDescending(x => x.Id).FirstOrDefault(x => x.Id != 0);
+                if (getLastEquipment != null)
+                {
+                    var formData = await getChecklistFormData(getLastEquipment.Form_Id);
+
+                    var checklistData = await getChecklistData(getLastEquipment.Checklist_Id);
+
+                    var result = ExtractChartDataForDays(formData.grid_data.data, checklistData);
+                    return result;
+                }
+            }
+            return new List<ClitaChartData>();
+        }
+
+        [HttpGet]
+        [Route("get_clita_report_select/{equipmentId}")]
+        public async Task<ActionResult<List<ClitaChartData>>> GetClitaSheetChartDataSelect(int equipmentId)
+        {
+            var equipmentChecklist = await _equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
+            if (equipmentChecklist != null)
+            {
+                var getLastEquipment = equipmentChecklist.OrderByDescending(x => x.Id).FirstOrDefault(x => x.Id != 0);
+                if (getLastEquipment != null)
+                {
+                    var formData = await getChecklistFormData(getLastEquipment.Form_Id);
+
+                    var checklistData = await getChecklistData(getLastEquipment.Checklist_Id);
+
+                    var result = ExtractChartDataForDaysOnSelect(formData.grid_data.data, checklistData);
+                    return result;
+                }
+            }
+            return new List<ClitaChartData>();
+        }
+
+        private async Task<ClitaDefaultValue> getChecklistFormData(string formId)
+        {
+            string url = $"{_checklistApiConfiguration.Url}api/formproperties/get_by_form/{formId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await _checklistApiServices.GetChecklistApiAccessToken());
+            var result = await httpClient.GetAsync(url);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var checklistFormData = JsonConvert.DeserializeObject<List<ClitaChecklisFormModel>>(resultContent);
+                    if (checklistFormData != null && checklistFormData.Any())
+                    {
+                        var formModel = checklistFormData[0];
+
+                        if (!string.IsNullOrEmpty(formModel.default_value))
+                        {
+                            var defaultValueObj = JsonConvert.DeserializeObject<ClitaDefaultValue>(formModel.default_value);
+                            return defaultValueObj;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        private async Task<string> getChecklistData(string checklistId)
+        {
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/{checklistId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await _checklistApiServices.GetChecklistApiAccessToken());
+            var result = await httpClient.GetAsync(url);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    return resultContent;
+                }
+            }
+            return null;
+        }
+
+        public List<ClitaChartData> ExtractChartDataForDays(List<ClitaGridDataRow> gridRows, string resultContent)
+        {
+            try
+            {
+                var checklistData = JsonConvert.DeserializeObject<ClitaChecklistData>(resultContent);
+                if (string.IsNullOrEmpty(checklistData.data))
+                    return new List<ClitaChartData>();
+
+                var innerData = JsonConvert.DeserializeObject<ChecklistDataInner>(checklistData.data);
+
+                if (innerData == null || innerData.TATACLITAcomponent1 == null)
+                    return new List<ClitaChartData>();
+
+                var numericGridRows = gridRows
+                    .Where(r => r.rowtype != null && r.rowtype.type == "number")
+                    .ToList();
+
+                List<ClitaChartData> chartDataList = new List<ClitaChartData>();
+
+                foreach (var gridRow in numericGridRows)
+                {
+                    if (innerData.TATACLITAcomponent1.TryGetValue(gridRow.id, out var rowCells))
+                    {
+                        for (int day = 1; day <= 31; day++)
+                        {
+                            string key = $"cell_{day}";
+
+                            object numericObj = null;
+
+                            if (rowCells.ContainsKey(key))
+                                numericObj = rowCells[key];
+
+                            if (numericObj != null)
+                            {
+                                if (double.TryParse(numericObj.ToString(), out double numericValue))
+                                {
+                                    chartDataList.Add(new ClitaChartData
+                                    {
+                                        Checkpoint = gridRow.Description,
+                                        Day = day,
+                                        Value = numericValue
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+
+                return chartDataList;
+            }
+            catch (Exception ex)
+            {
+                return new List<ClitaChartData>();
+            }
+        }
+
+        public List<ClitaChartData> ExtractChartDataForDaysOnSelect(List<ClitaGridDataRow> gridRows, string resultContent)
+        {
+            try
+            {
+                var checklistData = JsonConvert.DeserializeObject<ClitaChecklistData>(resultContent);
+                if (string.IsNullOrEmpty(checklistData.data))
+                    return new List<ClitaChartData>();
+
+                var innerData = JsonConvert.DeserializeObject<ChecklistDataInner>(checklistData.data);
+
+                if (innerData == null || innerData.TATACLITAcomponent1 == null)
+                    return new List<ClitaChartData>();
+
+                var numericGridRows = gridRows
+                    .Where(r => r.rowtype != null && r.rowtype.type == "select")
+                    .ToList();
+
+                List<ClitaChartData> chartDataList = new List<ClitaChartData>();
+
+                foreach (var gridRow in numericGridRows)
+                {
+                    if (innerData.TATACLITAcomponent1.TryGetValue(gridRow.id, out var rowCells))
+                    {
+                        for (int day = 1; day <= 31; day++)
+                        {
+                            string key = $"cell_{day}";
+
+                            if (rowCells.TryGetValue(key, out object boolObj) && boolObj != null)
+                            {
+                                bool isSelected = false;
+
+                                // Convert boolean values directly
+                                if (boolObj is bool boolValue)
+                                {
+                                    isSelected = boolValue;
+                                }
+                                else if (boolObj is string strValue)
+                                {
+                                    // Normalize the value before comparison (removes case sensitivity)
+                                    strValue = strValue.Trim().ToLower();
+                                    isSelected = strValue == "yes" || strValue == "true";
+                                }
+
+                                chartDataList.Add(new ClitaChartData
+                                {
+                                    Checkpoint = gridRow.Description,
+                                    Day = day,
+                                    SelectValue = isSelected
+                                });
+                            }
+
+                        }
+                    }
+                }
+
+                return chartDataList;
+            }
+            catch (Exception ex)
+            {
+                return new List<ClitaChartData>();
+            }
+        }
+
+
 
         [HttpPost]
         [Route("generate_status_report_excel")]

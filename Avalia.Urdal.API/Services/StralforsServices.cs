@@ -310,29 +310,36 @@ namespace Avalia.Urdal.API.Services
 
                     if (resposeContentType != null)
                     {
-                        var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
-                        if (_docPDF != null)
+                        string attachmentContent = String.Empty;
+
+                        if (item.StorageType == 3) // 3 = Image
                         {
-                            var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
-                            string attachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
-
-                            StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
-                            attadr.Id = new StralforsId() { Value = item.FileName };
-                            attadr.DocumentType = "layout";
-
-                            if (!string.IsNullOrEmpty(attachmentContent))
+                            attachmentContent = await CommonHelper.ConvertFileToBase64FromUrl(item.FileId);
+                        } else
+                        {
+                            var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
+                            if (_docPDF != null)
                             {
-                                StralforsEmbeddedDocumentBinaryObject attedbo = new StralforsEmbeddedDocumentBinaryObject();
-                                attedbo.MimeCode = resposeContentType;
-                                attedbo.Filename = item.FileName;
-                                attedbo.Value = attachmentContent;
-
-                                StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
-                                attadr.Attachment = att;
-                                invoiceAttachments.Add(attadr);
+                                var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                                attachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
                             }
                         }
 
+                        StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
+                        attadr.Id = new StralforsId() { Value = item.FileName };
+                        attadr.DocumentType = "layout";
+
+                        if (!string.IsNullOrEmpty(attachmentContent))
+                        {
+                            StralforsEmbeddedDocumentBinaryObject attedbo = new StralforsEmbeddedDocumentBinaryObject();
+                            attedbo.MimeCode = resposeContentType;
+                            attedbo.Filename = item.FileName;
+                            attedbo.Value = attachmentContent;
+
+                            StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
+                            attadr.Attachment = att;
+                            invoiceAttachments.Add(attadr);
+                        }
                     }
                 }
 
@@ -788,14 +795,25 @@ namespace Avalia.Urdal.API.Services
                 // Load the client certificate (.pfx format, with or without password)
                 string certPath = config.CertificatePFXPath;
                 string certPassword = config.CertificatePFXPassword;
-                var clientCertificate = new X509Certificate2(certPath, certPassword);
+
+                var cert = new X509Certificate2(certPath, certPassword, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable);
+
+                // Use RSACng instead of RSACryptoServiceProvider
+                var rsa = cert.GetRSAPrivateKey();
+
+                if (rsa == null)
+                {
+                    throw new Exception("Private key is unavailable or cannot be accessed.");
+                }
+
 
                 // Set up HttpClientHandler to include the client certificate
                 var handler = new HttpClientHandler();
-                handler.ClientCertificates.Add(clientCertificate);
+                handler.ClientCertificates.Add(cert);
+                handler.SslProtocols = System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13;
 
                 // Optional: Disable SSL verification for testing purposes (not recommended in production)
-                // handler.ServerCertificateCustomValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
+                //handler.ServerCertificateCustomValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
 
                 string token = string.Empty;
                 if (!string.IsNullOrEmpty(_accessToken))

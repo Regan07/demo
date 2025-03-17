@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -18,9 +19,13 @@ namespace Avalia.Urdal.API.Controllers
     public class ServiceContractEarningAndDiscountsController : ControllerBase
     {
         private readonly IDBRepository<ServiceContractEarningAndDiscount> _dBRepository;
-        public ServiceContractEarningAndDiscountsController(IDBRepository<ServiceContractEarningAndDiscount> dBRepository)
+        private readonly IServiceContractServices _serviceContractService;
+
+        public ServiceContractEarningAndDiscountsController(IDBRepository<ServiceContractEarningAndDiscount> dBRepository,
+            IServiceContractServices serviceContractService)
         {
             _dBRepository = dBRepository;
+            _serviceContractService = serviceContractService;
         }
 
         [HttpGet]
@@ -54,11 +59,14 @@ namespace Avalia.Urdal.API.Controllers
                     list[i].ServiceContractId = servicecontract_id;
                     if (list[i].Id != 0)
                     {
-                        await _dBRepository.Update(list[i]);
+                        var beforeObj = await _dBRepository.GetById(list[i].Id);
+                        var obj = await _dBRepository.Update(list[i]);
+                        await _serviceContractService.addHistoryForEarningOrDiscount(obj, beforeObj, "update");
                     }
                     else
                     {
-                        await _dBRepository.Add(list[i]);
+                        var obj = await _dBRepository.Add(list[i]);
+                        await _serviceContractService.addHistoryForEarningOrDiscount(obj, null, "create");
                     }
                 }
             }
@@ -86,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                await _serviceContractService.addHistoryForEarningOrDiscount(obj, null, "delete");
                 return await _dBRepository.Delete(obj);
             }
             else
@@ -100,7 +109,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                foreach(int id in ids.ids)
+                {
+                    var obj = await _dBRepository.GetById(id);
+                    await _serviceContractService.addHistoryForEarningOrDiscount(obj, null, "delete");
+                }
+
+                var ret = await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return ret;
             }
             else
             {

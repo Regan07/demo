@@ -56,6 +56,7 @@ namespace Avalia.Urdal.BLL.Models
     public class InvoicePayloadForHtmlCreationModel : Invoice
     {
         public string KidNumber { get; set; }
+        public string ContactName { get; set; }
         public string Order_Number { get; set; }
         public string Order_Name { get; set; }
         public Order OrderObj { get; set; }
