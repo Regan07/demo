@@ -112,10 +112,27 @@ namespace Avalia.Urdal.API
                     {
                         OnMessageReceived = context =>
                         {
-                            var accessToken = context.Request.Query["access_token"];
-                            if (string.IsNullOrEmpty(accessToken) == false)
+                            //var accessToken = context.Request.Query["access_token"];
+                            //if (string.IsNullOrEmpty(accessToken) == false)
+                            //{
+                            //    context.Token = accessToken;
+                            //}
+
+                            // First, check for Authorization header
+                            var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
+                            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
                             {
-                                context.Token = accessToken;
+                                context.Token = authHeader.Substring("Bearer ".Length).Trim();
+                            }
+                            // If no header token, check HttpOnly Cookie
+                            else if (context.Request.Cookies.ContainsKey("access_token"))
+                            {
+                                context.Token = context.Request.Cookies["access_token"];
+                            }
+                            // If no cookie, check Query String (WebSockets, SignalR, Legacy)
+                            else if (context.Request.Query.ContainsKey("access_token"))
+                            {
+                                context.Token = context.Request.Query["access_token"];
                             }
                             return Task.CompletedTask;
                         }

@@ -41,6 +41,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.CustomerPortalModels;
 using Microsoft.IdentityModel.Protocols.WsTrust;
+using Microsoft.AspNetCore.Http;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -197,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ILoggerManager logger,
             [FromServices] IMapper mapper,
             [FromServices] IRedisConnectionManager redisConnectionManager,
-            LoginModel login)
+            LoginModel login, bool use_cookies = false)
         {
 
             int superAdminId = -100;
@@ -568,9 +569,25 @@ namespace Avalia.Urdal.API.Controllers
                 user.LastLoggedInAt = DateTime.Now;
                 await usersRepository.Update(user);
 
+                string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+                if (use_cookies)
+                {
+                    // Store the token in an HttpOnly cookie
+                    var cookieOptions = new CookieOptions
+                    {
+                        HttpOnly = true,   // Prevent JavaScript access
+                        Secure = true,     // Only send over HTTPS
+                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
+                        Expires = DateTime.UtcNow.AddDays(7) // Set expiration
+                    };
+
+                    Response.Cookies.Append("access_token", accessToken, cookieOptions);
+                }
+
                 return Ok(new
                 {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    Token = use_cookies ? null : accessToken,
                     customerDomain = tenantCustomerDomain,
                     domain,
                     availableTenants,
@@ -597,6 +614,7 @@ namespace Avalia.Urdal.API.Controllers
                     EmployeesIdWhomIamHR,
                     checklistApiConfig
                 });
+                
             }
             return BadRequest();
         }
@@ -609,7 +627,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IDBRepository<User> userDBRepository,
-            SwithTenantRequest model)
+            SwithTenantRequest model, bool use_cookies = false)
         {
             if (ModelState.IsValid)
             {
@@ -852,9 +870,26 @@ namespace Avalia.Urdal.API.Controllers
                         if (HR_ResponsipleIds != null && HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
                     }
                 }
+
+                string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+                if (use_cookies)
+                {
+                    // Store the token in an HttpOnly cookie
+                    var cookieOptions = new CookieOptions
+                    {
+                        HttpOnly = true,   // Prevent JavaScript access
+                        Secure = true,     // Only send over HTTPS
+                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
+                        Expires = DateTime.UtcNow.AddDays(7) // Set expiration
+                    };
+
+                    Response.Cookies.Append("access_token", accessToken, cookieOptions);
+                }
+
                 return Ok(new
                 {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    Token = use_cookies ? null : accessToken,
                     customerDomain = tenantCustomerDomain, // Aevin requested on 31-1-2024
                     domain,
                     availableTenants,
@@ -1083,7 +1118,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("auth_customerportal_user")]
         public async Task<ActionResult> CustomerPortalUserLogin(
             [FromServices] ICustomerPortalDBRepository<PortalUserLogin> customerPortalUserRepository,
-            LoginModel login)
+            LoginModel login, bool use_cookies = false)
         {
 
             if (ModelState.IsValid)
@@ -1350,9 +1385,25 @@ namespace Avalia.Urdal.API.Controllers
                     checklistApiConfig = new ChecklistApiSetting();
                 }
 
+                string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+                if (use_cookies)
+                {
+                    // Store the token in an HttpOnly cookie
+                    var cookieOptions = new CookieOptions
+                    {
+                        HttpOnly = true,   // Prevent JavaScript access
+                        Secure = true,     // Only send over HTTPS
+                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
+                        Expires = DateTime.UtcNow.AddDays(7) // Set expiration
+                    };
+
+                    Response.Cookies.Append("access_token", accessToken, cookieOptions);
+                }
+
                 return Ok(new
                 {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    Token = use_cookies ? null : accessToken,
                     domain,
                     subDomain,
                     availableTenants,
@@ -1388,7 +1439,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ICustomerPortalDBRepository<PortalUserLogin> customerPortalUserRepository,
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IDBRepository<User> userDBRepository,
-            SwithTenantRequest model)
+            SwithTenantRequest model, bool use_cookies = false)
         {
             if (ModelState.IsValid)
             {
@@ -1641,9 +1692,26 @@ namespace Avalia.Urdal.API.Controllers
                         if (HR_ResponsipleIds != null && HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
                     }
                 }
+
+                string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+                if (use_cookies)
+                {
+                    // Store the token in an HttpOnly cookie
+                    var cookieOptions = new CookieOptions
+                    {
+                        HttpOnly = true,   // Prevent JavaScript access
+                        Secure = true,     // Only send over HTTPS
+                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
+                        Expires = DateTime.UtcNow.AddDays(7) // Set expiration
+                    };
+
+                    Response.Cookies.Append("access_token", accessToken, cookieOptions);
+                }
+
                 return Ok(new
                 {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    Token = use_cookies ? null : accessToken,
                     customerDomain = tenantCustomerDomain, // Aevin requested on 31-1-2024
                     domain,
                     subDomain,
