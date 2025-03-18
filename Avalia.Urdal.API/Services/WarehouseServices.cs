@@ -1686,6 +1686,18 @@ namespace Avalia.Urdal.API.Services
                                 var allSaleNumbers = saleOrdersForCurrentPO.Select(x => x.Number);
                                 warehouseOrder.SalesReference = string.Join(",", allSaleNumbers);
                             }
+
+                            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+                            if (systemConfig != null && systemConfig.SetCustomerContactOnSupplierOrder == true)
+                            {
+                                var saleOrderObj = allSalesOrders.FirstOrDefault(x => x.Id != 0);
+                                if (saleOrderObj != null)
+                                {
+                                    warehouseOrder.DeliverTo = saleOrderObj.CustomerId;
+                                    warehouseOrder.DeliveryAddress = saleOrderObj.DeliveryAddress;
+                                    warehouseOrder.CustomerContactId = saleOrderObj.Contact_Id;
+                                }
+                            }
                         }
 
                         warehouseOrder = await _warehouseOrderManipulations.Add(warehouseOrder);

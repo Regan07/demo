@@ -286,6 +286,12 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> CustomerIds { get; set; }
     }
 
+    public class SupplierOrderCustomerAndContact
+    {
+        public int CustomerId { get; set; }
+        public List<Contact> Contacts { get; set; }
+    }
+
     public class StockPickReport
     {
         public int SaleOrderId { get; set; }

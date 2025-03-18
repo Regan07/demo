@@ -1137,13 +1137,20 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.Contact = contact;
                 }
 
+                var customerContact = await _contactRepository.GetById(warehouseOrderObj.CustomerContactId ?? 0);
+                if (customerContact != null)
+                {
+                    reportInfo.CustomerContact = customerContact;
+                }
+
                 if (warehouseOrderObj.DeliverTo != null && warehouseOrderObj.DeliverTo > 0)
                 {
                     var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
                     if (deliverAddress != null)
                     {
                         reportInfo.Delivery_Address = deliverAddress;
-                    } else
+                    }
+                    else
                     {
                         var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == warehouseOrderObj.DeliverTo);
                         if (customerAddress != null)
@@ -1158,9 +1165,8 @@ namespace Avalia.Urdal.API.Controllers
                                 reportInfo.Delivery_Address = customerAddress.FirstOrDefault();
                             }
                         }
-                    } 
+                    }
                 }
-
 
                 var ourConttact = await _userRepo.GetById(warehouseOrderObj.Responsible ?? 0);
                 if (ourConttact != null)
