@@ -1552,6 +1552,9 @@ namespace Avalia.Urdal.API.Controllers
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;
             invoicePreviewModal.FileName = Path.GetFileName(invoidePdfpreviewFilePath);
+
+            string base64content = await CommonHelper.ConvertFileToBase64(invoidePdfpreviewFilePath);
+            invoicePreviewModal.Base64 = base64content;
             return invoicePreviewModal;
         }
 
