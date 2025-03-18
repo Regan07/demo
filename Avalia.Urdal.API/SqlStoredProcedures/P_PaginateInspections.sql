@@ -35,6 +35,7 @@ BEGIN
 			Inspection.OrderId,
 			Inspection.LastInspected,
 			Inspection.NextInspection,
+			Inspection.IsHidden,
 			Inspection.TimeInterval,
 			Inspection.[Status],
 			Inspection.[TypeId],
