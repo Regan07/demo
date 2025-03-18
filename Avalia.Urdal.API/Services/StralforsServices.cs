@@ -18,6 +18,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web;
 using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services
@@ -151,8 +152,8 @@ namespace Avalia.Urdal.API.Services
                     if (ourReferenceUserObj != null)
                     {
                         ourReferenceDialCode = string.IsNullOrEmpty(ourReferenceUserObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : ourReferenceUserObj.Phone_Dialcode;
-                        ourReferenceName = ourReferenceUserObj.Name;
-                        ourReferenceEmail = ourReferenceUserObj.Email;
+                        ourReferenceName = ourReferenceUserObj.Name.Trim();
+                        ourReferenceEmail = ourReferenceUserObj.Email.Trim();
                         ourReferencePhone = !string.IsNullOrEmpty(ourReferenceUserObj.Mobile) ? $"{ourReferenceDialCode}{ourReferenceUserObj.Mobile}" : null;
                     }
                 }
@@ -540,7 +541,7 @@ namespace Avalia.Urdal.API.Services
                 //    } : null,
                 //};
 
-                invoice.PaymentMeans = new List<StralforsPaymentMean>() { pm };
+                //invoice.PaymentMeans = new List<StralforsPaymentMean>() { pm };
 
                 // PaymentTerms
                 StralforsPaymentTerms pt = new StralforsPaymentTerms();
@@ -654,7 +655,8 @@ namespace Avalia.Urdal.API.Services
                             TaxScheme = new StralforsTaxScheme()
                             {
                                 Id = "VAT"
-                            }
+                            },
+                            TaxExemptionReason = taxCode == "E" ? "MVA fritt" : null
                         }
                     };
                     line.Price = new StralforsPrice()
@@ -723,8 +725,14 @@ namespace Avalia.Urdal.API.Services
                     string mailBody = $"Hi, the Stralfors EHF generation for the invoice {getInvoice.InvoiceEHF.Number} failed with following error: <br/><br/>";
                     foreach (var error in errors)
                     {
-                        mailBody += error + "<br/>";
+                        mailBody += HttpUtility.HtmlEncode(error) + "<br/>";
                     }
+
+                    mailBody += "<br/><br/>";
+                    mailBody += "====================================================================================";
+                    mailBody += "<br/><br/>Json Data:<br/><br/>";
+                    mailBody += JsonConvert.SerializeObject(root);
+
                     MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
                         supportTeams, null, null, subject, mailBody, null);
                 }
