@@ -191,7 +191,7 @@ namespace Avalia.Urdal.API
             services.AddHangfireServer();
 
             //signalR
-            services.AddSignalR();
+           // services.AddSignalR();
 
             //auto mapper
             services.AddAutoMapper(typeof(AutoMapping));
@@ -301,8 +301,8 @@ namespace Avalia.Urdal.API
             app.UseRouting();
             app.UseCors("CORS");
             app.UseMiddleware<QueryTokenMiddleware>();
-            app.UseAuthorization();
             app.UseAuthentication();
+            app.UseAuthorization();
 
             // For hangfiredashboard
             app.UseHangfireDashboard("/hangfire", new DashboardOptions()
@@ -319,7 +319,7 @@ namespace Avalia.Urdal.API
 
             app.UseEndpoints(endpoints =>
             {
-                endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation
+               // endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation
                 endpoints.MapControllers();
                 endpoints.MapHangfireDashboard();
             });
