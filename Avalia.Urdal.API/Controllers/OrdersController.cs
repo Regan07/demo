@@ -2172,12 +2172,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("pdf_share/{order_id}")]
-        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+        public async Task<ActionResult<bool>> Share(
             [FromServices] IMailShareHangfireServices mailShareHangfireServices,
-            [FromServices] IDocumentManagementServices documentManagementServices,
-            [FromServices] IMailHistoryTrackingServices mailHistoryTrackingServices,
-             int order_id,
-             ShareAttachment share)
+            [FromBody] ShareAttachment share, int order_id)
         {
             var getOrder = await _dBRepository.GetById(order_id);
             if (getOrder == null)
