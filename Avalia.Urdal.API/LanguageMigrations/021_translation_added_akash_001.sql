@@ -44,3 +44,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'hidden', N'Hidden', N'Hidden', N'Hidden', N'Hidden')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderItemCreatedAt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderItemCreatedAt', N'Order item created at', N'Ordrelinje opprettet den', N'Order item created at', N'Order item created at')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderItemInvoicedAt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderItemInvoicedAt', N'Order item invoiced at', N'Ordrelinje fakturert den', N'Order item invoiced at', N'Order item invoiced at')
+END;

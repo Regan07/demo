@@ -104,6 +104,13 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> DepartmentIds { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
+
+        public DateTime? StartDateFrom { get; set; }
+        public DateTime? StartDateTo { get; set; }
+
+        public DateTime? CreatedDateFrom { get; set; }
+        public DateTime? CreatedDateTo { get; set; }
+
         public DateTime? OrderItemCreatedFrom { get; set; }
         public DateTime? OrderItemCreatedTo { get; set; }
         public DateTime? OrderItemInvoicedFrom { get; set; }
