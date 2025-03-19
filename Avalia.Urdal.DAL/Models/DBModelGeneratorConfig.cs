@@ -3044,6 +3044,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? ShopifyId { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string Building_Ids { get; set; }
+        public virtual long? ShopifyCompanyContactId { get; set; }
+        public virtual string ShopifyCompanyContactErrorMessage { get; set; }
 
     }
 
@@ -4065,6 +4067,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool? Dont_Sync_To_Erp { get; set; }
+        public virtual long? ShopifyPriceListId { get; set; }
+        public virtual string PriceListErrorMessage { get; set; }
+        public virtual long? ShopifyCatalogId { get; set; }
+        public virtual string CatalogErrorMessage { get; set; }
+        public virtual long? ShopifyPublicationId { get; set; }
+        public virtual string PublicationErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -5359,6 +5367,12 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Margin { get; set; }
+        public virtual long? ShopifyPriceListId { get; set; }
+        public virtual string PriceListErrorMessage { get; set; }
+        public virtual long? ShopifyCatalogId { get; set; }
+        public virtual string CatalogErrorMessage { get; set; }
+        public virtual long? ShopifyPublicationId { get; set; }
+        public virtual string PublicationErrorMessage { get; set; }
     }
 
     /// <summary>
