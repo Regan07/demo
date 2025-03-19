@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API
             services.AddCors(options =>
             {
                 options.AddPolicy("CORS",
-                     builder => builder.WithOrigins("http://localhost:8080")
+                     builder => builder.WithOrigins("http://localhost:8080", "digitool.no", "novapdigital.no")
                     .AllowAnyMethod()
                     .AllowCredentials()
                     .SetIsOriginAllowed((host) => true)
@@ -216,6 +216,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IDBServerOptions>(Configuration.GetSection("DBServerOptions").Get<DBServerOptions>());
             services.AddSingleton<IDigiQuipAppSettings>(Configuration.GetSection("DigiQuipAppSettings").Get<DigiQuipAppSettings>());
             services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
+            services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
 

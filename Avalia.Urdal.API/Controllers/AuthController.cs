@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly ITenantOpenServices _tenantOpenServices;
+        private readonly ICookieConfiguration _cookieConfiguration;
 
         public AuthController(IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
@@ -65,7 +66,8 @@ namespace Avalia.Urdal.API.Controllers
             ISecondarySharePointGraphServices sharePointGraphServices,
             IAdminDBRepository<SystemUser> systemUsersRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
-            ITenantOpenServices tenantOpenServices)
+            ITenantOpenServices tenantOpenServices,
+            ICookieConfiguration cookieConfiguration)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -74,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             _systemUsersRepository = systemUsersRepository;
             _tenantsRepository = tenantsRepository;
             _tenantOpenServices = tenantOpenServices;
+            _cookieConfiguration = cookieConfiguration;
         }
 
         [HttpPost]
@@ -88,23 +91,23 @@ namespace Avalia.Urdal.API.Controllers
 
                 // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
-               
-               // var token = new JwtSecurityToken
-               //(
-               //    issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
-               //     : _configuration["Audience"],
-               //    expires: DateTime.UtcNow.AddDays(6),
-               //    notBefore: DateTime.UtcNow,
-               //    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
-               //            SecurityAlgorithms.HmacSha256)
-               //);
+
+                // var token = new JwtSecurityToken
+                //(
+                //    issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
+                //     : _configuration["Audience"],
+                //    expires: DateTime.UtcNow.AddDays(6),
+                //    notBefore: DateTime.UtcNow,
+                //    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
+                //            SecurityAlgorithms.HmacSha256)
+                //);
 
                 string content = " ";
-                if(!string.IsNullOrEmpty(content) && !string.IsNullOrWhiteSpace(content))
+                if (!string.IsNullOrEmpty(content) && !string.IsNullOrWhiteSpace(content))
                 {
                     var content1 = content;
                 }
-                
+
 
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
@@ -130,7 +133,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string clientId = graphAPIConfiguration.ClientId;
             string callBackUrl = graphAPIConfiguration.CallbackUrl;
-            
+
             if (fromPwa)
             {
                 callBackUrl = graphAPIConfiguration.CallbackUrlPWA;
@@ -141,7 +144,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var authUrl = $"{url}?client_id={clientId}&response_type=code&redirect_uri={callBackUrl}&response_mode=query&scope={scopes}&state={Guid.NewGuid().ToString()}";
             response.Url = authUrl;
-            
+
             return response;
         }
 
@@ -191,6 +194,20 @@ namespace Avalia.Urdal.API.Controllers
             return Content(htmlContent.ToString(), "text/html");
         }
 
+        private CookieOptions constructCookieOptions()
+        {
+            // Store the token in an HttpOnly cookie
+            var cookieOptions = new CookieOptions
+            {
+                HttpOnly = true,   // Prevent JavaScript access
+                Secure = true,     // Only send over HTTPS
+                SameSite = (SameSiteMode)_cookieConfiguration.SameSite, // Prevent CSRF attacks
+                Expires = DateTime.UtcNow.AddDays(6), // Set expiration
+                Path = "/"
+            };
+            return cookieOptions;
+        }
+
         [AllowAnonymous]
         [HttpPost]
         public async Task<ActionResult> Post(
@@ -217,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
                 string tenantCustomerDomain = string.Empty;
 
                 Tenant tenant = null;
-                
+
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
                 bool isSharePointUserFromAnotherDomain = false;
@@ -391,7 +408,7 @@ namespace Avalia.Urdal.API.Controllers
                                     throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                                 }
                             }
-                            catch(Exception ex)
+                            catch (Exception ex)
                             {
                                 logger.LogError("You don't have an access to domain's sharepoint site! Please contact your administrator. Error:" + ex.ToString());
                                 throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
@@ -575,14 +592,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (use_cookies)
                 {
                     // Store the token in an HttpOnly cookie
-                    var cookieOptions = new CookieOptions
-                    {
-                        HttpOnly = true,   // Prevent JavaScript access
-                        Secure = true,     // Only send over HTTPS
-                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
-                        Expires = DateTime.UtcNow.AddDays(6), // Set expiration
-                        Path = "/"
-                    };
+                    var cookieOptions = constructCookieOptions();
 
                     Response.Cookies.Append("access_token", accessToken, cookieOptions);
                 }
@@ -616,7 +626,7 @@ namespace Avalia.Urdal.API.Controllers
                     EmployeesIdWhomIamHR,
                     checklistApiConfig
                 });
-                
+
             }
             return BadRequest();
         }
@@ -627,7 +637,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (User.Identity?.IsAuthenticated == true)
             {
-                return Ok(new { isAuthenticated = true});
+                return Ok(new { isAuthenticated = true });
             }
             return Unauthorized(new { isAuthenticated = false });
         }
@@ -889,14 +899,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (use_cookies)
                 {
                     // Store the token in an HttpOnly cookie
-                    var cookieOptions = new CookieOptions
-                    {
-                        HttpOnly = true,   // Prevent JavaScript access
-                        Secure = true,     // Only send over HTTPS
-                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
-                        Expires = DateTime.UtcNow.AddDays(6), // Set expiration
-                        Path = "/"
-                    };
+                    var cookieOptions = constructCookieOptions();
 
                     Response.Cookies.Append("access_token", accessToken, cookieOptions);
                 }
@@ -1096,7 +1099,7 @@ namespace Avalia.Urdal.API.Controllers
             User user, string accessToken, string refreshToken, DateTime accessTokenExpiresAt, bool fromPwa)
         {
             var obj = await _sharePointCredential.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == user.UserName.ToLower());
-            
+
             if (obj == null) obj = new SharePointCredential();
 
             if (fromPwa)
@@ -1129,14 +1132,8 @@ namespace Avalia.Urdal.API.Controllers
         public IActionResult Logout()
         {
             // Remove the access_token cookie
-            var expiredCookieOptions = new CookieOptions
-            {
-                HttpOnly = true, 
-                Secure = true, // Ensure it's removed over HTTPS
-                SameSite = SameSiteMode.Strict, 
-                Expires = DateTime.UtcNow.AddDays(-1), // Set expiration
-                Path = "/"
-            };
+            var expiredCookieOptions = constructCookieOptions();
+            expiredCookieOptions.Expires = DateTime.UtcNow.AddDays(-1);
 
             Response.Cookies.Append("access_token", "", expiredCookieOptions);
 
@@ -1281,7 +1278,7 @@ namespace Avalia.Urdal.API.Controllers
                         user.Is_Employee = true;
                         user.IsAdmin = allUsers != null && allUsers.Any() ? false : true;
                         user.Password = null;
-                        
+
                         if (user.IsAdmin == true)
                         {
                             user.Role_Id = 1;
@@ -1422,13 +1419,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (use_cookies)
                 {
                     // Store the token in an HttpOnly cookie
-                    var cookieOptions = new CookieOptions
-                    {
-                        HttpOnly = true,   // Prevent JavaScript access
-                        Secure = true,     // Only send over HTTPS
-                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
-                        Expires = DateTime.UtcNow.AddDays(6) // Set expiration
-                    };
+
+                    var cookieOptions = constructCookieOptions();
 
                     Response.Cookies.Append("access_token", accessToken, cookieOptions);
                 }
@@ -1730,13 +1722,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (use_cookies)
                 {
                     // Store the token in an HttpOnly cookie
-                    var cookieOptions = new CookieOptions
-                    {
-                        HttpOnly = true,   // Prevent JavaScript access
-                        Secure = true,     // Only send over HTTPS
-                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
-                        Expires = DateTime.UtcNow.AddDays(6) // Set expiration
-                    };
+
+                    var cookieOptions = constructCookieOptions();
 
                     Response.Cookies.Append("access_token", accessToken, cookieOptions);
                 }
