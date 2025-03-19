@@ -74,8 +74,7 @@ namespace Avalia.Urdal.API
             //CORS
             services.AddCors(options =>
             {
-                options.AddPolicy("CORS",
-                     builder => builder.WithOrigins("http://localhost:8080", "digitool.no", "novapdigital.no", Configuration["WebUrl"], Configuration["PwaUrl"])
+                options.AddPolicy("CORS", corsPolicyBuilder => corsPolicyBuilder
                     .AllowAnyMethod()
                     .AllowCredentials()
                     .SetIsOriginAllowed((host) => true)
