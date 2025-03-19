@@ -292,6 +292,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 resultModel.Action = 1;//download
                 resultModel.FileName = Path.GetFileName(pdfPath);
+                string base64content = await CommonHelper.ConvertFileToBase64(pdfPath);
+                resultModel.Base64 = base64content;
 
                 if (share != null)
                 {

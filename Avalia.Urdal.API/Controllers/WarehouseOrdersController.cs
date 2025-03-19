@@ -28,6 +28,7 @@ using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using System.Text.RegularExpressions;
 using AutoMapper;
+using Spire.Pdf.Graphics;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -863,9 +864,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public async Task<ActionResult<string>> CreateReport(
+        public async Task<ActionResult<WarehouseOrderReportResponseModel>> CreateReport(
             WarehouseOrderReportRequestModel requestModel)
         {
+            var response = new WarehouseOrderReportResponseModel();
             var orderObj = await _commonManipulations.GetSingle(x => x.Id == requestModel.Id);
             if (orderObj == null)
             {
@@ -874,15 +876,19 @@ namespace Avalia.Urdal.API.Controllers
 
             if (requestModel.FileType == "pdf")
             {
-                return Path.GetFileName(await GeneratePdfReport(requestModel.PdfContent.Content, orderObj));
+                string pdfTempFilePath = await GeneratePdfReport(requestModel.PdfContent.Content, orderObj);
+                response.Filename = Path.GetFileName(pdfTempFilePath);
+                string base64content = await CommonHelper.ConvertFileToBase64(pdfTempFilePath);
+                response.Base64 = base64content;
             }
             if (requestModel.FileType == "excel")
             {
                 var tempPath = await _warehouseServices.ExportWarehouseOrderXLSXReport(orderObj, requestModel);
-                return Path.GetFileName(tempPath);
+                response.Filename = Path.GetFileName(tempPath);
 
             }
-            return null;
+
+            return response;
         }
 
         private async Task<string> GeneratePdfReport(string content, WarehouseOrder warehouseOrder)
