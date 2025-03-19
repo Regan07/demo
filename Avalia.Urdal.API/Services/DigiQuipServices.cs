@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = new DBRepository<User>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _inspectionDigiQuipRepository = new DBRepository<InspectionDigiQuip>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _inspectionHistoryRepository = new DBRepository<InspectionHistory>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
-            _sharePointSettingRepository= new DBRepository<SharePointSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _secondarySharePointServices = secondarySharePointGraphServices;
             _logger = logger;
             _mapper = mapper;
@@ -144,20 +144,10 @@ namespace Avalia.Urdal.API.Services
             {
                 if (!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
                 {
-                    bool identifierFound = false;
-                    if (digiQuipAssetObj.identifiers != null && digiQuipAssetObj.identifiers.Any(x => x.identity == barcodeValue))
+                    //19.03.2025 as discussed with Vitali, we will always clear the barcodes then create a new one.
+                    foreach (var identifierObj in digiQuipAssetObj.identifiers)
                     {
-                        identifierFound = true;
-                    }
-
-                    if (identifierFound)
-                    {
-                        //if the identifier is found, delete it and create new
-                        var identifierObj = digiQuipAssetObj.identifiers.FirstOrDefault(x => x.identity == barcodeValue);
-                        if(identifierObj != null)
-                        {
-                            await DeleteIdentifier(accessToken, identifierObj.identity, identifierObj.source);
-                        }
+                        await DeleteIdentifier(accessToken, identifierObj.identity, identifierObj.source);
                     }
 
                     //create identifier
@@ -170,31 +160,31 @@ namespace Avalia.Urdal.API.Services
 
                 //check if equipment has actions, and inspection exists and create it for status update
                 var equipmenInspections = await _inspectionRepository.GetMultiple(x => x.EquipmentId != null && x.EquipmentId == equipment.Id);
-                if(equipmenInspections != null && equipmenInspections.Any())
+                if (equipmenInspections != null && equipmenInspections.Any())
                 {
                     var latestInspection = equipmenInspections.OrderByDescending(x => x.Date).FirstOrDefault();
-                    if(latestInspection != null)
+                    if (latestInspection != null)
                     {
                         var digiquipInspectionObj = await _inspectionDigiQuipRepository.GetSingle(x => x.InspectionId == latestInspection.Id);
-                        if(digiquipInspectionObj == null)
+                        if (digiquipInspectionObj == null)
                         {
                             //so it means the inspections is not synced yet, so sync it
                             var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => x.Inspection_Id == latestInspection.Id);
-                            if(inspectionHistories != null && inspectionHistories.Any())
+                            if (inspectionHistories != null && inspectionHistories.Any())
                             {
                                 var lastHistory = inspectionHistories.OrderByDescending(x => x.CreatedAt).Where(x => !string.IsNullOrEmpty(x.SharePointId) || !string.IsNullOrEmpty(x.AzurePath)).FirstOrDefault();
-                                if(lastHistory != null)
+                                if (lastHistory != null)
                                 {
                                     string filePath = null;
                                     if (!string.IsNullOrEmpty(lastHistory.SharePointId))
                                     {
                                         var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id > 0);
-                                        if(sharePointSetting != null)
+                                        if (sharePointSetting != null)
                                         {
                                             var sharePointAccessToken = await _secondarySharePointServices.GeSystemUser_SharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
                                             filePath = await _secondarySharePointServices.DownloadFile(lastHistory.SharePointId, sharePointAccessToken, sharePointSetting);
                                         }
-                                        
+
                                     }
                                     else if (!string.IsNullOrEmpty(lastHistory.AzurePath))
                                     {
