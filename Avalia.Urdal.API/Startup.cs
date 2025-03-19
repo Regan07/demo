@@ -74,7 +74,8 @@ namespace Avalia.Urdal.API
             //CORS
             services.AddCors(options =>
             {
-                options.AddPolicy("CORS", corsPolicyBuilder => corsPolicyBuilder
+                options.AddPolicy("CORS",
+                     builder => builder.WithOrigins("http://localhost:8080")
                     .AllowAnyMethod()
                     .AllowCredentials()
                     .SetIsOriginAllowed((host) => true)

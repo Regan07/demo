@@ -578,7 +578,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         HttpOnly = true,   // Prevent JavaScript access
                         Secure = true,     // Only send over HTTPS
-                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
+                        SameSite = SameSiteMode.None, // Prevent CSRF attacks
                         Expires = DateTime.UtcNow.AddDays(7) // Set expiration
                     };
 
@@ -617,6 +617,47 @@ namespace Avalia.Urdal.API.Controllers
                 
             }
             return BadRequest();
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpGet("me")]
+        public IActionResult GetAuthenticatedUser()
+        {
+            var token = Request.Cookies["access_token"];
+            if (string.IsNullOrEmpty(token))
+            {
+                return Unauthorized(new { isAuthenticated = false });
+            }
+
+            try
+            {
+                var tokenHandler = new JwtSecurityTokenHandler();
+                var key = Encoding.UTF8.GetBytes(_configuration["SigningKey"]);
+
+                var validationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(key),
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidIssuer = _configuration["Issuer"],
+                    ValidAudience = _configuration["Audience"],
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.Zero
+                };
+
+                var principal = tokenHandler.ValidateToken(token, validationParameters, out SecurityToken validatedToken);
+                var jwtToken = (JwtSecurityToken)validatedToken;
+
+                return Ok(new
+                {
+                    isAuthenticated = true
+                });
+            }
+            catch (Exception)
+            {
+                return Unauthorized(new { isAuthenticated = false });
+            }
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
