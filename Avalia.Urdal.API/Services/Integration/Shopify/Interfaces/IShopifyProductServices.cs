@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify.Interfaces
     {
         Task<DAL.Models.Product> SyncProductFromShopify(ShopifySharp.Product shopifyProduct);
         Task<CustomCollection> AddOrUpdateCollection(ShopifyCollection shopifyCollection);
-        Task<ShopifySharp.Product> AddOrUpdateProduct(DAL.Models.Product nosoProduct);
+        Task<ShopifySharp.Product> AddOrUpdateProduct(string tenantName, DAL.Models.Product nosoProduct);
         Task SyncProductvarient(ShopifySharp.Product product, DAL.Models.Product nosoProduct);
         Task<List<Location>> ReadLocations();
         Task<bool> DeleteProduct(long productId);

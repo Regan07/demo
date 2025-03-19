@@ -78,7 +78,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 {
                     foreach (var contact in customerContacts)
                     {
-                        await SyncCustomerToShopifyFromContact(contact);
+                        await SyncContact(contact);
+                        //long contactShopifyId = await SyncCustomerToShopifyFromContact(contact);
+
+                        //if (contactShopifyId > 0 && customerObj.ShopifyId > 0)
+                        //{
+                        //    await _shopifyCustomerHelperServices.AssignCustomerAsCompanyContact(contactShopifyId, customerObj.ShopifyId ?? 0);
+                        //}
                     }
                 }
             }
