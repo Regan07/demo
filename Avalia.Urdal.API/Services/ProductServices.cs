@@ -17,6 +17,11 @@ using Microsoft.IdentityModel.Tokens;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
+using Avalia.Urdal.API.Services.Integration.Shopify;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using ProcessDrive.Libs.PDOData;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -41,6 +46,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IProductPriceHistoryServices _productPriceServices;
         private readonly IProductHangfireServices _productHangfireServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
+
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 
         public ProductServices(IDBRepository<Product> productRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
@@ -60,7 +69,10 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IConfiguration configuration,
             IProductPriceHistoryServices productPriceServices,
-            IProductHangfireServices productHangfireServices)
+            IProductHangfireServices productHangfireServices,
+            ISyncForIntegrations syncForIntegrations,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager)
         {
             _productRepository = productRepository;
             _productSupplierRepository = productSupplierRepository;
@@ -81,6 +93,9 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _productPriceServices = productPriceServices;
             _productHangfireServices = productHangfireServices;
+            _syncForIntegrations = syncForIntegrations;
+            _backgroundActionsManager = backgroundActionsManager;
+            _connectionStringProvider = connectionStringProvider;
         }
         private async Task<Tenant> getTenantByDbName(string dbName)
         {
@@ -539,13 +554,23 @@ namespace Avalia.Urdal.API.Services
         {
             var currencies = await _currencyManipulations.GetAll();
             var suppliers = ExtractDataFromXlsxForProductSupplier(filePath);
-            await saveWithSupplierForProduct(supplierId, suppliers, currencies.ToList());
+            var updatedProducts = await saveWithSupplierForProduct(supplierId, suppliers, currencies.ToList());
+
+            if (updatedProducts != null && updatedProducts.Any())
+            {
+                string dbName = _authServices.GetDbName();
+                var tenant = await getTenantByDbName(dbName);
+                IShopifyFixedPriceFromDiscountMatrixHangfireServices shopifyPriceSyncServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+                await _productHangfireServices.SyncPricesToShopify(tenant, updatedProducts, shopifyPriceSyncServices);
+            }
         }
 
         public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate)
         {
             int userId = _authServices.GetUserId();
-            return await _productPriceServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, newObject, wayOfUpdate, userId);
+            string dbName = _authServices.GetDbName();
+            var tenant = await getTenantByDbName(dbName);
+            return await _productPriceServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, oldObject, newObject, wayOfUpdate, userId);
         }
 
         private List<ProductDefaultWarehouseLocationReportViewModel> ExtractDataFromXlsxForProductDefaultWarehouseLocations(string filePath)
@@ -795,13 +820,15 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<bool> saveWithSupplierForProduct(int supplierId, List<ProductSupplierImport> allProductSuppliers, List<Currency> currencies)
+        private async Task<List<Product>> saveWithSupplierForProduct(int supplierId, List<ProductSupplierImport> allProductSuppliers, List<Currency> currencies)
         {
             var allSupplierProducts = await _productSupplierRepository.GetMultiple(x => x.SupplierId == supplierId);
 
             IEnumerable<int?> productSuppliersId = allSupplierProducts.Select(x => x.ProductId);
             if (productSuppliersId == null) productSuppliersId = new List<int?>();
             var getProducts = await _productRepository.GetMultiple(x => productSuppliersId.Contains(x.Id));
+
+            List<Product> listOfProductIds = new List<Product>();
 
             foreach (var supplier in allProductSuppliers)
             {
@@ -862,12 +889,14 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             var newProductObj = await _productRepository.Update(supplierProduct);
+                            listOfProductIds.Add(newProductObj);
+
                             await HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldProductObj, newProductObj, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT);
                         }
                     }
                 }
             }
-            return true;
+            return listOfProductIds;
         }
 
         public async Task RecalculateProductPrices(GrossMargin margin)
@@ -887,6 +916,7 @@ namespace Avalia.Urdal.API.Services
                 // _logger.LogInfo($"For the margin_id => {margin.Id}, group => {margin.Group_Id}, supplier => {margin.Supplier_Id}, Gross margin => {margin.Gross_Margin} \n Recalculating prices product list {productIds}");
                 if (products != null && products.Count > 0)
                 {
+                    List<int> listOfProductIds = new List<int>();
                     foreach (var product in products)
                     {
                         // _logger.LogInfo($"Product {product.Id} Details => \n Old GROSS_MARGIN => {product.GrosMargin}, Old Sales Price => {product.SalesPrice}, Old Sales Price Inc Vat => {product.SalesPriceIncVat}");
@@ -909,8 +939,11 @@ namespace Avalia.Urdal.API.Services
                         product.SalesPriceIncVat = salesPriceIncVat;
                         // _logger.LogInfo($"Updated Product {product.Id} Details => \n New GROSS_MARGIN => {product.GrosMargin}, New Sales Price => {product.SalesPrice}, New Sales Price Inc Vat => {product.SalesPriceIncVat} \n");
                         var newProductObj = await _productRepository.Update(product);
+                        listOfProductIds.Add(newProductObj.Id);
                         await HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldProductObj, newProductObj, Constants.PRODUCT_PRICE_IMPORT_BY_GROSSMARGIN_UPDATE);
                     }
+
+                    await _syncForIntegrations.On_ProductUpdateAndSyncFixedPrice(listOfProductIds);
                 }
             }
         }

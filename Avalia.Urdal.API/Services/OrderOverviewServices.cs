@@ -4091,11 +4091,11 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.UserId = userId;
                         orderProduct.Supplier_Id = productObj.Supplier_Id;
                         orderProduct.Qty = 1;
-                        orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
-                        orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
+                        orderProduct.Earning_Percentage = 0;
+                        orderProduct.Discount = 0;
                         orderProduct.Price = fixedPriceAgreementsProduct.CurrentPrice ?? 0;
                         orderProduct.AddToFixedPriceRow = fixedPriceAgreementsProduct.Addon == true ? false : true;
-                        orderProduct = await getProductEarningAndDiscount(orderProduct);
+                        // orderProduct = await getProductEarningAndDiscount(orderProduct);
 
                         var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
                         if (defaultWarehouseAndLocation != null)
