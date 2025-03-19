@@ -103,6 +103,7 @@ namespace Avalia.Urdal.API
                         ValidateActor = true,
                         ValidateAudience = true,
                         ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero, // Remove any default time skew (prevents early expiration)
                         ValidateIssuerSigningKey = true,
                         ValidIssuer = Configuration["Issuer"],
                         ValidAudience = Configuration["Audience"],
@@ -113,23 +114,17 @@ namespace Avalia.Urdal.API
                     {
                         OnMessageReceived = context =>
                         {
-                            //var accessToken = context.Request.Query["access_token"];
-                            //if (string.IsNullOrEmpty(accessToken) == false)
-                            //{
-                            //    context.Token = accessToken;
-                            //}
-
-                            // First, check for Authorization header
+                            // check HttpOnly Cookie
                             var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
-                            if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
-                            {
-                                context.Token = authHeader.Substring("Bearer ".Length).Trim();
-                            }
-                            // If no header token, check HttpOnly Cookie
-                            else if (context.Request.Cookies.ContainsKey("access_token"))
+                            if (context.Request.Cookies.ContainsKey("access_token"))
                             {
                                 context.Token = context.Request.Cookies["access_token"];
                             }
+                            //check for Authorization header
+                            else if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+                            {
+                                context.Token = authHeader.Substring("Bearer ".Length).Trim();
+                            } 
                             // If no cookie, check Query String (WebSockets, SignalR, Legacy)
                             else if (context.Request.Query.ContainsKey("access_token"))
                             {

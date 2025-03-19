@@ -42,6 +42,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.CustomerPortalModels;
 using Microsoft.IdentityModel.Protocols.WsTrust;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.DataProtection;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -578,8 +579,9 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         HttpOnly = true,   // Prevent JavaScript access
                         Secure = true,     // Only send over HTTPS
-                        SameSite = SameSiteMode.None, // Prevent CSRF attacks
-                        Expires = DateTime.UtcNow.AddDays(7) // Set expiration
+                        SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
+                        Expires = DateTime.UtcNow.AddDays(6), // Set expiration
+                        Path = "/"
                     };
 
                     Response.Cookies.Append("access_token", accessToken, cookieOptions);
@@ -892,7 +894,8 @@ namespace Avalia.Urdal.API.Controllers
                         HttpOnly = true,   // Prevent JavaScript access
                         Secure = true,     // Only send over HTTPS
                         SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
-                        Expires = DateTime.UtcNow.AddDays(7) // Set expiration
+                        Expires = DateTime.UtcNow.AddDays(6), // Set expiration
+                        Path = "/"
                     };
 
                     Response.Cookies.Append("access_token", accessToken, cookieOptions);
@@ -1126,7 +1129,16 @@ namespace Avalia.Urdal.API.Controllers
         public IActionResult Logout()
         {
             // Remove the access_token cookie
-            Response.Cookies.Delete("access_token");
+            var expiredCookieOptions = new CookieOptions
+            {
+                HttpOnly = true, 
+                Secure = true, // Ensure it's removed over HTTPS
+                SameSite = SameSiteMode.Strict, 
+                Expires = DateTime.UtcNow.AddDays(-1), // Set expiration
+                Path = "/"
+            };
+
+            Response.Cookies.Append("access_token", "", expiredCookieOptions);
 
             return Ok(new { message = "Logged out successfully" });
         }
@@ -1415,7 +1427,7 @@ namespace Avalia.Urdal.API.Controllers
                         HttpOnly = true,   // Prevent JavaScript access
                         Secure = true,     // Only send over HTTPS
                         SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
-                        Expires = DateTime.UtcNow.AddDays(7) // Set expiration
+                        Expires = DateTime.UtcNow.AddDays(6) // Set expiration
                     };
 
                     Response.Cookies.Append("access_token", accessToken, cookieOptions);
@@ -1723,7 +1735,7 @@ namespace Avalia.Urdal.API.Controllers
                         HttpOnly = true,   // Prevent JavaScript access
                         Secure = true,     // Only send over HTTPS
                         SameSite = SameSiteMode.Strict, // Prevent CSRF attacks
-                        Expires = DateTime.UtcNow.AddDays(7) // Set expiration
+                        Expires = DateTime.UtcNow.AddDays(6) // Set expiration
                     };
 
                     Response.Cookies.Append("access_token", accessToken, cookieOptions);
