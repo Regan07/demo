@@ -222,7 +222,7 @@ namespace Avalia.Urdal.API.Controllers
             return null;
         }
 
-        public List<ClitaChartData> ExtractChartDataForDays(List<ClitaGridDataRow> gridRows, string resultContent)
+        private List<ClitaChartData> ExtractChartDataForDays(List<ClitaGridDataRow> gridRows, string resultContent)
         {
             try
             {
@@ -278,7 +278,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        public List<ClitaChartData> ExtractChartDataForDaysOnSelect(List<ClitaGridDataRow> gridRows, string resultContent)
+        private List<ClitaChartData> ExtractChartDataForDaysOnSelect(List<ClitaGridDataRow> gridRows, string resultContent)
         {
             try
             {
