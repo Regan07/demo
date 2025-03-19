@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IMapper _mapper;
+        private readonly IAuthServices _authServices;
 
         public MailShareHangfireServices(IConfiguration configuration,
                                         IDBBackgroundActionsManager backgroundActionsManager,
@@ -44,7 +45,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         ILoggerManager loggerManager,
                                         IMapper mapper,
                                         IPdfMergerServices pdfMergerServices,
-                                        ISecondarySharePointGraphServices secondarySharePointGraphServices)
+                                        ISecondarySharePointGraphServices secondarySharePointGraphServices,
+                                        IAuthServices authServices)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _mapper = mapper;
             _pdfMergerServices = pdfMergerServices;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
+            _authServices = authServices;
         }
 
 
@@ -250,6 +253,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 PageHeaderHtml = headerString
             });
 
+            var orderOverviewPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OrderOverviewPreview/{_authServices.GetDomain()}/";
+
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(orderOverviewPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+            if (!Directory.Exists(orderOverviewPdfpreviewFilePath))
+            {
+                Directory.CreateDirectory(orderOverviewPdfpreviewFilePath);
+            }
+            orderOverviewPdfpreviewFilePath = orderOverviewPdfpreviewFilePath + Path.GetFileName(pdfPath);
+
+            if (System.IO.File.Exists(orderOverviewPdfpreviewFilePath))
+            {
+                System.IO.File.Delete(orderOverviewPdfpreviewFilePath);
+            }
+            System.IO.File.Copy(pdfPath, orderOverviewPdfpreviewFilePath, true);
+
             //need to upload the file to sharepoint/azure
             string sharePointOrAzurePath = orderObj.SharePoint_Id;
             var dmsType = getDMSType(tenant);
@@ -292,8 +312,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 resultModel.Action = 1;//download
                 resultModel.FileName = Path.GetFileName(pdfPath);
-                string base64content = await CommonHelper.ConvertFileToBase64(pdfPath);
-                resultModel.Base64 = base64content;
+                resultModel.Domain = _authServices.GetDomain();
 
                 if (share != null)
                 {

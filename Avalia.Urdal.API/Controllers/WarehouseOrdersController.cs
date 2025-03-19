@@ -858,6 +858,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_report")]
         public async Task<ActionResult<WarehouseOrderReportResponseModel>> CreateReport(
+            [FromServices] IAuthServices authServices,
             WarehouseOrderReportRequestModel requestModel)
         {
             var response = new WarehouseOrderReportResponseModel();
@@ -870,9 +871,26 @@ namespace Avalia.Urdal.API.Controllers
             if (requestModel.FileType == "pdf")
             {
                 string pdfTempFilePath = await GeneratePdfReport(requestModel.PdfContent.Content, orderObj);
+
+                var supplierOrderPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}SupplierOrderPreview/{authServices.GetDomain()}/";
+
+                // Delete 2 days before created files
+                CommonHelper.DeleteTempFiles(supplierOrderPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                if (!Directory.Exists(supplierOrderPdfpreviewFilePath))
+                {
+                    Directory.CreateDirectory(supplierOrderPdfpreviewFilePath);
+                }
+                supplierOrderPdfpreviewFilePath = supplierOrderPdfpreviewFilePath + Path.GetFileName(pdfTempFilePath);
+
+                if (System.IO.File.Exists(supplierOrderPdfpreviewFilePath))
+                {
+                    System.IO.File.Delete(supplierOrderPdfpreviewFilePath);
+                }
+                System.IO.File.Copy(pdfTempFilePath, supplierOrderPdfpreviewFilePath, true);
+
                 response.Filename = Path.GetFileName(pdfTempFilePath);
-                string base64content = await CommonHelper.ConvertFileToBase64(pdfTempFilePath);
-                response.Base64 = base64content;
+                response.Domain = authServices.GetDomain();
             }
             if (requestModel.FileType == "excel")
             {
