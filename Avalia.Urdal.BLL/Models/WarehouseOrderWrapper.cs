@@ -23,7 +23,7 @@ namespace Avalia.Urdal.BLL.Models
     public class WarehouseOrderReportResponseModel
     {
         public string Filename { get; set; }
-        public string Base64 { get; set; }
+        public string Domain { get; set; }
     }
 
     public class WarehouseOrderItemViewModel : WarehouseOrderItem
