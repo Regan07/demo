@@ -337,6 +337,7 @@ namespace Avalia.Urdal.API.Services
 
             order.Created_On = DateTime.Now;
             order.Created_By = userId;
+
             order.Your_Reference = offerObj.Your_Reference;
             order.Internal_Comments = offerObj.Description;//in offer description is the order internal comments
             order.Description = offerObj.Comments;//in offer comments is the order description
@@ -351,7 +352,10 @@ namespace Avalia.Urdal.API.Services
             order.DeliveryDate = offerObj.DeliveryDate;
             order.DeliveryTerm = offerObj.DeliveryTerm;
             order.DeliveryTime = offerObj.DeliveryTime;
+
             order.ShipmentId = offerObj.ShipmentId;
+            order.ServiceContractId = offerObj.ServiceContractId;
+            order.FieldOfExpertiseId = offerObj.FieldOfExpertiseId;
 
             order.HasFixedPrice = offerObj.HasFixedPrice;
             order.IsHourlyBased = offerObj.IsHourlyBased;
@@ -380,6 +384,7 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("Related customer is blacklisted. Can't create order.");
             }
+
             order = await _ordersRepository.Add(order);
 
             await _orderServices.SendOrderNotificationFromSmsSetting(order, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
@@ -824,8 +829,17 @@ namespace Avalia.Urdal.API.Services
             offer.ShipmentId = orderObj.ShipmentId;
 
             offer.Payment_Term = orderObj.Payment_Term;
-            offer.Our_Reference = userId;
+            offer.Our_Reference = orderObj.Our_Reference;
+            offer.InvoiceTo = orderObj.InvoiceTo;
+            offer.ServiceContractId = orderObj.ServiceContractId;
 
+            offer.ShipmentId = orderObj.ShipmentId;
+            offer.PaymentMethod1 = orderObj.PaymentMethod1;
+            // offer.IsFixedPriceOffer = orderObj.IsFixedPriceOrder;
+
+            offer.DepartmentId = orderObj.DepartmentId;
+            offer.FieldOfExpertiseId = orderObj.FieldOfExpertiseId;
+            offer.DeliveryDate = orderObj.DeliveryDate;
             offer.StartDate = orderObj.StartDate;
             offer.EndDate = orderObj.EndDate;
 
@@ -859,6 +873,9 @@ namespace Avalia.Urdal.API.Services
             {
                 offer.InvoiceCurrencyId = nokCurrency.Id;
             }
+
+            offer.Created_By = userId;
+            offer.Created_On = DateTime.Now;
 
             offer = await _offersRepository.Add(offer);
 
@@ -1143,6 +1160,12 @@ namespace Avalia.Urdal.API.Services
                 item.ParentOrderId = null;
                 item.ChildOrderId = null;
                 item.Id = 0;
+
+                var userId = _authServices.GetUserId();
+                item.Updated_By = userId;
+                item.Updated_On = DateTime.Now;
+                item.Created_By = userId;
+                item.Created_On = DateTime.Now;
 
                 // sync to sharepoint
                 if (string.IsNullOrEmpty(item.SharePoint_Id))
