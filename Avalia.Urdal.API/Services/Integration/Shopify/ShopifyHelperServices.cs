@@ -2,11 +2,16 @@
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.DBBackgroundActions;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
 using ShopifySharp;
 using ShopifySharp.Filters;
 using System;
@@ -27,6 +32,14 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             IConfiguration configuration)
         {
             _shopifyConfigRepository = shopifyConfigRepository;
+            _configuration = configuration;
+        }
+
+        public ShopifyHelperServices(IConfiguration configuration, IConnectionStringProvider connectionStringProvider,
+                                            IDBBackgroundActionsManager backgroundActionsManager,
+                                            Tenant tenant)
+        {
+            _shopifyConfigRepository = new DBRepository<ShopifyConfiguration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _configuration = configuration;
         }
 
