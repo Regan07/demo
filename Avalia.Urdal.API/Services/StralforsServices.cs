@@ -541,7 +541,7 @@ namespace Avalia.Urdal.API.Services
                 //    } : null,
                 //};
 
-                //invoice.PaymentMeans = new List<StralforsPaymentMean>() { pm };
+                invoice.PaymentMeans = new List<StralforsPaymentMean>() { pm };
 
                 // PaymentTerms
                 StralforsPaymentTerms pt = new StralforsPaymentTerms();
