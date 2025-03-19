@@ -620,44 +620,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-        [HttpGet("me")]
+        [HttpGet("session")]
         public IActionResult GetAuthenticatedUser()
         {
-            var token = Request.Cookies["access_token"];
-            if (string.IsNullOrEmpty(token))
+            if (User.Identity?.IsAuthenticated == true)
             {
-                return Unauthorized(new { isAuthenticated = false });
+                return Ok(new { isAuthenticated = true});
             }
-
-            try
-            {
-                var tokenHandler = new JwtSecurityTokenHandler();
-                var key = Encoding.UTF8.GetBytes(_configuration["SigningKey"]);
-
-                var validationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(key),
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidIssuer = _configuration["Issuer"],
-                    ValidAudience = _configuration["Audience"],
-                    ValidateLifetime = true,
-                    ClockSkew = TimeSpan.Zero
-                };
-
-                var principal = tokenHandler.ValidateToken(token, validationParameters, out SecurityToken validatedToken);
-                var jwtToken = (JwtSecurityToken)validatedToken;
-
-                return Ok(new
-                {
-                    isAuthenticated = true
-                });
-            }
-            catch (Exception)
-            {
-                return Unauthorized(new { isAuthenticated = false });
-            }
+            return Unauthorized(new { isAuthenticated = false });
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -1151,6 +1121,15 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            // Remove the access_token cookie
+            Response.Cookies.Delete("access_token");
+
+            return Ok(new { message = "Logged out successfully" });
+        }
 
         #region CustomerPortalAuth
 
