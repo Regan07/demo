@@ -120,7 +120,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (action == "task_creation" && model.ToDo != null)
                 {
                     var obj = model.ToDo;
-                    obj.CreatedBy = userId;
+                    if (obj.CreatedBy == null || obj.CreatedBy == 0)
+                    {
+                        obj.CreatedBy = userId;
+                    }
                     obj.CreatedDate = DateTime.Now;
                     obj.UpdatedBy = obj.CreatedBy;
                     obj.UpdatedDate = DateTime.Now;
@@ -143,6 +146,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
 
                     var newObj = await _toDoList.Add(obj);
+
+                    if (model.TaskAssigneeIds != null && model.TaskAssigneeIds.Any())
+                    {
+                        foreach (var taskAssigneeId in  model.TaskAssigneeIds)
+                        {
+                            if (taskAssigneeId > 0)
+                            {
+                                var taskAssignee = new TaskAssignee()
+                                {
+                                    UserId = taskAssigneeId,
+                                    Status = "new",
+                                    TaskId = newObj.Id
+                                };
+
+                                taskAssignee = await _taksAssigneeRepository.Add(taskAssignee);
+                            }
+                        }
+                    }
 
                     if ((model.TaskAssignee ?? 0) > 0)
                     {

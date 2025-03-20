@@ -5385,12 +5385,6 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Margin { get; set; }
-        public virtual long? ShopifyPriceListId { get; set; }
-        public virtual string PriceListErrorMessage { get; set; }
-        public virtual long? ShopifyCatalogId { get; set; }
-        public virtual string CatalogErrorMessage { get; set; }
-        public virtual long? ShopifyPublicationId { get; set; }
-        public virtual string PublicationErrorMessage { get; set; }
     }
 
     /// <summary>

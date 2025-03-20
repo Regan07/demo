@@ -178,22 +178,8 @@ BEGIN
 	Product.CostPrice as ProductCostPrice,
 	FieldOfExpertise.Name as FieldOfExpertise_Name,
 	CurrencyList.Name as CurrencyName,
-    IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)), 
-                    (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview Where 
-                                ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0) 
-                                    OR (SubQueryOrderOverview.Invoice_Id is not null AND SubQueryOrderOverview.Invoice_Id IN (SELECT [Id] FROM Invoice where Invoice.Type = 1 and Invoice.Status = 'draft'))
-								)
-								AND (StockNotAdjustedDuringCredit is null AND SubQueryOrderOverview.IsPackedAndStockAdjusted is null)
-                                AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0) AS Product_Reserved,
-
-	-- To calculate actual availableqty
-	(IIF(Stock.OnStock is not null, Stock.OnStock, Product.Available) - IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)), 
-                    (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview Where 
-                                ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0) 
-                                    OR (SubQueryOrderOverview.Invoice_Id is not null AND SubQueryOrderOverview.Invoice_Id IN (SELECT [Id] FROM Invoice where Invoice.Type = 1 and Invoice.Status = 'draft'))
-								)
-								AND (StockNotAdjustedDuringCredit is null AND SubQueryOrderOverview.IsPackedAndStockAdjusted is null)
-                                AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0)) As Product_Available
+    0 AS Product_Reserved,
+	0 As Product_Available
 
     FROM OrderOverview 
     LEFT JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id
