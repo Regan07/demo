@@ -6987,8 +6987,8 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + payload.Your_Reference + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + payload.Your_Contact + @"</td>
+                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.reference", locale, allTranslations) + @"</td>
+                                    <td class='text-right'>" + payload.OrderObj.InvoiceReference + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations) + @"</td>
