@@ -3,6 +3,7 @@
 	[Name] [varchar](255) NOT NULL,
 	[IsActive] [bit] NULL,
 	[IsDefault] [bit] NULL,
+	[Locked] [bit] NULL,
 	[From] [varchar](255) NULL,
 	[To] [varchar](255) NULL,
  CONSTRAINT [PK_ShiftSetting] PRIMARY KEY CLUSTERED 
