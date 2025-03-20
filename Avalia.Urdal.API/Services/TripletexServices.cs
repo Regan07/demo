@@ -1562,6 +1562,15 @@ namespace Avalia.Urdal.API.Services
             var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexProduct>>(response);
             if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
             {
+                if(product.Id > 0)
+                {
+                    //update the product object with references, otherwise duplicates will get created
+                    product.Tripletex_Id = tripleTexResponseObj.value.id.ToString();
+                    product.Tripletex_Url = tripleTexResponseObj.value.url;
+                    product.Tripletex_ElNumber = tripleTexResponseObj.value.elNumber;
+                    await _productsRepository.Update(product);
+                }
+
                 TripletexProductSyncResult result = new TripletexProductSyncResult();
                 result.Product = new TripletexProductWithElNumberOnly() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url, elNumber = tripleTexResponseObj.value.elNumber };
 
@@ -1587,27 +1596,29 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
-
-                            tripletexSupplierProduct = await mapProductToTripletexSupplierProduct(product, digitoolProductSupplier, tripletexSupplierProduct, tripletexSupplier, tripletexConfiguration);
-                            url = tripletexConfiguration.Api_Url + "/product/supplierProduct";
-                            if (tripletexSupplierProduct.id == 0)
+                            if(tripletexSupplier != null)
                             {
-                                //while creating new product, set resaleproduct to set supplier
-                                var supplierProductWithResale = _mapper.Map<TripletexSupplierProductWithReSaleProduct>(tripletexSupplierProduct);
+                                tripletexSupplierProduct = await mapProductToTripletexSupplierProduct(product, digitoolProductSupplier, tripletexSupplierProduct, tripletexSupplier, tripletexConfiguration);
+                                url = tripletexConfiguration.Api_Url + "/product/supplierProduct";
+                                if (tripletexSupplierProduct.id == 0)
+                                {
+                                    //while creating new product, set resaleproduct to set supplier
+                                    var supplierProductWithResale = _mapper.Map<TripletexSupplierProductWithReSaleProduct>(tripletexSupplierProduct);
 
-                                supplierProductWithResale.resaleProduct = new TripletexEntity() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url };
+                                    supplierProductWithResale.resaleProduct = new TripletexEntity() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url };
 
-                                response = await MakePOSTORPUTRequest(url, _sessionToken, supplierProductWithResale);
-                            }
-                            else
-                            {
-                                url = tripletexConfiguration.Api_Url + $"/product/supplierProduct/{tripletexSupplierProduct.id}";
-                                response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexSupplierProduct, true);
-                            }
-                            var supplierResponse = JsonConvert.DeserializeObject<TripletexResponse<TripletexSupplierProduct>>(response);
-                            if (supplierResponse != null && supplierResponse.value != null)
-                            {
-                                result.Supplier = new TripletexEntity() { id = supplierResponse.value.id, url = supplierResponse.value.url };
+                                    response = await MakePOSTORPUTRequest(url, _sessionToken, supplierProductWithResale);
+                                }
+                                else
+                                {
+                                    url = tripletexConfiguration.Api_Url + $"/product/supplierProduct/{tripletexSupplierProduct.id}";
+                                    response = await MakePOSTORPUTRequest(url, _sessionToken, tripletexSupplierProduct, true);
+                                }
+                                var supplierResponse = JsonConvert.DeserializeObject<TripletexResponse<TripletexSupplierProduct>>(response);
+                                if (supplierResponse != null && supplierResponse.value != null)
+                                {
+                                    result.Supplier = new TripletexEntity() { id = supplierResponse.value.id, url = supplierResponse.value.url };
+                                }
                             }
                         }
                         catch (WebException ex)

@@ -54,3 +54,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderItemInvoicedAt', N'Order item invoiced at', N'Ordrelinje fakturert den', N'Order item invoiced at', N'Order item invoiced at')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'serviceContractNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'serviceContractNumber', N'Service contract number', N'ServiceKontrakt nummer', N'Service contract number', N'Service contract number')
+END;
