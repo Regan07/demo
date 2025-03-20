@@ -4230,7 +4230,7 @@ namespace Avalia.Urdal.API.Services
                                     LEFT JOIN Product PR ON PR.Id = SSP.ProductId
                                     LEFT JOIN ProductGroup PG ON PG.Id = PR.Group_Id
                                     LEFT JOIN CTE_ProductSupplier PS ON PR.Id = PS.ProductId
-                                    LEFT JOIN Customer ON Customer.Id = PS.Id
+                                    LEFT JOIN Customer ON Customer.Id = PS.SupplierId
                                     LEFT JOIN (
                                         SELECT StockSnapshotId, COALESCE(SUM(Qty * CostPrice) / NULLIF(SUM(Qty), 0), 0) AS UpdatedQuantityValue
                                         FROM StockSnapshotPrice 
