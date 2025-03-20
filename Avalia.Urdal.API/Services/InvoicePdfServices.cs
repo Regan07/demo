@@ -6998,10 +6998,6 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", locale, allTranslations) + @"</td>
                                     <td class='text-right'>" + payload.OurReferenceName + @"<br></td>
                                   </tr>
-                                  <tr>
-                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.facilities.address", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + buildingsText + @"<br></td>
-                                  </tr>
                                 </tbody>
                               </table>
                               <div class='row pl-2'>
