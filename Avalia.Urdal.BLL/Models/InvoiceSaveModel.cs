@@ -62,6 +62,7 @@ namespace Avalia.Urdal.BLL.Models
         public Order OrderObj { get; set; }
         public string Order_DeliveryTerm { get; set; }
         public string Order_Shipment { get; set; }
+        public string Order_ServiceContract_NameWithNumber { get; set; }
         public Customer CustomerObjData { get; set; }
         public CustomerAddress CustomerAddressObjData { get; set; }
         public CustomerAddress InvoiceAddressObjData { get; set; }
