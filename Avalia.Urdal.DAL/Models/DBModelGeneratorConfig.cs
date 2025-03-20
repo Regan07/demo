@@ -1215,6 +1215,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the ShiftSetting table.
+    /// </summary>
+    [Table("ShiftSetting", Schema = "dbo")]
+    public partial class ShiftSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? Locked { get; set; }
+        public virtual string From { get; set; }
+        public virtual string To { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the OutlookEventReference table.
     /// </summary>
