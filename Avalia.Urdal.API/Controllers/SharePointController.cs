@@ -203,7 +203,7 @@ namespace Avalia.Urdal.API.Controllers
                 sharepointIds.Add(id);
             }
 
-            var openDocuments = await orderDocupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
+            var openDocuments = await orderDocupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInCustomerPortal == true);
             var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
             var accessToParent = sharepointIds != null && sharepointIds.Any(id => openDocumentSharepointIds.Contains(id));
 
