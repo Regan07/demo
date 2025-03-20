@@ -176,7 +176,7 @@ namespace Avalia.Urdal.API.Services
                     rootNode = "Invoice";
                     typeCode = "InvoiceTypeCode";
                     typeCodeValue = "380";
-                    paymentCode = "31";
+                    paymentCode = "30";
                 }
                 else if (invoiceParams.Type == 2)
                 {
@@ -501,7 +501,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     Id = new StralforsId()
                     {
-                        SchemeId = "IBAN",
+                        SchemeId = "BBAN",
                         Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Replace(" ", "") : null
                     },
                     FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Swift) ? new StralforsFinancialInstitutionBranch()
