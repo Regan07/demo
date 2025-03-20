@@ -504,14 +504,14 @@ namespace Avalia.Urdal.API.Services
                         SchemeId = "IBAN",
                         Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Replace(" ", "") : null
                     },
-                    FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new StralforsFinancialInstitutionBranch()
+                    FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Swift) ? new StralforsFinancialInstitutionBranch()
                     {
                         FinancialInstitution = new StralforsFinancialInstitution()
                         {
                             Id = new StralforsId()
                             {
                                 SchemeId = "BIC",
-                                Value = commonSettingForInvoiceDetail.Financial_Institution_Branch ?? null
+                                Value = commonSettingForInvoiceDetail.Swift ?? null
                             }
                         }
                     } : null,
@@ -647,7 +647,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments : null,
                         Name = invoiceItem.ProductDescription.Trim(),
-                        SellersItemIdentification = new StralforsSellersItemIdentification() { id = invoiceItem.Number },
+                        SellersItemIdentification = invoiceItem.Number != null ? new StralforsSellersItemIdentification() { id = invoiceItem.Number } : null,
                         ClassifiedTaxCategory = new StralforsClassifiedTaxCategory()
                         {
                             Id = taxCode,
