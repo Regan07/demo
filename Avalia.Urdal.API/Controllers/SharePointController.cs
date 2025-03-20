@@ -197,9 +197,9 @@ namespace Avalia.Urdal.API.Controllers
             string id, string sortColumn, string sortOrder, bool fromCustomerPortal)
         {
             var sharepointIds = new List<string>();
-            if (sharePointParentIds != null && sharePointParentIds.Ids.Any())
+            if (sharePointParentIds != null && sharePointParentIds.ParentIds.Any())
             {
-                sharepointIds.AddRange(sharePointParentIds.Ids);
+                sharepointIds.AddRange(sharePointParentIds.ParentIds);
                 sharepointIds.Add(id);
             }
 

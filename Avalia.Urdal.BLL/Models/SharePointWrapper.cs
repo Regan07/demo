@@ -141,7 +141,7 @@ namespace Avalia.Urdal.BLL.Models
 
     public class SharePointParentIds
     {
-        public List<string> Ids { get; set; }
+        public List<string> ParentIds { get; set; }
     }
 
     public class SharePointItem
