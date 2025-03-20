@@ -74,12 +74,11 @@ namespace Avalia.Urdal.API
             // CORS
             services.AddCors(options =>
             {
-                options.AddPolicy("CORS",
-                    builder => builder
-                    .WithOrigins(Configuration["WebUrl"].TrimEnd('/'), Configuration["PwaUrl"].TrimEnd('/'), Configuration["ChecklistApiConfiguration:Url"].TrimEnd('/'))
+                options.AddPolicy("CORS", corsPolicyBuilder => corsPolicyBuilder
                     .AllowAnyMethod()
-                    .AllowAnyHeader()
-                    .AllowCredentials());
+                    .AllowCredentials()
+                    .SetIsOriginAllowed((host) => true)
+                    .AllowAnyHeader());
             });
 
             services.Configure<FormOptions>(options =>
@@ -295,8 +294,8 @@ namespace Avalia.Urdal.API
 
 
             app.UseHttpsRedirection();
-            app.UseCors("CORS");
             app.UseRouting();
+            app.UseCors("CORS");
             app.UseMiddleware<QueryTokenMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();
