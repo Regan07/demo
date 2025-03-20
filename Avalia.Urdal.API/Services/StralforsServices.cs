@@ -103,6 +103,7 @@ namespace Avalia.Urdal.API.Services
 
                 string actionId = config.ActionId;
                 Boolean isTest = config.isTest;
+                string swiftCode = config.SwiftCode;
                 string url = $"outputmanagement/apiomni/v1/invoices{(isTest ? "/true" : "")}";
 
                 string nameSpace = string.Empty;
@@ -176,7 +177,7 @@ namespace Avalia.Urdal.API.Services
                     rootNode = "Invoice";
                     typeCode = "InvoiceTypeCode";
                     typeCodeValue = "380";
-                    paymentCode = "31";
+                    paymentCode = "30";
                 }
                 else if (invoiceParams.Type == 2)
                 {
@@ -194,7 +195,7 @@ namespace Avalia.Urdal.API.Services
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
                 var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(getInvoice.InvoiceEHF.DontDoTotalRounding, getTotalAmount);
-                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal totalSumRoundedValue = Math.Abs(invoiceTotalAndRoundValue.GrandTotal);// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -501,20 +502,20 @@ namespace Avalia.Urdal.API.Services
                 {
                     Id = new StralforsId()
                     {
-                        SchemeId = "IBAN",
+                        SchemeId = "BBAN",
                         Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Replace(" ", "") : null
                     },
-                    FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new StralforsFinancialInstitutionBranch()
+                    FinancialInstitutionBranch = new StralforsFinancialInstitutionBranch()
                     {
                         FinancialInstitution = new StralforsFinancialInstitution()
                         {
                             Id = new StralforsId()
                             {
                                 SchemeId = "BIC",
-                                Value = commonSettingForInvoiceDetail.Financial_Institution_Branch ?? null
+                                Value = swiftCode
                             }
                         }
-                    } : null,
+                    },
                 };
 
                 //StralforsPaymentMean pm2 = new StralforsPaymentMean();
@@ -647,7 +648,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments : null,
                         Name = invoiceItem.ProductDescription.Trim(),
-                        SellersItemIdentification = new StralforsSellersItemIdentification() { id = invoiceItem.Number },
+                        SellersItemIdentification = invoiceItem.Number != null ? new StralforsSellersItemIdentification() { id = invoiceItem.Number } : null,
                         ClassifiedTaxCategory = new StralforsClassifiedTaxCategory()
                         {
                             Id = taxCode,
