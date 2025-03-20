@@ -103,6 +103,7 @@ namespace Avalia.Urdal.API.Services
 
                 string actionId = config.ActionId;
                 Boolean isTest = config.isTest;
+                string swiftCode = config.SwiftCode;
                 string url = $"outputmanagement/apiomni/v1/invoices{(isTest ? "/true" : "")}";
 
                 string nameSpace = string.Empty;
@@ -504,17 +505,17 @@ namespace Avalia.Urdal.API.Services
                         SchemeId = "BBAN",
                         Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Replace(" ", "") : null
                     },
-                    FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Swift) ? new StralforsFinancialInstitutionBranch()
+                    FinancialInstitutionBranch = new StralforsFinancialInstitutionBranch()
                     {
                         FinancialInstitution = new StralforsFinancialInstitution()
                         {
                             Id = new StralforsId()
                             {
                                 SchemeId = "BIC",
-                                Value = commonSettingForInvoiceDetail.Swift ?? null
+                                Value = swiftCode
                             }
                         }
-                    } : null,
+                    },
                 };
 
                 //StralforsPaymentMean pm2 = new StralforsPaymentMean();

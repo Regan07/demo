@@ -13,6 +13,7 @@ namespace Avalia.Urdal.BLL.Models
         string CertificatePFXPath { get; set; }
         string CertificatePFXPassword { get; set; }
         bool isTest { get; set; }
+        string SwiftCode { get; set; }
     }
 
     public class StralforsAPIConfiguration : IStralforsAPIConfiguration
@@ -26,5 +27,6 @@ namespace Avalia.Urdal.BLL.Models
         public string CertificatePFXPath { get; set; }
         public string CertificatePFXPassword { get; set; }
         public bool isTest { get; set; }
+        public string SwiftCode { get; set; }
     }
 }
