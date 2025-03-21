@@ -1540,7 +1540,6 @@ namespace Avalia.Urdal.API.Controllers
             var responsibleStatus = !string.IsNullOrEmpty(newObj.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status) : null;
             var participantStatus = !string.IsNullOrEmpty(newObj.Participant_Status) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status) : null;
 
-
             //check for response/participant status and set status to completed
             if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING)
             {
