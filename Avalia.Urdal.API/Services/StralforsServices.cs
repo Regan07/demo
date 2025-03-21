@@ -197,7 +197,7 @@ namespace Avalia.Urdal.API.Services
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
                 var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(getInvoice.InvoiceEHF.DontDoTotalRounding, getTotalAmount);
-                decimal totalSumRoundedValue = Math.Abs(invoiceTotalAndRoundValue.GrandTotal);// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -573,8 +573,8 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         StralforsTaxSubtotal ts = new StralforsTaxSubtotal();
-                        ts.TaxableAmount = new StralforsTaxableAmount() { CurrencyId = currency, Value = getPrice };
-                        ts.TaxAmount = new StralforsTaxAmount() { CurrencyId = currency, Value = (decimal)getMVAAmount };
+                        ts.TaxableAmount = new StralforsTaxableAmount() { CurrencyId = currency, Value = Math.Abs(getPrice) };
+                        ts.TaxAmount = new StralforsTaxAmount() { CurrencyId = currency, Value = Math.Abs((decimal)getMVAAmount) };
                         ts.TaxCategory = new StralforsTaxCategory()
                         {
                             Id = taxCode,
@@ -592,14 +592,14 @@ namespace Avalia.Urdal.API.Services
 
                 // LegalMonetaryTotal
                 StralforsLegalMonetaryTotal lmt = new StralforsLegalMonetaryTotal();
-                lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = sumExVat };
-                lmt.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = sumExVat };
-                lmt.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = getTotalAmount };
+                lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
+                lmt.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
+                lmt.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(getTotalAmount) };
                 lmt.AllowanceTotalAmount = new StralforsAllowanceTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.ChargeTotalAmount = new StralforsChargeTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.PrepaidAmount = new StralforsPrepaidAmount() { CurrencyId = currency, Value = 0 };
-                lmt.PayableRoundingAmount = new StralforsPayableRoundingAmount() { CurrencyId = currency, Value = roundValue };
-                lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = totalSumRoundedValue };
+                lmt.PayableRoundingAmount = new StralforsPayableRoundingAmount() { CurrencyId = currency, Value = Math.Abs(roundValue) };
+                lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = Math.Abs(totalSumRoundedValue) };
                 invoice.LegalMonetaryTotal = lmt;
 
                 // InvoiceLineItems
@@ -643,9 +643,9 @@ namespace Avalia.Urdal.API.Services
                     line.InvoicedQuantity = new StralforsInvoicedQuantity()
                     {
                         UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK",
-                        Value = (decimal)invoiceItem.Qty
+                        Value = Math.Abs((decimal)invoiceItem.Qty)
                     };
-                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = (decimal)invoiceItem.Sum_Ex_Vat };
+                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = Math.Abs((decimal)invoiceItem.Sum_Ex_Vat) };
                     line.Item = new StralforsItem()
                     {
                         Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments : null,
