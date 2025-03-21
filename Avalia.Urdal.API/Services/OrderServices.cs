@@ -2849,7 +2849,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (!pricesWereCopiedFromBuilding && !pricesWereCopiedFromServiceContract)
+            if (!pricesWereCopiedFromBuilding && !pricesWereCopiedFromServiceContract && clonedorder == 0)
             {
                 //quick fix for Blikra's scenario
                 if (newObj.Project_Id > 0)
@@ -2888,7 +2888,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //do auto add products
-            if (!isfrompartialcredit && from_module != "servicecontracts")
+            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0)
             {
                 if (buildingObj == null && building_id != 0)
                 {
@@ -2897,7 +2897,7 @@ namespace Avalia.Urdal.API.Services
 
                 await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
             }
-            if (equipment_id > 0)
+            if (equipment_id > 0 && clonedorder == 0)
             {
                 //add orderequipment relation
                 OrderEquipment orderEquipment = new OrderEquipment();
@@ -2910,7 +2910,7 @@ namespace Avalia.Urdal.API.Services
                 await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
             }
 
-            if (building_id > 0)
+            if (building_id > 0 && clonedorder == 0)
             {
                 //add orderequipment relation
                 OrderBuilding orderBuilding = new OrderBuilding();
@@ -2940,13 +2940,10 @@ namespace Avalia.Urdal.API.Services
             {
                 var copyModel = new CopyOrderModel();
                 copyModel.order_ids = new List<int>() { clonedorder };
-                copyModel.copy_folder_and_documents = true;
                 copyModel.copy_products = true;
-                copyModel.copy_images = true;
                 copyModel.copy_equipments = true;
                 copyModel.copy_buildings = true;
                 copyModel.copy_checklists = true;
-                copyModel.copy_folder_and_documents = true;
 
                 await CopyOrder(copyModel, newObj);
             }
