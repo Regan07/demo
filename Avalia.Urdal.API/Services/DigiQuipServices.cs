@@ -20,6 +20,7 @@ using System.IO;
 using Spire.Doc.Interface;
 using Avalia.Urdal.API.Helpers;
 using AutoMapper;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -139,9 +140,26 @@ namespace Avalia.Urdal.API.Services
             }
 
             string accessToken = await GetAccessToken();
-            var digiQuipAssetObj = await FindOrCreateEquipment(accessToken, serialNumber, modelValue, fabricateValue);
+            DigiQuipAssetWithIdentifiers digiQuipAssetObj = null;
+            if (!string.IsNullOrEmpty(equipment.DigiQuipId))
+            {
+                digiQuipAssetObj = await GetAsset(accessToken, equipment.DigiQuipId);
+                if(digiQuipAssetObj != null && digiQuipAssetObj.serial_number != serialNumber) 
+                {
+                    //if the serial number is different update it
+                    var digiQuipUpdateObj = _mapper.Map<DigiQuipAsset>(digiQuipAssetObj);
+                    await UpdateAsset(accessToken, equipment.DigiQuipId, digiQuipUpdateObj, serialNumber);
+                }
+            }
+            else
+            {
+                digiQuipAssetObj = await FindOrCreateEquipment(accessToken, serialNumber, modelValue, fabricateValue);
+            }
             if (digiQuipAssetObj != null)
             {
+                equipment.DigiQuipId = digiQuipAssetObj.id;
+                await _equipmentRepository.Update(equipment);
+
                 if (!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
                 {
                     //19.03.2025 as discussed with Vitali, we will always clear the barcodes then create a new one.
@@ -151,12 +169,8 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     //create identifier
-                    await CreateIdentifier(digiQuipAssetObj.id, "asset", barcodeValue, equipment.QrCodeSource, tenantDomain);
-
+                    await CreateIdentifier(equipment.Id, digiQuipAssetObj.id, "asset", barcodeValue, equipment.QrCodeSource, tenantDomain);
                 }
-                equipment.DigiQuipId = digiQuipAssetObj.id;
-                await _equipmentRepository.Update(equipment);
-
 
                 //check if equipment has actions, and inspection exists and create it for status update
                 var equipmenInspections = await _inspectionRepository.GetMultiple(x => x.EquipmentId != null && x.EquipmentId == equipment.Id);
@@ -205,7 +219,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<DigiQuipAsset> FindOrCreateEquipment(string accessToken, string serialNumber, string model, string fabricate)
+        public async Task<DigiQuipAssetWithIdentifiers> FindOrCreateEquipment(string accessToken, string serialNumber, string model, string fabricate)
         {
             DigiQuipAssetFindOrCreate findOrCreateModel = new DigiQuipAssetFindOrCreate();
             findOrCreateModel.serial_number = serialNumber;
@@ -213,32 +227,69 @@ namespace Avalia.Urdal.API.Services
             findOrCreateModel.brand = fabricate;
             string url = $"assets/find?create=true";
             var response = await MakeAPIRequest("POST", accessToken, url, findOrCreateModel);
-            var newAssetObj = JsonConvert.DeserializeObject<DigiQuipAsset>(response);
+            var newAssetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
             return newAssetObj;
         }
 
-        public async Task CreateIdentifier(string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain)
+        public async Task<DigiQuipAssetWithIdentifiers> GetAsset(string accessToken, string assetId)
         {
-            DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
-            if (string.IsNullOrEmpty(qrCodeSource))
+            string url = $"assets/{assetId}";
+            var response = await MakeAPIRequest("GET", accessToken, url);
+            var assetObj = JsonConvert.DeserializeObject<DigiQuipAssetWithIdentifiers>(response);
+            return assetObj;
+        }
+
+        public async Task UpdateAsset(string accessToken, string assetId, DigiQuipAsset digiQuipAsset, string serialNumber)
+        {
+            string url = $"assets/{assetId}";
+            digiQuipAsset.serial_number = serialNumber;
+            //Update the asset
+            var updatedResponse = await MakeAPIRequest("PUT", accessToken, url, digiQuipAsset);
+        }
+
+        public async Task CreateIdentifier(int equipmentId, string foreingId, string type, string identityValue, string qrCodeSource, string tenantDomain)
+        {
+            //as #25701 mentioned here, we need to always create two identifiers if the qrCodeSource is digiquip
             {
-                qrCodeSource = _digiQuipAppSettings.Source;
+                //Create first identity with equipment id and source as "digitool"
+                DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
+                identifier.source = _digiQuipAppSettings.Source;//soure will always be set as digitool in first
+                identifier.foreign_id = foreingId;
+                identifier.type = type;
+                identifier.identity = equipmentId.ToString();//for first identifier
+                identifier.external_content = new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}", Source = _digiQuipAppSettings.Source };
+                string url = $"identifiers/";
+                string accessToken = await GetAccessToken();
+                var response = await MakeAPIRequest("POST", accessToken, url, identifier);
             }
-            if (qrCodeSource.StartsWith("https"))
             {
-                if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == "qr.digiquip.com")
+
+                //Create 2nd identity with equipment id, if the qrsource is digiquip
+                if (string.IsNullOrEmpty(qrCodeSource))
                 {
-                    qrCodeSource = "digiquip_qr";
+                    qrCodeSource = _digiQuipAppSettings.Source;
+                }
+                if (qrCodeSource.StartsWith("https"))
+                {
+                    if (Uri.TryCreate(qrCodeSource, UriKind.Absolute, out Uri uri) && uri.Host == "qr.digiquip.com")
+                    {
+                        qrCodeSource = "digiquip_qr";
+                    }
+                }
+                if (qrCodeSource == "digiquip_qr")
+                {
+                    DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();
+                    identifier.source = qrCodeSource;
+                    identifier.foreign_id = foreingId;
+                    identifier.type = type;
+                    identifier.identity = identityValue;
+                    identifier.external_content = new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}", Source = _digiQuipAppSettings.Source };
+                    string url = $"identifiers/";
+                    string accessToken = await GetAccessToken();
+                    var response = await MakeAPIRequest("POST", accessToken, url, identifier);
                 }
             }
-            identifier.source = qrCodeSource;
-            identifier.foreign_id = foreingId;
-            identifier.type = type;
-            identifier.identity = identityValue;
-            identifier.external_content = new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}", Source = _digiQuipAppSettings.Source };
-            string url = $"identifiers/";
-            string accessToken = await GetAccessToken();
-            var response = await MakeAPIRequest("POST", accessToken, url, identifier);
+
         }
 
         public async Task DeleteIdentifier(string accessToken, string identityValue, string qrCodeSource)
