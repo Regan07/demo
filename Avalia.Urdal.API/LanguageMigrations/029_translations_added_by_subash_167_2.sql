@@ -2050,3 +2050,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'syncToShopify', N'Sync to shopify', N'Sync to shopify', N'Sync to shopify', N'Sync to shopify')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'downloadAllProducts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'downloadAllProducts', N'Download slip for all products', N'Download slip for all products', N'Download slip for all products', N'Download slip for all products')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'showdownloadalloptiononpackinglist')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'showdownloadalloptiononpackinglist', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip')
+END;
