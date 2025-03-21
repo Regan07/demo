@@ -5,12 +5,14 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Hangfire.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -711,6 +713,10 @@ namespace Avalia.Urdal.API.Services
                 document.Invoice = invoice;
                 root.Document = document;
 
+                // Create file for reference
+                var jsonData = JsonConvert.SerializeObject(root);
+                CreateJsonFile(getInvoice.InvoiceEHF.Number, jsonData);
+
                 StralforsResponse response = await MakeAPIRequest("POST", $"{url}", root);
                 if (!response.Status)
                 {
@@ -1016,6 +1022,33 @@ namespace Avalia.Urdal.API.Services
                 return (TProperty)propertyInfo.GetValue(obj);
             }
             return default;
+        }
+
+        private void CreateJsonFile(string invoiceNumber, string data)
+        {
+            var domain = _authServices.GetDomain();
+            var jsonPath = $"{_configuration["FilesStorageLocation"]}StralforsInvoiceJSON/{_authServices.GetDomain()}/";
+            string fileName = $"{invoiceNumber}.txt";
+
+            if (!Directory.Exists(jsonPath))
+            {
+                Directory.CreateDirectory(jsonPath);
+            }
+            jsonPath = jsonPath + fileName;
+
+            if (System.IO.File.Exists(jsonPath))
+            {
+                System.IO.File.Delete(jsonPath);
+            }
+
+            try
+            {
+                File.WriteAllText(jsonPath, data);
+            }
+            catch (Exception ex)
+            {
+                _loggerManager.LogError(ex.ToString());
+            }
         }
     }
 }
