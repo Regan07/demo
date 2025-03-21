@@ -466,7 +466,7 @@ namespace Avalia.Urdal.API.Controllers
                         result.Currency = currency.Name;
                     }
 
-                    decimal exchangeRate = _orderServices.GetExchangeRate(result.Order_InvoiceCurrencyId ?? 0, currencies);
+                    decimal exchangeRate = (result.CurrencyRate != null && result.CurrencyRate > 0) ? (result.CurrencyRate ?? 1) : 1;
 
                     //
                     result.DG_Sum_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, result.DG_Sum ?? 0);
