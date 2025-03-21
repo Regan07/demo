@@ -1382,6 +1382,7 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{lang_powermecfootersubtext}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.powermecfootersubtext != null) ? invoicePdfFooterTranslations.powermecfootersubtext : "Please visit our website www.powermec.no, for our General purchasing conditions.");
             footerText = footerText.Replace("{{lang_orgnumbershort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.orgnumbershort != null) ? invoicePdfFooterTranslations.orgnumbershort : "Org.nr");
             footerText = footerText.Replace("{{lang_mvano}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.vatnr != null) ? invoicePdfFooterTranslations.vatnr : "VAT-No");
+            footerText = footerText.Replace("{{lang_mvano2}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.vatnr2 != null) ? invoicePdfFooterTranslations.vatnr2 : "VAT-No");
 
             return footerText;
         }
@@ -1510,6 +1511,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "powermecfootersubtext" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "orgnumbershort" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "vatnr" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "vatnr2" });
 
             return GetTranslationExpandoResult(locale, allTranslations, translations);
         }
