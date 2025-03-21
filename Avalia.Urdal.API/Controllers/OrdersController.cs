@@ -1445,7 +1445,7 @@ namespace Avalia.Urdal.API.Controllers
                 var systemObj = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool orderStatusFollowsResponsibleStatus = systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true;
 
-                newObj = await udpateMainStatusByParticipantOrResponsible(obj, newObj, orderStatusFollowsResponsibleStatus);
+                newObj = await udpateMainStatusByParticipantOrResponsible(newObj, orderStatusFollowsResponsibleStatus);
 
                 if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                 {
@@ -1535,9 +1535,8 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<Order> udpateMainStatusByParticipantOrResponsible(Order obj, Order newObj, bool orderStatusFollowsResponsibleStatus)
+        private async Task<Order> udpateMainStatusByParticipantOrResponsible(Order newObj, bool orderStatusFollowsResponsibleStatus)
         {
-            var oldResponsibleStatus = !string.IsNullOrEmpty(obj.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(obj.Responsible_Status) : null;
             var responsibleStatus = !string.IsNullOrEmpty(newObj.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status) : null;
             var participantStatus = !string.IsNullOrEmpty(newObj.Participant_Status) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status) : null;
 
@@ -1602,16 +1601,7 @@ namespace Avalia.Urdal.API.Controllers
             // when UpdateOrderStatusByResponsibleStatus is enabled and if the responsible status is completed, just complete the order
             if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0 && orderStatusFollowsResponsibleStatus)
             {
-                var statusChanged = true;
-                if (oldResponsibleStatus != null && oldResponsibleStatus.state == responsibleStatus.state)
-                {
-                    statusChanged = false;
-                }
-
-                if (statusChanged)
-                {
-                    newObj.Status = responsibleStatus.state;
-                }
+                newObj.Status = responsibleStatus.state;
             }
 
             newObj = await _dBRepository.Update(newObj);
@@ -1792,7 +1782,7 @@ namespace Avalia.Urdal.API.Controllers
                 //check for response/participant status and set status to completed
                 var systemObj = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool orderStatusFollowsResponsibleStatus = systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true;
-                newObj = await udpateMainStatusByParticipantOrResponsible(oldOrder, newObj, orderStatusFollowsResponsibleStatus);
+                newObj = await udpateMainStatusByParticipantOrResponsible(newObj, orderStatusFollowsResponsibleStatus);
 
                 return newObj;
             }
@@ -1845,7 +1835,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                newObj = await udpateMainStatusByParticipantOrResponsible(oldOrder, newObj, orderStatusFollowsResponsibleStatus);
+                newObj = await udpateMainStatusByParticipantOrResponsible(newObj, orderStatusFollowsResponsibleStatus);
 
                 if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                 {
