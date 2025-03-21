@@ -3624,6 +3624,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CheckListRowId { get; set; }
         public virtual int? OfferChecklistId { get; set; }
         public virtual string ProductNumber { get; set; }
+        public virtual string GeneratedCode { get; set; }
     }
 
     /// <summary>
