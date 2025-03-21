@@ -43,12 +43,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IInspectionServices _inspectionServices;
+        private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IChecklistServices _checklistPdfMappingServices;
 
         public CheckListsController(IDBRepository<CheckList> dBRepository,
             IChecklistApiConfiguration checklistApiConfiguration,
             IConfiguration configuration,
             IAuthServices authServices,
             IChecklistApiServices checklistApiServices,
+            IModuleFolderServices moduleFolderServices,
+            IChecklistServices checklistPdfMappingServices,
             IInspectionServices inspectionServices)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
@@ -57,6 +61,9 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _inspectionServices = inspectionServices;
             _checklistApiServices = checklistApiServices;
+            _moduleFolderServices = moduleFolderServices;
+            _checklistPdfMappingServices = checklistPdfMappingServices;
+
         }
 
         [HttpGet]
@@ -357,8 +364,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GeneratePdf(
             [FromServices] IAuthServices authServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] IModuleFolderServices moduleFolderServices,
-            [FromServices] IChecklistServices checklistPdfMappingServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             [FromServices] IDBRepository<OfferChecklist> offerChecklistRepository,
@@ -489,7 +494,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (moduleId > 0)
                         {
-                            var moduleFieldValues = await moduleFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
+                            var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
                             foreach (var item in moduleFieldValues)
                             {
 
@@ -501,7 +506,7 @@ namespace Avalia.Urdal.API.Controllers
                                 // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
                             }
                         }
-                        destMappedPdfPath = await checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
+                        destMappedPdfPath = await _checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
 
 
                         // merge two pdfs
@@ -657,13 +662,14 @@ namespace Avalia.Urdal.API.Controllers
         // Machine service checklist pdf report
         [HttpPost]
         [Route("generate_pdf_for_multiple_machine_service_checklist")] // Machine servicechecklist Pdf for multiple checklists
-        public ActionResult<string> GeneratePdfForMultiple(MachineServiceMultipleChecklist pdfGenerateModel,
+        public async Task<ActionResult<string>> GeneratePdfForMultiple(MachineServiceMultipleChecklist pdfGenerateModel,
             [FromServices] IPdfMergerServices pdfMergerServices)
         {
-            return Path.GetFileName(GeneratePdfForMultipleHtmlContents(pdfGenerateModel, pdfMergerServices));
+            var result = await GeneratePdfForMultipleHtmlContents(pdfGenerateModel, pdfMergerServices);
+            return Path.GetFileName(result);
         }
 
-        private string GeneratePdfForMultipleHtmlContents(MachineServiceMultipleChecklist pdfGenerateModel, IPdfMergerServices pdfMergerServices)
+        private async Task<string> GeneratePdfForMultipleHtmlContents(MachineServiceMultipleChecklist pdfGenerateModel, IPdfMergerServices pdfMergerServices)
         {
             var fileName = string.Empty;
             if (pdfGenerateModel != null)
@@ -679,7 +685,14 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var htmlContent in pdfGenerateModel.HtmlContents)
                     {
-                        ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                        if (!string.IsNullOrEmpty(htmlContent.PDF_Template))
+                        {
+                            await getTemplatePDFWithData(filesLocation, htmlContent);
+                        }
+                        else
+                        {
+                            ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                        }
                     }
                     var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
                     if (string.IsNullOrEmpty(checklistName)) 
@@ -703,6 +716,54 @@ namespace Avalia.Urdal.API.Controllers
             }
             return fileName;
         }
+
+        private async Task getTemplatePDFWithData(string filesLocation, HtmlContent model)
+        {
+            if (!Directory.Exists(filesLocation))
+            {
+                Directory.CreateDirectory(filesLocation);
+            }
+
+            try
+            {
+                await getChecklistDocumentsPdf(model.ChecklistPDFTemplateModel.ChecklistApi_ChecklistId, filesLocation);
+            }
+            catch (Exception ex)
+            {
+                // will add handling
+            }
+
+            // generate field mapped pdf
+            var domain = _authServices.GetDomain();
+            string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+            if (!Directory.Exists(templatePath))
+            {
+                Directory.CreateDirectory(templatePath);
+            }
+            var filePath = Path.Combine(templatePath, model.PDF_Template);
+            if (!System.IO.File.Exists(filePath))
+            {
+                throw new Exception("File not exists!");
+            }
+
+            string destMappedPdfPath = Path.Combine(filesLocation, "InspectionPDFTemplate.pdf");
+
+            if (model.ChecklistPDFTemplateModel.ModuleId > 0)
+            {
+                var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(model.ChecklistPDFTemplateModel.ModuleId, model.ChecklistPDFTemplateModel.RecordId, new Dictionary<string, string>());
+                foreach (var item in moduleFieldValues)
+                {
+
+                    var field = new ChecklistPdfTemplateFieldDataSet();
+                    field.Type = getModuleFieldType(item.Key, model.ChecklistPDFTemplateModel.ModuleId);
+                    field.Name = "{" + item.Key + "}";
+                    field.Value = item.Value;
+                    model.ChecklistPDFTemplateModel.Fields.Add(field);
+                }
+            }
+            await _checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.ChecklistPDFTemplateModel.Fields);
+        }
+
         private void ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
         {
             try

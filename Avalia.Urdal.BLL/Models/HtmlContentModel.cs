@@ -23,6 +23,8 @@
     public class HtmlContent: PDFHeaderFooter
     {
         public string Content { get; set; }
+        public string PDF_Template { get; set; }
+        public ChecklistPdfTemplateGeneratePdfModel ChecklistPDFTemplateModel { get; set; }
     }
     public class MachineServiceMultipleChecklist
     {
