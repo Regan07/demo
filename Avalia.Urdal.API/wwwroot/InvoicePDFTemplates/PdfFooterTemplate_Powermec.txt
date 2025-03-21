@@ -109,7 +109,7 @@
                                     <span class="fw-bold mb-0">{{lang_orgNumberShort}}:</span> 502069-8527
                                 </div>
                                 <div class="mb-1">
-                                    <span class="fw-bold mb-0">{{lang_mvano}}:</span> SE502069852701
+                                    <span class="fw-bold mb-0">{{lang_mvano2}}:</span> SE502069852701
                                 </div>
                             </div>
                         </td>
