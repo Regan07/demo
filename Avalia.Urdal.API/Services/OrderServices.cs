@@ -3061,7 +3061,7 @@ namespace Avalia.Urdal.API.Services
             await SyncOrderResourcePlannings(newObj);
 
             // create default checklists
-            await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
+            if (clonedorder == 0) await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
 
             // sync order in outlook calendar
             await _outlookServices.SyncOrderAsOutlookEvent(newObj);
