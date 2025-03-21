@@ -54,9 +54,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("download")]
-        public async Task<IActionResult> Download(string fileName)//file name
+        public async Task<IActionResult> Download(string fileName, string folder, string domain)//file name
         {
             string tempDir = CommonHelper.GetTempFolderPath();
+            if (!string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(domain))
+            {
+                tempDir = $"{_configuration["FilesStorageLocation"]}{folder}/{domain}/";
+            }
+
             string filePath = tempDir + fileName;
             if (!System.IO.File.Exists(filePath))
             {
