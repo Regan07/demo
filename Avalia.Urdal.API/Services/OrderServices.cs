@@ -2511,7 +2511,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(CreateOrderModel model, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0)
         {
             Order obj = JsonConvert.DeserializeObject<Order>(JsonConvert.SerializeObject(model));
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
@@ -2965,6 +2965,21 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+            }
+
+            if (clonedorder > 0)
+            {
+                var copyModel = new CopyOrderModel();
+                copyModel.order_ids = new List<int>() { clonedorder };
+                copyModel.copy_folder_and_documents = true;
+                copyModel.copy_products = true;
+                copyModel.copy_images = true;
+                copyModel.copy_equipments = true;
+                copyModel.copy_buildings = true;
+                copyModel.copy_checklists = true;
+                copyModel.copy_folder_and_documents = true;
+
+                await CopyOrder(copyModel, newObj);
             }
 
             //add history
@@ -3817,7 +3832,7 @@ namespace Avalia.Urdal.API.Services
             return orderOverviewWithPackedModels;
         }
 
-        public async Task CopyOrder(CopyOrderModel model)
+        public async Task CopyOrder(CopyOrderModel model, Order destOrder = null)
         {
             IEnumerable<Order> allOrders = new List<Order>();
             if (model.OrderObj != null)
@@ -3874,7 +3889,17 @@ namespace Avalia.Urdal.API.Services
                     item = await _sharePointFolderServices.SyncOrderCoBuilderFolder(item);
                 }
 
-                var newOrder = await _ordersRepository.Add(item);
+                Order newOrder = null;
+                if (destOrder == null)
+                {
+                    newOrder = await _ordersRepository.Add(item);
+                }
+                else
+                {
+                    newOrder = destOrder;
+
+                }
+
                 if (newOrder != null)
                 {
                     if (model.copy_products)
