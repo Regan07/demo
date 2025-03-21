@@ -149,13 +149,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     if (model.TaskAssigneeIds != null && model.TaskAssigneeIds.Any())
                     {
-                        foreach (var taskAssignne in  model.TaskAssigneeIds)
+                        foreach (var taskAssigneeId in  model.TaskAssigneeIds)
                         {
-                            if (taskAssignne > 0)
+                            if (taskAssigneeId > 0)
                             {
                                 var taskAssignee = new TaskAssignee()
                                 {
-                                    UserId = model.TaskAssignee ?? 0,
+                                    UserId = taskAssigneeId,
                                     Status = "new",
                                     TaskId = newObj.Id
                                 };
