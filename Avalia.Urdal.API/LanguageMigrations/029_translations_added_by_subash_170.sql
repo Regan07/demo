@@ -2050,3 +2050,28 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'syncToShopify', N'Sync to shopify', N'Sync to shopify', N'Sync to shopify', N'Sync to shopify')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'serviceChecklist' AND [Key] = 'projectNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'serviceChecklist', N'projectNumber', N'PROSJ.NR', N'PROSJ.NR', N'PROSJ.NR', N'PROSJ.NR')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'serviceChecklist' AND [Key] = 'system')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'serviceChecklist', N'system', N'SYSTEM', N'SYSTEM', N'SYSTEM', N'SYSTEM')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'serviceChecklist' AND [Key] = 'responsible')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'serviceChecklist', N'responsible', N'ANSVARLIG FOR MONTASJE', N'ANSVARLIG FOR MONTASJE', N'ANSVARLIG FOR MONTASJE', N'ANSVARLIG FOR MONTASJE')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'serviceChecklist' AND [Key] = 'checkedBy')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'serviceChecklist', N'checkedBy', N'KONTROLLERT AV', N'KONTROLLERT AV', N'KONTROLLERT AV', N'KONTROLLERT AV')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'serviceChecklist' AND [Key] = 'number')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'serviceChecklist', N'number', N'Tegningsnummer', N'Tegningsnummer', N'Tegningsnummer', N'Tegningsnummer')
+END;
