@@ -2426,7 +2426,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
                                     await _equipmentsRepository.Update(equipment);
-                                    throw;
                                 }
                             }
                         }
