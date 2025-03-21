@@ -558,7 +558,7 @@ namespace Avalia.Urdal.API.Services
                     var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
                     StralforsTaxAmount ta = new StralforsTaxAmount();
                     ta.CurrencyId = currency;
-                    ta.Value = getInvoice.GetInvoiceMVA.Value;
+                    ta.Value = Math.Abs(getInvoice.GetInvoiceMVA.Value);
 
                     List<StralforsTaxSubtotal> lts = new List<StralforsTaxSubtotal>();
                     foreach (var taxTag in getGroupedProducts)
