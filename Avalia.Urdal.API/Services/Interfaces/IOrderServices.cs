@@ -37,6 +37,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<string> GetOrderEquipmentDescriptionContent(int order_id, int equipmentId);
 
+        bool CheckIsResponsibleOrParticipantModified(Order oldOrder, Order newObj);
+        bool IsParticipantStatusModified(string oldStatus, string newStatus);
+        bool IsResponsibleStatusModified(string oldStatus, string newStatus);
+
         Order validateOrderParticipantAndResponsible(Order order);
 
         Task ManageParticipantStates(Order order);

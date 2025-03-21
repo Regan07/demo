@@ -5270,10 +5270,11 @@ namespace Avalia.Urdal.API.Services
                     orderStates = orderStates.Where(x => x.userid != 0).ToList();
                     foreach (var orderState in orderStates)
                     {
+                        if (orderState.state == 0) orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING; 
                         participants_status.Add(new OrderStateModel()
                         {
                             userid = orderState.userid,
-                            state = (orderState.state == 0 ? 2 : orderState.state)
+                            state = orderState.state
                         });
                     }
                 }
@@ -5295,7 +5296,7 @@ namespace Avalia.Urdal.API.Services
                 var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
                 if (orderState.userid != 0)
                 {
-                    if (orderState.state == 0) orderState.state = 2;
+                    if (orderState.state == 0) orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     order.Responsible_Status = JsonConvert.SerializeObject(orderState);
                 }
                 else
@@ -5305,6 +5306,57 @@ namespace Avalia.Urdal.API.Services
             }
 
             return order;
+        }
+
+
+        public bool CheckIsResponsibleOrParticipantModified(Order oldOrder, Order newObj)
+        {
+            oldOrder = validateOrderParticipantAndResponsible(oldOrder);
+            newObj = validateOrderParticipantAndResponsible(newObj);
+
+            bool isResponsibleModified = IsResponsibleStatusModified(oldOrder.Responsible_Status, newObj.Responsible_Status);
+            bool isParticipantModified = IsParticipantStatusModified(oldOrder.Participant_Status, newObj.Participant_Status);
+
+            return isResponsibleModified || isParticipantModified;
+        }
+
+        // Method to check if Responsible Status is modified
+        public bool IsResponsibleStatusModified(string oldStatus, string newStatus)
+        {
+            var oldResponsible = !string.IsNullOrEmpty(oldStatus) ? JsonConvert.DeserializeObject<OrderStateModel>(oldStatus) : null;
+            var newResponsible = !string.IsNullOrEmpty(newStatus) ? JsonConvert.DeserializeObject<OrderStateModel>(newStatus) : null;
+
+            return (oldResponsible == null && newResponsible != null) ||
+                   (oldResponsible != null && newResponsible == null) ||
+                   (oldResponsible != null && newResponsible != null &&
+                    (oldResponsible.userid != newResponsible.userid || oldResponsible.state != newResponsible.state));
+        }
+
+        // Method to check if Participant Status is modified
+        public bool IsParticipantStatusModified(string oldStatus, string newStatus)
+        {
+            var oldParticipants = !string.IsNullOrEmpty(oldStatus) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(oldStatus) : null;
+            var newParticipants = !string.IsNullOrEmpty(newStatus) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(newStatus) : null;
+
+            if ((oldParticipants == null && newParticipants != null) ||
+                (oldParticipants != null && newParticipants == null))
+            {
+                return true;
+            }
+
+            if (oldParticipants != null && newParticipants != null)
+            {
+                return oldParticipants.Count != newParticipants.Count ||
+                       !oldParticipants.All(op => newParticipants.Any(np => CompareOrderStateModels(op, np)));
+            }
+
+            return false;
+        }
+
+        // Private method to compare two OrderStateModel objects
+        private bool CompareOrderStateModels(OrderStateModel x, OrderStateModel y)
+        {
+            return x != null && y != null && x.userid == y.userid && x.state == y.state;
         }
 
         public async Task CreateDefaultChecklistsForOrders(List<Order> orders)
