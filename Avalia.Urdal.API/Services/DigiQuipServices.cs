@@ -159,6 +159,7 @@ namespace Avalia.Urdal.API.Services
             {
                 equipment.DigiQuipId = digiQuipAssetObj.id;
                 equipment.IntegrationErrorMessage = null;
+                equipment.SensorId = "1";
                 await _equipmentRepository.Update(equipment);
 
                 if (!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
