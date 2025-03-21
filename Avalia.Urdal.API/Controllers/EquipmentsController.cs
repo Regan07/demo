@@ -911,6 +911,10 @@ namespace Avalia.Urdal.API.Controllers
             //sync to ERP
             await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
 
+            //read the equipment obj once, after calling sync equipment to erp
+            newObj = await _dBRepository.GetById(newObj.Id);
+
+
             //check for customer building existense
             if (newObj.Building_Id != null && newObj.Customer_Id != null)
             {
@@ -1083,6 +1087,9 @@ namespace Avalia.Urdal.API.Controllers
 
                         //sync to ERP
                         await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+
+                        //read the equipment obj once, after calling sync equipment to erp
+                        newObj = await _dBRepository.GetById(newObj.Id);
 
                         //copy the equipment products 
                         var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
@@ -1462,6 +1469,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 //sync to ERP
                 await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+                //read the equipment obj once, after calling sync equipment to erp
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 //add history
                 await addHistory(newObj);
@@ -1545,6 +1554,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 //sync to ERP
                 await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+                //read the equipment obj once, after calling sync equipment to erp
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
