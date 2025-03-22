@@ -555,7 +555,7 @@ namespace Avalia.Urdal.BLL.Models
         public StralforsPrepaidAmount PrepaidAmount { get; set; }
         public StralforsPayableRoundingAmount PayableRoundingAmount { get; set; }
         public StralforsPayableAmount PayableAmount { get; set; }
-        public StralforsMinimumAmount MinimumAmount { get; set; }
+        // public StralforsMinimumAmount MinimumAmount { get; set; }
     }
 
     public class StralforsLineExtensionAmount
