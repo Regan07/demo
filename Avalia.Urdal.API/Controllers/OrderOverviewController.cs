@@ -888,7 +888,6 @@ namespace Avalia.Urdal.API.Controllers
             var updatedItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             result = updatedItems.ToList();
 
-
             await _syncForIntegrations.SyncOrderProducts(orderObj);
             await syncHourEntries(result);
             await syncDeviationEntries(result);
