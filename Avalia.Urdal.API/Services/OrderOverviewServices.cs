@@ -793,7 +793,7 @@ namespace Avalia.Urdal.API.Services
                 if (packageMaxIndex != -1)
                 {
                     var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
-                    if (packageItemIds != null)
+                    if (packageItemIds != null && _dBProcedureRepository != null)
                     {
                         packageItemIds.Add(parentRow.Id);
 
