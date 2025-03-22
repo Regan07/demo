@@ -159,6 +159,7 @@ namespace Avalia.Urdal.API.Services
             {
                 equipment.DigiQuipId = digiQuipAssetObj.id;
                 equipment.IntegrationErrorMessage = null;
+                equipment.SensorId = "1";
                 await _equipmentRepository.Update(equipment);
 
                 if (!string.IsNullOrEmpty(barcodeValue) && !string.IsNullOrWhiteSpace(barcodeValue))
@@ -277,6 +278,13 @@ namespace Avalia.Urdal.API.Services
                         qrCodeSource = "digiquip_qr";
                     }
                 }
+
+                if(identityValue.Length == 7)
+                {
+                    //21.03.2025 - according to Vitali, if the barcode length is 7, we can consider it as digiquip_qr as source
+                    qrCodeSource = "digiquip_qr";
+                }
+
                 if (qrCodeSource == "digiquip_qr")
                 {
                     DigiQuipIdentifierWithExternalContent identifier = new DigiQuipIdentifierWithExternalContent();

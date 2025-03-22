@@ -2312,8 +2312,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => string.IsNullOrEmpty(x.DigiQuipId));
-            var allEquipmentIds = allEquipments.Select(x => x.Id).ToList();
+            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode) && x.SensorId == null);
+            var allEquipmentIds = allEquipments.Where(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.Length == 7).Select(x => x.Id).ToList();
             // Process 10 items at a time
             int chunkSize = 10;
             for (int i = 0; i < allEquipmentIds.Count; i += chunkSize)

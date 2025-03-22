@@ -856,16 +856,17 @@ namespace Avalia.Urdal.API.Controllers
                         //calculate the cost earning 
                         item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
 
-                        if (item.IsPackage == true)
-                        {
-                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-                            if(allOverviewRecords == null)
-                            {
-                                allOverviewRecords = new List<OrderOverview>();
-                            }
-                            // update order index for rest of the rows!
-                            await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
-                        }
+                        //if (item.IsPackage == true)
+                        //{
+                        //    var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+                        //    if(allOverviewRecords == null)
+                        //    {
+                        //        allOverviewRecords = new List<OrderOverview>();
+                        //    }
+                        //    // update order index for rest of the rows!
+                        //    await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
+                        //}
+
 
                         await _dBRepository.Update(item);
 
@@ -886,6 +887,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var updatedItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             result = updatedItems.ToList();
+
 
             await _syncForIntegrations.SyncOrderProducts(orderObj);
             await syncHourEntries(result);
