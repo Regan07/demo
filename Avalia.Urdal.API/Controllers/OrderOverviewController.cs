@@ -858,7 +858,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (item.IsPackage == true)
                         {
-                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+                            var allOverviewRecords = existingItems;
                             if (allOverviewRecords == null)
                             {
                                 allOverviewRecords = new List<OrderOverview>();
@@ -887,7 +887,6 @@ namespace Avalia.Urdal.API.Controllers
 
             var updatedItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             result = updatedItems.ToList();
-
 
             await _syncForIntegrations.SyncOrderProducts(orderObj);
             await syncHourEntries(result);
