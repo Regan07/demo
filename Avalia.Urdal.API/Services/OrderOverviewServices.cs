@@ -1164,6 +1164,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.AttachDataSheet = orderProduct.AttachDataSheet;
             orderOverview.GeneratedCode = orderProduct.GeneratedCode;
             orderOverview.ShopifyId = orderProduct.ShopifyId;
+            orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
 
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
@@ -1479,7 +1480,10 @@ namespace Avalia.Urdal.API.Services
 
             if (orderOverview.Id == 0)
             {
-                orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+                if(orderOverview.FieldOfExpertiseId == null || orderOverview.FieldOfExpertiseId == 0)
+                {
+                    orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+                }
 
                 orderOverview.Order_Index = Int32.MaxValue;
                 if (orderProduct.OrderIndex != null && orderProduct.OrderIndex != 0)
