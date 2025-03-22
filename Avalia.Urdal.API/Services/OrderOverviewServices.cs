@@ -742,7 +742,6 @@ namespace Avalia.Urdal.API.Services
 
         public void GetAllChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords)
         {
-            _logger.LogInfo("GetAllChildrenForParent started" + DateTime.Now);
             var directChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id));
             foreach (var child in directChildren)
             {
@@ -764,12 +763,10 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            _logger.LogInfo("GetAllChildrenForParent completed" + DateTime.Now);
         }
 
         public async Task UpdateOrderIndexWhenContentAdded(int orderId, OrderOverview parentRow, List<OrderOverview> orderOverviews)
         {
-            _logger.LogInfo("UpdateOrderIndexWhenContentAdded started" + DateTime.Now);
             if (orderOverviews == null)
             {
                 orderOverviews = new List<OrderOverview>();
@@ -777,7 +774,6 @@ namespace Avalia.Urdal.API.Services
             List<OrderOverview> getChildRecords = new List<OrderOverview>();
             GetAllChildrenForParent(orderOverviews, parentRow, getChildRecords);
 
-            _logger.LogInfo("Read all children and the count is " + getChildRecords.Count() + " AT" + DateTime.Now);
             if (getChildRecords != null && getChildRecords.Any())
             {
                 var indexData = 0;
@@ -796,22 +792,17 @@ namespace Avalia.Urdal.API.Services
                     var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
                     if (packageItemIds != null)
                     {
-                        _logger.LogInfo("start the update " + DateTime.Now);
-
-                        packageItemIds.Add(parentRow.Id);
-                        var listToBeUpdated = orderOverviews.Where(x => !packageItemIds.Contains(x.Id) && x.Order_Index >= packageMaxIndex);
-                        foreach (var item in listToBeUpdated)
-                        {
-                            packageMaxIndex++;
-                            item.Order_Index = packageMaxIndex;
-                            await _orderOverviewRepository.Update(item);
-                        }
-
-                        _logger.LogInfo("completed the update " + DateTime.Now);
+                        //packageItemIds.Add(parentRow.Id);
+                        //var listToBeUpdated = orderOverviews.Where(x => !packageItemIds.Contains(x.Id) && x.Order_Index >= packageMaxIndex);
+                        //foreach (var item in listToBeUpdated)
+                        //{
+                        //    packageMaxIndex++;
+                        //    item.Order_Index = packageMaxIndex;
+                        //    await _orderOverviewRepository.Update(item);
+                        //}
                     }
                 }
             }
-            _logger.LogInfo("UpdateOrderIndexWhenContentAdded completed" + DateTime.Now);
         }
 
         private async Task<bool> insertAllPackageContentIntoOrderOverview(OrderProduct orderProduct,
