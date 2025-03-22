@@ -764,7 +764,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] List<OrderOverview> items,
             bool fromPWA = false)
         {
-            _loggerManager.LogError("Saved started => " + DateTime.Now);
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
             var existingItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
@@ -787,8 +786,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-
-                _loggerManager.LogError("Checked for validation started => " + DateTime.Now);
 
                 var allWarehouseLocations = await warehouseLocationRepo.GetAll();
 
@@ -859,20 +856,17 @@ namespace Avalia.Urdal.API.Controllers
                         //calculate the cost earning 
                         item.CostEarning_Percentage = _orderOverviewServices.GetCostMarginFromCostAndSalePrice(item);
 
-                        _loggerManager.LogError("Before package and on CostEarning_Percentage completed => " + DateTime.Now);
+                        //if (item.IsPackage == true)
+                        //{
+                        //    var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+                        //    if(allOverviewRecords == null)
+                        //    {
+                        //        allOverviewRecords = new List<OrderOverview>();
+                        //    }
+                        //    // update order index for rest of the rows!
+                        //    await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
+                        //}
 
-                        if (item.IsPackage == true)
-                        {
-                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-                            if(allOverviewRecords == null)
-                            {
-                                allOverviewRecords = new List<OrderOverview>();
-                            }
-                            // update order index for rest of the rows!
-                            await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
-                        }
-
-                        _loggerManager.LogError("UpdateOrderIndexWhenContentAdded completed => " + DateTime.Now);
 
                         await _dBRepository.Update(item);
 
@@ -894,21 +888,15 @@ namespace Avalia.Urdal.API.Controllers
             var updatedItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             result = updatedItems.ToList();
 
-            _loggerManager.LogError("result completed => " + DateTime.Now);
 
             await _syncForIntegrations.SyncOrderProducts(orderObj);
-            _loggerManager.LogError("SyncOrderProducts completed => " + DateTime.Now);
             await syncHourEntries(result);
-            _loggerManager.LogError("syncHourEntries completed => " + DateTime.Now);
             await syncDeviationEntries(result);
-            _loggerManager.LogError("syncDeviationEntries completed => " + DateTime.Now);
             if (orderObj != null && orderObj.IsFixedPriceOrder == true)
             {
                 await _orderOverviewServices.AddAllRowsToFixedPriceRow(result);
             }
-            _loggerManager.LogError("AddAllRowsToFixedPriceRow completed => " + DateTime.Now);
             await _orderOverviewServices.MakeSureTheProductExistsInStock(result);
-            _loggerManager.LogError("MakeSureTheProductExistsInStock completed => " + DateTime.Now);
             return result;
         }
 
