@@ -5433,7 +5433,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual string Columns { get; set; }
         public virtual bool? LockedField { get; set; }
-    }
+        public virtual bool? CanRelateEquipment { get; set; }
 
     /// <summary>
     /// A class which represents the GrossMargin table.
