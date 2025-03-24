@@ -8649,6 +8649,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CurrentIndex { get; set; }
         public virtual int? ContractPercentage { get; set; }
         public virtual string OrderDescription { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
     }
 
     /// <summary>

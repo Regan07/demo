@@ -142,7 +142,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<ServiceContract>> Post([FromServices] IModuleFolderServices sharePointFolderServices, ServiceContract obj)
         {
+            var userId = _authServices.GetUserId();
             obj.Number = await GetNextServiceContractNumber();
+            obj.CreatedOn = DateTime.Now;
+            obj.CreatedBy = userId;
             obj = await sharePointFolderServices.SyncServiceContractFolder(obj);
             var newObj = await _dbRepository.Add(obj);
             return newObj;
@@ -581,7 +584,10 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@datefrom", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@dateto", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
-            
+
+            parameters.Add("@createdonfrom", paginationRequest.CreatedOnFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.CreatedOnFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@createdonto", paginationRequest.CreatedOnTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.CreatedOnTo) : "9999-01-01 00:00:00");
+
             parameters.Add("@lastorderstartdatefrom", paginationRequest.LastOrderStartDateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastOrderStartDateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@lastorderstartdateto", paginationRequest.LastOrderStartDateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.LastOrderStartDateTo) : "9999-01-01 00:00:00");
 
