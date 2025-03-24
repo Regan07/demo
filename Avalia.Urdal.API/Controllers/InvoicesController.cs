@@ -466,7 +466,7 @@ namespace Avalia.Urdal.API.Controllers
                         result.Currency = currency.Name;
                     }
 
-                    decimal exchangeRate = _orderServices.GetExchangeRate(result.Order_InvoiceCurrencyId ?? 0, currencies);
+                    decimal exchangeRate = (result.CurrencyRate != null && result.CurrencyRate > 0) ? (result.CurrencyRate ?? 1) : 1;
 
                     //
                     result.DG_Sum_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, result.DG_Sum ?? 0);
@@ -503,7 +503,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share_report")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IUserServices userServices,
             InvoiceReportShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -522,17 +521,7 @@ namespace Avalia.Urdal.API.Controllers
             
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
-                var parameters = await constructPaginationParams(shareReportModel);
-                var invoices = await _dBProcedureRepository.PaginateInvoices(parameters);
-                var results = new List<InvoiceReportPaginationModel>();
-                if (invoices != null && invoices.Any())
-                {
-                    foreach (var invoice in invoices)
-                    {
-                        results.Add(JsonConvert.DeserializeObject<InvoiceReportPaginationModel>(JsonConvert.SerializeObject(invoice)));
-                    }
-                }
-
+                var results = await getResultsInvoiceReports(shareReportModel);
                 string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);

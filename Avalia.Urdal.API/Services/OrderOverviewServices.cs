@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IShopifyPickingServices _shopifyPickingServices;
         private readonly IRedisConnectionManager _redisConnectionManager;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
 
         public OrderOverviewServices(
@@ -156,7 +157,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerNetPrice> customerNetpricesRepository,
             IDBRepository<PackingList> packingListsRepository,
             IShopifyPickingServices shopifyPickingServices,
-            IRedisConnectionManager redisConnectionManager)
+            IRedisConnectionManager redisConnectionManager,
+            IDBProcedureRepository dBProcedureRepository)
             
         {
             _configuration = configuration;
@@ -217,6 +219,7 @@ namespace Avalia.Urdal.API.Services
             _packingListsRepository = packingListsRepository;
             _shopifyPickingServices = shopifyPickingServices;
             _redisConnectionManager = redisConnectionManager;
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -770,7 +773,6 @@ namespace Avalia.Urdal.API.Services
 
             if (getChildRecords != null && getChildRecords.Any())
             {
-
                 var indexData = 0;
                 if (getChildRecords.Any())
                 {
@@ -785,19 +787,39 @@ namespace Avalia.Urdal.API.Services
                 if (packageMaxIndex != -1)
                 {
                     var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
-                    if (packageItemIds != null)
+                    if (packageItemIds != null && _dBProcedureRepository != null)
                     {
                         packageItemIds.Add(parentRow.Id);
-                        var listToBeUpdated = orderOverviews.Where(x => !packageItemIds.Contains(x.Id) && x.Order_Index >= packageMaxIndex);
-                        foreach (var item in listToBeUpdated)
-                        {
-                            packageMaxIndex++;
-                            item.Order_Index = packageMaxIndex;
-                            await _orderOverviewRepository.Update(item);
-                        }
+
+                        var parameters = new DynamicParameters();
+                        parameters.Add("@OrderId", orderId);
+                        parameters.Add("@PackageItemIds", packageItemIds.ToArray());
+                        parameters.Add("@PackageMaxIndex", packageMaxIndex);
+
+                        string query = queryToUpdateOrderIndexToOverview();
+                        await _dBProcedureRepository.ExecuteCustomScript<bool>(query, parameters);
                     }
                 }
             }
+        }
+
+        private string queryToUpdateOrderIndexToOverview()
+        {
+            var queryToGetResults = @"WITH RowsToUpdate AS (
+                                    SELECT 
+                                        o.Id,
+                                        o.Order_Index,
+                                        ROW_NUMBER() OVER (ORDER BY o.Order_Index ASC) AS RowNum
+                                    FROM OrderOverview o
+                                    WHERE o.Order_Id = @OrderId
+                                      AND o.Id NOT IN @PackageItemIds
+                                      AND o.Order_Index >= @PackageMaxIndex
+                                )
+                                UPDATE o
+                                SET o.Order_Index = r.RowNum + @PackageMaxIndex
+                                FROM OrderOverview o
+                                JOIN RowsToUpdate r ON o.Id = r.Id;";
+            return queryToGetResults;
         }
 
         private async Task<bool> insertAllPackageContentIntoOrderOverview(OrderProduct orderProduct,
@@ -1136,6 +1158,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.AttachDataSheet = orderProduct.AttachDataSheet;
             orderOverview.GeneratedCode = orderProduct.GeneratedCode;
             orderOverview.ShopifyId = orderProduct.ShopifyId;
+            orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
 
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
@@ -1451,7 +1474,10 @@ namespace Avalia.Urdal.API.Services
 
             if (orderOverview.Id == 0)
             {
-                orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+                if(orderOverview.FieldOfExpertiseId == null || orderOverview.FieldOfExpertiseId == 0)
+                {
+                    orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+                }
 
                 orderOverview.Order_Index = Int32.MaxValue;
                 if (orderProduct.OrderIndex != null && orderProduct.OrderIndex != 0)
