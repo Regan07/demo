@@ -5437,3511 +5437,3511 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CanRelateEquipment { get; set; }
     }
 
-        /// <summary>
-        /// A class which represents the GrossMargin table.
-        /// </summary>
-        [Table("GrossMargin", Schema = "dbo")]
-        public partial class GrossMargin
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Group_Id { get; set; }
-            public virtual int Supplier_Id { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal Gross_Margin { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EnabledIntegration table.
-        /// </summary>
-        [Table("EnabledIntegration", Schema = "dbo")]
-        public partial class EnabledIntegration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Integrations { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Holiday table.
-        /// </summary>
-        [Table("Holiday", Schema = "dbo")]
-        public partial class Holiday
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Year { get; set; }
-            public virtual string En_Name { get; set; }
-            public virtual string No_Name { get; set; }
-            public virtual DateTime Date { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Translation table.
-        /// </summary>
-        [Table("Translation", Schema = "dbo")]
-        public partial class Translation
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string SectionKey { get; set; }
-            public virtual string Key { get; set; }
-            public virtual string En_Value { get; set; }
-            public virtual string No_Value { get; set; }
-            public virtual string Po_Value { get; set; }
-            public virtual string Sw_Value { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CustomerChecklist table.
-        /// </summary>
-        [Table("CustomerChecklist", Schema = "dbo")]
-        public partial class CustomerChecklist
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int? Customer_Id { get; set; }
-            public virtual string Checklist_Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Form_Id { get; set; }
-            public virtual DateTime? Updated_On { get; set; }
-            public virtual int? Updated_By { get; set; }
-            public virtual int? Status { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual bool? IncludeFillAndDrain { get; set; }
-            public virtual int? Checklist_Template_Id { get; set; }
-            public virtual bool? NameEdited { get; set; }
-            public virtual string AzureSharePath { get; set; }
-            public virtual bool? Is_Approved { get; set; }
-            public virtual int? Created_By { get; set; }
-            public virtual DateTime? Created_On { get; set; }
-            public virtual bool? HasOpenDeviation { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? ChecklistProgressPercentage { get; set; }
-            public virtual int? DeviationId { get; set; }
-            public virtual string MachineServiceRadioStatus { get; set; }
-            public virtual string Created_By_CertificateNumber { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the HseChecklist table.
-        /// </summary>
-        [Table("HseChecklist", Schema = "dbo")]
-        public partial class HseChecklist
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Checklist_Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Form_Id { get; set; }
-            public virtual DateTime? Updated_On { get; set; }
-            public virtual int? Updated_By { get; set; }
-            public virtual int? Status { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual bool? IncludeFillAndDrain { get; set; }
-            public virtual int? Checklist_Template_Id { get; set; }
-            public virtual bool? NameEdited { get; set; }
-            public virtual string AzureSharePath { get; set; }
-            public virtual bool? Is_Approved { get; set; }
-            public virtual int? Created_By { get; set; }
-            public virtual DateTime? Created_On { get; set; }
-            public virtual bool? HasOpenDeviation { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? ChecklistProgressPercentage { get; set; }
-            public virtual int? DeviationId { get; set; }
-            public virtual int? Category_Id { get; set; }
-            public virtual int? Period_Id { get; set; }
-            public virtual int? Assigned_To { get; set; }
-            public virtual DateTime? Deadline_Date { get; set; }
-            public virtual string MachineServiceRadioStatus { get; set; }
-            public virtual string Created_By_CertificateNumber { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CalendarMeetingState table.
-        /// </summary>
-        [Table("CalendarMeetingState", Schema = "dbo")]
-        public partial class CalendarMeetingState
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string ShortName { get; set; }
-            public virtual int? OrderNo { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual bool WillCalculateNextVisit { get; set; }
-            public virtual bool? IsClosed { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Hour table.
-        /// </summary>
-        [Table("Hour", Schema = "dbo")]
-        public partial class Hour
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Type { get; set; }
-            public virtual int? Order_Id { get; set; }
-            public virtual int? Work_Id { get; set; }
-            public virtual int? User_Id { get; set; }
-            public virtual string State { get; set; }
-            public virtual string Comments { get; set; }
-            public virtual DateTime? Start_Date { get; set; }
-            public virtual DateTime? End_Date { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Amount { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Break_Hr { get; set; }
-            public virtual string Location { get; set; }
-            public virtual DateTime? Created_At { get; set; }
-            public virtual DateTime? Updated_At { get; set; }
-            public virtual int? Report_Id { get; set; }
-            public virtual string Not_Approved_Comment { get; set; }
-            public virtual int? Parent_Id { get; set; }
-            public virtual int? ExternalSystem_Id { get; set; }
-            public virtual int? AbsenceType_Id { get; set; }
-            public virtual int? Invoice_Id { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? To_Invoice { get; set; }
-            public virtual int? Updated_By { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual int? InvoiceSetBy { get; set; }
-            public virtual DateTime? InvoiceSetAt { get; set; }
-            public virtual int? Approved_By { get; set; }
-            public virtual DateTime? Approved_At { get; set; }
-            public virtual string Salary_Hours_State { get; set; }
-            public virtual int? Salary_Approved_By { get; set; }
-            public virtual DateTime? Salary_Approved_At { get; set; }
-            public virtual bool? IsAddedToOverview { get; set; }
-            public virtual string HourAdditions { get; set; }
-            public virtual string InternalComments { get; set; }
-            public virtual string Cordel_Id { get; set; }
-            public virtual string Tripletex_Id { get; set; }
-            public virtual string Tripletex_Url { get; set; }
-
-            public virtual bool? AddToFixedPriceRow { get; set; }
-            public virtual int? FieldOfExpertiseId { get; set; }
-
-        }
-
-        /// <summary>
-        /// A class which represents the OfferEarningAndDiscount table.
-        /// </summary>
-        [Table("OfferEarningAndDiscount", Schema = "dbo")]
-        public partial class OfferEarningAndDiscount
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OfferId { get; set; }
-            public virtual string ModuleType { get; set; }
-            public virtual string EarningOrDiscountType { get; set; }
-            public virtual string GroupIds { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? PercentageValue { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ListConfiguration table.
-        /// </summary>
-        [Table("ListConfiguration", Schema = "dbo")]
-        public partial class ListConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string VisibleColumns { get; set; }
-            public virtual string Module { get; set; }
-            public virtual int? UserId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderPriceRequest table.
-        /// </summary>
-        [Table("OrderPriceRequest", Schema = "dbo")]
-        public partial class OrderPriceRequest
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual int SentBy { get; set; }
-            public virtual DateTime? DateOn { get; set; }
-            public virtual string Subject { get; set; }
-            public virtual string FromEmail { get; set; }
-            public virtual string ToEmail { get; set; }
-            public virtual string SelectedOrderlineIds { get; set; }
-            public virtual string SharePointId { get; set; }
-            public virtual string AzurePath { get; set; }
-            public virtual string Attachments { get; set; }
-            public virtual int? SupplierId { get; set; }
-            public virtual string ContactIds { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderHourPricing table.
-        /// </summary>
-        [Table("OrderHourPricing", Schema = "dbo")]
-        public partial class OrderHourPricing
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual string Type { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual int? WorkTypeId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SalePrice { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CustomerFixedPricing table.
-        /// </summary>
-        [Table("CustomerFixedPricing", Schema = "dbo")]
-        public partial class CustomerFixedPricing
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int CustomerId { get; set; }
-            public virtual string Type { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual int? WorkTypeId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SalePrice { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ProjectFixedPricing table.
-        /// </summary>
-        [Table("ProjectFixedPricing", Schema = "dbo")]
-        public partial class ProjectFixedPricing
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ProjectId { get; set; }
-            public virtual string Type { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual int? WorkTypeId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SalePrice { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OfferHourPricing table.
-        /// </summary>
-        [Table("OfferHourPricing", Schema = "dbo")]
-        public partial class OfferHourPricing
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OfferId { get; set; }
-            public virtual string Type { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual int? WorkTypeId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SalePrice { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EventStatusList table.
-        /// </summary>
-        [Table("EventStatusList", Schema = "dbo")]
-        public partial class EventStatusList
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OfferBuilding table.
-        /// </summary>
-        [Table("OfferBuilding", Schema = "dbo")]
-        public partial class OfferBuilding
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Offer_Id { get; set; }
-            public virtual int Building_Id { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the MeasureStatusList table.
-        /// </summary>
-        [Table("MeasureStatusList", Schema = "dbo")]
-        public partial class MeasureStatusList
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the BuildingEarningAndDiscount table.
-        /// </summary>
-        [Table("BuildingEarningAndDiscount", Schema = "dbo")]
-        public partial class BuildingEarningAndDiscount
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int BuildingId { get; set; }
-            public virtual string ModuleType { get; set; }
-            public virtual string EarningOrDiscountType { get; set; }
-            public virtual string GroupIds { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? PercentageValue { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the WarehouseOrderSegment table.
-        /// </summary>
-        [Table("WarehouseOrderSegment", Schema = "dbo")]
-        public partial class WarehouseOrderSegment
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the InvoiceChecklist table.
-        /// </summary>
-        [Table("InvoiceChecklist", Schema = "dbo")]
-        public partial class InvoiceChecklist
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Invoice_Id { get; set; }
-            public virtual string Checklist_Id { get; set; }
-            public virtual string Form_Id { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the HourAddition table.
-        /// </summary>
-        [Table("HourAddition", Schema = "dbo")]
-        public partial class HourAddition
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual string Name { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the InvoiceHistory table.
-        /// </summary>
-        [Table("InvoiceHistory", Schema = "dbo")]
-        public partial class InvoiceHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Invoice_Id { get; set; }
-            public virtual int? Number { get; set; }
-            public virtual int Type { get; set; }
-            public virtual int? Customer_Id { get; set; }
-            public virtual string Your_Reference { get; set; }
-            public virtual int? Our_Reference { get; set; }
-            public virtual DateTime? Invoice_Date { get; set; }
-            public virtual DateTime? Due_Date { get; set; }
-            public virtual DateTime? Completed_Date { get; set; }
-            public virtual string Status { get; set; }
-            public virtual int? Completion_Type { get; set; }
-            public virtual int? Payment_Term { get; set; }
-            public virtual bool? Has_CreditNote { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Total_Sum { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Rounding_Value { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Grand_Total { get; set; }
-            public virtual string Comments { get; set; }
-            public virtual DateTime? Modified_On { get; set; }
-            public virtual int? Modified_By { get; set; }
-            public virtual int? Invoice_Ref { get; set; }
-            public virtual bool Exported_For_Uni { get; set; }
-            public virtual string Your_Contact { get; set; }
-            public virtual string Tasks_Performed { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the InvoiceItem table.
-        /// </summary>
-        [Table("InvoiceItem", Schema = "dbo")]
-        public partial class InvoiceItem
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Invoice_Id { get; set; }
-            public virtual int? Product_Id { get; set; }
-            public virtual string Description { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Qty { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Base_Price { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Price { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Discount { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Vat { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Sum_Ex_Vat { get; set; }
-            public virtual string Comments { get; set; }
-            public virtual int? Parent_Row { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Cost { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? DB { get; set; }
-            public virtual bool? Is_Parent_Row { get; set; }
-            public virtual int? Hour_Ref_Id { get; set; }
-            public virtual string Color { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Net_Price { get; set; }
-            public virtual int? Order_Index { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? DG { get; set; }
-            public virtual int? Unit_Id { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Entered_Qty { get; set; }
-            public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
-            public virtual string Number { get; set; }
-            public virtual bool? Is_Akonto { get; set; }
-            public virtual string External_Id { get; set; }
-            public virtual string ProductNumber { get; set; }
-            public virtual string ProductUnitName { get; set; }
-            public virtual int? SaleAccountId { get; set; }
-            public virtual int? VatCode { get; set; }
-            public virtual int? OrderOverviewId { get; set; }
-            public virtual int? ParentOrderOverviewId { get; set; }
-            public virtual bool? IsAddedToStandardInvoice { get; set; }
-            public virtual int? AkontoInvoiceItemId { get; set; }
-            public virtual int? CostAccountId { get; set; }
-            public virtual bool? IsCredited { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the FikenConfiguration table.
-        /// </summary>
-        [Table("FikenConfiguration", Schema = "dbo")]
-        public partial class FikenConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string ClientId { get; set; }
-            public virtual string ClientSecret { get; set; }
-            public virtual string Slug { get; set; }
-            public virtual string AccessToken { get; set; }
-            public virtual string RefreshToken { get; set; }
-            public virtual DateTime? ExpiresIn { get; set; }
-            public virtual string BankAccountCode { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the VismaBusinessApiConfiguration table.
-        /// </summary>
-        [Table("VismaBusinessApiConfiguration", Schema = "dbo")]
-        public partial class VismaBusinessApiConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string ClientId { get; set; }
-            public virtual string ClientSecret { get; set; }
-            public virtual string DatabaseId { get; set; }
-            public virtual string AccessToken { get; set; }
-            public virtual DateTime? ExpiresAt { get; set; }
-            public virtual int? DebitAccount { get; set; }
-            public virtual int? CreditAccount { get; set; }
-            public virtual int? InvoiceVoucherSeriesNo { get; set; }
-            public virtual int? CreditNoteVoucherSeriesNo { get; set; }
-            public virtual int? InvoiceVoucherType { get; set; }
-            public virtual string InvoiceVoucherName { get; set; }
-            public virtual int? CreditNoteVoucherType { get; set; }
-            public virtual string CreditNoteVoucherName { get; set; }
-            public virtual int? CurrencyNo { get; set; }
-            public virtual int? RoundingLineSaleAccount { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the InvoiceItemHistory table.
-        /// </summary>
-        [Table("InvoiceItemHistory", Schema = "dbo")]
-        public partial class InvoiceItemHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int InvoiceHistory_Id { get; set; }
-            public virtual int? Product_Id { get; set; }
-            public virtual string Description { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Qty { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Base_Price { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Price { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Discount { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Vat { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Sum_Ex_Vat { get; set; }
-            public virtual string Comments { get; set; }
-            public virtual int? Parent_Row { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Cost { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? DB { get; set; }
-            public virtual bool? Is_Parent_Row { get; set; }
-            public virtual int? Hour_Ref_Id { get; set; }
-            public virtual string Color { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Net_Price { get; set; }
-            public virtual int? Order_Index { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? DG { get; set; }
-            public virtual int? Unit_Id { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Entered_Qty { get; set; }
-            public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
-            public virtual string Number { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the BackgroundJob table.
-        /// </summary>
-        [Table("BackgroundJob", Schema = "dbo")]
-        public partial class BackgroundJob
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual DateTime? CreatedAt { get; set; }
-            public virtual DateTime? StartedAt { get; set; }
-            public virtual DateTime? CompletedAt { get; set; }
-            public virtual string Status { get; set; }
-            public virtual string Action { get; set; }
-            public virtual string Model { get; set; }
-            public virtual string Title { get; set; }
-            public virtual string ErrorMessage { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the DefaultMailContent table.
-        /// </summary>
-        [Table("DefaultMailContent", Schema = "dbo")]
-        public partial class DefaultMailContent
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Action { get; set; }
-            public virtual string Content { get; set; }
-            public virtual DateTime? ModifiedOn { get; set; }
-            public virtual string Subject { get; set; }
-            public virtual string DefaultRecepients { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the InvoiceSetting table.
-        /// </summary>
-        [Table("InvoiceSetting", Schema = "dbo")]
-        public partial class InvoiceSetting
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string From_Email { get; set; }
-            public virtual string From_Email_English { get; set; }
-            public virtual string Mail_Subject { get; set; }
-            public virtual string Mail_Subject_English { get; set; }
-            public virtual string Mail_Body { get; set; }
-            public virtual string Mail_Signature { get; set; }
-            public virtual int? DefaultPaymentTerm { get; set; }
-            public virtual string Sender_Name { get; set; }
-            public virtual string Sender_Name_English { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the PowerOfficeConfiguration table.
-        /// </summary>
-        [Table("PowerOfficeConfiguration", Schema = "dbo")]
-        public partial class PowerOfficeConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string ApplicationKey { get; set; }
-            public virtual string ClientKey { get; set; }
-            public virtual int? Environment { get; set; }
-            public virtual int? AccountCode { get; set; }
-            public virtual string VatCode { get; set; }
-            public virtual int? DebitAccountCode { get; set; }
-            public virtual int? CreditAccountCode { get; set; }
-            public virtual string DebitVatCode { get; set; }
-            public virtual string CreditVatCode { get; set; }
-            public virtual string DepartmentCode { get; set; }
-            public virtual string CurrencyCode { get; set; }
-            public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
-            public virtual int? RoundingAccountCode { get; set; }
-            public virtual DateTime? FromERP_LastSyncedAt { get; set; }
-            public virtual bool? DoSyncDimension { get; set; }
-            public virtual int? DimensionOrdinal { get; set; }
-            public virtual bool? SyncCostAccountOnInvoice { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the MonthLock table.
-        /// </summary>
-        [Table("MonthLock", Schema = "dbo")]
-        public partial class MonthLock
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Year { get; set; }
-            public virtual int Month { get; set; }
-            public virtual bool For_All { get; set; }
-            public virtual int? User_Id { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the WarehouseOrderTracking table.
-        /// </summary>
-        [Table("WarehouseOrderTracking", Schema = "dbo")]
-        public partial class WarehouseOrderTracking
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int WarehouseOrder_Id { get; set; }
-            public virtual DateTime Date_On { get; set; }
-            public virtual int UserId { get; set; }
-            public virtual string Action { get; set; }
-            public virtual string Recepient { get; set; }
-
-            public virtual string ActionFor { get; set; }
-            public virtual string ToStatus { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the DefaultSmsContent table.
-        /// </summary>
-        [Table("DefaultSmsContent", Schema = "dbo")]
-        public partial class DefaultSmsContent
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Action { get; set; }
-            public virtual string Content { get; set; }
-            public virtual DateTime? ModifiedOn { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Order table.
-        /// </summary>
-        [Table("Order", Schema = "dbo")]
-        public partial class Order
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int CustomerId { get; set; }
-            public virtual int? Number { get; set; }
-            public virtual string Name { get; set; }
-            public virtual DateTime? StartDate { get; set; }
-            public virtual DateTime? EndDate { get; set; }
-            public virtual int? Category_Id { get; set; }
-            public virtual int? Status { get; set; }
-            public virtual int? Type_Id { get; set; }
-            public virtual int? Responsible_Id { get; set; }
-            public virtual string Description { get; set; }
-            public virtual DateTime? Updated_On { get; set; }
-            public virtual int? Updated_By { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual string SharePoint_Link { get; set; }
-            public virtual string Heading { get; set; }
-            public virtual string Tasks_Performed { get; set; }
-            public virtual int? ProjectLead_Id { get; set; }
-            public virtual int? Contact_Id { get; set; }
-            public virtual string Your_Reference { get; set; }
-            public virtual DateTime? Created_On { get; set; }
-            public virtual int? Created_By { get; set; }
-            public virtual string Participant { get; set; }
-            public virtual string Responsible_Status { get; set; }
-            public virtual string Participant_Status { get; set; }
-            public virtual int? UserWhoChangedToControlled { get; set; }
-            public virtual int? Payment_Term { get; set; }
-            public virtual int? CompletedBy { get; set; }
-            public virtual DateTime? CompletedOn { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Earning_Percentage { get; set; }
-            public virtual int? Standard_Id { get; set; }
-            public virtual DateTime? Bank_Guarantee_Date { get; set; }
-            //public virtual string Images_Folder_SharePoint_Id { get; set; }
-            //public virtual string Images_Folder_SharePoint_Link { get; set; }
-            // public virtual string Images_Folder_SharePoint_Id { get; set; }
-            // public virtual string Images_Folder_SharePoint_Link { get; set; }
-            public virtual string CoBuilder_Folder_SharePoint_Id { get; set; }
-            public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
-            public virtual string Main_Order_Id { get; set; }
-            public virtual string Tripletex_Id { get; set; }
-            public virtual string Tripletex_Url { get; set; }
-            public virtual int? Project_Id { get; set; }
-            public virtual bool? OccurOnSpecificDays { get; set; }
-            public virtual int? ParentOfferId { get; set; }
-            public virtual string Address { get; set; }
-            public virtual int? ChecklistDefaultId { get; set; }
-            public virtual string CustomerEmail { get; set; }
-            public virtual string CustomerPhone { get; set; }
-            public virtual string StartAt { get; set; }
-            public virtual string EndAt { get; set; }
-            // public virtual bool? Ask_Customer_During_Invoice { get; set; }
-            public virtual bool? IsHourlyBased { get; set; }
-
-            //[JsonConverter(typeof(NumericConverter<decimal>))]
-            //public virtual decimal? HourCostPrice { get; set; }
-
-            //[JsonConverter(typeof(NumericConverter<decimal>))]
-            //public virtual decimal? HourSalePrice { get; set; }
-            public virtual bool? IsMainOrder { get; set; }
-            public virtual string PowerOfficeId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Hours_Earning_Percentage { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Hours_Discount { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Products_Discount { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? HoursEstimation { get; set; }
-
-            public virtual bool NotifyWhenHoursReach { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? HoursNotifyPercentage { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SumEstimation { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SumNotifyPercentage { get; set; }
-            public virtual bool NotifyWhenSumReach { get; set; }
-            public virtual string Internal_Comments { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? RoundTrip_Km { get; set; }
-            public virtual int InvoiceTo { get; set; }
-            public virtual int DeliveryAddress { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? ExpectedCost { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? ExpectedSale { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? ExpectedEarning { get; set; }
-            public virtual string AzureSharePath { get; set; }
-            public virtual int? ProjectAddressId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? BalanceCost { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? BalanceSale { get; set; }
-            public virtual string BalanceComment { get; set; }
-            public virtual string StandardOrderText { get; set; }
-            public virtual string StandardDeliveryTerms { get; set; }
-            public virtual int? ChildOfferId { get; set; }
-            public virtual string CustomerPhone_Dialcode { get; set; }
-            public virtual string InvoiceReference { get; set; }
-            public virtual string ExpenseSharepoint_Id { get; set; }
-            public virtual string ExpenseSharepoint_Link { get; set; }
-            public virtual int? PcKasse_Id { get; set; }
-            public virtual int? Cordel_Id { get; set; }
-            public virtual string RentalInvoicePeriod { get; set; }
-            public virtual int? PaymentMethod { get; set; }
-            public virtual int UniMicro_Id { get; set; }
-            public virtual int? InvoiceCurrencyId { get; set; }
-            public virtual string Boligmappa_Number { get; set; }
-            public virtual string Boligmappa_PropertyName { get; set; }
-            public virtual string AdminComments { get; set; }
-            public virtual string VismaBusiness_Id { get; set; }
-            public virtual bool? HasFixedPrice { get; set; }
-            public virtual bool? IncludeSelectedAndExcludeNewOrderlines { get; set; }
-            public virtual bool? SetCostPriceToSalePriceAutomatically { get; set; }
-            public virtual string BankGuaranteeReminderJobId { get; set; }
-            public virtual int? PowerOfficeDepartmentCodeId { get; set; }
-            public virtual DateTime? OrderDate { get; set; }
-            public virtual DateTime? DeliveryDate { get; set; }
-            public virtual string DeliveryTime { get; set; }
-            public virtual string DeliveryTerm { get; set; }
-            public virtual string Ordrestyring_Id { get; set; }
-            public virtual int? Parent_Invoice_Id { get; set; }
-            public virtual bool? IsFixedPriceOrder { get; set; }
-            public virtual int? DepartmentId { get; set; }
-            public virtual bool? IsDeletedOnOutlook { get; set; }
-            public virtual int? FieldOfExpertiseId { get; set; }
-            public virtual int? ShipmentId { get; set; }
-            public virtual string EquipmentSerialNumber { get; set; }
-            public virtual int? DeliveryTerms_Id { get; set; }
-            public virtual int? PaymentMethod1 { get; set; }
-            public virtual bool? StoreSales { get; set; }
-            public virtual int? Our_Reference { get; set; }
-            public virtual int? ServiceContractId { get; set; }
-            public virtual bool? IsUserActionSubmitted { get; set; }
-            public virtual DateTime? StatusUpdatedOn { get; set; }
-            public virtual string DeclinedComments { get; set; }
-            public virtual bool? IsCloned { get; set; }
-            public virtual long? ShopifyId { get; set; }
-            public virtual string ShopifyOrderName { get; set; }
-            public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
-            public virtual int? OrderBudgetType { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderBuilding table.
-        /// </summary>
-        [Table("OrderBuilding", Schema = "dbo")]
-        public partial class OrderBuilding
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Order_Id { get; set; }
-            public virtual int Building_Id { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the BuildingHourPricing table.
-        /// </summary>
-        [Table("BuildingHourPricing", Schema = "dbo")]
-        public partial class BuildingHourPricing
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int BuildingId { get; set; }
-            public virtual string Type { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual int? WorkTypeId { get; set; }
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SalePrice { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EquipmentPart table.
-        /// </summary>
-        [Table("EquipmentPart", Schema = "dbo")]
-        public partial class EquipmentPart
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int EquipmentId { get; set; }
-            public virtual string Model { get; set; }
-            public virtual string Description { get; set; }
-            public virtual string Type { get; set; }
-            public virtual string SerialNumber { get; set; }
-            public virtual int? Year { get; set; }
-            public virtual int? Model_Id { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the VismaEAccountingConfiguration table.
-        /// </summary>
-        [Table("VismaEAccountingConfiguration", Schema = "dbo")]
-        public partial class VismaEAccountingConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string ClientId { get; set; }
-            public virtual string ClientSecret { get; set; }
-            public virtual string DefaultCustomerPaytmentTermId { get; set; }
-            public virtual string AccessToken { get; set; }
-            public virtual string RefreshToken { get; set; }
-            public virtual DateTime? ExpiresIn { get; set; }
-            public virtual string DefaultArticleAccountCodingId { get; set; }
-            public virtual string DefaultArticleUnitId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the DuettConfiguration table.
-        /// </summary>
-        [Table("DuettConfiguration", Schema = "dbo")]
-        public partial class DuettConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string IntegrationKey { get; set; }
-            public virtual string ClientKey { get; set; }
-            public virtual int? InvoiceVoucherType { get; set; }
-            public virtual int? CreditNoteVoucherType { get; set; }
-            public virtual int? SaleAccountVoucherType { get; set; }
-            public virtual string SaleAccountCode { get; set; }
-            public virtual int? TaxLineVoucherType { get; set; }
-            public virtual int? TaxLineVatCode { get; set; }
-            public virtual string TaxtLineAccountCode { get; set; }
-            public virtual int? VoucherSeriesStartNumber { get; set; }
-            public virtual int? SaleAccountVoucherTypeForCreditNote { get; set; }
-            public virtual int? RoundingValueVoucherType { get; set; }
-            public virtual string RoundingValueAccountCode { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderCategory table.
-        /// </summary>
-        [Table("OrderCategory", Schema = "dbo")]
-        public partial class OrderCategory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EquipmentImage table.
-        /// </summary>
-        [Table("EquipmentImage", Schema = "dbo")]
-        public partial class EquipmentImage
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Equipment_Id { get; set; }
-            public virtual string File_Name { get; set; }
-            public virtual string File_Path { get; set; }
-            public virtual string Comment { get; set; }
-            public virtual int? Type_Id { get; set; }
-            public virtual DateTime? Created_On { get; set; }
-            public virtual int? Created_By { get; set; }
-            public virtual string ImageType { get; set; }
-            public virtual string Image_Url { get; set; }
-            public virtual string Taken_With { get; set; }
-            public virtual DateTime? Taken_Date { get; set; }
-            public virtual bool? IsUnderProcessing { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderChecklist table.
-        /// </summary>
-        [Table("OrderChecklist", Schema = "dbo")]
-        public partial class OrderChecklist
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Order_Id { get; set; }
-            public virtual string Checklist_Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Form_Id { get; set; }
-            public virtual DateTime? Updated_On { get; set; }
-            public virtual int? Updated_By { get; set; }
-            public virtual int? Status { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual bool? IncludeFillAndDrain { get; set; }
-            public virtual int? Checklist_Template_Id { get; set; }
-            public virtual bool? NameEdited { get; set; }
-            public virtual string AzureSharePath { get; set; }
-            public virtual bool? Is_Approved { get; set; }
-            public virtual int? Created_By { get; set; }
-            public virtual DateTime? Created_On { get; set; }
-            public virtual bool? HasOpenDeviation { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? ChecklistProgressPercentage { get; set; }
-            public virtual int? DeviationId { get; set; }
-            public virtual bool? ShowWarningForOverview { get; set; }
-            public virtual string OrderOverviewProducts { get; set; }
-            public virtual bool? ParentOfferChecklistDocumentsCopied { get; set; }
-            public virtual string MachineServiceRadioStatus { get; set; }
-            public virtual string Created_By_CertificateNumber { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the HSEWheel table.
-        /// </summary>
-        [Table("HSEWheel", Schema = "dbo")]
-        public partial class HSEWheel
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Description { get; set; }
-            public virtual bool? HasFirstReminder { get; set; }
-            public virtual bool? HasPastDueDateReminder { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual string FirstReminderRecepients { get; set; }
-            public virtual string PastDueDateReminderRecepients { get; set; }
-            public virtual string FirstReminderTime { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ProductionOrderChecklist table.
-        /// </summary>
-        [Table("ProductionOrderChecklist", Schema = "dbo")]
-        public partial class ProductionOrderChecklist
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Checklist_Id { get; set; }
-            public virtual int Checklist_Template_Id { get; set; }
-            public virtual string Form_Id { get; set; }
-            public virtual int Product_Id { get; set; }
-            public virtual int ProductionOrder_Id { get; set; }
-            public virtual int ProductionOrderItemId { get; set; }
-            public virtual int? ProductionOrderItemStatus { get; set; }
-            public virtual int? Module { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string PdfTemplatePath { get; set; }
-            public virtual string TemplateOriginalName { get; set; }
-            public virtual int Status { get; set; }
-            public virtual string ChecklistHeader { get; set; }
-            public virtual string ChecklistFooter { get; set; }
-            public virtual DateTime Created_On { get; set; }
-            public virtual int Created_By { get; set; }
-            public virtual DateTime Updated_On { get; set; }
-            public virtual int Updated_By { get; set; }
-            public virtual bool? NameEdited { get; set; }
-            public virtual string Created_By_CertificateNumber { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the SensorData table.
-        /// </summary>
-        [Table("SensorData", Schema = "dbo")]
-        public partial class SensorData
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int EquipmentId { get; set; }
-            public virtual DateTime? DateOn { get; set; }
-            public virtual string Data { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderEquipment table.
-        /// </summary>
-        [Table("OrderEquipment", Schema = "dbo")]
-        public partial class OrderEquipment
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Order_Id { get; set; }
-            public virtual int Equipment_Id { get; set; }
-            public virtual int? StatusId { get; set; }
-            public virtual int? Inspection_Id { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the HSECircle table.
-        /// </summary>
-        [Table("HSECircle", Schema = "dbo")]
-        public partial class HSECircle
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int HSEWheelId { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Description { get; set; }
-            public virtual DateTime? DueDate { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual DateTime? NextDueDate { get; set; }
-            public virtual int? SortOrder_No { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EquipmentHistory table.
-        /// </summary>
-        [Table("EquipmentHistory", Schema = "dbo")]
-        public partial class EquipmentHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int EquipmentId { get; set; }
-            public virtual string Comments { get; set; }
-            public virtual int? UpdatedBy { get; set; }
-            public virtual DateTime? UpdatedOn { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CordelConfiguration table.
-        /// </summary>
-        [Table("CordelConfiguration", Schema = "dbo")]
-        public partial class CordelConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string APIKey { get; set; }
-            public virtual string BaseUrl { get; set; }
-            public virtual string TenantId { get; set; }
-            public virtual string UserName { get; set; }
-            public virtual string Password { get; set; }
-            public virtual string AuthToken { get; set; }
-            public virtual DateTime? LastSyncedAt { get; set; }
-            public virtual DateTime? AuthTokenExpiresAt { get; set; }
-            public virtual DateTime? RefreshTokenExpiresAt { get; set; }
-            public virtual DateTime? ManualOrderSyncedTillDate { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderStatusList table.
-        /// </summary>
-        [Table("OrderStatusList", Schema = "dbo")]
-        public partial class OrderStatusList
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Status { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual bool? SetsEndDate { get; set; }
-            public virtual string UserRolesAccess { get; set; }
-            public virtual string Color { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool IsInternal { get; set; }
-            public virtual bool ExcludeFromResourceCalendar { get; set; }
-            public virtual bool? IsClosed { get; set; }
-            public virtual bool IsResponsibleOrParticipantRequired { get; set; }
-            public virtual bool RestrictInvoiceCreation { get; set; }
-            public virtual int? Position { get; set; }
-            public virtual bool? IsNotPlanned { get; set; }
-            public virtual bool? WhenInvoicing_SetOrderStatus_As_Invoiced { get; set; }
-            public virtual bool? CanSendNotification { get; set; }
-            public virtual string MailTemplate { get; set; }
-            public virtual bool? SetProjectStatus { get; set; }
-            public virtual int? ProjectStatusId { get; set; }
-            public virtual bool? SetWhenPartiallyPicked { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ProjectStatusList table.
-        /// </summary>
-        [Table("ProjectStatusList", Schema = "dbo")]
-        public partial class ProjectStatusList
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Status { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual bool? SetsEndDate { get; set; }
-            public virtual string UserRolesAccess { get; set; }
-            public virtual string Color { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool IsInternal { get; set; }
-            public virtual bool ExcludeFromResourceCalendar { get; set; }
-            public virtual bool? IsClosed { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Event table.
-        /// </summary>
-        [Table("Event", Schema = "dbo")]
-        public partial class Event
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int? Type { get; set; }
-            public virtual string Title { get; set; }
-            public virtual int? ProjectId { get; set; }
-            public virtual int? Sort_Order { get; set; }
-            public virtual string Number { get; set; }
-            public virtual int? LocationId { get; set; }
-            public virtual int? CategoryId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? EstCost { get; set; }
-            public virtual DateTime? Deadline { get; set; }
-            public virtual int? Severity { get; set; }
-            public virtual int? Status { get; set; }
-            public virtual string Description { get; set; }
-            public virtual DateTime? Date { get; set; }
-            public virtual string Actions { get; set; }
-            public virtual string ReportedBy { get; set; }
-            public virtual string Reason { get; set; }
-            public virtual string UnderlyingReason { get; set; }
-            public virtual string CorrectiveActions { get; set; }
-            public virtual string MeasureOfEffect { get; set; }
-            public virtual int? Responsible { get; set; }
-            public virtual string CopyTo { get; set; }
-            public virtual bool? ReminderOn { get; set; }
-            public virtual DateTime? ReminderDate { get; set; }
-            public virtual DateTime? ModifiedAt { get; set; }
-            public virtual string SharePoint_Link { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual string customer_signature { get; set; }
-            public virtual string AzureSharePath { get; set; }
-            public virtual long? AutoNumber { get; set; }
-            public virtual int? ReportedById { get; set; }
-            public virtual int? EquipmentId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? InternalCost { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? CustomerCost { get; set; }
-            public virtual bool? AddCostToOverview { get; set; }
-            public virtual int? BuildingId { get; set; }
-            public virtual int? OfferId { get; set; }
-
-            public string ReminderHangfireJobId { get; set; }
-            public bool? IsReminderSent { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderParticipantStatus table.
-        /// </summary>
-        [Table("OrderParticipantStatus", Schema = "dbo")]
-        public partial class OrderParticipantStatu
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual int UserId { get; set; }
-            public virtual int State { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Wiki table.
-        /// </summary>
-        [Table("Wiki", Schema = "dbo")]
-        public partial class Wiki
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual string Title { get; set; }
-            public virtual string Status { get; set; }
-            public virtual string Content { get; set; }
-            public virtual string Icon { get; set; }
-            public virtual string ShareLink { get; set; }
-            public virtual bool? ShowInMainMenu { get; set; }
-            public virtual bool? UseAsTemplate { get; set; }
-            public virtual int? WebMenu_Order_No { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the AutomatedSmsEntry table.
-        /// </summary>
-        [Table("AutomatedSmsEntry", Schema = "dbo")]
-        public partial class AutomatedSmsEntry
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual DateTime? NotifiedTime { get; set; }
-            public virtual int? OrderId { get; set; }
-            public virtual int? SmsSettingId { get; set; }
-            public virtual int? EquipmentId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EventNotificationSetting table.
-        /// </summary>
-        [Table("EventNotificationSetting", Schema = "dbo")]
-        public partial class EventNotificationSetting
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Responsible { get; set; }
-            public virtual string CopyTo { get; set; }
-            public virtual bool? SendReminderToResponsible { get; set; }
-            public virtual bool? SendReminderToCopyToPersons { get; set; }
-            public virtual bool? SendReminderToAuthor { get; set; }
-            public virtual bool? SendReminderToAll { get; set; }
-            public virtual int? DaysBeforeSendReminder { get; set; }
-            public virtual int? Status { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EventCategory table.
-        /// </summary>
-        [Table("EventCategory", Schema = "dbo")]
-        public partial class EventCategory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? Is_Default { get; set; }
-            public virtual int? Position { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderType table.
-        /// </summary>
-        [Table("OrderType", Schema = "dbo")]
-        public partial class OrderType
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual int? Position { get; set; }
-            public virtual bool? IsServiceType { get; set; }
-            public virtual bool ExcludeFromResourceCalendar { get; set; }
-            public virtual string UserRolesAccess { get; set; }
-            public virtual bool? IsRental { get; set; }
-            public virtual string AvailableOrderTabs { get; set; }
-            public virtual string AvailableOrderPanels { get; set; }
-            public virtual bool? HasNextServiceCalculation { get; set; }
-            public virtual bool? SetCurrentUserAsResponsible { get; set; }
-            public virtual bool? SyncToOutlookCalendar { get; set; }
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? DefaultHours { get; set; }
-            public virtual int? ChecklistDefaultId { get; set; }
-            public virtual int? DefaultDeliveryTermId { get; set; }
-            public virtual int? InspectionControlTypeId { get; set; }
-
-        }
-
-        /// <summary>
-        /// A class which represents the EhfConfiguration table.
-        /// </summary>
-        [Table("EhfConfiguration", Schema = "dbo")]
-        public partial class EhfConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Username { get; set; }
-            public virtual string Password { get; set; }
-            public virtual string Address { get; set; }
-            public virtual bool? Is_Sftp { get; set; }
-            public virtual string FolderPath { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EventLocation table.
-        /// </summary>
-        [Table("EventLocation", Schema = "dbo")]
-        public partial class EventLocation
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? Is_Default { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Product table.
-        /// </summary>
-        [Table("Product", Schema = "dbo")]
-        public partial class Product
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Number { get; set; }
-            public virtual string Name { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SalesPrice { get; set; }
-            public virtual string Description { get; set; }
-            public virtual string Comment { get; set; }
-            public virtual int? ProductTax_Id { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? CostPrice { get; set; }
-            public virtual int? Group_Id { get; set; }
-            public virtual int? UnitId { get; set; }
-            public virtual int? TypeId { get; set; }
-            public virtual int? Supplier_Id { get; set; }
-            public virtual int? Package_Qty { get; set; }
-            public virtual string Barcode { get; set; }
-            public virtual bool? IsActive { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Discount { get; set; }
-            public virtual bool Is_Rate { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Tax { get; set; }
-            public virtual bool? IsDatasheetIncluded { get; set; }
-            public virtual string External_Id { get; set; }
-            public virtual string CoBuilder_GTIN { get; set; }
-            public virtual string CoBuilder_ProductNumber { get; set; }
-            public virtual string Tripletex_Id { get; set; }
-            public virtual string Tripletex_Url { get; set; }
-            public virtual string Tripletex_Supplier_Id { get; set; }
-            public virtual string Tripletex_Supplier_Url { get; set; }
-            public virtual string ShortName { get; set; }
-            public virtual bool? StockItem { get; set; }
-            public virtual bool? InventoryItem { get; set; }
-            public virtual bool? CertificateRequired { get; set; }
-            public virtual string HS { get; set; }
-            public virtual string COO { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? GrosMargin { get; set; }
-            public virtual DateTime? PriceValidFrom { get; set; }
-            public virtual int? VATId { get; set; }
-            public virtual int? SalesAccountId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Available { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? MinStock { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? OrderQty { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Length { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Width { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Thickness { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Weight { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Radius { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Area { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? MinLength { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? MinWidth { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? MinThickness { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? MaxLength { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? MaxWidth { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? MaxThickness { get; set; }
-            public virtual bool IsPackage { get; set; }
-            public virtual string Image { get; set; }
-            public virtual string SharePoint_Link { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual bool BatchRequired { get; set; }
-            public virtual bool? OpenStructure { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? BasePrice { get; set; }
-            public virtual DateTime? CreatedAt { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual DateTime? UpdatedAt { get; set; }
-            public virtual int? UpdatedBy { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SalesPriceIncVat { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? LeadTime { get; set; }
-            public virtual string Type { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? InsuranceRate { get; set; }
-            public virtual int UniMicro_Id { get; set; }
-            public virtual string AzureSharePath { get; set; }
-            public virtual string Fiken_Id { get; set; }
-            public virtual long? Duett_Id { get; set; }
-            public virtual bool? Equipment { get; set; }
-            public virtual long? TwentyFour7Id { get; set; }
-            public virtual bool? AutoAddToOrder { get; set; }
-            public virtual string AutoAddOrderTypes { get; set; }
-            public virtual string EarningGroups_Renamed { get; set; }
-            public virtual int? PcKasse_Id { get; set; }
-            public virtual bool? SetNoDiscountAndEarning { get; set; }
-            public virtual int? CategoryId { get; set; }
-            public virtual string Drawing { get; set; }
-            public virtual bool? IsProduction { get; set; }
-            public virtual int? Shopbox_Id { get; set; }
-            public virtual int? Opencart_Id { get; set; }
-            public virtual bool? SyncToShopbox { get; set; }
-            public virtual bool? SyncToOpencart { get; set; }
-            public virtual DateTime? LastModifiedFromOC { get; set; }
-            public virtual DateTime? LastModifiedFromSB { get; set; }
-            public virtual string ExtendedProperties { get; set; }
-            public virtual string Color { get; set; }
-            public virtual string Cordel_Id { get; set; }
-            public virtual int? Workflow_Id { get; set; }
-            public virtual string WIN_Prefix { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? AkontoValue { get; set; }
-            public virtual bool? AvailableForChecklist { get; set; }
-            public virtual int? VatCode { get; set; }
-            public virtual int? Operation_Type { get; set; }
-            public virtual int? ProdDisplayWorkColumn { get; set; }
-            public virtual int? EarningGroupId { get; set; }
-            public virtual string Tripletex_ElNumber { get; set; }
-            public virtual string VismaBusiness_Id { get; set; }
-            public virtual int? AdditionalTaxRateProductId { get; set; }
-            public virtual string StandardOfferText { get; set; }
-            public virtual bool? IsEquipmentCreated { get; set; }
-
-            public virtual int? CostAccountId { get; set; }
-            public virtual int? CostAccount2Id { get; set; }
-
-            public virtual string ProvisionRateBy { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? ProvisionValue { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? ProvisionRate { get; set; }
-            public virtual string AdditionalTaxRateProductIds { get; set; }
-            public virtual string Code { get; set; }
-            public virtual string CodeType { get; set; }
-            public virtual int? MaterialId { get; set; }
-            public virtual string Dim { get; set; }
-            public virtual int? CarbonSleeveProductId { get; set; }
-            public virtual int? StainlessSleeveProductId { get; set; }
-            public virtual long? ShopifyId { get; set; }
-            public virtual long? ShopifyVarientId { get; set; }
-            public virtual string ShopifyCollectionIds { get; set; }
-            public virtual string IntegrationErrorMessage { get; set; }
-            public virtual bool? IsHosePackage { get; set; }
-            public virtual string OrderLineDescription { get; set; }
-            public virtual string ShopifyDescription { get; set; }
-            public virtual bool? IsActiveOnShopify { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderModelYear table.
-        /// </summary>
-        [Table("OrderModelYear", Schema = "dbo")]
-        public partial class OrderModelYear
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ModelYear { get; set; }
-            public virtual int? StartYear { get; set; }
-            public virtual int? Count { get; set; }
-            public virtual int? ProductIdd { get; set; }
-            public virtual int? ModelId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderStandard table.
-        /// </summary>
-        [Table("OrderStandard", Schema = "dbo")]
-        public partial class OrderStandard
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual int? Position { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ProductDiscount table.
-        /// </summary>
-        [Table("ProductDiscount", Schema = "dbo")]
-        public partial class ProductDiscount
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Product_Id { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal Price { get; set; }
-            public virtual int Quantity { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal Discount { get; set; }
-            public virtual DateTime Date_Start { get; set; }
-            public virtual DateTime Date_End { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual int? Position { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ProductCategory table.
-        /// </summary>
-        [Table("ProductCategory", Schema = "dbo")]
-        public partial class ProductCategory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual bool IsDefault { get; set; }
-            public virtual int? Position { get; set; }
-            public virtual int? Shopbox_Id { get; set; }
-            public virtual int? Opencart_Id { get; set; }
-            public virtual string IdRef { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OrderImage table.
-        /// </summary>
-        [Table("OrderImage", Schema = "dbo")]
-        public partial class OrderImage
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Order_Id { get; set; }
-            public virtual string File_Name { get; set; }
-            public virtual string File_Path { get; set; }
-            public virtual string Comment { get; set; }
-            public virtual int? Type_Id { get; set; }
-            public virtual DateTime? Created_On { get; set; }
-            public virtual int? Created_By { get; set; }
-            public virtual string ImageType { get; set; }
-            public virtual string Image_Url { get; set; }
-            public virtual string Taken_With { get; set; }
-            public virtual DateTime? Taken_Date { get; set; }
-            public virtual bool? IsUnderProcessing { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ProductGroup table.
-        /// </summary>
-        [Table("ProductGroup", Schema = "dbo")]
-        public partial class ProductGroup
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual int? Position { get; set; }
-            public virtual string Number { get; set; }
-            public virtual long? TwentyFour7Id { get; set; }
-            public virtual bool? IsDefaultForSupplierInvoice { get; set; }
-            public virtual bool? IsDefaultForApprovedHours { get; set; }
-            public virtual int? PcKasse_Id { get; set; }
-            public virtual int? SaleAccountId { get; set; }
-            public virtual int? OpencartId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ProductionStockHistory table.
-        /// </summary>
-        [Table("ProductionStockHistory", Schema = "dbo")]
-        public partial class ProductionStockHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual DateTime Date { get; set; }
-            public virtual string Transaction_Type { get; set; }
-            public virtual int Product_Id { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal Weight { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal Qty_Change { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal Stock_Before { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal Stock_After { get; set; }
-            public virtual int? Transaction_Ref_Id { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OpencartConfiguration table.
-        /// </summary>
-        [Table("OpencartConfiguration", Schema = "dbo")]
-        public partial class OpencartConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string BaseUrl { get; set; }
-            public virtual string ApiToken { get; set; }
-            public virtual DateTime? LastSyncedFromOC { get; set; }
-            public virtual DateTime? LastSyncedOrdersAt { get; set; }
-            public virtual DateTime? Modified_At { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Permission table.
-        /// </summary>
-        [Table("Permission", Schema = "dbo")]
-        public partial class Permission
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int RoleId { get; set; }
-            public virtual string Action { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the NotificationsQueueEmail table.
-        /// </summary>
-        [Table("NotificationsQueueEmail", Schema = "dbo")]
-        public partial class NotificationsQueueEmail
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Rel_Id { get; set; }
-            public virtual string Notification_Type { get; set; }
-            public virtual string Notification_Status { get; set; }
-            public virtual string ToEmailsAddress { get; set; }
-            public virtual DateTime? Created_On { get; set; }
-            public virtual DateTime? InProcess_On { get; set; }
-            public virtual DateTime? Sent_On { get; set; }
-            public virtual int? Number_Of_try { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OfferImage table.
-        /// </summary>
-        [Table("OfferImage", Schema = "dbo")]
-        public partial class OfferImage
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Offer_Id { get; set; }
-            public virtual string File_Name { get; set; }
-            public virtual string File_Path { get; set; }
-            public virtual string Comment { get; set; }
-            public virtual int? Type_Id { get; set; }
-            public virtual DateTime? Created_On { get; set; }
-            public virtual int? Created_By { get; set; }
-            public virtual string ImageType { get; set; }
-            public virtual string Image_Url { get; set; }
-            public virtual string Taken_With { get; set; }
-            public virtual DateTime? Taken_Date { get; set; }
-            public virtual bool? IsUnderProcessing { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ProductPriceList table.
-        /// </summary>
-        [Table("ProductPriceList", Schema = "dbo")]
-        public partial class ProductPriceList
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ProductId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? CostPrice { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? GrossMargin { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Vat { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SalesPrice { get; set; }
-            public virtual DateTime? ValidFrom { get; set; }
-            public virtual DateTime? CreatedAt { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the BoligmappaFileUploadHistory table.
-        /// </summary>
-        [Table("BoligmappaFileUploadHistory", Schema = "dbo")]
-        public partial class BoligmappaFileUploadHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string BoligmappaNumber { get; set; }
-            public virtual int BoligmappaFileId { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual string FilePath { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Lead table.
-        /// </summary>
-        [Table("Lead", Schema = "dbo")]
-        public partial class Lead
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string OrganizationNumber { get; set; }
-            public virtual int? Responsible { get; set; }
-            public virtual string Email { get; set; }
-            public virtual int? Status { get; set; }
-            public virtual int? SecondaryStatus { get; set; }
-            public virtual string Phone_Dialcode { get; set; }
-            public virtual string Phone { get; set; }
-            public virtual string Address { get; set; }
-            public virtual string PostCode { get; set; }
-            public virtual string City { get; set; }
-            public virtual int? NoOfEmployees { get; set; }
-            public virtual string CompanyFrom { get; set; }
-            public virtual string IndustryCode { get; set; }
-            public virtual string IndustryText { get; set; }
-            public virtual string Description { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual DateTime? UpdatedOn { get; set; }
-            public virtual int? UpdatedBy { get; set; }
-            public virtual int? IntervalVisit { get; set; }
-            public virtual DateTime? LastMailSentAt { get; set; }
-            public virtual bool? HadAnyMailSent { get; set; }
-            public virtual int? SecondaryResponsibleId { get; set; }
-            public virtual string SharePoint_Link { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual string AzureSharePath { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Lead table.
-        /// </summary>
-        [Table("LeadHistory", Schema = "dbo")]
-        public partial class LeadHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int LeadId { get; set; }
-            public virtual int? OldStatus { get; set; }
-            public virtual int? NewStatus { get; set; }
-            public virtual string Comments { get; set; }
-            public virtual string Type { get; set; }
-            public virtual string Content { get; set; }
-            public virtual int? MailSentId { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the LeadStatus table.
-        /// </summary>
-        [Table("LeadStatus", Schema = "dbo")]
-        public partial class LeadStatus
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Color { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the LeadStatus table.
-        /// </summary>
-        [Table("LeadSecondaryStatus", Schema = "dbo")]
-        public partial class LeadSecondaryStatus
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Color { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the LeadStatus table.
-        /// </summary>
-        [Table("LeadAppointmentOutcome", Schema = "dbo")]
-        public partial class LeadAppointmentOutcome
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the LeadStatus table.
-        /// </summary>
-        [Table("Note", Schema = "dbo")]
-        public partial class Note
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int? LeadId { get; set; }
-            public virtual int? CustomerId { get; set; }
-            public virtual int? AppointmentId { get; set; }
-            public virtual int? OrderId { get; set; }
-            public virtual int? EmployeeId { get; set; }
-            public virtual DateTime? Date { get; set; }
-            public virtual string Content { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual DateTime? UpdatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual int? UpdatedBy { get; set; }
-            public virtual int? CallTrackingId { get; set; }
-            public virtual int? EquipmentId { get; set; }
-            public virtual int? TaskId { get; set; }
-
-        }
-
-        /// <summary>
-        /// A class which represents the LeadContact table.
-        /// </summary>
-        [Table("LeadContact", Schema = "dbo")]
-        public partial class LeadContact
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int LeadId { get; set; }
-            public virtual string FirstName { get; set; }
-            public virtual string LastName { get; set; }
-            public virtual string Email { get; set; }
-            public virtual string MobilePhone { get; set; }
-            public virtual string Phone_Dialcode { get; set; }
-            public virtual string Title { get; set; }
-            public virtual bool IsMain { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual DateTime? UpdatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual int? UpdatedBy { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CustomerAddress table.
-        /// </summary>
-        [Table("LeadAddress", Schema = "dbo")]
-        public partial class LeadAddress
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Lead_Id { get; set; }
-            public virtual int? Type { get; set; }
-            public virtual string Address1 { get; set; }
-            public virtual string Address2 { get; set; }
-            public virtual string PostCode { get; set; }
-            public virtual string City { get; set; }
-            public virtual string Country { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual bool? IsMain { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the IframeDashboard table.
-        /// </summary>
-        [Table("IframeDashboard", Schema = "dbo")]
-        public partial class IframeDashboard
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Title { get; set; }
-            public virtual string Url { get; set; }
-            public virtual string Permission { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual DateTime? UpdatedOn { get; set; }
-            public virtual int? UpdatedBy { get; set; }
-            public virtual bool? ShowAsIframe { get; set; }
-            public virtual bool? DontOpenInEdge { get; set; }
-            public virtual int? ModuleId { get; set; }
-            public virtual bool? ShowOnSeperateTab { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the SmsTemplate table.
-        /// </summary>
-        [Table("SmsTemplate", Schema = "dbo")]
-        public partial class SmsTemplate
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Title { get; set; }
-            public virtual int? Module { get; set; }
-            public virtual string Body { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual DateTime? UpdatedOn { get; set; }
-            public virtual int? UpdatedBy { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the MailTemplate table.
-        /// </summary>
-        [Table("MailTemplate", Schema = "dbo")]
-        public partial class MailTemplate
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Title { get; set; }
-            public virtual string Subject { get; set; }
-            public virtual string Body { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual DateTime CreatedOn { get; set; }
-            public virtual int CreatedBy { get; set; }
-            public virtual DateTime UpdatedOn { get; set; }
-            public virtual int UpdatedBy { get; set; }
-            public virtual bool? Lead_Status_Change_Automatically { get; set; }
-            public virtual int? LeadStatusId { get; set; }
-            public virtual int? Module { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the MailTemplate table.
-        /// </summary>
-        [Table("MailSentHistory", Schema = "dbo")]
-        public partial class MailSentHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ModuleId { get; set; }
-            public virtual int RecordId { get; set; }
-            public virtual string FromAddress { get; set; }
-            public virtual string To { get; set; }
-            public virtual string Cc { get; set; }
-            public virtual string Bcc { get; set; }
-            public virtual string Subject { get; set; }
-            public virtual string Body { get; set; }
-            public virtual DateTime SentOn { get; set; }
-            public virtual int SentBy { get; set; }
-            public virtual int? TemplateId { get; set; }
-            public virtual string MailId { get; set; }
-            public virtual string MailStatus { get; set; }
-            public virtual DateTime? ScheduledAt { get; set; }
-            public virtual bool? MailSent { get; set; }
-            public virtual string Smtp2GoMessage { get; set; }
-            public virtual DateTime? MailStatusUpdatedAt { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Lead table.
-        /// </summary>
-        [Table("CustomerHistory", Schema = "dbo")]
-        public partial class CustomerHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int CustomerId { get; set; }
-            public virtual string Comments { get; set; }
-            public virtual string Type { get; set; }
-            public virtual string Content { get; set; }
-            public virtual int? MailSentId { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Lead table.
-        /// </summary>
-        [Table("DashboardChart", Schema = "dbo")]
-        public partial class DashboardChart
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string ChartName { get; set; }
-            public virtual string Title { get; set; }
-            public virtual int SortOrder { get; set; }
-            public virtual bool IsEnabled { get; set; }
-            public virtual string Module { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Lead table.
-        /// </summary>
-        [Table("CommonBackgroundJob", Schema = "dbo")]
-        public partial class CommonBackgroundJob
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ModuleId { get; set; }
-            public virtual string Description { get; set; }
-            public virtual int Status { get; set; }
-            public virtual bool IsSeen { get; set; }
-            public virtual DateTime CreatedOn { get; set; }
-            public virtual int CreatedBy { get; set; }
-            public virtual DateTime? CompletedOn { get; set; }
-            public virtual int? CompletedBy { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the UserPreference table.
-        /// </summary>
-        [Table("UserPreference", Schema = "dbo")]
-        public partial class UserPreference
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int UserId { get; set; }
-            public virtual string Identifier { get; set; }
-            public virtual string Content { get; set; }
-            public string FilterName { get; set; }
-            public bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the AppointmentOccurrence table.
-        /// </summary>
-        [Table("AppointmentOccurrence", Schema = "dbo")]
-        public partial class AppointmentOccurrence
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int AppointmentId { get; set; }
-            public virtual string OutlookEventId { get; set; }
-            public virtual DateTime? StartDate { get; set; }
-            public virtual DateTime? EndDate { get; set; }
-            public virtual DateTime CreatedOn { get; set; }
-            public virtual int CreatedBy { get; set; }
-            public virtual DateTime UpdatedOn { get; set; }
-            public virtual int UpdatedBy { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Description { get; set; }
-            public virtual int? Status { get; set; }
-            public virtual string MeetingLocation { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ProductInvoiceAttachment table.
-        /// </summary>
-        [Table("ProductInvoiceAttachment", Schema = "dbo")]
-        public class ProductInvoiceAttachment
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ProductId { get; set; }
-            public virtual string FileStorageReference { get; set; }
-            public virtual string FileName { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the PowerOfficeDepartmentCode table.
-        /// </summary>
-        [Table("PowerOfficeDepartmentCode", Schema = "dbo")]
-        public class PowerOfficeDepartmentCode
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Code { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EquipmentRefrigerantDetail table.
-        /// </summary>
-        [Table("EquipmentRefrigerantDetail", Schema = "dbo")]
-        public class EquipmentRefrigerantDetail
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int EquipmentId { get; set; }
-            public virtual int CircleNo { get; set; }
-            public virtual int? Refrigerant_Id { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Refrigerant_Volume { get; set; }
-            public virtual string Cooling_Performance { get; set; }
-            public virtual string Heat_Performance { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? GWP { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? CO2 { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Leak_Check { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? LDS { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? HLS { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CostMatrix table.
-        /// </summary>
-        [Table("HourCostMatrix", Schema = "dbo")]
-        public class HourCostMatrix
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int UserId { get; set; }
-            public virtual int WorktypeId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? CostPrice { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Price { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CostMatrix table.
-        /// </summary>
-        [Table("FieldCustomization", Schema = "dbo")]
-        public class FieldCustomization
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Module { get; set; }
-            public virtual string FieldName { get; set; }
-            public virtual string Label { get; set; }
-            public virtual int OrderIndex { get; set; }
-            public virtual bool IsVisible { get; set; }
-            public virtual bool? IsRequired { get; set; }
-            public virtual bool? IsVisibleInPwa { get; set; }
-            public virtual string Type { get; set; }
-            public virtual string DefaultValue { get; set; }
-            public virtual string FieldType { get; set; }
-
-        }
-
-        /// <summary>
-        /// A class which represents the OwnSmtpConfiguration table.
-        /// </summary>
-        [Table("OwnSmtpConfiguration", Schema = "dbo")]
-        public class OwnSmtpConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Server { get; set; }
-            public virtual int? Port { get; set; }
-            public virtual bool UseSsl { get; set; }
-            public virtual bool UseDefaultCredentials { get; set; }
-            public virtual string UserName { get; set; }
-            public virtual string Password { get; set; }
-            public virtual string From { get; set; }
-            public virtual string Dev_Team_Emails { get; set; }
-            public virtual string Smtp2GoApiKey { get; set; }
-            public virtual string Smtp2GoApiBaseUrl { get; set; }
-            public virtual string ConnectionStatusMessage { get; set; }
-        }
-
-        [Table("Inspection", Schema = "dbo")]
-        public partial class Inspection
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string ControlNumber { get; set; }
-            public virtual int? InspectedBy { get; set; }
-            public virtual DateTime? Date { get; set; }
-            public virtual DateTime? LastInspected { get; set; }
-            public virtual DateTime? NextInspection { get; set; }
-            public virtual int? TimeInterval { get; set; }
-            public virtual int? OrderId { get; set; }
-            public virtual int? CustomerId { get; set; }
-            public virtual int? ContactId { get; set; }
-            public virtual string Status { get; set; }
-            public virtual string CustomerSignature { get; set; }
-            public virtual int? EquipmentId { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual int? ModifiedBy { get; set; }
-            public virtual DateTime? CreatedAt { get; set; }
-            public virtual DateTime? ModifiedAt { get; set; }
-            public virtual string SharePoint_Link { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual string AzureSharePath { get; set; }
-            public virtual int? ChecklistTemplateId { get; set; }
-            public virtual bool? isFinalized { get; set; }
-            public virtual int? ApprovedBy { get; set; }
-            public virtual DateTime? ApprovedAt { get; set; }
-            public virtual string InspectorSignature { get; set; }
-            public virtual string ResponsibleSignature { get; set; }
-            public virtual int? TypeId { get; set; }
-            public virtual DateTime? LastMailSent { get; set; }
-            public virtual bool? IsCorrectedInspection { get; set; }
-            public virtual string SourceForChange { get; set; }
-            public virtual string ReasonForChange { get; set; }
-            public virtual string RepairedBySignature { get; set; }
-            public virtual int? RepairedBy { get; set; }
-            public virtual bool? IsHidden { get; set; }
-        }
-        /// <summary>
-        /// A class which represents the InspectionChecklist table.
-        /// </summary>
-        [Table("InspectionChecklist", Schema = "dbo")]
-        public partial class InspectionChecklist
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Checklist_Id { get; set; }
-            public virtual int Checklist_Template_Id { get; set; }
-            public virtual string Form_Id { get; set; }
-            public virtual int Inspection_Id { get; set; }
-            public virtual int? Module { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string AzureSharePath { get; set; }
-            public virtual bool? NameEdited { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual string PdfTemplatePath { get; set; }
-            public virtual string TemplateOriginalName { get; set; }
-            public virtual int? Status { get; set; }
-            public virtual string ChecklistHeader { get; set; }
-            public virtual string ChecklistFooter { get; set; }
-            public virtual DateTime Created_On { get; set; }
-            public virtual int Created_By { get; set; }
-            public virtual DateTime Updated_On { get; set; }
-            public virtual int Updated_By { get; set; }
-            public virtual decimal? ChecklistProgressPercentage { get; set; }
-            public virtual string MachineServiceRadioStatus { get; set; }
-            public virtual int? Defect1TotalCount { get; set; }
-            public virtual int? Defect2TotalCount { get; set; }
-            public virtual int? DefectCounts { get; set; } // Defects3TotalCount
-            public virtual int? DefectsApproved { get; set; }
-            public virtual int? Defects1Approved { get; set; }
-            public virtual int? Defects2Approved { get; set; }
-            public virtual bool? Is_Approved { get; set; }
-            public virtual bool? IncludeFillAndDrain { get; set; }
-            public virtual string Created_By_CertificateNumber { get; set; }
-        }
-        /// <summary>
-        /// A class which represents the InspectionHistory table.
-        /// </summary>
-        [Table("InspectionHistory", Schema = "dbo")]
-        public partial class InspectionHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Inspection_Id { get; set; }
-            public virtual string FileName { get; set; }
-            public virtual string Type { get; set; }
-            public virtual string SharePointId { get; set; }
-            public virtual string AzurePath { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual DateTime? CreatedAt { get; set; }
-            public virtual string Subject { get; set; }
-            public virtual string Receipients { get; set; }
-            public virtual string StatusFrom { get; set; }
-            public virtual string StatusTo { get; set; }
-            public virtual string DefectsCount { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OpenDocument table.
-        /// </summary>
-        [Table("OpenDocument", Schema = "dbo")]
-        public partial class OpenDocument
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string SharePointId { get; set; }
-            public virtual string AzurePath { get; set; }
-            public virtual bool? ShowInCustomerPortal { get; set; }
-            public virtual bool? ShowInPublic { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CostAccount table.
-        /// </summary>
-        [Table("CostAccount", Schema = "dbo")]
-        public partial class CostAccount
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int AccountNumber { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual bool ForExpense { get; set; }
-            public virtual int? VatId { get; set; }
-            public virtual string Keywords { get; set; }
-            public virtual string RelatedVatCodes { get; set; }
-        }
-
-
-        /// A class which represents the SupplierInvoiceAndOrder table.
-        /// </summary>
-        [Table("SupplierInvoiceAndOrder", Schema = "dbo")]
-        public partial class SupplierInvoiceAndOrder
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int SupplierInvoiceId { get; set; }
-            public virtual int SupplierOrderId { get; set; }
-        }
-        /// <summary>
-        /// A class which represents the Booking table.
-        /// </summary>
-        [Table("Booking", Schema = "dbo")]
-        public partial class Booking
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string UniqueId { get; set; }
-            public virtual int ModuleId { get; set; }
-            public virtual int? HangfireJobId { get; set; }
-            public virtual string OrderTypeIds { get; set; }
-            public virtual int? BookingStatus { get; set; }
-            public virtual DateTime? ValidStartDate { get; set; }
-            public virtual DateTime? ValidEndDate { get; set; }
-            public virtual DateTime? BookingStart { get; set; }
-            public virtual DateTime? BookingEnd { get; set; }
-            public virtual string WorkHoursStart { get; set; }
-            public virtual string WorkHoursEnd { get; set; }
-            public virtual DateTime? AllowBookingUntil { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? MinSlotLength { get; set; }
-            public virtual int? MaximumOverlap { get; set; }
-            public virtual bool? AutoCreateOrders { get; set; }
-            public virtual int? GeneratedOrderType { get; set; }
-            public virtual string ZipStart { get; set; }
-            public virtual string ZipEnd { get; set; }
-            public virtual string Streets { get; set; }
-            public virtual string Assignees { get; set; }
-            public virtual int? AssigneesQty { get; set; }
-            public virtual int? RecordQty { get; set; }
-            public virtual bool? NotifyBySMS { get; set; }
-            public virtual bool? NotifyByEmail { get; set; }
-            public virtual int? NotificationTemplateSMSId { get; set; }
-            public virtual int? NotificationTemplateEmailId { get; set; }
-            public virtual DateTime? NotificationTime { get; set; }
-            public virtual bool? NotificationSent { get; set; }
-            public virtual bool? NotifyBySMS2 { get; set; }
-            public virtual bool? NotifyByEmail2 { get; set; }
-            public virtual int? NotificationTemplateSMSId2 { get; set; }
-            public virtual int? NotificationTemplateEmailId2 { get; set; }
-            public virtual DateTime? NotificationTime2 { get; set; }
-            public virtual bool? NotificationSent2 { get; set; }
-            public virtual int? TotalNotificationEmailCount { get; set; }
-            public virtual int? TotalNotificationSMSCount { get; set; }
-            public virtual int? TotalNotificationSMSInvoiced { get; set; }
-            public virtual bool? ShowDecOptServWant { get; set; }
-            public virtual bool? ShowDecOptDontNeedServ { get; set; }
-            public virtual bool? ShowDecOptDontWantOfferNewEq { get; set; }
-            public virtual bool? ShowDecOptMovedAddr { get; set; }
-            public virtual bool? ShowDecOptOther { get; set; }
-            public virtual string DecOptServWantText { get; set; }
-            public virtual string DecOptDontNeedServText { get; set; }
-            public virtual string DecOptDontWantOfferNewEqText { get; set; }
-            public virtual string DecOptMovedAddrText { get; set; }
-            public virtual string DecOptOtherText { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CustomerBooking table.
-        /// </summary>
-        [Table("CustomerBooking", Schema = "dbo")]
-        public partial class CustomerBooking
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int MainBookingId { get; set; }
-            public virtual int? CustomerId { get; set; }
-            public virtual int? RecordId { get; set; }
-            public virtual int? HangfireJobId { get; set; }
-            public virtual int? HangfireJobId2 { get; set; }
-            public virtual int? NotificationId { get; set; }
-            public virtual string BookingLink { get; set; }
-            public virtual DateTime? BookingLinkViewed { get; set; }
-            public virtual int? Accepted { get; set; }
-            public virtual DateTime? AcceptedStartTime { get; set; }
-            public virtual string CustomerComment { get; set; }
-            public virtual DateTime? RespondedOn { get; set; }
-            public virtual DateTime? CancelledOn { get; set; }
-            public virtual int? GeneratedOrderId { get; set; }
-            public virtual bool? DecOptServWant { get; set; }
-            public virtual bool? DecOptDontNeedServ { get; set; }
-            public virtual bool? DecOptDontWantOfferNewEq { get; set; }
-            public virtual bool? DecOptMovedAddr { get; set; }
-            public virtual bool? DecOptOther { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the BookingStatus table.
-        /// </summary>
-        [Table("BookingStatus", Schema = "dbo")]
-        public partial class BookingStatus
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ChecklistApiSetting table.
-        /// </summary>
-        [Table("ChecklistApiSetting", Schema = "dbo")]
-        public partial class ChecklistApiSetting
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string AccessToken { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CostAccount table.
-        /// </summary>
-        [Table("SupplierOrderCostHistory", Schema = "dbo")]
-        public partial class SupplierOrderCostHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual int OrderItemId { get; set; }
-            public virtual int? OrderReceivedId { get; set; }
-            public virtual int? UnitId { get; set; }
-            public virtual decimal? UnitQty { get; set; }
-            public virtual decimal? Costprice { get; set; }
-            public virtual decimal? CostPriceNok { get; set; }
-            public virtual decimal? Discounted { get; set; }
-            public virtual decimal? DiscountedNok { get; set; }
-            public virtual DateTime CreatedOn { get; set; }
-            public virtual int CreatedBy { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the OfferMailStatusTemplate table.
-        /// </summary>
-        [Table("OfferMailStatusTemplate", Schema = "dbo")]
-        public partial class OfferMailStatusTemplate
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string AcceptedContent { get; set; }
-            public virtual string ContactMeContent { get; set; }
-            public virtual string DeclinedContent { get; set; }
-            public virtual DateTime? ModifiedOn { get; set; }
-            public virtual int? ModifiedBy { get; set; }
-        }
-
-        /// A class which represents the ProductAdditionalPrice table.
-        /// </summary>
-        [Table("ProductAdditionalPrice", Schema = "dbo")]
-        public partial class ProductAdditionalPrice
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ProductId { get; set; }
-            public virtual int CurrencyId { get; set; }
-            public virtual decimal SalePrice { get; set; }
-            public virtual DateTime UpdatedOn { get; set; }
-            public virtual int UpdatedBy { get; set; }
-        }
-
-        /// A class which represents the Placeholder table.
-        /// </summary>
-        [Table("Placeholder", Schema = "dbo")]
-        public partial class Placeholder
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int Module { get; set; }
-            public virtual string PlaceholderName { get; set; }
-            public virtual string DataSource { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the RelatedEquipmentParts table.
-        /// </summary>
-        [Table("RelatedEquipmentParts", Schema = "dbo")]
-        public partial class RelatedEquipmentParts
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int EquipmentId { get; set; }
-            public virtual int RelatedEquipmentTypeId { get; set; }
-            public virtual string ColumnValues { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ChecklistLeakageOrRepair table.
-        /// </summary>
-        [Table("ChecklistLeakageOrRepair", Schema = "dbo")]
-        public partial class ChecklistLeakageOrRepair
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ChecklistId { get; set; }
-            public virtual int? DrainFillId { get; set; }
-            public virtual int ModuleId { get; set; }
-            public virtual string Data { get; set; }
-            public virtual bool IsLeakage { get; set; }
-            public virtual bool IsRepair { get; set; }
-            public virtual bool? IsDisposal { get; set; }
-            public virtual DateTime CreatedOn { get; set; }
-            public virtual int CreatedBy { get; set; }
-            public virtual DateTime UpdatedOn { get; set; }
-            public virtual int UpdatedBy { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ChecklistHeaderAndFooter table.
-        /// </summary>
-        [Table("ChecklistHeaderAndFooter", Schema = "dbo")]
-        public partial class ChecklistHeaderAndFooter
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Title { get; set; }
-            public virtual string Content { get; set; }
-            public virtual bool? IsHeader { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the InspectionControlType table.
-        /// </summary>
-        [Table("InspectionControlType", Schema = "dbo")]
-        public partial class InspectionControlType
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string ControlType { get; set; }
-            public virtual int? Interval { get; set; }
-            public virtual bool? SetDueDateToEndOfMonth { get; set; }
-            public virtual bool? IsDefault { get; set; }
-
-        }
-        /// <summary>
-        /// A class which represents the EquipmentInspectionDetail table.
-        /// </summary>
-        [Table("EquipmentInspectionDetail", Schema = "dbo")]
-        public partial class EquipmentInspectionDetail
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int EquipmentId { get; set; }
-            public virtual int ControlTypeId { get; set; }
-            public virtual int? ChecklistId { get; set; }
-            public virtual int? ServiceInterval { get; set; }
-            public virtual DateTime? CalculatedLastVisitDate { get; set; }
-            public virtual DateTime? CalculatedNextVisitDate { get; set; }
-            public virtual DateTime? SummaryMailSentAt { get; set; }
-
-        }
-
-        /// <summary>
-        /// A class which represents the ChangeLog table.
-        /// </summary>
-        [Table("ChangeLog", Schema = "dbo")]
-        public partial class ChangeLog
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int ChangeID { get; set; }
-            public virtual string TableName { get; set; }
-            public virtual char OperationType { get; set; }
-            public virtual int? PrimaryKeyValue { get; set; }
-            public virtual DateTime? ChangeTimestamp { get; set; }
-            public virtual bool? Processed { get; set; }
-            public virtual string Purpose { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the TaskAssignee table.
-        /// </summary>
-        [Table("TaskAssignee", Schema = "dbo")]
-        public partial class TaskAssignee
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int TaskId { get; set; }
-            public virtual int UserId { get; set; }
-            public virtual string Status { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the StockTransaction table.
-        /// </summary>
-        [Table("StockTransaction", Schema = "dbo")]
-        public partial class StockTransaction
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual DateTime Date { get; set; }
-            public virtual int ProductId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the StockSnapshot table.
-        /// </summary>
-        [Table("StockSnapshot", Schema = "dbo")]
-        public partial class StockSnapshot
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ProductId { get; set; }
-            public virtual int? WarehouseId { get; set; }
-            public virtual int? LocationId { get; set; }
-            public virtual decimal Quantity { get; set; }
-            public virtual DateTime Date { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the EquipmentArea table.
-        /// </summary>
-        [Table("EquipmentArea", Schema = "dbo")]
-        public partial class EquipmentArea
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual string Responsible { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CostAccount table.
-        /// </summary>
-        [Table("Shipment", Schema = "dbo")]
-        public partial class Shipment
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual string DeliveryTerm { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the MaterialSetting table.
-        /// </summary>
-        [Table("MaterialSetting", Schema = "dbo")]
-        public partial class MaterialSetting
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Code { get; set; }
-            public virtual string Name { get; set; }
-            public virtual int MaterialType { get; set; }
-            public virtual bool IsActive { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the MaterialSetting table.
-        /// </summary>
-        [Table("CodeGeneratedMaterial", Schema = "dbo")]
-        public partial class CodeGeneratedMaterial
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual int OrderOverviewId { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual DateTime? UpdatedOn { get; set; }
-            public virtual int? UpdatedBy { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Certificate table.
-        /// </summary>
-        [Table("Certificate", Schema = "dbo")]
-        public partial class Certificate
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual int? Number { get; set; }
-            public virtual DateTime? Date { get; set; }
-            public virtual string Supplier { get; set; }
-            public virtual string Signature { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CertificateNumberTrack table.
-        /// </summary>
-        [Table("CertificateNumberTrack", Schema = "dbo")]
-        public partial class CertificateNumberTrack
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int? Number { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CertificateProduct table.
-        /// </summary>
-        [Table("CertificateProduct", Schema = "dbo")]
-        public partial class CertificateProduct
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int CertificateId { get; set; }
-            public virtual int? LineNumber { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual string BatchNumber { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the PaymentMethod table.
-        /// </summary>
-        [Table("PaymentMethod", Schema = "dbo")]
-        public partial class PaymentMethod
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool? IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-            public virtual bool? IsFactoring { get; set; }
-            public virtual string FactoringDefaultText { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the Country table.
-        /// </summary>
-        [Table("Country", Schema = "dbo")]
-        public partial class Country
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Code { get; set; }
-            public virtual int Number { get; set; }
-            public virtual string CurrencyCode { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the DeliveryTerm table.
-        /// </summary>
-        [Table("DeliveryTerm", Schema = "dbo")]
-        public partial class DeliveryTerm
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual bool IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the PaymentMethodBankDetail table.
-        /// </summary>
-        [Table("PaymentMethodBankDetail", Schema = "dbo")]
-        public partial class PaymentMethodBankDetail
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int PaymentMethod1Id { get; set; }
-            public virtual string Financial_Payment_Identifier { get; set; }
-            public virtual string Financial_Payment_Identifier_International { get; set; }
-            public virtual string Financial_Institution_Branch { get; set; }
-            public virtual bool IsActive { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the FactoringConfiguration table.
-        /// </summary>
-        [Table("FactoringConfiguration", Schema = "dbo")]
-        public partial class FactoringConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string InvoiceFactoringMail_Email { get; set; }
-            public virtual string InvoiceFactoringMail_Subject { get; set; }
-            public virtual string InvoiceFactoringMail_Body { get; set; }
-            public virtual string InvoiceFactoringSOAPUrl { get; set; }
-            public virtual string InvoiceFactoringSOAPAction { get; set; }
-            public virtual string InvoiceFactoringSOAPAuthCode { get; set; }
-            public virtual string InvoiceFactoringSOAPClientId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the XledgerConfiguration table.
-        /// </summary>
-        [Table("XledgerConfiguration", Schema = "dbo")]
-        public partial class XledgerConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string InvoiceXledgerMail_Email { get; set; }
-            public virtual string InvoiceXledgerMail_Subject { get; set; }
-            public virtual string InvoiceXledgerMail_Body { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the MaterialSetting table.
-        /// </summary>
-        [Table("ShopifyCollection", Schema = "dbo")]
-        public partial class ShopifyCollection
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Title { get; set; }
-            public virtual bool? IsPublished { get; set; }
-            public virtual DateTime? PublishedAt { get; set; }
-            public virtual string ImagePath { get; set; }
-            public virtual long? ShopifyId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ContactAddressRelation table.
-        /// </summary>
-        [Table("ContactAddressRelation", Schema = "dbo")]
-        public partial class ContactAddressRelation
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int CustomerId { get; set; }
-            public virtual int ContactId { get; set; }
-            public virtual int CustomerAddressId { get; set; }
-            public virtual long? ShopifyId { get; set; }
-            public virtual string IntegrationErrorMessage { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ShopifyConfiguration table.
-        /// </summary>
-        [Table("ShopifyConfiguration", Schema = "dbo")]
-        public partial class ShopifyConfiguration
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string ShopUrl { get; set; }
-            public virtual string AccessToken { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ShopifyProductImage table.
-        /// </summary>
-        [Table("ShopifyProductImage", Schema = "dbo")]
-        public partial class ShopifyProductImage
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ProductId { get; set; }
-            public virtual long ShopifyId { get; set; }
-            public virtual string SharePointId { get; set; }
-            public virtual bool? IsMainThumbnail { get; set; }
-            public virtual bool? SyncToShopify { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ServiceContractType table.
-        /// </summary>
-        [Table("ServiceContractType", Schema = "dbo")]
-        public partial class ServiceContractType
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual string Color { get; set; }
-            public virtual bool IsActive { get; set; }
-            public virtual bool? IsDefault { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ServiceContractSettings table.
-        /// </summary>
-        [Table("ServiceContractSettings", Schema = "dbo")]
-        public partial class ServiceContractSetting
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int StartingNumber { get; set; }
-            public virtual int? AdjustmentBy { get; set; }
-            public virtual int? OrderDateToShow { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ServiceContractType table.
-        /// </summary>
-        [Table("ServiceContract", Schema = "dbo")]
-        public partial class ServiceContract
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string Name { get; set; }
-            public virtual int? Number { get; set; }
-            public virtual int? CustomerId { get; set; }
-            public virtual int? FacilityId { get; set; }
-            public virtual int? Type { get; set; }
-            public virtual int? Status { get; set; }
-            public virtual DateTime? StartDate { get; set; }
-            public virtual DateTime? EndDate { get; set; }
-            public virtual int? Interval { get; set; }
-            public virtual string Months { get; set; }
-            public virtual int? ResponsibleId { get; set; }
-            public virtual string Comment { get; set; }
-            public virtual string InternalComment { get; set; }
-            public virtual bool? FixedPriceAgreement { get; set; }
-            public virtual bool? IsHourlyBased { get; set; }
-            public virtual bool? HasFixedPrice { get; set; }
-            public virtual string AzureSharePath { get; set; }
-            public virtual string SharePoint_Link { get; set; }
-            public virtual string SharePoint_Id { get; set; }
-            public virtual DateTime? IndexStartDate { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? StartIndex { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? CurrentIndex { get; set; }
-            public virtual int? ContractPercentage { get; set; }
-            public virtual string OrderDescription { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ServiceContractFixedPriceAgreement table.
-        /// </summary>
-        [Table("ServiceContractFixedPriceAgreement", Schema = "dbo")]
-        public partial class ServiceContractFixedPriceAgreement
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ServiceContractId { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual int? OrderType { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? CurrentPrice { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? OriginalPrice { get; set; }
-            public virtual bool? Addon { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ServiceContractEarningAndDiscount table.
-        /// </summary>
-        [Table("ServiceContractEarningAndDiscount", Schema = "dbo")]
-        public partial class ServiceContractEarningAndDiscount
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ServiceContractId { get; set; }
-            public virtual string ModuleType { get; set; }
-            public virtual string EarningOrDiscountType { get; set; }
-            public virtual string GroupIds { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? PercentageValue { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ServiceContractHourPricing table.
-        /// </summary>
-        [Table("ServiceContractHourPricing", Schema = "dbo")]
-        public partial class ServiceContractHourPricing
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ServiceContractId { get; set; }
-            public virtual string Type { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual int? WorkTypeId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SalePrice { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? OriginalPrice { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the DBAuditLog table.
-        /// </summary>
-        [Table("DBAuditLog", Schema = "dbo")]
-        public partial class DBAuditLog
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual string TableName { get; set; }
-            public virtual int RecordId { get; set; }
-            public virtual DateTime DateOn { get; set; }
-            public virtual int UserId { get; set; }
-            public virtual string PropertyName { get; set; }
-            public virtual string OldValue { get; set; }
-            public virtual string NewValue { get; set; }
-            public virtual string OldValueName { get; set; }
-            public virtual string NewValueName { get; set; }
-
-        }
-
-        /// <summary>
-        /// A class which represents the InspectionDigiQuip table.
-        /// </summary>
-        [Table("InspectionDigiQuip", Schema = "dbo")]
-        public partial class InspectionDigiQuip
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int InspectionId { get; set; }
-            public virtual string DigiQuipId { get; set; }
-            public virtual string DigiQuipActionDocumentId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the UserIntegrationReference table.
-        /// </summary>
-        [Table("UserIntegrationReference", Schema = "dbo")]
-        public partial class UserIntegrationReference
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int UserId { get; set; }
-            public virtual string PowerOfficeId { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the CommercialInvoice table.
-        /// </summary>
-        [Table("CommercialInvoice", Schema = "dbo")]
-        public partial class CommercialInvoice
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-        }
-
-        /// A class which represents the CCSheetCountHistory table.
-        /// </summary>
-        [Table("CCSheetCountHistory", Schema = "dbo")]
-        public partial class CCSheetCountHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ProductId { get; set; }
-            public virtual int CCSheetItemId { get; set; }
-            public virtual int CCSheetId { get; set; }
-            public virtual int LocationId { get; set; }
-            public virtual string BatchNumber { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal OnStock { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? Counted { get; set; }
-
-            public virtual int? CountedBy { get; set; }
-            public virtual DateTime? CountedOn { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ServiceContractFixedPriceAgreement table.
-        /// </summary>
-        [Table("ServiceContractFixedPriceAgreementHistory", Schema = "dbo")]
-        public partial class ServiceContractFixedPriceAgreementHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ServiceContractId { get; set; }
-            public virtual int ServiceContractFixedPriceAgreementId { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual int? BeforeOrderType { get; set; }
-            public virtual int? OrderType { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? BeforeCurrentPrice { get; set; }
-            public virtual decimal? CurrentPrice { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? BeforeOriginalPrice { get; set; }
-            public virtual decimal? OriginalPrice { get; set; }
-
-            public virtual bool? BeforeAddon { get; set; }
-            public virtual bool? Addon { get; set; }
-            public virtual string Action { get; set; }
-            public virtual int? UserId { get; set; }
-            public virtual DateTime? DateTime { get; set; }
-            public virtual int? AdjustmentBy { get; set; }
-            public virtual DateTime? IndexStartDate { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? StartIndex { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? CurrentIndex { get; set; }
-            public virtual int? ContractPercentage { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ServiceContractHourPricing table.
-        /// </summary>
-        [Table("ServiceContractHourPricingHistory", Schema = "dbo")]
-        public partial class ServiceContractHourPricingHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ServiceContractId { get; set; }
-            public virtual int ServiceContractHourPricingHistoryId { get; set; }
-            public virtual string Type { get; set; }
-            public virtual int? ProductId { get; set; }
-            public virtual int? WorkTypeId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? BeforeSalePrice { get; set; }
-            public virtual decimal? SalePrice { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? BeforeOriginalPrice { get; set; }
-            public virtual decimal? OriginalPrice { get; set; }
-            public virtual string Action { get; set; }
-            public virtual int? UserId { get; set; }
-            public virtual DateTime? DateTime { get; set; }
-            public virtual int? AdjustmentBy { get; set; }
-            public virtual DateTime? IndexStartDate { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? StartIndex { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? CurrentIndex { get; set; }
-            public virtual int? ContractPercentage { get; set; }
-        }
-
-        /// <summary>
-        /// A class which represents the ServiceContractHourPricing table.
-        /// </summary>
-        [Table("ServiceContractEarningAndDiscountHistory", Schema = "dbo")]
-        public partial class ServiceContractEarningAndDiscountHistory
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ServiceContractId { get; set; }
-            public virtual int ServiceContractEarningAndDiscountHistoryId { get; set; }
-            public virtual string ModuleType { get; set; }
-            public virtual string EarningOrDiscountType { get; set; }
-            public virtual string BeforeGroupIds { get; set; }
-            public virtual string GroupIds { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? BeforePercentageValue { get; set; }
-            public virtual decimal? PercentageValue { get; set; }
-            public virtual string Action { get; set; }
-            public virtual int? UserId { get; set; }
-            public virtual DateTime? DateTime { get; set; }
-        }
-
-        [Table("OrderEmployeeBudget", Schema = "dbo")]
-        public partial class OrderEmployeeBudget
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int OrderId { get; set; }
-            public virtual int UserId { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? HoursEstimation { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? HoursNotifyPercentage { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SumEstimation { get; set; }
-
-            [JsonConverter(typeof(NumericConverter<decimal>))]
-            public virtual decimal? SumNotifyPercentage { get; set; }
-            public virtual bool? DoNotPermitToAdd { get; set; }
-        }
-
-        [Table("ChecklistComment", Schema = "dbo")]
-        public partial class ChecklistComment
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int ChecklistId { get; set; }
-            public virtual string CommentsData { get; set; }
-            public virtual DateTime? CreatedOn { get; set; }
-            public virtual int? CreatedBy { get; set; }
-            public virtual DateTime? UpdatedOn { get; set; }
-            public virtual int? UpdatedBy { get; set; }
-        }
-
-
-        [Table("StockSnapshotPrice", Schema = "dbo")]
-        public partial class StockSnapshotPrice
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public virtual int Id { get; set; }
-            public virtual int StockSnapshotId { get; set; }
-            public virtual int ProductStockHistoryId { get; set; }
-            public virtual decimal Qty { get; set; }
-            public virtual decimal CostPrice { get; set; }
-        }
+    /// <summary>
+    /// A class which represents the GrossMargin table.
+    /// </summary>
+    [Table("GrossMargin", Schema = "dbo")]
+    public partial class GrossMargin
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Group_Id { get; set; }
+        public virtual int Supplier_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal Gross_Margin { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the EnabledIntegration table.
+    /// </summary>
+    [Table("EnabledIntegration", Schema = "dbo")]
+    public partial class EnabledIntegration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Integrations { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Holiday table.
+    /// </summary>
+    [Table("Holiday", Schema = "dbo")]
+    public partial class Holiday
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Year { get; set; }
+        public virtual string En_Name { get; set; }
+        public virtual string No_Name { get; set; }
+        public virtual DateTime Date { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Translation table.
+    /// </summary>
+    [Table("Translation", Schema = "dbo")]
+    public partial class Translation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string SectionKey { get; set; }
+        public virtual string Key { get; set; }
+        public virtual string En_Value { get; set; }
+        public virtual string No_Value { get; set; }
+        public virtual string Po_Value { get; set; }
+        public virtual string Sw_Value { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerChecklist table.
+    /// </summary>
+    [Table("CustomerChecklist", Schema = "dbo")]
+    public partial class CustomerChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? Customer_Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
+        public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual int? DeviationId { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HseChecklist table.
+    /// </summary>
+    [Table("HseChecklist", Schema = "dbo")]
+    public partial class HseChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
+        public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual int? DeviationId { get; set; }
+        public virtual int? Category_Id { get; set; }
+        public virtual int? Period_Id { get; set; }
+        public virtual int? Assigned_To { get; set; }
+        public virtual DateTime? Deadline_Date { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CalendarMeetingState table.
+    /// </summary>
+    [Table("CalendarMeetingState", Schema = "dbo")]
+    public partial class CalendarMeetingState
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string ShortName { get; set; }
+        public virtual int? OrderNo { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool WillCalculateNextVisit { get; set; }
+        public virtual bool? IsClosed { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Hour table.
+    /// </summary>
+    [Table("Hour", Schema = "dbo")]
+    public partial class Hour
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? Order_Id { get; set; }
+        public virtual int? Work_Id { get; set; }
+        public virtual int? User_Id { get; set; }
+        public virtual string State { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual DateTime? Start_Date { get; set; }
+        public virtual DateTime? End_Date { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Amount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Break_Hr { get; set; }
+        public virtual string Location { get; set; }
+        public virtual DateTime? Created_At { get; set; }
+        public virtual DateTime? Updated_At { get; set; }
+        public virtual int? Report_Id { get; set; }
+        public virtual string Not_Approved_Comment { get; set; }
+        public virtual int? Parent_Id { get; set; }
+        public virtual int? ExternalSystem_Id { get; set; }
+        public virtual int? AbsenceType_Id { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? To_Invoice { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? InvoiceSetBy { get; set; }
+        public virtual DateTime? InvoiceSetAt { get; set; }
+        public virtual int? Approved_By { get; set; }
+        public virtual DateTime? Approved_At { get; set; }
+        public virtual string Salary_Hours_State { get; set; }
+        public virtual int? Salary_Approved_By { get; set; }
+        public virtual DateTime? Salary_Approved_At { get; set; }
+        public virtual bool? IsAddedToOverview { get; set; }
+        public virtual string HourAdditions { get; set; }
+        public virtual string InternalComments { get; set; }
+        public virtual string Cordel_Id { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
+
+        public virtual bool? AddToFixedPriceRow { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
+
+    }
+
+    /// <summary>
+    /// A class which represents the OfferEarningAndDiscount table.
+    /// </summary>
+    [Table("OfferEarningAndDiscount", Schema = "dbo")]
+    public partial class OfferEarningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OfferId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? PercentageValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ListConfiguration table.
+    /// </summary>
+    [Table("ListConfiguration", Schema = "dbo")]
+    public partial class ListConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string VisibleColumns { get; set; }
+        public virtual string Module { get; set; }
+        public virtual int? UserId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderPriceRequest table.
+    /// </summary>
+    [Table("OrderPriceRequest", Schema = "dbo")]
+    public partial class OrderPriceRequest
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int SentBy { get; set; }
+        public virtual DateTime? DateOn { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string FromEmail { get; set; }
+        public virtual string ToEmail { get; set; }
+        public virtual string SelectedOrderlineIds { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual string AzurePath { get; set; }
+        public virtual string Attachments { get; set; }
+        public virtual int? SupplierId { get; set; }
+        public virtual string ContactIds { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderHourPricing table.
+    /// </summary>
+    [Table("OrderHourPricing", Schema = "dbo")]
+    public partial class OrderHourPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerFixedPricing table.
+    /// </summary>
+    [Table("CustomerFixedPricing", Schema = "dbo")]
+    public partial class CustomerFixedPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProjectFixedPricing table.
+    /// </summary>
+    [Table("ProjectFixedPricing", Schema = "dbo")]
+    public partial class ProjectFixedPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProjectId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferHourPricing table.
+    /// </summary>
+    [Table("OfferHourPricing", Schema = "dbo")]
+    public partial class OfferHourPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OfferId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EventStatusList table.
+    /// </summary>
+    [Table("EventStatusList", Schema = "dbo")]
+    public partial class EventStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferBuilding table.
+    /// </summary>
+    [Table("OfferBuilding", Schema = "dbo")]
+    public partial class OfferBuilding
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Offer_Id { get; set; }
+        public virtual int Building_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MeasureStatusList table.
+    /// </summary>
+    [Table("MeasureStatusList", Schema = "dbo")]
+    public partial class MeasureStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BuildingEarningAndDiscount table.
+    /// </summary>
+    [Table("BuildingEarningAndDiscount", Schema = "dbo")]
+    public partial class BuildingEarningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int BuildingId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? PercentageValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the WarehouseOrderSegment table.
+    /// </summary>
+    [Table("WarehouseOrderSegment", Schema = "dbo")]
+    public partial class WarehouseOrderSegment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InvoiceChecklist table.
+    /// </summary>
+    [Table("InvoiceChecklist", Schema = "dbo")]
+    public partial class InvoiceChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Invoice_Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual string Form_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HourAddition table.
+    /// </summary>
+    [Table("HourAddition", Schema = "dbo")]
+    public partial class HourAddition
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual string Name { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InvoiceHistory table.
+    /// </summary>
+    [Table("InvoiceHistory", Schema = "dbo")]
+    public partial class InvoiceHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Invoice_Id { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual int Type { get; set; }
+        public virtual int? Customer_Id { get; set; }
+        public virtual string Your_Reference { get; set; }
+        public virtual int? Our_Reference { get; set; }
+        public virtual DateTime? Invoice_Date { get; set; }
+        public virtual DateTime? Due_Date { get; set; }
+        public virtual DateTime? Completed_Date { get; set; }
+        public virtual string Status { get; set; }
+        public virtual int? Completion_Type { get; set; }
+        public virtual int? Payment_Term { get; set; }
+        public virtual bool? Has_CreditNote { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Total_Sum { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Rounding_Value { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Grand_Total { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual DateTime? Modified_On { get; set; }
+        public virtual int? Modified_By { get; set; }
+        public virtual int? Invoice_Ref { get; set; }
+        public virtual bool Exported_For_Uni { get; set; }
+        public virtual string Your_Contact { get; set; }
+        public virtual string Tasks_Performed { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InvoiceItem table.
+    /// </summary>
+    [Table("InvoiceItem", Schema = "dbo")]
+    public partial class InvoiceItem
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Invoice_Id { get; set; }
+        public virtual int? Product_Id { get; set; }
+        public virtual string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Base_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Sum_Ex_Vat { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual int? Parent_Row { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DB { get; set; }
+        public virtual bool? Is_Parent_Row { get; set; }
+        public virtual int? Hour_Ref_Id { get; set; }
+        public virtual string Color { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Net_Price { get; set; }
+        public virtual int? Order_Index { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DG { get; set; }
+        public virtual int? Unit_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Entered_Qty { get; set; }
+        public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
+        public virtual string Number { get; set; }
+        public virtual bool? Is_Akonto { get; set; }
+        public virtual string External_Id { get; set; }
+        public virtual string ProductNumber { get; set; }
+        public virtual string ProductUnitName { get; set; }
+        public virtual int? SaleAccountId { get; set; }
+        public virtual int? VatCode { get; set; }
+        public virtual int? OrderOverviewId { get; set; }
+        public virtual int? ParentOrderOverviewId { get; set; }
+        public virtual bool? IsAddedToStandardInvoice { get; set; }
+        public virtual int? AkontoInvoiceItemId { get; set; }
+        public virtual int? CostAccountId { get; set; }
+        public virtual bool? IsCredited { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the FikenConfiguration table.
+    /// </summary>
+    [Table("FikenConfiguration", Schema = "dbo")]
+    public partial class FikenConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string Slug { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual DateTime? ExpiresIn { get; set; }
+        public virtual string BankAccountCode { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the VismaBusinessApiConfiguration table.
+    /// </summary>
+    [Table("VismaBusinessApiConfiguration", Schema = "dbo")]
+    public partial class VismaBusinessApiConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string DatabaseId { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual DateTime? ExpiresAt { get; set; }
+        public virtual int? DebitAccount { get; set; }
+        public virtual int? CreditAccount { get; set; }
+        public virtual int? InvoiceVoucherSeriesNo { get; set; }
+        public virtual int? CreditNoteVoucherSeriesNo { get; set; }
+        public virtual int? InvoiceVoucherType { get; set; }
+        public virtual string InvoiceVoucherName { get; set; }
+        public virtual int? CreditNoteVoucherType { get; set; }
+        public virtual string CreditNoteVoucherName { get; set; }
+        public virtual int? CurrencyNo { get; set; }
+        public virtual int? RoundingLineSaleAccount { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InvoiceItemHistory table.
+    /// </summary>
+    [Table("InvoiceItemHistory", Schema = "dbo")]
+    public partial class InvoiceItemHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InvoiceHistory_Id { get; set; }
+        public virtual int? Product_Id { get; set; }
+        public virtual string Description { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Base_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Sum_Ex_Vat { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual int? Parent_Row { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Cost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DB { get; set; }
+        public virtual bool? Is_Parent_Row { get; set; }
+        public virtual int? Hour_Ref_Id { get; set; }
+        public virtual string Color { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Net_Price { get; set; }
+        public virtual int? Order_Index { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DG { get; set; }
+        public virtual int? Unit_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Entered_Qty { get; set; }
+        public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
+        public virtual string Number { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BackgroundJob table.
+    /// </summary>
+    [Table("BackgroundJob", Schema = "dbo")]
+    public partial class BackgroundJob
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? StartedAt { get; set; }
+        public virtual DateTime? CompletedAt { get; set; }
+        public virtual string Status { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Model { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string ErrorMessage { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DefaultMailContent table.
+    /// </summary>
+    [Table("DefaultMailContent", Schema = "dbo")]
+    public partial class DefaultMailContent
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string DefaultRecepients { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InvoiceSetting table.
+    /// </summary>
+    [Table("InvoiceSetting", Schema = "dbo")]
+    public partial class InvoiceSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string From_Email { get; set; }
+        public virtual string From_Email_English { get; set; }
+        public virtual string Mail_Subject { get; set; }
+        public virtual string Mail_Subject_English { get; set; }
+        public virtual string Mail_Body { get; set; }
+        public virtual string Mail_Signature { get; set; }
+        public virtual int? DefaultPaymentTerm { get; set; }
+        public virtual string Sender_Name { get; set; }
+        public virtual string Sender_Name_English { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PowerOfficeConfiguration table.
+    /// </summary>
+    [Table("PowerOfficeConfiguration", Schema = "dbo")]
+    public partial class PowerOfficeConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ApplicationKey { get; set; }
+        public virtual string ClientKey { get; set; }
+        public virtual int? Environment { get; set; }
+        public virtual int? AccountCode { get; set; }
+        public virtual string VatCode { get; set; }
+        public virtual int? DebitAccountCode { get; set; }
+        public virtual int? CreditAccountCode { get; set; }
+        public virtual string DebitVatCode { get; set; }
+        public virtual string CreditVatCode { get; set; }
+        public virtual string DepartmentCode { get; set; }
+        public virtual string CurrencyCode { get; set; }
+        public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
+        public virtual int? RoundingAccountCode { get; set; }
+        public virtual DateTime? FromERP_LastSyncedAt { get; set; }
+        public virtual bool? DoSyncDimension { get; set; }
+        public virtual int? DimensionOrdinal { get; set; }
+        public virtual bool? SyncCostAccountOnInvoice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MonthLock table.
+    /// </summary>
+    [Table("MonthLock", Schema = "dbo")]
+    public partial class MonthLock
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Year { get; set; }
+        public virtual int Month { get; set; }
+        public virtual bool For_All { get; set; }
+        public virtual int? User_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the WarehouseOrderTracking table.
+    /// </summary>
+    [Table("WarehouseOrderTracking", Schema = "dbo")]
+    public partial class WarehouseOrderTracking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int WarehouseOrder_Id { get; set; }
+        public virtual DateTime Date_On { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Recepient { get; set; }
+
+        public virtual string ActionFor { get; set; }
+        public virtual string ToStatus { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DefaultSmsContent table.
+    /// </summary>
+    [Table("DefaultSmsContent", Schema = "dbo")]
+    public partial class DefaultSmsContent
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Order table.
+    /// </summary>
+    [Table("Order", Schema = "dbo")]
+    public partial class Order
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual int? Category_Id { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual int? Responsible_Id { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string Heading { get; set; }
+        public virtual string Tasks_Performed { get; set; }
+        public virtual int? ProjectLead_Id { get; set; }
+        public virtual int? Contact_Id { get; set; }
+        public virtual string Your_Reference { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual string Participant { get; set; }
+        public virtual string Responsible_Status { get; set; }
+        public virtual string Participant_Status { get; set; }
+        public virtual int? UserWhoChangedToControlled { get; set; }
+        public virtual int? Payment_Term { get; set; }
+        public virtual int? CompletedBy { get; set; }
+        public virtual DateTime? CompletedOn { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Earning_Percentage { get; set; }
+        public virtual int? Standard_Id { get; set; }
+        public virtual DateTime? Bank_Guarantee_Date { get; set; }
+        //public virtual string Images_Folder_SharePoint_Id { get; set; }
+        //public virtual string Images_Folder_SharePoint_Link { get; set; }
+        // public virtual string Images_Folder_SharePoint_Id { get; set; }
+        // public virtual string Images_Folder_SharePoint_Link { get; set; }
+        public virtual string CoBuilder_Folder_SharePoint_Id { get; set; }
+        public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
+        public virtual string Main_Order_Id { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
+        public virtual int? Project_Id { get; set; }
+        public virtual bool? OccurOnSpecificDays { get; set; }
+        public virtual int? ParentOfferId { get; set; }
+        public virtual string Address { get; set; }
+        public virtual int? ChecklistDefaultId { get; set; }
+        public virtual string CustomerEmail { get; set; }
+        public virtual string CustomerPhone { get; set; }
+        public virtual string StartAt { get; set; }
+        public virtual string EndAt { get; set; }
+        // public virtual bool? Ask_Customer_During_Invoice { get; set; }
+        public virtual bool? IsHourlyBased { get; set; }
+
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? HourCostPrice { get; set; }
+
+        //[JsonConverter(typeof(NumericConverter<decimal>))]
+        //public virtual decimal? HourSalePrice { get; set; }
+        public virtual bool? IsMainOrder { get; set; }
+        public virtual string PowerOfficeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Hours_Earning_Percentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Hours_Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Products_Discount { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursEstimation { get; set; }
+
+        public virtual bool NotifyWhenHoursReach { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool NotifyWhenSumReach { get; set; }
+        public virtual string Internal_Comments { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? RoundTrip_Km { get; set; }
+        public virtual int InvoiceTo { get; set; }
+        public virtual int DeliveryAddress { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ExpectedCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ExpectedSale { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ExpectedEarning { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual int? ProjectAddressId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BalanceCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BalanceSale { get; set; }
+        public virtual string BalanceComment { get; set; }
+        public virtual string StandardOrderText { get; set; }
+        public virtual string StandardDeliveryTerms { get; set; }
+        public virtual int? ChildOfferId { get; set; }
+        public virtual string CustomerPhone_Dialcode { get; set; }
+        public virtual string InvoiceReference { get; set; }
+        public virtual string ExpenseSharepoint_Id { get; set; }
+        public virtual string ExpenseSharepoint_Link { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
+        public virtual int? Cordel_Id { get; set; }
+        public virtual string RentalInvoicePeriod { get; set; }
+        public virtual int? PaymentMethod { get; set; }
+        public virtual int UniMicro_Id { get; set; }
+        public virtual int? InvoiceCurrencyId { get; set; }
+        public virtual string Boligmappa_Number { get; set; }
+        public virtual string Boligmappa_PropertyName { get; set; }
+        public virtual string AdminComments { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
+        public virtual bool? HasFixedPrice { get; set; }
+        public virtual bool? IncludeSelectedAndExcludeNewOrderlines { get; set; }
+        public virtual bool? SetCostPriceToSalePriceAutomatically { get; set; }
+        public virtual string BankGuaranteeReminderJobId { get; set; }
+        public virtual int? PowerOfficeDepartmentCodeId { get; set; }
+        public virtual DateTime? OrderDate { get; set; }
+        public virtual DateTime? DeliveryDate { get; set; }
+        public virtual string DeliveryTime { get; set; }
+        public virtual string DeliveryTerm { get; set; }
+        public virtual string Ordrestyring_Id { get; set; }
+        public virtual int? Parent_Invoice_Id { get; set; }
+        public virtual bool? IsFixedPriceOrder { get; set; }
+        public virtual int? DepartmentId { get; set; }
+        public virtual bool? IsDeletedOnOutlook { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
+        public virtual int? ShipmentId { get; set; }
+        public virtual string EquipmentSerialNumber { get; set; }
+        public virtual int? DeliveryTerms_Id { get; set; }
+        public virtual int? PaymentMethod1 { get; set; }
+        public virtual bool? StoreSales { get; set; }
+        public virtual int? Our_Reference { get; set; }
+        public virtual int? ServiceContractId { get; set; }
+        public virtual bool? IsUserActionSubmitted { get; set; }
+        public virtual DateTime? StatusUpdatedOn { get; set; }
+        public virtual string DeclinedComments { get; set; }
+        public virtual bool? IsCloned { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual string ShopifyOrderName { get; set; }
+        public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
+        public virtual int? OrderBudgetType { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderBuilding table.
+    /// </summary>
+    [Table("OrderBuilding", Schema = "dbo")]
+    public partial class OrderBuilding
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Order_Id { get; set; }
+        public virtual int Building_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BuildingHourPricing table.
+    /// </summary>
+    [Table("BuildingHourPricing", Schema = "dbo")]
+    public partial class BuildingHourPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int BuildingId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentPart table.
+    /// </summary>
+    [Table("EquipmentPart", Schema = "dbo")]
+    public partial class EquipmentPart
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual string Model { get; set; }
+        public virtual string Description { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string SerialNumber { get; set; }
+        public virtual int? Year { get; set; }
+        public virtual int? Model_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the VismaEAccountingConfiguration table.
+    /// </summary>
+    [Table("VismaEAccountingConfiguration", Schema = "dbo")]
+    public partial class VismaEAccountingConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string DefaultCustomerPaytmentTermId { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual DateTime? ExpiresIn { get; set; }
+        public virtual string DefaultArticleAccountCodingId { get; set; }
+        public virtual string DefaultArticleUnitId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DuettConfiguration table.
+    /// </summary>
+    [Table("DuettConfiguration", Schema = "dbo")]
+    public partial class DuettConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string IntegrationKey { get; set; }
+        public virtual string ClientKey { get; set; }
+        public virtual int? InvoiceVoucherType { get; set; }
+        public virtual int? CreditNoteVoucherType { get; set; }
+        public virtual int? SaleAccountVoucherType { get; set; }
+        public virtual string SaleAccountCode { get; set; }
+        public virtual int? TaxLineVoucherType { get; set; }
+        public virtual int? TaxLineVatCode { get; set; }
+        public virtual string TaxtLineAccountCode { get; set; }
+        public virtual int? VoucherSeriesStartNumber { get; set; }
+        public virtual int? SaleAccountVoucherTypeForCreditNote { get; set; }
+        public virtual int? RoundingValueVoucherType { get; set; }
+        public virtual string RoundingValueAccountCode { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderCategory table.
+    /// </summary>
+    [Table("OrderCategory", Schema = "dbo")]
+    public partial class OrderCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentImage table.
+    /// </summary>
+    [Table("EquipmentImage", Schema = "dbo")]
+    public partial class EquipmentImage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Equipment_Id { get; set; }
+        public virtual string File_Name { get; set; }
+        public virtual string File_Path { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual string ImageType { get; set; }
+        public virtual string Image_Url { get; set; }
+        public virtual string Taken_With { get; set; }
+        public virtual DateTime? Taken_Date { get; set; }
+        public virtual bool? IsUnderProcessing { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderChecklist table.
+    /// </summary>
+    [Table("OrderChecklist", Schema = "dbo")]
+    public partial class OrderChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Order_Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
+        public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual int? DeviationId { get; set; }
+        public virtual bool? ShowWarningForOverview { get; set; }
+        public virtual string OrderOverviewProducts { get; set; }
+        public virtual bool? ParentOfferChecklistDocumentsCopied { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HSEWheel table.
+    /// </summary>
+    [Table("HSEWheel", Schema = "dbo")]
+    public partial class HSEWheel
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual bool? HasFirstReminder { get; set; }
+        public virtual bool? HasPastDueDateReminder { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual string FirstReminderRecepients { get; set; }
+        public virtual string PastDueDateReminderRecepients { get; set; }
+        public virtual string FirstReminderTime { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductionOrderChecklist table.
+    /// </summary>
+    [Table("ProductionOrderChecklist", Schema = "dbo")]
+    public partial class ProductionOrderChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual int Checklist_Template_Id { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual int Product_Id { get; set; }
+        public virtual int ProductionOrder_Id { get; set; }
+        public virtual int ProductionOrderItemId { get; set; }
+        public virtual int? ProductionOrderItemStatus { get; set; }
+        public virtual int? Module { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string PdfTemplatePath { get; set; }
+        public virtual string TemplateOriginalName { get; set; }
+        public virtual int Status { get; set; }
+        public virtual string ChecklistHeader { get; set; }
+        public virtual string ChecklistFooter { get; set; }
+        public virtual DateTime Created_On { get; set; }
+        public virtual int Created_By { get; set; }
+        public virtual DateTime Updated_On { get; set; }
+        public virtual int Updated_By { get; set; }
+        public virtual bool? NameEdited { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SensorData table.
+    /// </summary>
+    [Table("SensorData", Schema = "dbo")]
+    public partial class SensorData
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual DateTime? DateOn { get; set; }
+        public virtual string Data { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderEquipment table.
+    /// </summary>
+    [Table("OrderEquipment", Schema = "dbo")]
+    public partial class OrderEquipment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Order_Id { get; set; }
+        public virtual int Equipment_Id { get; set; }
+        public virtual int? StatusId { get; set; }
+        public virtual int? Inspection_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HSECircle table.
+    /// </summary>
+    [Table("HSECircle", Schema = "dbo")]
+    public partial class HSECircle
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int HSEWheelId { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? DueDate { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual DateTime? NextDueDate { get; set; }
+        public virtual int? SortOrder_No { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentHistory table.
+    /// </summary>
+    [Table("EquipmentHistory", Schema = "dbo")]
+    public partial class EquipmentHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CordelConfiguration table.
+    /// </summary>
+    [Table("CordelConfiguration", Schema = "dbo")]
+    public partial class CordelConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string APIKey { get; set; }
+        public virtual string BaseUrl { get; set; }
+        public virtual string TenantId { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string AuthToken { get; set; }
+        public virtual DateTime? LastSyncedAt { get; set; }
+        public virtual DateTime? AuthTokenExpiresAt { get; set; }
+        public virtual DateTime? RefreshTokenExpiresAt { get; set; }
+        public virtual DateTime? ManualOrderSyncedTillDate { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderStatusList table.
+    /// </summary>
+    [Table("OrderStatusList", Schema = "dbo")]
+    public partial class OrderStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Status { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? SetsEndDate { get; set; }
+        public virtual string UserRolesAccess { get; set; }
+        public virtual string Color { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsInternal { get; set; }
+        public virtual bool ExcludeFromResourceCalendar { get; set; }
+        public virtual bool? IsClosed { get; set; }
+        public virtual bool IsResponsibleOrParticipantRequired { get; set; }
+        public virtual bool RestrictInvoiceCreation { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual bool? IsNotPlanned { get; set; }
+        public virtual bool? WhenInvoicing_SetOrderStatus_As_Invoiced { get; set; }
+        public virtual bool? CanSendNotification { get; set; }
+        public virtual string MailTemplate { get; set; }
+        public virtual bool? SetProjectStatus { get; set; }
+        public virtual int? ProjectStatusId { get; set; }
+        public virtual bool? SetWhenPartiallyPicked { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProjectStatusList table.
+    /// </summary>
+    [Table("ProjectStatusList", Schema = "dbo")]
+    public partial class ProjectStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Status { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? SetsEndDate { get; set; }
+        public virtual string UserRolesAccess { get; set; }
+        public virtual string Color { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsInternal { get; set; }
+        public virtual bool ExcludeFromResourceCalendar { get; set; }
+        public virtual bool? IsClosed { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Event table.
+    /// </summary>
+    [Table("Event", Schema = "dbo")]
+    public partial class Event
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? ProjectId { get; set; }
+        public virtual int? Sort_Order { get; set; }
+        public virtual string Number { get; set; }
+        public virtual int? LocationId { get; set; }
+        public virtual int? CategoryId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? EstCost { get; set; }
+        public virtual DateTime? Deadline { get; set; }
+        public virtual int? Severity { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual string Actions { get; set; }
+        public virtual string ReportedBy { get; set; }
+        public virtual string Reason { get; set; }
+        public virtual string UnderlyingReason { get; set; }
+        public virtual string CorrectiveActions { get; set; }
+        public virtual string MeasureOfEffect { get; set; }
+        public virtual int? Responsible { get; set; }
+        public virtual string CopyTo { get; set; }
+        public virtual bool? ReminderOn { get; set; }
+        public virtual DateTime? ReminderDate { get; set; }
+        public virtual DateTime? ModifiedAt { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string customer_signature { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual long? AutoNumber { get; set; }
+        public virtual int? ReportedById { get; set; }
+        public virtual int? EquipmentId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? InternalCost { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CustomerCost { get; set; }
+        public virtual bool? AddCostToOverview { get; set; }
+        public virtual int? BuildingId { get; set; }
+        public virtual int? OfferId { get; set; }
+
+        public string ReminderHangfireJobId { get; set; }
+        public bool? IsReminderSent { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderParticipantStatus table.
+    /// </summary>
+    [Table("OrderParticipantStatus", Schema = "dbo")]
+    public partial class OrderParticipantStatu
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual int State { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Wiki table.
+    /// </summary>
+    [Table("Wiki", Schema = "dbo")]
+    public partial class Wiki
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Status { get; set; }
+        public virtual string Content { get; set; }
+        public virtual string Icon { get; set; }
+        public virtual string ShareLink { get; set; }
+        public virtual bool? ShowInMainMenu { get; set; }
+        public virtual bool? UseAsTemplate { get; set; }
+        public virtual int? WebMenu_Order_No { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the AutomatedSmsEntry table.
+    /// </summary>
+    [Table("AutomatedSmsEntry", Schema = "dbo")]
+    public partial class AutomatedSmsEntry
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual DateTime? NotifiedTime { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? SmsSettingId { get; set; }
+        public virtual int? EquipmentId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EventNotificationSetting table.
+    /// </summary>
+    [Table("EventNotificationSetting", Schema = "dbo")]
+    public partial class EventNotificationSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Responsible { get; set; }
+        public virtual string CopyTo { get; set; }
+        public virtual bool? SendReminderToResponsible { get; set; }
+        public virtual bool? SendReminderToCopyToPersons { get; set; }
+        public virtual bool? SendReminderToAuthor { get; set; }
+        public virtual bool? SendReminderToAll { get; set; }
+        public virtual int? DaysBeforeSendReminder { get; set; }
+        public virtual int? Status { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EventCategory table.
+    /// </summary>
+    [Table("EventCategory", Schema = "dbo")]
+    public partial class EventCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderType table.
+    /// </summary>
+    [Table("OrderType", Schema = "dbo")]
+    public partial class OrderType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual bool? IsServiceType { get; set; }
+        public virtual bool ExcludeFromResourceCalendar { get; set; }
+        public virtual string UserRolesAccess { get; set; }
+        public virtual bool? IsRental { get; set; }
+        public virtual string AvailableOrderTabs { get; set; }
+        public virtual string AvailableOrderPanels { get; set; }
+        public virtual bool? HasNextServiceCalculation { get; set; }
+        public virtual bool? SetCurrentUserAsResponsible { get; set; }
+        public virtual bool? SyncToOutlookCalendar { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DefaultHours { get; set; }
+        public virtual int? ChecklistDefaultId { get; set; }
+        public virtual int? DefaultDeliveryTermId { get; set; }
+        public virtual int? InspectionControlTypeId { get; set; }
+
+    }
+
+    /// <summary>
+    /// A class which represents the EhfConfiguration table.
+    /// </summary>
+    [Table("EhfConfiguration", Schema = "dbo")]
+    public partial class EhfConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Username { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string Address { get; set; }
+        public virtual bool? Is_Sftp { get; set; }
+        public virtual string FolderPath { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EventLocation table.
+    /// </summary>
+    [Table("EventLocation", Schema = "dbo")]
+    public partial class EventLocation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? Is_Default { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Product table.
+    /// </summary>
+    [Table("Product", Schema = "dbo")]
+    public partial class Product
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Name { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPrice { get; set; }
+        public virtual string Description { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual int? ProductTax_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostPrice { get; set; }
+        public virtual int? Group_Id { get; set; }
+        public virtual int? UnitId { get; set; }
+        public virtual int? TypeId { get; set; }
+        public virtual int? Supplier_Id { get; set; }
+        public virtual int? Package_Qty { get; set; }
+        public virtual string Barcode { get; set; }
+        public virtual bool? IsActive { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Discount { get; set; }
+        public virtual bool Is_Rate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Tax { get; set; }
+        public virtual bool? IsDatasheetIncluded { get; set; }
+        public virtual string External_Id { get; set; }
+        public virtual string CoBuilder_GTIN { get; set; }
+        public virtual string CoBuilder_ProductNumber { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
+        public virtual string Tripletex_Supplier_Id { get; set; }
+        public virtual string Tripletex_Supplier_Url { get; set; }
+        public virtual string ShortName { get; set; }
+        public virtual bool? StockItem { get; set; }
+        public virtual bool? InventoryItem { get; set; }
+        public virtual bool? CertificateRequired { get; set; }
+        public virtual string HS { get; set; }
+        public virtual string COO { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? GrosMargin { get; set; }
+        public virtual DateTime? PriceValidFrom { get; set; }
+        public virtual int? VATId { get; set; }
+        public virtual int? SalesAccountId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Available { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OrderQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Length { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Width { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Thickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Weight { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Radius { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Area { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinLength { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinWidth { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinThickness { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MaxLength { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MaxWidth { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MaxThickness { get; set; }
+        public virtual bool IsPackage { get; set; }
+        public virtual string Image { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool BatchRequired { get; set; }
+        public virtual bool? OpenStructure { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BasePrice { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPriceIncVat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? LeadTime { get; set; }
+        public virtual string Type { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? InsuranceRate { get; set; }
+        public virtual int UniMicro_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual string Fiken_Id { get; set; }
+        public virtual long? Duett_Id { get; set; }
+        public virtual bool? Equipment { get; set; }
+        public virtual long? TwentyFour7Id { get; set; }
+        public virtual bool? AutoAddToOrder { get; set; }
+        public virtual string AutoAddOrderTypes { get; set; }
+        public virtual string EarningGroups_Renamed { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
+        public virtual bool? SetNoDiscountAndEarning { get; set; }
+        public virtual int? CategoryId { get; set; }
+        public virtual string Drawing { get; set; }
+        public virtual bool? IsProduction { get; set; }
+        public virtual int? Shopbox_Id { get; set; }
+        public virtual int? Opencart_Id { get; set; }
+        public virtual bool? SyncToShopbox { get; set; }
+        public virtual bool? SyncToOpencart { get; set; }
+        public virtual DateTime? LastModifiedFromOC { get; set; }
+        public virtual DateTime? LastModifiedFromSB { get; set; }
+        public virtual string ExtendedProperties { get; set; }
+        public virtual string Color { get; set; }
+        public virtual string Cordel_Id { get; set; }
+        public virtual int? Workflow_Id { get; set; }
+        public virtual string WIN_Prefix { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? AkontoValue { get; set; }
+        public virtual bool? AvailableForChecklist { get; set; }
+        public virtual int? VatCode { get; set; }
+        public virtual int? Operation_Type { get; set; }
+        public virtual int? ProdDisplayWorkColumn { get; set; }
+        public virtual int? EarningGroupId { get; set; }
+        public virtual string Tripletex_ElNumber { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
+        public virtual int? AdditionalTaxRateProductId { get; set; }
+        public virtual string StandardOfferText { get; set; }
+        public virtual bool? IsEquipmentCreated { get; set; }
+
+        public virtual int? CostAccountId { get; set; }
+        public virtual int? CostAccount2Id { get; set; }
+
+        public virtual string ProvisionRateBy { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ProvisionValue { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? ProvisionRate { get; set; }
+        public virtual string AdditionalTaxRateProductIds { get; set; }
+        public virtual string Code { get; set; }
+        public virtual string CodeType { get; set; }
+        public virtual int? MaterialId { get; set; }
+        public virtual string Dim { get; set; }
+        public virtual int? CarbonSleeveProductId { get; set; }
+        public virtual int? StainlessSleeveProductId { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual long? ShopifyVarientId { get; set; }
+        public virtual string ShopifyCollectionIds { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
+        public virtual bool? IsHosePackage { get; set; }
+        public virtual string OrderLineDescription { get; set; }
+        public virtual string ShopifyDescription { get; set; }
+        public virtual bool? IsActiveOnShopify { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderModelYear table.
+    /// </summary>
+    [Table("OrderModelYear", Schema = "dbo")]
+    public partial class OrderModelYear
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModelYear { get; set; }
+        public virtual int? StartYear { get; set; }
+        public virtual int? Count { get; set; }
+        public virtual int? ProductIdd { get; set; }
+        public virtual int? ModelId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderStandard table.
+    /// </summary>
+    [Table("OrderStandard", Schema = "dbo")]
+    public partial class OrderStandard
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductDiscount table.
+    /// </summary>
+    [Table("ProductDiscount", Schema = "dbo")]
+    public partial class ProductDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal Price { get; set; }
+        public virtual int Quantity { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal Discount { get; set; }
+        public virtual DateTime Date_Start { get; set; }
+        public virtual DateTime Date_End { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductCategory table.
+    /// </summary>
+    [Table("ProductCategory", Schema = "dbo")]
+    public partial class ProductCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual int? Shopbox_Id { get; set; }
+        public virtual int? Opencart_Id { get; set; }
+        public virtual string IdRef { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderImage table.
+    /// </summary>
+    [Table("OrderImage", Schema = "dbo")]
+    public partial class OrderImage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Order_Id { get; set; }
+        public virtual string File_Name { get; set; }
+        public virtual string File_Path { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual string ImageType { get; set; }
+        public virtual string Image_Url { get; set; }
+        public virtual string Taken_With { get; set; }
+        public virtual DateTime? Taken_Date { get; set; }
+        public virtual bool? IsUnderProcessing { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductGroup table.
+    /// </summary>
+    [Table("ProductGroup", Schema = "dbo")]
+    public partial class ProductGroup
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual string Number { get; set; }
+        public virtual long? TwentyFour7Id { get; set; }
+        public virtual bool? IsDefaultForSupplierInvoice { get; set; }
+        public virtual bool? IsDefaultForApprovedHours { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
+        public virtual int? SaleAccountId { get; set; }
+        public virtual int? OpencartId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductionStockHistory table.
+    /// </summary>
+    [Table("ProductionStockHistory", Schema = "dbo")]
+    public partial class ProductionStockHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual DateTime Date { get; set; }
+        public virtual string Transaction_Type { get; set; }
+        public virtual int Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal Weight { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal Qty_Change { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal Stock_Before { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal Stock_After { get; set; }
+        public virtual int? Transaction_Ref_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OpencartConfiguration table.
+    /// </summary>
+    [Table("OpencartConfiguration", Schema = "dbo")]
+    public partial class OpencartConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string BaseUrl { get; set; }
+        public virtual string ApiToken { get; set; }
+        public virtual DateTime? LastSyncedFromOC { get; set; }
+        public virtual DateTime? LastSyncedOrdersAt { get; set; }
+        public virtual DateTime? Modified_At { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Permission table.
+    /// </summary>
+    [Table("Permission", Schema = "dbo")]
+    public partial class Permission
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int RoleId { get; set; }
+        public virtual string Action { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the NotificationsQueueEmail table.
+    /// </summary>
+    [Table("NotificationsQueueEmail", Schema = "dbo")]
+    public partial class NotificationsQueueEmail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Rel_Id { get; set; }
+        public virtual string Notification_Type { get; set; }
+        public virtual string Notification_Status { get; set; }
+        public virtual string ToEmailsAddress { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual DateTime? InProcess_On { get; set; }
+        public virtual DateTime? Sent_On { get; set; }
+        public virtual int? Number_Of_try { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferImage table.
+    /// </summary>
+    [Table("OfferImage", Schema = "dbo")]
+    public partial class OfferImage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Offer_Id { get; set; }
+        public virtual string File_Name { get; set; }
+        public virtual string File_Path { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual int? Type_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual string ImageType { get; set; }
+        public virtual string Image_Url { get; set; }
+        public virtual string Taken_With { get; set; }
+        public virtual DateTime? Taken_Date { get; set; }
+        public virtual bool? IsUnderProcessing { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductPriceList table.
+    /// </summary>
+    [Table("ProductPriceList", Schema = "dbo")]
+    public partial class ProductPriceList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? GrossMargin { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalesPrice { get; set; }
+        public virtual DateTime? ValidFrom { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BoligmappaFileUploadHistory table.
+    /// </summary>
+    [Table("BoligmappaFileUploadHistory", Schema = "dbo")]
+    public partial class BoligmappaFileUploadHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string BoligmappaNumber { get; set; }
+        public virtual int BoligmappaFileId { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual string FilePath { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("Lead", Schema = "dbo")]
+    public partial class Lead
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string OrganizationNumber { get; set; }
+        public virtual int? Responsible { get; set; }
+        public virtual string Email { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual int? SecondaryStatus { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual string Phone { get; set; }
+        public virtual string Address { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
+        public virtual int? NoOfEmployees { get; set; }
+        public virtual string CompanyFrom { get; set; }
+        public virtual string IndustryCode { get; set; }
+        public virtual string IndustryText { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual int? IntervalVisit { get; set; }
+        public virtual DateTime? LastMailSentAt { get; set; }
+        public virtual bool? HadAnyMailSent { get; set; }
+        public virtual int? SecondaryResponsibleId { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("LeadHistory", Schema = "dbo")]
+    public partial class LeadHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int LeadId { get; set; }
+        public virtual int? OldStatus { get; set; }
+        public virtual int? NewStatus { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string Content { get; set; }
+        public virtual int? MailSentId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("LeadStatus", Schema = "dbo")]
+    public partial class LeadStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("LeadSecondaryStatus", Schema = "dbo")]
+    public partial class LeadSecondaryStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("LeadAppointmentOutcome", Schema = "dbo")]
+    public partial class LeadAppointmentOutcome
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("Note", Schema = "dbo")]
+    public partial class Note
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? LeadId { get; set; }
+        public virtual int? CustomerId { get; set; }
+        public virtual int? AppointmentId { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? EmployeeId { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual int? CallTrackingId { get; set; }
+        public virtual int? EquipmentId { get; set; }
+        public virtual int? TaskId { get; set; }
+
+    }
+
+    /// <summary>
+    /// A class which represents the LeadContact table.
+    /// </summary>
+    [Table("LeadContact", Schema = "dbo")]
+    public partial class LeadContact
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int LeadId { get; set; }
+        public virtual string FirstName { get; set; }
+        public virtual string LastName { get; set; }
+        public virtual string Email { get; set; }
+        public virtual string MobilePhone { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual string Title { get; set; }
+        public virtual bool IsMain { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerAddress table.
+    /// </summary>
+    [Table("LeadAddress", Schema = "dbo")]
+    public partial class LeadAddress
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Lead_Id { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual string Address1 { get; set; }
+        public virtual string Address2 { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
+        public virtual string Country { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsMain { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the IframeDashboard table.
+    /// </summary>
+    [Table("IframeDashboard", Schema = "dbo")]
+    public partial class IframeDashboard
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Url { get; set; }
+        public virtual string Permission { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual bool? ShowAsIframe { get; set; }
+        public virtual bool? DontOpenInEdge { get; set; }
+        public virtual int? ModuleId { get; set; }
+        public virtual bool? ShowOnSeperateTab { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SmsTemplate table.
+    /// </summary>
+    [Table("SmsTemplate", Schema = "dbo")]
+    public partial class SmsTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? Module { get; set; }
+        public virtual string Body { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MailTemplate table.
+    /// </summary>
+    [Table("MailTemplate", Schema = "dbo")]
+    public partial class MailTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string Body { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+        public virtual bool? Lead_Status_Change_Automatically { get; set; }
+        public virtual int? LeadStatusId { get; set; }
+        public virtual int? Module { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MailTemplate table.
+    /// </summary>
+    [Table("MailSentHistory", Schema = "dbo")]
+    public partial class MailSentHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string FromAddress { get; set; }
+        public virtual string To { get; set; }
+        public virtual string Cc { get; set; }
+        public virtual string Bcc { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string Body { get; set; }
+        public virtual DateTime SentOn { get; set; }
+        public virtual int SentBy { get; set; }
+        public virtual int? TemplateId { get; set; }
+        public virtual string MailId { get; set; }
+        public virtual string MailStatus { get; set; }
+        public virtual DateTime? ScheduledAt { get; set; }
+        public virtual bool? MailSent { get; set; }
+        public virtual string Smtp2GoMessage { get; set; }
+        public virtual DateTime? MailStatusUpdatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("CustomerHistory", Schema = "dbo")]
+    public partial class CustomerHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string Content { get; set; }
+        public virtual int? MailSentId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("DashboardChart", Schema = "dbo")]
+    public partial class DashboardChart
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ChartName { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int SortOrder { get; set; }
+        public virtual bool IsEnabled { get; set; }
+        public virtual string Module { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("CommonBackgroundJob", Schema = "dbo")]
+    public partial class CommonBackgroundJob
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int Status { get; set; }
+        public virtual bool IsSeen { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime? CompletedOn { get; set; }
+        public virtual int? CompletedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the UserPreference table.
+    /// </summary>
+    [Table("UserPreference", Schema = "dbo")]
+    public partial class UserPreference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Identifier { get; set; }
+        public virtual string Content { get; set; }
+        public string FilterName { get; set; }
+        public bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the AppointmentOccurrence table.
+    /// </summary>
+    [Table("AppointmentOccurrence", Schema = "dbo")]
+    public partial class AppointmentOccurrence
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int AppointmentId { get; set; }
+        public virtual string OutlookEventId { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string MeetingLocation { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductInvoiceAttachment table.
+    /// </summary>
+    [Table("ProductInvoiceAttachment", Schema = "dbo")]
+    public class ProductInvoiceAttachment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string FileStorageReference { get; set; }
+        public virtual string FileName { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PowerOfficeDepartmentCode table.
+    /// </summary>
+    [Table("PowerOfficeDepartmentCode", Schema = "dbo")]
+    public class PowerOfficeDepartmentCode
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Code { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentRefrigerantDetail table.
+    /// </summary>
+    [Table("EquipmentRefrigerantDetail", Schema = "dbo")]
+    public class EquipmentRefrigerantDetail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int CircleNo { get; set; }
+        public virtual int? Refrigerant_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Refrigerant_Volume { get; set; }
+        public virtual string Cooling_Performance { get; set; }
+        public virtual string Heat_Performance { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? GWP { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CO2 { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Leak_Check { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? LDS { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HLS { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostMatrix table.
+    /// </summary>
+    [Table("HourCostMatrix", Schema = "dbo")]
+    public class HourCostMatrix
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual int WorktypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CostPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Price { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostMatrix table.
+    /// </summary>
+    [Table("FieldCustomization", Schema = "dbo")]
+    public class FieldCustomization
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string FieldName { get; set; }
+        public virtual string Label { get; set; }
+        public virtual int OrderIndex { get; set; }
+        public virtual bool IsVisible { get; set; }
+        public virtual bool? IsRequired { get; set; }
+        public virtual bool? IsVisibleInPwa { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string DefaultValue { get; set; }
+        public virtual string FieldType { get; set; }
+
+    }
+
+    /// <summary>
+    /// A class which represents the OwnSmtpConfiguration table.
+    /// </summary>
+    [Table("OwnSmtpConfiguration", Schema = "dbo")]
+    public class OwnSmtpConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Server { get; set; }
+        public virtual int? Port { get; set; }
+        public virtual bool UseSsl { get; set; }
+        public virtual bool UseDefaultCredentials { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string From { get; set; }
+        public virtual string Dev_Team_Emails { get; set; }
+        public virtual string Smtp2GoApiKey { get; set; }
+        public virtual string Smtp2GoApiBaseUrl { get; set; }
+        public virtual string ConnectionStatusMessage { get; set; }
+    }
+
+    [Table("Inspection", Schema = "dbo")]
+    public partial class Inspection
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string ControlNumber { get; set; }
+        public virtual int? InspectedBy { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual DateTime? LastInspected { get; set; }
+        public virtual DateTime? NextInspection { get; set; }
+        public virtual int? TimeInterval { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? CustomerId { get; set; }
+        public virtual int? ContactId { get; set; }
+        public virtual string Status { get; set; }
+        public virtual string CustomerSignature { get; set; }
+        public virtual int? EquipmentId { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? ModifiedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? ModifiedAt { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual int? ChecklistTemplateId { get; set; }
+        public virtual bool? isFinalized { get; set; }
+        public virtual int? ApprovedBy { get; set; }
+        public virtual DateTime? ApprovedAt { get; set; }
+        public virtual string InspectorSignature { get; set; }
+        public virtual string ResponsibleSignature { get; set; }
+        public virtual int? TypeId { get; set; }
+        public virtual DateTime? LastMailSent { get; set; }
+        public virtual bool? IsCorrectedInspection { get; set; }
+        public virtual string SourceForChange { get; set; }
+        public virtual string ReasonForChange { get; set; }
+        public virtual string RepairedBySignature { get; set; }
+        public virtual int? RepairedBy { get; set; }
+        public virtual bool? IsHidden { get; set; }
+    }
+    /// <summary>
+    /// A class which represents the InspectionChecklist table.
+    /// </summary>
+    [Table("InspectionChecklist", Schema = "dbo")]
+    public partial class InspectionChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual int Checklist_Template_Id { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual int Inspection_Id { get; set; }
+        public virtual int? Module { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? NameEdited { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string PdfTemplatePath { get; set; }
+        public virtual string TemplateOriginalName { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string ChecklistHeader { get; set; }
+        public virtual string ChecklistFooter { get; set; }
+        public virtual DateTime Created_On { get; set; }
+        public virtual int Created_By { get; set; }
+        public virtual DateTime Updated_On { get; set; }
+        public virtual int Updated_By { get; set; }
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
+        public virtual int? Defect1TotalCount { get; set; }
+        public virtual int? Defect2TotalCount { get; set; }
+        public virtual int? DefectCounts { get; set; } // Defects3TotalCount
+        public virtual int? DefectsApproved { get; set; }
+        public virtual int? Defects1Approved { get; set; }
+        public virtual int? Defects2Approved { get; set; }
+        public virtual bool? Is_Approved { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
+        public virtual string Created_By_CertificateNumber { get; set; }
+    }
+    /// <summary>
+    /// A class which represents the InspectionHistory table.
+    /// </summary>
+    [Table("InspectionHistory", Schema = "dbo")]
+    public partial class InspectionHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Inspection_Id { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual string AzurePath { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string Receipients { get; set; }
+        public virtual string StatusFrom { get; set; }
+        public virtual string StatusTo { get; set; }
+        public virtual string DefectsCount { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OpenDocument table.
+    /// </summary>
+    [Table("OpenDocument", Schema = "dbo")]
+    public partial class OpenDocument
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual string AzurePath { get; set; }
+        public virtual bool? ShowInCustomerPortal { get; set; }
+        public virtual bool? ShowInPublic { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("CostAccount", Schema = "dbo")]
+    public partial class CostAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int AccountNumber { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool ForExpense { get; set; }
+        public virtual int? VatId { get; set; }
+        public virtual string Keywords { get; set; }
+        public virtual string RelatedVatCodes { get; set; }
+    }
+
+
+    /// A class which represents the SupplierInvoiceAndOrder table.
+    /// </summary>
+    [Table("SupplierInvoiceAndOrder", Schema = "dbo")]
+    public partial class SupplierInvoiceAndOrder
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int SupplierInvoiceId { get; set; }
+        public virtual int SupplierOrderId { get; set; }
+    }
+    /// <summary>
+    /// A class which represents the Booking table.
+    /// </summary>
+    [Table("Booking", Schema = "dbo")]
+    public partial class Booking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string UniqueId { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int? HangfireJobId { get; set; }
+        public virtual string OrderTypeIds { get; set; }
+        public virtual int? BookingStatus { get; set; }
+        public virtual DateTime? ValidStartDate { get; set; }
+        public virtual DateTime? ValidEndDate { get; set; }
+        public virtual DateTime? BookingStart { get; set; }
+        public virtual DateTime? BookingEnd { get; set; }
+        public virtual string WorkHoursStart { get; set; }
+        public virtual string WorkHoursEnd { get; set; }
+        public virtual DateTime? AllowBookingUntil { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? MinSlotLength { get; set; }
+        public virtual int? MaximumOverlap { get; set; }
+        public virtual bool? AutoCreateOrders { get; set; }
+        public virtual int? GeneratedOrderType { get; set; }
+        public virtual string ZipStart { get; set; }
+        public virtual string ZipEnd { get; set; }
+        public virtual string Streets { get; set; }
+        public virtual string Assignees { get; set; }
+        public virtual int? AssigneesQty { get; set; }
+        public virtual int? RecordQty { get; set; }
+        public virtual bool? NotifyBySMS { get; set; }
+        public virtual bool? NotifyByEmail { get; set; }
+        public virtual int? NotificationTemplateSMSId { get; set; }
+        public virtual int? NotificationTemplateEmailId { get; set; }
+        public virtual DateTime? NotificationTime { get; set; }
+        public virtual bool? NotificationSent { get; set; }
+        public virtual bool? NotifyBySMS2 { get; set; }
+        public virtual bool? NotifyByEmail2 { get; set; }
+        public virtual int? NotificationTemplateSMSId2 { get; set; }
+        public virtual int? NotificationTemplateEmailId2 { get; set; }
+        public virtual DateTime? NotificationTime2 { get; set; }
+        public virtual bool? NotificationSent2 { get; set; }
+        public virtual int? TotalNotificationEmailCount { get; set; }
+        public virtual int? TotalNotificationSMSCount { get; set; }
+        public virtual int? TotalNotificationSMSInvoiced { get; set; }
+        public virtual bool? ShowDecOptServWant { get; set; }
+        public virtual bool? ShowDecOptDontNeedServ { get; set; }
+        public virtual bool? ShowDecOptDontWantOfferNewEq { get; set; }
+        public virtual bool? ShowDecOptMovedAddr { get; set; }
+        public virtual bool? ShowDecOptOther { get; set; }
+        public virtual string DecOptServWantText { get; set; }
+        public virtual string DecOptDontNeedServText { get; set; }
+        public virtual string DecOptDontWantOfferNewEqText { get; set; }
+        public virtual string DecOptMovedAddrText { get; set; }
+        public virtual string DecOptOtherText { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerBooking table.
+    /// </summary>
+    [Table("CustomerBooking", Schema = "dbo")]
+    public partial class CustomerBooking
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int MainBookingId { get; set; }
+        public virtual int? CustomerId { get; set; }
+        public virtual int? RecordId { get; set; }
+        public virtual int? HangfireJobId { get; set; }
+        public virtual int? HangfireJobId2 { get; set; }
+        public virtual int? NotificationId { get; set; }
+        public virtual string BookingLink { get; set; }
+        public virtual DateTime? BookingLinkViewed { get; set; }
+        public virtual int? Accepted { get; set; }
+        public virtual DateTime? AcceptedStartTime { get; set; }
+        public virtual string CustomerComment { get; set; }
+        public virtual DateTime? RespondedOn { get; set; }
+        public virtual DateTime? CancelledOn { get; set; }
+        public virtual int? GeneratedOrderId { get; set; }
+        public virtual bool? DecOptServWant { get; set; }
+        public virtual bool? DecOptDontNeedServ { get; set; }
+        public virtual bool? DecOptDontWantOfferNewEq { get; set; }
+        public virtual bool? DecOptMovedAddr { get; set; }
+        public virtual bool? DecOptOther { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BookingStatus table.
+    /// </summary>
+    [Table("BookingStatus", Schema = "dbo")]
+    public partial class BookingStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChecklistApiSetting table.
+    /// </summary>
+    [Table("ChecklistApiSetting", Schema = "dbo")]
+    public partial class ChecklistApiSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AccessToken { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("SupplierOrderCostHistory", Schema = "dbo")]
+    public partial class SupplierOrderCostHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int OrderItemId { get; set; }
+        public virtual int? OrderReceivedId { get; set; }
+        public virtual int? UnitId { get; set; }
+        public virtual decimal? UnitQty { get; set; }
+        public virtual decimal? Costprice { get; set; }
+        public virtual decimal? CostPriceNok { get; set; }
+        public virtual decimal? Discounted { get; set; }
+        public virtual decimal? DiscountedNok { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferMailStatusTemplate table.
+    /// </summary>
+    [Table("OfferMailStatusTemplate", Schema = "dbo")]
+    public partial class OfferMailStatusTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AcceptedContent { get; set; }
+        public virtual string ContactMeContent { get; set; }
+        public virtual string DeclinedContent { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
+        public virtual int? ModifiedBy { get; set; }
+    }
+
+    /// A class which represents the ProductAdditionalPrice table.
+    /// </summary>
+    [Table("ProductAdditionalPrice", Schema = "dbo")]
+    public partial class ProductAdditionalPrice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int CurrencyId { get; set; }
+        public virtual decimal SalePrice { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
+
+    /// A class which represents the Placeholder table.
+    /// </summary>
+    [Table("Placeholder", Schema = "dbo")]
+    public partial class Placeholder
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Module { get; set; }
+        public virtual string PlaceholderName { get; set; }
+        public virtual string DataSource { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RelatedEquipmentParts table.
+    /// </summary>
+    [Table("RelatedEquipmentParts", Schema = "dbo")]
+    public partial class RelatedEquipmentParts
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int RelatedEquipmentTypeId { get; set; }
+        public virtual string ColumnValues { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChecklistLeakageOrRepair table.
+    /// </summary>
+    [Table("ChecklistLeakageOrRepair", Schema = "dbo")]
+    public partial class ChecklistLeakageOrRepair
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ChecklistId { get; set; }
+        public virtual int? DrainFillId { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual string Data { get; set; }
+        public virtual bool IsLeakage { get; set; }
+        public virtual bool IsRepair { get; set; }
+        public virtual bool? IsDisposal { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChecklistHeaderAndFooter table.
+    /// </summary>
+    [Table("ChecklistHeaderAndFooter", Schema = "dbo")]
+    public partial class ChecklistHeaderAndFooter
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Content { get; set; }
+        public virtual bool? IsHeader { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InspectionControlType table.
+    /// </summary>
+    [Table("InspectionControlType", Schema = "dbo")]
+    public partial class InspectionControlType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string ControlType { get; set; }
+        public virtual int? Interval { get; set; }
+        public virtual bool? SetDueDateToEndOfMonth { get; set; }
+        public virtual bool? IsDefault { get; set; }
+
+    }
+    /// <summary>
+    /// A class which represents the EquipmentInspectionDetail table.
+    /// </summary>
+    [Table("EquipmentInspectionDetail", Schema = "dbo")]
+    public partial class EquipmentInspectionDetail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int EquipmentId { get; set; }
+        public virtual int ControlTypeId { get; set; }
+        public virtual int? ChecklistId { get; set; }
+        public virtual int? ServiceInterval { get; set; }
+        public virtual DateTime? CalculatedLastVisitDate { get; set; }
+        public virtual DateTime? CalculatedNextVisitDate { get; set; }
+        public virtual DateTime? SummaryMailSentAt { get; set; }
+
+    }
+
+    /// <summary>
+    /// A class which represents the ChangeLog table.
+    /// </summary>
+    [Table("ChangeLog", Schema = "dbo")]
+    public partial class ChangeLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int ChangeID { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual char OperationType { get; set; }
+        public virtual int? PrimaryKeyValue { get; set; }
+        public virtual DateTime? ChangeTimestamp { get; set; }
+        public virtual bool? Processed { get; set; }
+        public virtual string Purpose { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TaskAssignee table.
+    /// </summary>
+    [Table("TaskAssignee", Schema = "dbo")]
+    public partial class TaskAssignee
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TaskId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Status { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the StockTransaction table.
+    /// </summary>
+    [Table("StockTransaction", Schema = "dbo")]
+    public partial class StockTransaction
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual DateTime Date { get; set; }
+        public virtual int ProductId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the StockSnapshot table.
+    /// </summary>
+    [Table("StockSnapshot", Schema = "dbo")]
+    public partial class StockSnapshot
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int? WarehouseId { get; set; }
+        public virtual int? LocationId { get; set; }
+        public virtual decimal Quantity { get; set; }
+        public virtual DateTime Date { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the EquipmentArea table.
+    /// </summary>
+    [Table("EquipmentArea", Schema = "dbo")]
+    public partial class EquipmentArea
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual string Responsible { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CostAccount table.
+    /// </summary>
+    [Table("Shipment", Schema = "dbo")]
+    public partial class Shipment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual string DeliveryTerm { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MaterialSetting table.
+    /// </summary>
+    [Table("MaterialSetting", Schema = "dbo")]
+    public partial class MaterialSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Code { get; set; }
+        public virtual string Name { get; set; }
+        public virtual int MaterialType { get; set; }
+        public virtual bool IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MaterialSetting table.
+    /// </summary>
+    [Table("CodeGeneratedMaterial", Schema = "dbo")]
+    public partial class CodeGeneratedMaterial
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int OrderOverviewId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Certificate table.
+    /// </summary>
+    [Table("Certificate", Schema = "dbo")]
+    public partial class Certificate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual string Supplier { get; set; }
+        public virtual string Signature { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CertificateNumberTrack table.
+    /// </summary>
+    [Table("CertificateNumberTrack", Schema = "dbo")]
+    public partial class CertificateNumberTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? Number { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CertificateProduct table.
+    /// </summary>
+    [Table("CertificateProduct", Schema = "dbo")]
+    public partial class CertificateProduct
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CertificateId { get; set; }
+        public virtual int? LineNumber { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual string BatchNumber { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PaymentMethod table.
+    /// </summary>
+    [Table("PaymentMethod", Schema = "dbo")]
+    public partial class PaymentMethod
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsFactoring { get; set; }
+        public virtual string FactoringDefaultText { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Country table.
+    /// </summary>
+    [Table("Country", Schema = "dbo")]
+    public partial class Country
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Code { get; set; }
+        public virtual int Number { get; set; }
+        public virtual string CurrencyCode { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DeliveryTerm table.
+    /// </summary>
+    [Table("DeliveryTerm", Schema = "dbo")]
+    public partial class DeliveryTerm
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the PaymentMethodBankDetail table.
+    /// </summary>
+    [Table("PaymentMethodBankDetail", Schema = "dbo")]
+    public partial class PaymentMethodBankDetail
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int PaymentMethod1Id { get; set; }
+        public virtual string Financial_Payment_Identifier { get; set; }
+        public virtual string Financial_Payment_Identifier_International { get; set; }
+        public virtual string Financial_Institution_Branch { get; set; }
+        public virtual bool IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the FactoringConfiguration table.
+    /// </summary>
+    [Table("FactoringConfiguration", Schema = "dbo")]
+    public partial class FactoringConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string InvoiceFactoringMail_Email { get; set; }
+        public virtual string InvoiceFactoringMail_Subject { get; set; }
+        public virtual string InvoiceFactoringMail_Body { get; set; }
+        public virtual string InvoiceFactoringSOAPUrl { get; set; }
+        public virtual string InvoiceFactoringSOAPAction { get; set; }
+        public virtual string InvoiceFactoringSOAPAuthCode { get; set; }
+        public virtual string InvoiceFactoringSOAPClientId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the XledgerConfiguration table.
+    /// </summary>
+    [Table("XledgerConfiguration", Schema = "dbo")]
+    public partial class XledgerConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string InvoiceXledgerMail_Email { get; set; }
+        public virtual string InvoiceXledgerMail_Subject { get; set; }
+        public virtual string InvoiceXledgerMail_Body { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MaterialSetting table.
+    /// </summary>
+    [Table("ShopifyCollection", Schema = "dbo")]
+    public partial class ShopifyCollection
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual bool? IsPublished { get; set; }
+        public virtual DateTime? PublishedAt { get; set; }
+        public virtual string ImagePath { get; set; }
+        public virtual long? ShopifyId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ContactAddressRelation table.
+    /// </summary>
+    [Table("ContactAddressRelation", Schema = "dbo")]
+    public partial class ContactAddressRelation
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int ContactId { get; set; }
+        public virtual int CustomerAddressId { get; set; }
+        public virtual long? ShopifyId { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ShopifyConfiguration table.
+    /// </summary>
+    [Table("ShopifyConfiguration", Schema = "dbo")]
+    public partial class ShopifyConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ShopUrl { get; set; }
+        public virtual string AccessToken { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ShopifyProductImage table.
+    /// </summary>
+    [Table("ShopifyProductImage", Schema = "dbo")]
+    public partial class ShopifyProductImage
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual long ShopifyId { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual bool? IsMainThumbnail { get; set; }
+        public virtual bool? SyncToShopify { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractType table.
+    /// </summary>
+    [Table("ServiceContractType", Schema = "dbo")]
+    public partial class ServiceContractType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractSettings table.
+    /// </summary>
+    [Table("ServiceContractSettings", Schema = "dbo")]
+    public partial class ServiceContractSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int StartingNumber { get; set; }
+        public virtual int? AdjustmentBy { get; set; }
+        public virtual int? OrderDateToShow { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractType table.
+    /// </summary>
+    [Table("ServiceContract", Schema = "dbo")]
+    public partial class ServiceContract
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual int? CustomerId { get; set; }
+        public virtual int? FacilityId { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual int? Interval { get; set; }
+        public virtual string Months { get; set; }
+        public virtual int? ResponsibleId { get; set; }
+        public virtual string Comment { get; set; }
+        public virtual string InternalComment { get; set; }
+        public virtual bool? FixedPriceAgreement { get; set; }
+        public virtual bool? IsHourlyBased { get; set; }
+        public virtual bool? HasFixedPrice { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual DateTime? IndexStartDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? StartIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrentIndex { get; set; }
+        public virtual int? ContractPercentage { get; set; }
+        public virtual string OrderDescription { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractFixedPriceAgreement table.
+    /// </summary>
+    [Table("ServiceContractFixedPriceAgreement", Schema = "dbo")]
+    public partial class ServiceContractFixedPriceAgreement
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? OrderType { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrentPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OriginalPrice { get; set; }
+        public virtual bool? Addon { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractEarningAndDiscount table.
+    /// </summary>
+    [Table("ServiceContractEarningAndDiscount", Schema = "dbo")]
+    public partial class ServiceContractEarningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? PercentageValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractHourPricing table.
+    /// </summary>
+    [Table("ServiceContractHourPricing", Schema = "dbo")]
+    public partial class ServiceContractHourPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SalePrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? OriginalPrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DBAuditLog table.
+    /// </summary>
+    [Table("DBAuditLog", Schema = "dbo")]
+    public partial class DBAuditLog
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string TableName { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual DateTime DateOn { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string PropertyName { get; set; }
+        public virtual string OldValue { get; set; }
+        public virtual string NewValue { get; set; }
+        public virtual string OldValueName { get; set; }
+        public virtual string NewValueName { get; set; }
+
+    }
+
+    /// <summary>
+    /// A class which represents the InspectionDigiQuip table.
+    /// </summary>
+    [Table("InspectionDigiQuip", Schema = "dbo")]
+    public partial class InspectionDigiQuip
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InspectionId { get; set; }
+        public virtual string DigiQuipId { get; set; }
+        public virtual string DigiQuipActionDocumentId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the UserIntegrationReference table.
+    /// </summary>
+    [Table("UserIntegrationReference", Schema = "dbo")]
+    public partial class UserIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string PowerOfficeId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CommercialInvoice table.
+    /// </summary>
+    [Table("CommercialInvoice", Schema = "dbo")]
+    public partial class CommercialInvoice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// A class which represents the CCSheetCountHistory table.
+    /// </summary>
+    [Table("CCSheetCountHistory", Schema = "dbo")]
+    public partial class CCSheetCountHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual int CCSheetItemId { get; set; }
+        public virtual int CCSheetId { get; set; }
+        public virtual int LocationId { get; set; }
+        public virtual string BatchNumber { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal OnStock { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Counted { get; set; }
+
+        public virtual int? CountedBy { get; set; }
+        public virtual DateTime? CountedOn { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractFixedPriceAgreement table.
+    /// </summary>
+    [Table("ServiceContractFixedPriceAgreementHistory", Schema = "dbo")]
+    public partial class ServiceContractFixedPriceAgreementHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual int ServiceContractFixedPriceAgreementId { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? BeforeOrderType { get; set; }
+        public virtual int? OrderType { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforeCurrentPrice { get; set; }
+        public virtual decimal? CurrentPrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforeOriginalPrice { get; set; }
+        public virtual decimal? OriginalPrice { get; set; }
+
+        public virtual bool? BeforeAddon { get; set; }
+        public virtual bool? Addon { get; set; }
+        public virtual string Action { get; set; }
+        public virtual int? UserId { get; set; }
+        public virtual DateTime? DateTime { get; set; }
+        public virtual int? AdjustmentBy { get; set; }
+        public virtual DateTime? IndexStartDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? StartIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrentIndex { get; set; }
+        public virtual int? ContractPercentage { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractHourPricing table.
+    /// </summary>
+    [Table("ServiceContractHourPricingHistory", Schema = "dbo")]
+    public partial class ServiceContractHourPricingHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual int ServiceContractHourPricingHistoryId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforeSalePrice { get; set; }
+        public virtual decimal? SalePrice { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforeOriginalPrice { get; set; }
+        public virtual decimal? OriginalPrice { get; set; }
+        public virtual string Action { get; set; }
+        public virtual int? UserId { get; set; }
+        public virtual DateTime? DateTime { get; set; }
+        public virtual int? AdjustmentBy { get; set; }
+        public virtual DateTime? IndexStartDate { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? StartIndex { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? CurrentIndex { get; set; }
+        public virtual int? ContractPercentage { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ServiceContractHourPricing table.
+    /// </summary>
+    [Table("ServiceContractEarningAndDiscountHistory", Schema = "dbo")]
+    public partial class ServiceContractEarningAndDiscountHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ServiceContractId { get; set; }
+        public virtual int ServiceContractEarningAndDiscountHistoryId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string BeforeGroupIds { get; set; }
+        public virtual string GroupIds { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? BeforePercentageValue { get; set; }
+        public virtual decimal? PercentageValue { get; set; }
+        public virtual string Action { get; set; }
+        public virtual int? UserId { get; set; }
+        public virtual DateTime? DateTime { get; set; }
+    }
+
+    [Table("OrderEmployeeBudget", Schema = "dbo")]
+    public partial class OrderEmployeeBudget
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int UserId { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? HoursNotifyPercentage { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumEstimation { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? SumNotifyPercentage { get; set; }
+        public virtual bool? DoNotPermitToAdd { get; set; }
+    }
+
+    [Table("ChecklistComment", Schema = "dbo")]
+    public partial class ChecklistComment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ChecklistId { get; set; }
+        public virtual string CommentsData { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+
+    [Table("StockSnapshotPrice", Schema = "dbo")]
+    public partial class StockSnapshotPrice
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int StockSnapshotId { get; set; }
+        public virtual int ProductStockHistoryId { get; set; }
+        public virtual decimal Qty { get; set; }
+        public virtual decimal CostPrice { get; set; }
+    }
+}
