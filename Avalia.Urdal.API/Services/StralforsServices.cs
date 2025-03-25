@@ -414,15 +414,6 @@ namespace Avalia.Urdal.API.Services
                 {
                     List<StralforsPartyIdentification> accpis = new List<StralforsPartyIdentification>();
                     string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
-                    if (!string.IsNullOrEmpty(customerPhone))
-                    {
-                        // accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = "phone:" + customerPhone, SchemeId = "ZZZ" } });
-                    }
-
-                    if (!string.IsNullOrEmpty(customerEmail))
-                    {
-                        // accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = "email:" + customerEmail, SchemeId = "ZZZ" } });
-                    }
 
                     StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name } : null;
 
@@ -434,7 +425,7 @@ namespace Avalia.Urdal.API.Services
 
                     StralforsContact acppc = new StralforsContact();
                     acppc.Name = customer.Name ?? null;
-                    acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
+                    acppc.Telephone = customerPhone;
                     acppc.ElectronicMail = customerEmail ?? null;
 
                     // acpparty.EndPointId = acpei;
@@ -449,37 +440,28 @@ namespace Avalia.Urdal.API.Services
                 else
                 {
                     List<StralforsPartyIdentification> accpis = new List<StralforsPartyIdentification>();
-                    if (!string.IsNullOrEmpty(commonSetting.OrganizationNumber))
+                    if (!string.IsNullOrEmpty(customer.OrganizationNumber))
                     {
-                        accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = commonSetting.OrganizationNumber.Trim(), SchemeId = "0192" } });
+                        accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = customer.OrganizationNumber.Trim(), SchemeId = "0192" } });
                     }
                     string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
-                    if (!string.IsNullOrEmpty(customerPhone))
-                    {
-                        // accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = "phone:" + customerPhone, SchemeId = "ZZZ" } });
-                    }
 
-                    if (!string.IsNullOrEmpty(customerEmail))
-                    {
-                        // accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = "email:" + customerEmail, SchemeId = "ZZZ" } });
-                    }
-
-                    StralforsEndPointId acpei = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = "0192", Value = commonSetting.OrganizationNumber.Trim() } : null;
+                    StralforsEndPointId acpei = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
                     StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name } : null;
 
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
-                    acppa.StreetName = customerAddress.Address1 ?? null;
-                    acppa.CityName = customerAddress.City ?? null;
-                    acppa.PostalZone = customerAddress.PostCode ?? null;
+                    acppa.StreetName = customer.Address ?? null;
+                    acppa.CityName = customer.City ?? null;
+                    acppa.PostalZone = customer.PostCode ?? null;
                     acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                     StralforsPartyTaxScheme acppts = new StralforsPartyTaxScheme();
-                    acppts.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{commonSetting.OrganizationNumber.Trim()}MVA" } : null;
+                    acppts.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{customer.OrganizationNumber.Trim()}MVA" } : null;
                     acppts.TaxScheme = new StralforsTaxScheme() { Id = "VAT" };
 
                     StralforsPartyLegalEntity acpple = new StralforsPartyLegalEntity();
                     acpple.RegistrationName = customer.Name ?? null;
-                    acpple.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = "0192", Value = commonSetting.OrganizationNumber.Trim() } : null;
+                    acpple.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
 
                     StralforsContact acppc = new StralforsContact();
                     acppc.Name = customer.Name ?? null;
@@ -717,6 +699,11 @@ namespace Avalia.Urdal.API.Services
                 documentHeader.TemplateParameter = new StralforsTemplateParameter()
                 {
                     StandardId = 0,
+                };
+                documentHeader.SubCustomer = new StralforsSubCustomer()
+                {
+                    SubcustomerNr = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? commonSetting.OrganizationNumber.Trim() : null,
+                    SubcustomerName = !string.IsNullOrEmpty(commonSetting.PartyName) ? commonSetting.PartyName.Trim() : null
                 };
 
                 document.DocumentHeader = documentHeader;
