@@ -203,7 +203,8 @@ namespace Avalia.Urdal.API.Controllers
                 Secure = true,     // Only send over HTTPS
                 SameSite = (SameSiteMode)_cookieConfiguration.SameSite, // Prevent CSRF attacks
                 Expires = DateTime.UtcNow.AddDays(6), // Set expiration
-                Path = "/"
+                Path = "/",
+                Domain = Request.Host.Host
             };
             return cookieOptions;
         }
