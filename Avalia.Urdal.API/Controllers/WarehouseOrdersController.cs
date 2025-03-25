@@ -27,6 +27,7 @@ using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using System.Text.RegularExpressions;
 using AutoMapper;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -551,10 +552,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_picking_report")]
         public async Task<ActionResult<List<StockPickReport>>> CreateBulkSupplierOrders(
-            [FromServices] IWarehouseServices warehouseServices,
+            [FromServices] IProductsToBePickedHangfireServices warehouseServices,
             [FromBody] StockPickFilter filter)
         {
-            return await warehouseServices.GenerateReportToBePickedFromBackOrder(filter, false);
+            var dbName = _authServices.GetDbName();
+            if (string.IsNullOrEmpty(dbName))
+            {
+                return new List<StockPickReport>();
+            }
+            return await warehouseServices.GenerateReportToBePickedFromBackOrder(dbName, filter, false);
         }
         
 

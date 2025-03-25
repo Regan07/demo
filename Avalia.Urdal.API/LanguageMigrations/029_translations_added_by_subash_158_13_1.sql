@@ -1960,3 +1960,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrd
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'whOrder', N'reverseReceived', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?', N'Are you sure to reverse received qty?')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'sendNotificationAboutSaleOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'sendNotificationAboutSaleOrder', N'Send notifications about sales orders with stock available', N'Send varslinger til lageransvarlig om ordre som kan plukkes.', N'Send notifications about sales orders with stock available', N'Send notifications about sales orders with stock available')
+END;

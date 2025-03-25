@@ -131,6 +131,7 @@ BEGIN
 	OrderOverview.CommercialInvoiceId,
 	OrderOverview.UserEditedCostPrice,
 	OrderOverview.UserEditedSalePrice,
+	OrderOverview.NotifiedUserForPicking,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
