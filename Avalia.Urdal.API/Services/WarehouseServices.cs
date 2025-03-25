@@ -20,6 +20,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DTO;
+using Hangfire;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -65,6 +66,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IAuthServices _authServices;
         private readonly Object _lockObject = new object();
 
@@ -110,6 +112,7 @@ namespace Avalia.Urdal.API.Services
              ILoggerManager logger,
              IConfiguration configuration,
              ISmtpMailboxServices smtpMailboxServices,
+             ISmtpConfiguration smtpConfiguration,
              IAuthServices authServices)
         {
             _warehouseLocationRepository = warehouseLocationRepository;
@@ -151,6 +154,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _mapper = mapper;
             _smtpMailboxServices = smtpMailboxServices;
+            _smtpConfiguration = smtpConfiguration;
             _authServices = authServices;
         }
 
@@ -1855,168 +1859,6 @@ namespace Avalia.Urdal.API.Services
             }
 
             return true;
-        }
-
-        public async Task<List<StockPickReport>> GenerateReportToBePickedFromBackOrder(StockPickFilter filter, bool isMail)
-        {
-            List<StockPickReport> stockPickReports = new List<StockPickReport>();
-
-            List<OrderOverview> toBePickedList = new List<OrderOverview>();
-
-            var invoicesInDraft = await _invoiceRepository.GetMultiple(x => (x.Type == Constants.INVOICE_TYPE_INVOICE || x.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE) && x.Status == Constants.INVOICE_STATUS_DRAFT);
-            List<int> draftInvoices = new List<int>();
-            if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
-            {
-                draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
-            }
-
-            // take entries that are not picked!
-            var orderOverviewItems = await _orderOverviewManipulations.GetMultiple(x => 
-                                                        ((x.Invoice_Id == null || x.Invoice_Id == 0) || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))) &&
-                                                        (x.IsPackedAndStockAdjusted == null || x.IsPackedAndStockAdjusted == false) && 
-                                                        x.Product_Id.HasValue && x.Product_Id > 0 &&
-                                                        x.SupplierId.HasValue && x.SupplierId > 0 &&
-                                                        x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
-                                                    );
-
-
-            if (filter.SaleOrderIds != null && filter.SaleOrderIds.Count() > 0)
-            {
-                orderOverviewItems = orderOverviewItems.Where(x => filter.SaleOrderIds.Contains(x.Order_Id));
-            }
-
-            var involvedWarhouseItems = orderOverviewItems.Select(x => x.SupplierOrderItemIdRef).ToList();
-            if (involvedWarhouseItems == null) involvedWarhouseItems = new List<int?>();
-
-            var receivedOrders = await _receivedOrderManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => involvedWarhouseItems.Contains(x.OrderItemId) && (x.ReceivedQty + x.AdjustedQty) > 0);
-
-            decimal totalStockToBeSubtractedFromSent = 0;
-            if (isMail)
-            {
-                // take only the Products that are not sent already!
-                var alreadySentItems = orderOverviewItems.Where(x => x.HasEnoughStock == true);
-                if (alreadySentItems.Any())
-                {
-                    var alreadyReservedItems = alreadySentItems.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0);
-
-                    foreach (var reservedItem in alreadySentItems)
-                    {
-                        totalStockToBeSubtractedFromSent += reservedItem.Qty ?? 0;
-                    }
-
-                    orderOverviewItems = orderOverviewItems.Where(x => !alreadySentItems.Contains(x));
-                }
-            }
-
-            var involvedProducts = orderOverviewItems.Select(x => x.Product_Id).Distinct().ToList();
-            if (involvedProducts == null) involvedProducts = new List<int?>();
-
-            var involvedSaleOrders = orderOverviewItems.Select(x => x.Order_Id).Distinct().ToList();
-            if (involvedSaleOrders == null) involvedSaleOrders = new List<int>();
-
-            var saleOrders = await _saleOrdersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModel>(x => involvedSaleOrders.Contains(x.Id));
-            if (saleOrders == null) saleOrders = new List<DTO_OrderSimplifiedModel>();
-
-            var involvedCustomerIds = saleOrders.Select(x => x.CustomerId).Distinct().ToList();
-            if (involvedCustomerIds == null) involvedCustomerIds = new List<int>();
-
-            var allCustomers = await _customerManipulations.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => involvedCustomerIds.Contains(x.Id));
-            if (allCustomers == null) allCustomers = new List<DTO_CustomerSimplifiedModel>();
-
-            var mainStocks = await _stockManipulations.GetMultiple(x => involvedProducts.Contains(x.ProductId));
-
-            if (orderOverviewItems != null)
-            {
-                var groupByProduct = orderOverviewItems.OrderByDescending(x => x.SupplierOrderItemIdRef).GroupBy(x => new { x.Product_Id, x.Order_Id });
-
-                foreach (var productList in groupByProduct)
-                {
-                    var qtyReserved = productList.Sum(x => x.Qty);
-                    var availableStock = mainStocks.Where(x => x.ProductId == productList.Key.Product_Id);
-                    var qtyOnStock = (availableStock.Sum(x => x.OnStock)) - totalStockToBeSubtractedFromSent;
-
-                    decimal? availableQty = qtyOnStock;
-
-                    foreach (var materialProduct in productList)
-                    {
-                        var qtyToPicked = materialProduct.Qty;
-                        if (availableQty > 0)
-                        {
-                            if (materialProduct.SupplierOrderItemIdRef != null && materialProduct.SupplierOrderItemIdRef > 0)
-                            {
-                                var stockList = receivedOrders.Where(x => x.OrderItemId == materialProduct.SupplierOrderItemIdRef);
-                                var totalReceivedStock = stockList.Sum(x => x.ReceivedQty + x.AdjustedQty);
-                                    
-                                if (totalReceivedStock > 0)
-                                {
-                                    // take the stock from WRO table for which we have direct connection!
-                                    qtyToPicked -= totalReceivedStock;
-                                    availableQty -= totalReceivedStock;
-                                }
-                                if (qtyToPicked > 0 && qtyToPicked <= availableQty)
-                                {
-                                    // we have enough stock
-                                    availableQty -= qtyToPicked;
-                                    qtyToPicked = 0;
-                                }
-                                    
-                                if (qtyToPicked == 0)
-                                {
-                                    toBePickedList.Add(materialProduct);
-
-                                    if (isMail)
-                                    {
-                                        // Update that this has been sent!
-                                        materialProduct.HasEnoughStock = true;
-                                        await _orderOverviewManipulations.Update(materialProduct);
-                                    }
-                                }
-                            }
-                            else if (materialProduct.Qty <= availableQty)
-                            {
-                                // it is not directly ordered from sale order!
-                                toBePickedList.Add(materialProduct);
-                                availableQty -= materialProduct.Qty;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (toBePickedList != null)
-            {
-                var finalReportList = toBePickedList.GroupBy(x => x.Order_Id);
-                foreach (var saleOrder in finalReportList)
-                {
-                    var saleOrderObj = saleOrders.FirstOrDefault(x => x.Id == saleOrder.Key);
-                    StockPickReport pickReport = new StockPickReport();
-                    pickReport.SaleOrderId = saleOrder.Key;
-                    if (saleOrderObj != null)
-                    {
-                        pickReport.SaleOrderNumber = saleOrderObj.Number ?? 0;
-
-                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == saleOrderObj.CustomerId);
-                        if (customerObj != null)
-                        {
-                            pickReport.SaleOrderCustomerName = customerObj.Name;
-                        }
-
-                    }
-                    pickReport.Products = new List<StockPickReportProduct>();
-                    foreach (var orderItem in saleOrder)
-                    {
-                        StockPickReportProduct stockPickReport = new StockPickReportProduct();
-                        stockPickReport.ProductId = orderItem.Product_Id ?? 0;
-                        stockPickReport.Qty = orderItem.Qty;
-                        stockPickReport.OrderItemId = orderItem.Id;
-                        stockPickReport.ProductNumber = orderItem.Number;
-                        stockPickReport.ProductName = orderItem.Description;
-                        pickReport.Products.Add(stockPickReport);
-                    }
-                    stockPickReports.Add(pickReport);
-                }
-            }
-            return stockPickReports.Where(x => x.SaleOrderNumber > 0).OrderBy(x => x.SaleOrderId).ToList();
         }
 
         private async Task getAllTheContentInThePackage(List<OrderOverview> overviewPackageContents, int actualId, List<OrderOverview> allChildren)
