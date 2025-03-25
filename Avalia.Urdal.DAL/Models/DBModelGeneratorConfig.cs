@@ -2565,6 +2565,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string GeneratedCode { get; set; }
         public virtual long? ShopifyId { get; set; }
         public virtual int? OrderChecklistId { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>
@@ -3624,6 +3625,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CheckListRowId { get; set; }
         public virtual int? OfferChecklistId { get; set; }
         public virtual string ProductNumber { get; set; }
+        public virtual string GeneratedCode { get; set; }
     }
 
     /// <summary>
@@ -5439,6 +5441,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual string Columns { get; set; }
         public virtual bool? LockedField { get; set; }
+        public virtual bool? CanRelateEquipment { get; set; }
     }
 
     /// <summary>
@@ -8428,6 +8431,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? CurrentIndex { get; set; }
         public virtual int? ContractPercentage { get; set; }
         public virtual string OrderDescription { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
     }
 
     /// <summary>

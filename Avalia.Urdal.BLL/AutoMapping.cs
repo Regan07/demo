@@ -106,6 +106,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<StockPickReport, StockPickReportForMail>();
             CreateMap<StockPickReportProduct, StockPickReportForMail>();
             CreateMap<DigiQuipActionCreateModel, DigiQuipAction>();
+            CreateMap<DigiQuipAssetWithIdentifiers, DigiQuipAsset>();
             CreateMap<Product, ProductWithWorkflowWIN>();
 
             CreateMap<Product, ProductPrintWithMeta>();

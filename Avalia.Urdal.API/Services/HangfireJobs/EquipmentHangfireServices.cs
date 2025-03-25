@@ -24,6 +24,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
 using Spire.Xls;
+using System.Threading;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -2312,8 +2313,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 return;
             }
             IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => string.IsNullOrEmpty(x.DigiQuipId));
-            var allEquipmentIds = allEquipments.Select(x => x.Id).ToList();
+            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode) 
+                                                                                                                            && (x.SensorId == null || !string.IsNullOrEmpty(x.IntegrationErrorMessage)));
+            var allEquipmentIds = allEquipments.Where(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.Length == 7).Select(x => x.Id).ToList();
             // Process 10 items at a time
             int chunkSize = 10;
             for (int i = 0; i < allEquipmentIds.Count; i += chunkSize)
@@ -2322,6 +2324,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var currentIds = allEquipmentIds.GetRange(i, Math.Min(chunkSize, allEquipmentIds.Count - i));
 
                 await SyncEquipmentsToErp(dbName, currentIds);
+
+                Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
             }
         }
 
@@ -2426,7 +2430,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 {
                                     equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
                                     await _equipmentsRepository.Update(equipment);
-                                    throw;
                                 }
                             }
                         }
@@ -2463,6 +2466,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices);
 
+                    int count = 0;
                     foreach (var equipment in allEquipments)
                     {
                         try
@@ -2479,11 +2483,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             }
 
                             await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                            count++;
                         }
                         catch (Exception ex)
                         {
                             equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
                             await _equipmentsRepository.Update(equipment);
+                        }
+                        if (count % 3 == 0)
+                        {
+                            Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
                         }
                     }
                 }

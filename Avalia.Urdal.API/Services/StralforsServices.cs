@@ -5,12 +5,14 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Hangfire.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -103,6 +105,7 @@ namespace Avalia.Urdal.API.Services
 
                 string actionId = config.ActionId;
                 Boolean isTest = config.isTest;
+                string swiftCode = config.SwiftCode;
                 string url = $"outputmanagement/apiomni/v1/invoices{(isTest ? "/true" : "")}";
 
                 string nameSpace = string.Empty;
@@ -176,7 +179,7 @@ namespace Avalia.Urdal.API.Services
                     rootNode = "Invoice";
                     typeCode = "InvoiceTypeCode";
                     typeCodeValue = "380";
-                    paymentCode = "31";
+                    paymentCode = "30";
                 }
                 else if (invoiceParams.Type == 2)
                 {
@@ -501,20 +504,20 @@ namespace Avalia.Urdal.API.Services
                 {
                     Id = new StralforsId()
                     {
-                        SchemeId = "IBAN",
+                        SchemeId = "BBAN",
                         Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Replace(" ", "") : null
                     },
-                    FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new StralforsFinancialInstitutionBranch()
+                    FinancialInstitutionBranch = new StralforsFinancialInstitutionBranch()
                     {
                         FinancialInstitution = new StralforsFinancialInstitution()
                         {
                             Id = new StralforsId()
                             {
                                 SchemeId = "BIC",
-                                Value = commonSettingForInvoiceDetail.Financial_Institution_Branch ?? null
+                                Value = swiftCode
                             }
                         }
-                    } : null,
+                    },
                 };
 
                 //StralforsPaymentMean pm2 = new StralforsPaymentMean();
@@ -555,7 +558,7 @@ namespace Avalia.Urdal.API.Services
                     var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
                     StralforsTaxAmount ta = new StralforsTaxAmount();
                     ta.CurrencyId = currency;
-                    ta.Value = getInvoice.GetInvoiceMVA.Value;
+                    ta.Value = Math.Abs(getInvoice.GetInvoiceMVA.Value);
 
                     List<StralforsTaxSubtotal> lts = new List<StralforsTaxSubtotal>();
                     foreach (var taxTag in getGroupedProducts)
@@ -570,8 +573,8 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         StralforsTaxSubtotal ts = new StralforsTaxSubtotal();
-                        ts.TaxableAmount = new StralforsTaxableAmount() { CurrencyId = currency, Value = getPrice };
-                        ts.TaxAmount = new StralforsTaxAmount() { CurrencyId = currency, Value = (decimal)getMVAAmount };
+                        ts.TaxableAmount = new StralforsTaxableAmount() { CurrencyId = currency, Value = Math.Abs(getPrice) };
+                        ts.TaxAmount = new StralforsTaxAmount() { CurrencyId = currency, Value = Math.Abs((decimal)getMVAAmount) };
                         ts.TaxCategory = new StralforsTaxCategory()
                         {
                             Id = taxCode,
@@ -589,14 +592,14 @@ namespace Avalia.Urdal.API.Services
 
                 // LegalMonetaryTotal
                 StralforsLegalMonetaryTotal lmt = new StralforsLegalMonetaryTotal();
-                lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = sumExVat };
-                lmt.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = sumExVat };
-                lmt.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = getTotalAmount };
+                lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
+                lmt.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
+                lmt.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(getTotalAmount) };
                 lmt.AllowanceTotalAmount = new StralforsAllowanceTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.ChargeTotalAmount = new StralforsChargeTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.PrepaidAmount = new StralforsPrepaidAmount() { CurrencyId = currency, Value = 0 };
-                lmt.PayableRoundingAmount = new StralforsPayableRoundingAmount() { CurrencyId = currency, Value = roundValue };
-                lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = totalSumRoundedValue };
+                lmt.PayableRoundingAmount = new StralforsPayableRoundingAmount() { CurrencyId = currency, Value = Math.Abs(roundValue) };
+                lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = Math.Abs(totalSumRoundedValue) };
                 invoice.LegalMonetaryTotal = lmt;
 
                 // InvoiceLineItems
@@ -640,14 +643,14 @@ namespace Avalia.Urdal.API.Services
                     line.InvoicedQuantity = new StralforsInvoicedQuantity()
                     {
                         UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK",
-                        Value = (decimal)invoiceItem.Qty
+                        Value = Math.Abs((decimal)invoiceItem.Qty)
                     };
-                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = (decimal)invoiceItem.Sum_Ex_Vat };
+                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = Math.Abs((decimal)invoiceItem.Sum_Ex_Vat) };
                     line.Item = new StralforsItem()
                     {
                         Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments : null,
                         Name = invoiceItem.ProductDescription.Trim(),
-                        SellersItemIdentification = new StralforsSellersItemIdentification() { id = invoiceItem.Number },
+                        SellersItemIdentification = invoiceItem.Number != null ? new StralforsSellersItemIdentification() { id = invoiceItem.Number } : null,
                         ClassifiedTaxCategory = new StralforsClassifiedTaxCategory()
                         {
                             Id = taxCode,
@@ -709,6 +712,10 @@ namespace Avalia.Urdal.API.Services
                 document.DocumentHeader = documentHeader;
                 document.Invoice = invoice;
                 root.Document = document;
+
+                // Create file for reference
+                var jsonData = JsonConvert.SerializeObject(root);
+                CreateJsonFile(getInvoice.InvoiceEHF.Number, jsonData);
 
                 StralforsResponse response = await MakeAPIRequest("POST", $"{url}", root);
                 if (!response.Status)
@@ -1017,6 +1024,33 @@ namespace Avalia.Urdal.API.Services
                 return (TProperty)propertyInfo.GetValue(obj);
             }
             return default;
+        }
+
+        private void CreateJsonFile(string invoiceNumber, string data)
+        {
+            var domain = _authServices.GetDomain();
+            var jsonPath = $"{_configuration["FilesStorageLocation"]}StralforsInvoiceJSON/{_authServices.GetDomain()}/";
+            string fileName = $"{invoiceNumber}.txt";
+
+            if (!Directory.Exists(jsonPath))
+            {
+                Directory.CreateDirectory(jsonPath);
+            }
+            jsonPath = jsonPath + fileName;
+
+            if (System.IO.File.Exists(jsonPath))
+            {
+                System.IO.File.Delete(jsonPath);
+            }
+
+            try
+            {
+                File.WriteAllText(jsonPath, data);
+            }
+            catch (Exception ex)
+            {
+                _loggerManager.LogError(ex.ToString());
+            }
         }
     }
 }

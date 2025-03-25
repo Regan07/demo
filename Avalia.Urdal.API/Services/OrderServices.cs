@@ -2511,7 +2511,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(CreateOrderModel model, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0)
         {
             Order obj = JsonConvert.DeserializeObject<Order>(JsonConvert.SerializeObject(model));
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
@@ -2865,7 +2865,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (!pricesWereCopiedFromBuilding && !pricesWereCopiedFromServiceContract)
+            if (!pricesWereCopiedFromBuilding && !pricesWereCopiedFromServiceContract && clonedorder == 0)
             {
                 //quick fix for Blikra's scenario
                 if (newObj.Project_Id > 0)
@@ -2904,7 +2904,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //do auto add products
-            if (!isfrompartialcredit && from_module != "servicecontracts")
+            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0)
             {
                 if (buildingObj == null && building_id != 0)
                 {
@@ -2915,7 +2915,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var equipmentIds = new List<int>();
-            if (equipment_id > 0)
+            if (equipment_id > 0 && clonedorder == 0)
             {
                 equipmentIds.Add(equipment_id);
             }
@@ -2941,7 +2941,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (building_id > 0)
+            if (building_id > 0 && clonedorder == 0)
             {
                 //add orderequipment relation
                 OrderBuilding orderBuilding = new OrderBuilding();
@@ -2965,6 +2965,18 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+            }
+
+            if (clonedorder > 0)
+            {
+                var copyModel = new CopyOrderModel();
+                copyModel.order_ids = new List<int>() { clonedorder };
+                copyModel.copy_products = true;
+                copyModel.copy_equipments = true;
+                copyModel.copy_buildings = true;
+                copyModel.copy_checklists = true;
+
+                await CopyOrder(copyModel, newObj);
             }
 
             //add history
@@ -3049,7 +3061,7 @@ namespace Avalia.Urdal.API.Services
             await SyncOrderResourcePlannings(newObj);
 
             // create default checklists
-            await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
+            if (clonedorder == 0) await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
 
             // sync order in outlook calendar
             await _outlookServices.SyncOrderAsOutlookEvent(newObj);
@@ -3817,7 +3829,7 @@ namespace Avalia.Urdal.API.Services
             return orderOverviewWithPackedModels;
         }
 
-        public async Task CopyOrder(CopyOrderModel model)
+        public async Task CopyOrder(CopyOrderModel model, Order destOrder = null)
         {
             IEnumerable<Order> allOrders = new List<Order>();
             if (model.OrderObj != null)
@@ -3874,7 +3886,17 @@ namespace Avalia.Urdal.API.Services
                     item = await _sharePointFolderServices.SyncOrderCoBuilderFolder(item);
                 }
 
-                var newOrder = await _ordersRepository.Add(item);
+                Order newOrder = null;
+                if (destOrder == null)
+                {
+                    newOrder = await _ordersRepository.Add(item);
+                }
+                else
+                {
+                    newOrder = destOrder;
+
+                }
+
                 if (newOrder != null)
                 {
                     if (model.copy_products)
@@ -5245,10 +5267,11 @@ namespace Avalia.Urdal.API.Services
                     orderStates = orderStates.Where(x => x.userid != 0).ToList();
                     foreach (var orderState in orderStates)
                     {
+                        if (orderState.state == 0) orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING; 
                         participants_status.Add(new OrderStateModel()
                         {
                             userid = orderState.userid,
-                            state = (orderState.state == 0 ? 2 : orderState.state)
+                            state = orderState.state
                         });
                     }
                 }
@@ -5270,7 +5293,7 @@ namespace Avalia.Urdal.API.Services
                 var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
                 if (orderState.userid != 0)
                 {
-                    if (orderState.state == 0) orderState.state = 2;
+                    if (orderState.state == 0) orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     order.Responsible_Status = JsonConvert.SerializeObject(orderState);
                 }
                 else
@@ -5280,6 +5303,57 @@ namespace Avalia.Urdal.API.Services
             }
 
             return order;
+        }
+
+
+        public bool CheckIsResponsibleOrParticipantModified(Order oldOrder, Order newObj)
+        {
+            oldOrder = validateOrderParticipantAndResponsible(oldOrder);
+            newObj = validateOrderParticipantAndResponsible(newObj);
+
+            bool isResponsibleModified = IsResponsibleStatusModified(oldOrder.Responsible_Status, newObj.Responsible_Status);
+            bool isParticipantModified = IsParticipantStatusModified(oldOrder.Participant_Status, newObj.Participant_Status);
+
+            return isResponsibleModified || isParticipantModified;
+        }
+
+        // Method to check if Responsible Status is modified
+        public bool IsResponsibleStatusModified(string oldStatus, string newStatus)
+        {
+            var oldResponsible = !string.IsNullOrEmpty(oldStatus) ? JsonConvert.DeserializeObject<OrderStateModel>(oldStatus) : null;
+            var newResponsible = !string.IsNullOrEmpty(newStatus) ? JsonConvert.DeserializeObject<OrderStateModel>(newStatus) : null;
+
+            return (oldResponsible == null && newResponsible != null) ||
+                   (oldResponsible != null && newResponsible == null) ||
+                   (oldResponsible != null && newResponsible != null &&
+                    (oldResponsible.userid != newResponsible.userid || oldResponsible.state != newResponsible.state));
+        }
+
+        // Method to check if Participant Status is modified
+        public bool IsParticipantStatusModified(string oldStatus, string newStatus)
+        {
+            var oldParticipants = !string.IsNullOrEmpty(oldStatus) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(oldStatus) : null;
+            var newParticipants = !string.IsNullOrEmpty(newStatus) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(newStatus) : null;
+
+            if ((oldParticipants == null && newParticipants != null) ||
+                (oldParticipants != null && newParticipants == null))
+            {
+                return true;
+            }
+
+            if (oldParticipants != null && newParticipants != null)
+            {
+                return oldParticipants.Count != newParticipants.Count ||
+                       !oldParticipants.All(op => newParticipants.Any(np => CompareOrderStateModels(op, np)));
+            }
+
+            return false;
+        }
+
+        // Private method to compare two OrderStateModel objects
+        private bool CompareOrderStateModels(OrderStateModel x, OrderStateModel y)
+        {
+            return x != null && y != null && x.userid == y.userid && x.state == y.state;
         }
 
         public async Task CreateDefaultChecklistsForOrders(List<Order> orders)

@@ -71,15 +71,14 @@ namespace Avalia.Urdal.API
                 options.Providers.Add<GzipCompressionProvider>();
             });
 
-            //CORS
+            // CORS
             services.AddCors(options =>
             {
                 options.AddPolicy("CORS",
-                     builder => builder.WithOrigins("http://localhost:8080", "digitool.no", "novapdigital.no")
+                     builder => builder.WithOrigins(Configuration["WebUrl"].TrimEnd('/'), Configuration["PwaUrl"].TrimEnd('/'), "digitool.no", "novapdigital.no")
                     .AllowAnyMethod()
-                    .AllowCredentials()
-                    .SetIsOriginAllowed((host) => true)
-                    .AllowAnyHeader());
+                    .AllowAnyHeader()
+                    .AllowCredentials());
             });
 
             services.Configure<FormOptions>(options =>
@@ -295,8 +294,8 @@ namespace Avalia.Urdal.API
 
 
             app.UseHttpsRedirection();
-            app.UseRouting();
             app.UseCors("CORS");
+            app.UseRouting();
             app.UseMiddleware<QueryTokenMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();
