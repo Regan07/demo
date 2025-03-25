@@ -2561,6 +2561,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string GeneratedCode { get; set; }
         public virtual long? ShopifyId { get; set; }
         public virtual int? OrderChecklistId { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>
@@ -3321,6 +3322,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? SyncedOn { get; set; }
         public virtual decimal? AmountInCurrency { get; set; }
         public virtual string CurrencyCode { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 
     /// <summary>

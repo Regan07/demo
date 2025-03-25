@@ -860,14 +860,15 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (item.IsPackage == true)
                         {
-                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-                            if(allOverviewRecords == null)
+                            var allOverviewRecords = existingItems;
+                            if (allOverviewRecords == null)
                             {
                                 allOverviewRecords = new List<OrderOverview>();
                             }
                             // update order index for rest of the rows!
                             await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
                         }
+
 
                         await _dBRepository.Update(item);
 

@@ -1312,14 +1312,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ToDo> tasksRepository,
-            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
             int id, OrderWithBudgetEmployeeModel order, bool isfromequipmentrental,
             bool updateSettingIfCustomerChanged)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var oldObjClone = CommonHelper.Clone(obj);
+                var oldOrder = CommonHelper.Clone(obj);
 
                 var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
                 var oldProjectId = obj.Project_Id;
@@ -1441,7 +1440,7 @@ namespace Avalia.Urdal.API.Controllers
                 var systemObj = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool orderStatusFollowsResponsibleStatus = systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true;
 
-                newObj = await udpateMainStatusByParticipantOrResponsible(newObj, orderStatusFollowsResponsibleStatus);
+                newObj = await udpateMainStatusByParticipantOrResponsible(oldOrder, newObj, orderStatusFollowsResponsibleStatus);
 
                 if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                 {
@@ -1512,13 +1511,13 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (oldObjClone.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
+                if (oldOrder.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
                 {
                     var dbName = _authServices.GetDbName();
                     await _notificationHangfireServices.CreateJobForBankGuaranteeReminder(dbName, newObjClone.Id);
                 }
 
-                await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE, oldObjClone);
+                await _orderServices.SendOrderNotificationFromSmsSetting(newObj, Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE, oldOrder);
 
                 // sync order in outlook calendar
                 await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
@@ -1531,13 +1530,21 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<Order> udpateMainStatusByParticipantOrResponsible(Order newObj, bool orderStatusFollowsResponsibleStatus)
+        
+
+        private async Task<Order> udpateMainStatusByParticipantOrResponsible(Order oldOrder, Order newObj, bool orderStatusFollowsResponsibleStatus)
         {
+            oldOrder = _orderServices.validateOrderParticipantAndResponsible(oldOrder);
+            newObj = _orderServices.validateOrderParticipantAndResponsible(newObj);
+
+            var responisbleOrParicipantModified = _orderServices.CheckIsResponsibleOrParticipantModified(oldOrder, newObj);
+            var responisbleModified = _orderServices.IsResponsibleStatusModified(oldOrder.Responsible_Status, newObj.Responsible_Status);
+
             var responsibleStatus = !string.IsNullOrEmpty(newObj.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status) : null;
             var participantStatus = !string.IsNullOrEmpty(newObj.Participant_Status) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status) : null;
 
             //check for response/participant status and set status to completed
-            if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING)
+            if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING && responisbleOrParicipantModified)
             {
                 bool responsibleOrParticipantIsSet = false;
                 int state = Constants.CUSTOMER_ORDER_STATUS_COMPLETED;
@@ -1594,7 +1601,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             // when UpdateOrderStatusByResponsibleStatus is enabled and if the responsible status is completed, just complete the order
-            if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0 && orderStatusFollowsResponsibleStatus)
+            if (responsibleStatus != null && responsibleStatus.userid != 0 && responsibleStatus.state != 0 && orderStatusFollowsResponsibleStatus && responisbleModified)
             {
                 newObj.Status = responsibleStatus.state;
             }
@@ -1742,7 +1749,7 @@ namespace Avalia.Urdal.API.Controllers
             var order = await _dBRepository.GetById(id);
             if (order != null)
             {
-                Order newObj = new Order();
+                var oldOrder = CommonHelper.Clone(order);
                 var responsibleStatus = !string.IsNullOrEmpty(order.Responsible_Status) ? JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status) : null;
                 var participantStatus = !string.IsNullOrEmpty(order.Participant_Status) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status) : null;
 
@@ -1757,7 +1764,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     order.Participant_Status = JsonConvert.SerializeObject(participantStatus);
                     order = _orderServices.validateOrderParticipantAndResponsible(order);
-                    newObj = await _dBRepository.Update(order);
+                    order = await _dBRepository.Update(order);
                 }
 
                 if (type == "responsible" && responsibleStatus != null)
@@ -1769,17 +1776,15 @@ namespace Avalia.Urdal.API.Controllers
                         order.Responsible_Status = JsonConvert.SerializeObject(responsibleStatus);
                     }
                     order = _orderServices.validateOrderParticipantAndResponsible(order);
-                    newObj = await _dBRepository.Update(order);
+                    order = await _dBRepository.Update(order);
                     //newObj = await updateOrderStatus(order, status, systemObj);
                 }
-
-                var oldOrder = CommonHelper.Clone(order);
                 //check for response/participant status and set status to completed
                 var systemObj = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool orderStatusFollowsResponsibleStatus = systemObj != null && systemObj.OrderStatusFollowsResponsibleStatus == true;
-                newObj = await udpateMainStatusByParticipantOrResponsible(newObj, orderStatusFollowsResponsibleStatus);
+                order = await udpateMainStatusByParticipantOrResponsible(oldOrder, order, orderStatusFollowsResponsibleStatus);
 
-                return newObj;
+                return order;
             }
             else
             {
@@ -1791,6 +1796,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (order != null)
             {
+                var oldOrder = CommonHelper.Clone(order);
                 order.Status = status;
 
                 order = _orderServices.validateOrderParticipantAndResponsible(order);
@@ -1806,8 +1812,6 @@ namespace Avalia.Urdal.API.Controllers
                     order.CompletedBy = userId;
                     order.CompletedOn = DateTime.Now;
                 }
-
-                var oldOrder = CommonHelper.Clone(order);
 
                 var newObj = await _dBRepository.Update(order);
 
@@ -1830,7 +1834,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                newObj = await udpateMainStatusByParticipantOrResponsible(newObj, orderStatusFollowsResponsibleStatus);
+                newObj = await udpateMainStatusByParticipantOrResponsible(oldOrder, newObj, orderStatusFollowsResponsibleStatus);
 
                 if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)
                 {

@@ -495,21 +495,24 @@ namespace Avalia.Urdal.API.Controllers
                         var userObj = await userRepository.GetById(obj.Updated_By ?? 0);
 
                         //add to orderoverview
-                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id);
-                        foreach (var drainFillObj in drainFillObjs)
+                        if (newObj.IncludeFillAndDrain == true)
                         {
-                            if (drainFillObj != null && newObj.Order_Id != null)
+                            var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id);
+                            foreach (var drainFillObj in drainFillObjs)
                             {
-                                if (userObj == null)
+                                if (drainFillObj != null && newObj.Order_Id != null)
                                 {
-                                    userObj = new User();
-                                }
-                                // Drain and fill!
-                                var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
-                                decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
+                                    if (userObj == null)
+                                    {
+                                        userObj = new User();
+                                    }
+                                    // Drain and fill!
+                                    var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
+                                    decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
 
-                                var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
-                                await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == newObj.Order_Id);
+                                    await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj, fixedSalePriceItems);
+                                }
                             }
                         }
 
