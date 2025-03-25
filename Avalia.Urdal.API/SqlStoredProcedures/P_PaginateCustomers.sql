@@ -178,6 +178,7 @@ BEGIN
         SELECT  Customer.*,
 		CustomerLastNote.CreatedOn As LastNoteAddedAt,
         U.Name as ResponsibleName,
+        priority.Name as PriorityName,
         secondaryResponsible.Name as SecondaryResponsibleName,
 		IIF(((DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date]))) >  CAST(GETDATE() AS Date)),
 			 (DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date]))),
@@ -203,6 +204,7 @@ BEGIN
 		LEFT JOIN #NextAppointments as lad ON lad.CustomerId = Customer.Id
         LEFT JOIN [dbo].[User] AS U ON Customer.ResponsibleId = U.Id
 		LEFT JOIN [dbo].[User] AS secondaryResponsible ON Customer.SecondaryResponsibleId = secondaryResponsible.Id
+		LEFT JOIN [dbo].CustomerPriority AS priority ON Customer.Priority = priority.Id
 		LEFT JOIN #UpcomingAppointments as UpcomingAppointment ON UpcomingAppointment.CustomerId = Customer.Id
 		LEFT JOIN (SELECT Note.CustomerId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.CustomerId) AS CustomerLastNote ON Customer.Id = CustomerLastNote.CustomerId
 		        ' + @CommonSearchQuery + '
