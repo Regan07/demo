@@ -10,7 +10,7 @@
     <WebStackScaffolding_LayoutPageFile />
     <WebStackScaffolding_IsAsyncSelected>False</WebStackScaffolding_IsAsyncSelected>
     <ActiveDebugProfile>Avalia.Urdal.API</ActiveDebugProfile>
-    <NameOfLastUsedPublishProfile>C:\tfs\UrdalAPI\Avalia.Urdal.API\Properties\PublishProfiles\FolderProfile9.pubxml</NameOfLastUsedPublishProfile>
+    <NameOfLastUsedPublishProfile>C:\tfs\UrdalAPI\.github\workflows\novapdigital_live.yml</NameOfLastUsedPublishProfile>
     <ShowAllFiles>true</ShowAllFiles>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
