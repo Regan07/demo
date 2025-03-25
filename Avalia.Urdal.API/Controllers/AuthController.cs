@@ -204,7 +204,6 @@ namespace Avalia.Urdal.API.Controllers
                 SameSite = (SameSiteMode)_cookieConfiguration.SameSite, // Prevent CSRF attacks
                 Expires = DateTime.UtcNow.AddDays(6), // Set expiration
                 Path = "/",
-                Domain = Request.Host.Host
             };
             return cookieOptions;
         }
