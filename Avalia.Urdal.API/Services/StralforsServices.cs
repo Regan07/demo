@@ -198,7 +198,9 @@ namespace Avalia.Urdal.API.Services
 
                 var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(getInvoice.InvoiceEHF.DontDoTotalRounding, getTotalAmount);
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                totalSumRoundedValue = Math.Round(totalSumRoundedValue, 2, MidpointRounding.AwayFromZero);
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                roundValue = Math.Round(roundValue, 2, MidpointRounding.AwayFromZero);
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : null, systemConfig);
@@ -564,7 +566,9 @@ namespace Avalia.Urdal.API.Services
                     foreach (var taxTag in getGroupedProducts)
                     {
                         var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
+                        getPrice = Math.Round((decimal)getPrice, 2, MidpointRounding.AwayFromZero);
                         var getMVAAmount = (getPrice * taxTag.Key) / 100;
+                        getMVAAmount = Math.Round((decimal)getMVAAmount, 2, MidpointRounding.AwayFromZero);
 
                         string taxCode = "S";
                         if (taxTag.Key == 0)
@@ -629,9 +633,15 @@ namespace Avalia.Urdal.API.Services
                 IEnumerable<InvoiceItemEHF> invoiceItems = getInvoice.ListOfInvoiceItemEHF.ToList();
                 foreach (var invoiceItem in invoiceItems)
                 {
+                    var lineSumExVat = invoiceItem.Sum_Ex_Vat.Value;
+                    lineSumExVat = Math.Round(lineSumExVat, 2, MidpointRounding.AwayFromZero);
+                    var lineQty = invoiceItem.Qty ?? 0;
+                    lineQty = Math.Round(lineQty, 2, MidpointRounding.AwayFromZero);
                     var vat = invoiceItem.Vat ?? 0;
                     var getPrice = (decimal)invoiceItem.Sum_Ex_Vat;
                     var getMVAAmount = (getPrice * vat) / 100;
+                    var lineIncVat = getPrice + getMVAAmount;
+                    lineIncVat = Math.Round(lineIncVat, 2, MidpointRounding.AwayFromZero);
                     string taxCode = "S";
                     if (vat == 0)
                     {
@@ -664,11 +674,11 @@ namespace Avalia.Urdal.API.Services
                     };
                     line.Price = new StralforsPrice()
                     {
-                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(invoiceItem.Sum_Ex_Vat.Value) },
-                        BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(invoiceItem.Qty ?? 0), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
+                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(lineSumExVat) },
+                        BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(lineQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
                     };
-                    line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(invoiceItem.Sum_Ex_Vat.Value) };
-                    line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(getPrice + getMVAAmount) };
+                    line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(lineSumExVat) };
+                    line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(lineIncVat) };
                     lineItems.Add(line);
                     count++;
                 }
