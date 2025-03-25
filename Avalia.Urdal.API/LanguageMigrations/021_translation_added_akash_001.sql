@@ -45,3 +45,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'vatnr2', N'VAT-No', N'MVA-No.', N'VAT-No', N'Momsnr.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'canRelateEquipment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'canRelateEquipment', N'Can relate to equipment', N'Can relate to equipment', N'Can relate to equipment', N'Can relate to equipment')
+END;
