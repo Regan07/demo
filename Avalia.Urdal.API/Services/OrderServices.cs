@@ -4176,6 +4176,7 @@ namespace Avalia.Urdal.API.Services
             neworderOverview.ShopifyFulFillmentOrderId = null;
             neworderOverview.ShopifyFulfillmentOrderLineItemId = null;
             neworderOverview.CommercialInvoiceId = null;
+            neworderOverview.NotifiedUserForPicking = null;
             return neworderOverview;
         }
 
