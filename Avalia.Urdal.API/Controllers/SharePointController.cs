@@ -189,11 +189,25 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("get_subfolder_items/{id}")]
-        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(string id, string sortColumn, string sortOrder, bool fromCustomerPortal)
+        public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(
+            [FromBody] SharePointParentIds sharePointParentIds,
+            [FromServices] IDBRepository<OpenDocument> orderDocupmentRepository,
+            string id, string sortColumn, string sortOrder, bool fromCustomerPortal)
         {
-            return await _sharePointGraphServices.GetFolderItems(id, sortColumn, sortOrder, fromCustomerPortal);
+            var sharepointIds = new List<string>();
+            if (sharePointParentIds != null && sharePointParentIds.ParentIds != null && sharePointParentIds.ParentIds.Any())
+            {
+                sharepointIds.AddRange(sharePointParentIds.ParentIds);
+                sharepointIds.Add(id);
+            }
+
+            var openDocuments = await orderDocupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInCustomerPortal == true);
+            var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
+            var accessToParent = sharepointIds != null && sharepointIds.Any(id => openDocumentSharepointIds.Contains(id));
+
+            return await _sharePointGraphServices.GetFolderItems(id, sortColumn, sortOrder, fromCustomerPortal, accessToParent);
         }
 
         [HttpGet]
