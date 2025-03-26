@@ -1,11 +1,12 @@
 ﻿CREATE TABLE [dbo].[ShiftSetting](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
 	[Name] [varchar](255) NOT NULL,
-	[IsActive] [bit] NULL,
+	[IsActive] [bit] NOT NULL DEFAULT 1,
 	[IsDefault] [bit] NULL,
-	[Locked] [bit] NULL,
-	[From] [varchar](255) NULL,
-	[To] [varchar](255) NULL,
+	[IsLocked] [bit] NOT NULL DEFAULT 1,
+	[IsPreviousDayLocked] [bit] NOT NULL DEFAULT 1,
+	[From] [varchar](255),
+	[To] [varchar](255),
  CONSTRAINT [PK_ShiftSetting] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC

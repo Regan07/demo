@@ -627,6 +627,58 @@ namespace Avalia.Urdal.API.Controllers
             logger.LogInfo("gps data : " + JsonConvert.SerializeObject(Request.Form.AsList()));
 
             return true;
-        } 
+        }
+
+        [HttpGet]
+        [Route("get_all_shift/{domain}/{secret}")]
+        public async Task<ActionResult<List<ShiftSetting>>> Get(
+            [FromServices] IConfiguration configuration,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            string domain, string secret
+        )
+        {
+            if (secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<DAL.Models.ShiftSetting> shiftSettingRepo = new DBRepository<DAL.Models.ShiftSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var results = await shiftSettingRepo.GetAll();
+            return results.OrderBy(x => x.Name).ToList();
+        }
+
+        [HttpPost]
+        [Route("saverecord/{domain}/{secret}")]
+        public async Task<ActionResult<DAL.Models.ChecklistReading>> Get(
+        [FromServices] IConfiguration configuration,
+        [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+        string domain, string secret, ChecklistReading payload
+        )
+        {
+            if (secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<DAL.Models.ChecklistReading> checklistReadingRepo = new DBRepository<DAL.Models.ChecklistReading>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var results = await checklistReadingRepo.Add(payload);
+            return results;
+        }
+
+
+        [HttpPost]
+        [Route("get_previous_entry/{shiftid}/{checkpointid}")]
+        public async Task<ActionResult<ChecklistReading>> GetLastMonthReadingRecord(
+            [FromServices] IConfiguration configuration,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            OpenApiAuthorizationModel model, int shiftid, string checkpointid
+        )
+        {
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<DAL.Models.ChecklistReading> checklistReadingRepo = new DBRepository<DAL.Models.ChecklistReading>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var results = await checklistReadingRepo.GetMultiple(x => x.ShiftId == shiftid && x.CheckpointId == checkpointid);
+            return results.OrderByDescending(x => x.CreatedAt).ToList().FirstOrDefault();
+        }
     }
 }

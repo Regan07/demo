@@ -1228,7 +1228,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
-        public virtual bool? Locked { get; set; }
+        public virtual bool IsLocked { get; set; }
+        public virtual bool IsPreviousDayLocked { get; set; }
         public virtual string From { get; set; }
         public virtual string To { get; set; }
     }
@@ -8959,5 +8960,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductStockHistoryId { get; set; }
         public virtual decimal Qty { get; set; }
         public virtual decimal CostPrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChecklistReading table.
+    /// </summary>
+    [Table("ChecklistReading", Schema = "dbo")]
+    public partial class ChecklistReading
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Module { get; set; }
+        public virtual int ShiftId { get; set; }
+        public virtual int ChecklistId  { get; set; }
+        public virtual string CheckpointId { get; set; }
+        public virtual DateTime CreatedAt { get; set; }
+        public virtual decimal ReadingValue { get; set; }
     }
 }
