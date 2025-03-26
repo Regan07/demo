@@ -512,13 +512,24 @@ namespace Avalia.Urdal.API.Services
                 {
                     getAllOrders = getAllOrders.Where(x => x.Status != null && request.Status.Contains((int)x.Status));
                 }
-                if (request.StartDate != null)
+
+                if (request.StartDateFrom != null)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On >= request.StartDate);
+                    getAllOrders = getAllOrders.Where(x => x.StartDate != null && x.StartDate >= request.StartDateFrom);
                 }
-                if (request.EndDate != null)
+                if (request.StartDateTo != null)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On <= request.EndDate);
+                    getAllOrders = getAllOrders.Where(x => x.StartDate != null && x.StartDate <= request.StartDateTo);
+                }
+
+                //
+                if (request.CreatedDateFrom != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On >= request.CreatedDateFrom);
+                }
+                if (request.CreatedDateTo != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On <= request.CreatedDateTo);
                 }
 
                 //if orderitem date filters are applied, apply the same filters on the orders as well, only then they wont be shown without any orderlines, refer comments#4 on #22910
