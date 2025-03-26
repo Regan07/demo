@@ -53,7 +53,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs
         public async Task AvailableStockNotificationViaHangfire()
         {
             IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
-            List<string> allowedTenants = new List<string>() { "processdrive", "processdrive_com", "avalia_no", "scanliftmaskin_no" };
+            List<string> allowedTenants = new List<string>() { "processdrive", "processdrive_com", "avalia_no", "scanliftmaskin_no", "nosoas_no" };
 
             var allTenants = await adminDBRepository.GetMultiple(x => allowedTenants.Contains(x.Domain));
 
