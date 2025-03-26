@@ -174,7 +174,14 @@ namespace Avalia.Urdal.API.Services
                     var azurePathsWithoutSlash = items.Select(x => $"{parentFolderPAthWithOutStartSlash}/{x.Name}").ToList();
 
                     var azurePaths = items.Select(x => $"{parentFolderPAth}/{x.Name}").ToList();
+                    var parentPaths = GetPathSegments(path);
+                    if (parentPaths != null && parentPaths.Any())
+                    {
+                        azurePaths.AddRange(parentPaths);
+                    }
+
                     var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && azurePaths.Contains(x.AzurePath));
+                    var openDocumentPaths = openDocuments.Select(x => x.AzurePath);
 
                     // offer documents saved w/o starting slashes
                     var autoAddToOfferDocuments = await _productOfferAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference)
@@ -209,6 +216,9 @@ namespace Avalia.Urdal.API.Services
                             PermissionKey = item.PermissionKey
                         };
 
+
+                        
+
                         var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
                         if (openDocumentObj != null)
                         {
@@ -227,11 +237,16 @@ namespace Avalia.Urdal.API.Services
                         folderItems.Add(folderItem);
                     }
 
+                    var accessToParent = parentPaths != null && parentPaths.Any(path => openDocumentPaths.Contains(path));
 
-                    if (_authServices.IsCustomerUser())
+                    if (!accessToParent)
                     {
-                        folderItems = folderItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                        if (_authServices.IsCustomerUser())
+                        {
+                            folderItems = folderItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                        }
                     }
+
 
                     var documentIds = folderItems.Select(x => x.Id).ToList();
 
@@ -267,6 +282,21 @@ namespace Avalia.Urdal.API.Services
             {
                 return null;
             }
+        }
+
+        public List<string> GetPathSegments(string path)
+        {
+            var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            List<string> result = new List<string>();
+
+            string currentPath = "";
+            foreach (var part in parts)
+            {
+                currentPath += "/" + part;
+                result.Add(currentPath);
+            }
+
+            return result;
         }
 
         public async Task<List<ShareFileItem>> GetChildrenDocuments(string path)

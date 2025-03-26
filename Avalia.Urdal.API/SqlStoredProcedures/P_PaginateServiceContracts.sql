@@ -22,7 +22,9 @@
     @dateto NVARCHAR(50),
     @lastorderdatecolumn int,
     @lastorderstartdatefrom NVARCHAR(50),
-    @lastorderstartdateto NVARCHAR(50)
+    @lastorderstartdateto NVARCHAR(50),
+    @createdonfrom NVARCHAR(50),
+    @createdonto NVARCHAR(50)
 AS  
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -100,6 +102,7 @@ BEGIN
             -- AND (@monthids = '' OR (SELECT COUNT(T1.value) FROM OPENJSON(@monthids) AS T1 JOIN OPENJSON([ServiceContract].Months) AS T2 ON T2.value = T1.value) > 0)
             AND ((@datefrom = '1950-01-01 00:00:00' AND @dateto = '9999-01-01 00:00:00') OR ([ServiceContract].StartDate >= CONVERT(DATETIME, @datefrom, 102) AND [ServiceContract].StartDate <= CONVERT(DATETIME, @dateto, 102)))
             AND ((@lastorderstartdatefrom = '1950-01-01 00:00:00' AND @lastorderstartdateto = '9999-01-01 00:00:00') OR (LastOrder.LastOrderDate >= CONVERT(DATETIME, @lastorderstartdatefrom, 102) AND LastOrder.LastOrderDate <= CONVERT(DATETIME, @lastorderstartdateto, 102)))
+            AND ((@createdonfrom = '1950-01-01 00:00:00' AND @createdonto = '9999-01-01 00:00:00') OR ([ServiceContract].CreatedOn >= CONVERT(DATETIME, @createdonfrom, 102) AND [ServiceContract].CreatedOn <= CONVERT(DATETIME, @createdonto, 102)))
     )
     SELECT 
 		*,
@@ -140,7 +143,9 @@ BEGIN
     CASE WHEN @sortcolumn = 'internalcomment' AND @order = 0 THEN CAST(InternalComment AS VARCHAR(MAX)) END ASC,  
     CASE WHEN @sortcolumn = 'internalcomment' AND @order = 1 THEN CAST(InternalComment AS VARCHAR(MAX)) END DESC,
     CASE WHEN @sortcolumn = 'status' AND @order = 0 THEN Status END ASC,  
-    CASE WHEN @sortcolumn = 'status' AND @order = 1 THEN Status END DESC
+    CASE WHEN @sortcolumn = 'status' AND @order = 1 THEN Status END DESC,
+    CASE WHEN @sortcolumn = 'createdon' AND @order = 0 THEN CreatedOn END ASC,  
+    CASE WHEN @sortcolumn = 'createdon' AND @order = 1 THEN CreatedOn END DESC
     offset @offset rows  
     FETCH NEXT @limit rows only  
 
