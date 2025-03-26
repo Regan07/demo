@@ -57,6 +57,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string EquipmentAreaName { get; set; }
         public string ServiceContractNumber { get; set; }
         public string ServiceContractName { get; set; }
+        public string Number { get; set; }
 
         //
         // public int Total { get; set; }
