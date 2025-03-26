@@ -22,6 +22,8 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
+using Avalia.Urdal.DAL.ViewModels;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -1952,61 +1954,18 @@ namespace Avalia.Urdal.API.Services
             return stateText;
         }
 
-        public async Task<string> ExportOrdersAsXlsx(OrderExportFilter filter)
+        public async Task<string> ExportOrdersAsXlsx(IEnumerable<OrderPaginationModel> orders, string lang)
         {
-            var orderIds = filter.OrderIds;
-            var orders = await _ordersRepository.GetAll();
-            var allOrderStaus = await _orderStatusRepo.GetAll();
-            var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
-            if (filter.CustomerId != 0)
-            {
-                orders = orders.Where(x => x.CustomerId == filter.CustomerId);
-            }
-
-            if (filter.ProjectLeadId != 0)
-            {
-                orders = orders.Where(x => x.ProjectLead_Id == filter.ProjectLeadId);
-            }
-
-            if (filter.ResponsibleId != null && filter.ResponsibleId.Any())
-            {
-                orders = orders.Where(x => filter.ResponsibleId.Contains(x.Responsible_Id ?? 0));
-            }
-
-            if (filter.Status != null && filter.Status.Any())
-            {
-                orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0));
-            }
-
-            if (filter.TypeId != null && filter.TypeId.Any())
-            {
-                orders = orders.Where(x => filter.TypeId.Contains(x.Type_Id ?? 0));
-            }
-
-            if (orderIds != null && orderIds.Any())
-            {
-                orders = orders.Where(x => orderIds.Contains(x.Id));
-            }
-            var _allUsers = await _contactRepository.GetAll();
-
-            //defered Query Execution  
-            var _allOrders1 = from order in orders
-                              join user in _allUsers on order.Contact_Id equals user.Id
-                              into developer_skill_joined
-                              from dev_skill in developer_skill_joined.DefaultIfEmpty()
-                              from skill in _allUsers.Where(var_skill => dev_skill == null ? false : var_skill.Id == dev_skill.Id).DefaultIfEmpty()
-                              select new
-                              {
-                                  Order = order,
-                                  ContactPerson = skill == null ? String.Empty : skill.FirstName + " " + skill.LastName
-                              };
-
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Orders_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {
                 File.Delete(filePath);
             }
+
+            var translations = await _translationRepo.GetAll();
+            var orderStatusList = await GetOrderStatusWithTranslationText();
+
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -2027,7 +1986,16 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Number);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerEmail", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
@@ -2080,9 +2048,8 @@ namespace Avalia.Urdal.API.Services
                 columnIndex++;
 
 
-                foreach (var order1 in _allOrders1)
+                foreach (var order in orders)
                 {
-                    var order = order1.Order;
                     row++;
                     columnIndex = 0;
 
@@ -2090,6 +2057,20 @@ namespace Avalia.Urdal.API.Services
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.CustomerId;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.CustomerName;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.CustomerEmail;
+                    columnIndex++;
+
+                    var customerPhone = string.Empty;
+                    if (!string.IsNullOrEmpty(order.CustomerPhone))
+                    {
+                        customerPhone = $"{(!string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? order.CustomerPhone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE)} {order.CustomerPhone}";
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerPhone;
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Number;
@@ -2107,52 +2088,16 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.StartDate.Value.ToString("dd.MM.yyyy");
                     columnIndex++;
 
-                    var status = string.Empty;
+                    var statusName = string.Empty;
                     if (order.Status != null && order.Status > 0)
                     {
-                        if (order.Status > 7)
+                        var statusObj = orderStatusList.FirstOrDefault(x => x.Status == order.Status);
+                        if (statusObj != null)
                         {
-                            var statusObj = allOrderStaus.FirstOrDefault(x => x.Status == order.Status);
-                            if (statusObj != null)
-                            {
-                                status = statusObj.Name;
-                            }
-                        }
-                        else
-                        {
-                            switch (order.Status)
-                            {
-                                case 1: // toBeAssigned
-                                    status = "toBeAssigned";
-                                    break;
-                                case 2: // onGoing
-                                    status = "onGoing";
-                                    break;
-                                case 3: // completed
-                                    status = "completed";
-                                    break;
-                                case 4: // controlled
-                                    status = "controlled";
-                                    break;
-                                case 5: // invoiced
-                                    status = "invoiced";
-                                    break;
-                                case 6: // onService
-                                    status = "onService";
-                                    break;
-                                case 7: // paused
-                                    status = "paused";
-                                    break;
-                            }
-                            var translationObj = statusTranslations.FirstOrDefault(x => x.Key == status);
-                            if (translationObj != null)
-                            {
-                                status = translationObj.No_Value;
-                            }
+                            statusName = statusObj.Name;
                         }
                     }
-
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusName;
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Category_Id;
@@ -2170,7 +2115,8 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Payment_Term;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order1.ContactPerson;
+                    var contactNameProps = new List<string>() { order.ContactFirstName, order.ContactLastName }.Where(x => !string.IsNullOrEmpty(x));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = string.Join(" ", contactNameProps);
                     columnIndex++;
 
                 }
@@ -2183,9 +2129,8 @@ namespace Avalia.Urdal.API.Services
         public async Task ImportOrders(string filePath, int userId)
         {
             var orders = await extractValuesFromXlsx(filePath);
-            if (orders != null && orders.Count > 0)
+            if (orders != null && orders.Any())
             {
-                // Task.Run(() => importOrders(orders));
                 await importOrders(orders, userId);
             }
         }
@@ -2333,87 +2278,79 @@ namespace Avalia.Urdal.API.Services
                 while (read)
                 {
                     row++;
+                    int columnIndex = 0;
                     var number = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
 
                     if (number > 0)
                     {
                         Order order = new Order();
 
-                        order.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
-                        order.Number = number;
+                        order.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        order.CustomerId = CommonHelper.ParseStringToInt(cells[$"B{row}"].Text);
 
-                        order.Name = cells[$"D{row}"].Text;
+                        order.CustomerId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        order.Description = cells[$"E{row}"].Text;
+                        var customerEmail = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        order.Tasks_Performed = cells[$"F{row}"].Text;
+                        var customerPhone = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        order.StartDate = CommonHelper.ParseStringToDate(cells[$"G{row}"].Text);
+                        order.Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        order.EndDate = CommonHelper.ParseStringToDate(cells[$"H{row}"].Text);
+
+                        order.Name = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        order.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        order.Tasks_Performed = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        order.StartDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        order.EndDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
                         //Status
+                        var statusText = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
                         {
 
-                            var statusText = cells[$"I{row}"].Text;
                             order.Status = 0;
                             if (!string.IsNullOrEmpty(statusText))
                             {
-                                var translationObj = statusTranslations.FirstOrDefault(x => x.No_Value.ToLower() == statusText.ToLower());
-                                if (translationObj != null)
+                                var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
+                                if (statusObj != null)
                                 {
-                                    switch (translationObj.Key)
-                                    {
-                                        case "tobeassigned":  // toBeAssigned
-                                            order.Status = 1;
-                                            break;
-                                        case "ongoing": // onGoing
-                                            order.Status = 2;
-                                            break;
-                                        case "completed": // completed
-                                            order.Status = 3;
-                                            break;
-                                        case "controlled": // controlled
-                                            order.Status = 4;
-                                            break;
-                                        case "invoiced": // invoiced
-                                            order.Status = 5;
-                                            break;
-                                        case "onService": // onService
-                                            order.Status = 6;
-                                            break;
-                                        case "paused": // paused
-                                            order.Status = 7;
-                                            break;
-                                    }
-                                }
-
-                                if (order.Status == 0)
-                                {
-                                    var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
-                                    if (statusObj != null)
-                                    {
-                                        order.Status = statusObj.Status;
-                                    }
+                                    order.Status = statusObj.Status;
                                 }
                             }
-
                         }
 
-                        order.Category_Id = CommonHelper.ParseStringToInt(cells[$"J{row}"].Text);
+                        order.Category_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        order.Type_Id = CommonHelper.ParseStringToInt(cells[$"K{row}"].Text);
+                        order.Type_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
+                        order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
+                        order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"N{row}"].Text);
+                        order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        var contactName = cells[$"O{row}"].Text;
-                        if(order.CustomerId != 0 && !string.IsNullOrEmpty(contactName) && !string.IsNullOrWhiteSpace(contactName))
+                        var contactName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                        if (order.CustomerId != 0 && !string.IsNullOrEmpty(contactName) && !string.IsNullOrWhiteSpace(contactName))
                         {
                             var contactObj = allContacts.FirstOrDefault(x => x.Customer_Id == order.CustomerId && string.Concat(x.FirstName ?? string.Empty, " ", x.LastName ?? string.Empty).Equals(contactName));
                             if(contactObj != null)
