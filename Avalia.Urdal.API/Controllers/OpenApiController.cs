@@ -417,7 +417,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
-            string id, OpenApiAuthorizationModel model)
+            string id, SharePointParentIdsWithOpenApiAuthorizationModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
 
@@ -444,11 +444,23 @@ namespace Avalia.Urdal.API.Controllers
             if (items != null && items.Any())
             {
                 var sharepointIds = items.Select(x => x.Id).ToList();
+
+                if (model.ParentIds != null && model.ParentIds.Any())
+                {
+                    model.ParentIds.Add(id);
+
+                    sharepointIds.AddRange(model.ParentIds);
+                }
+
                 IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
                 var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
 
-                items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
+                var accessToParent = model.ParentIds != null && model.ParentIds.Any(id => openDocumentSharepointIds.Contains(id));
+                if (!accessToParent)
+                {
+                    items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
+                }
             }
 
             return items;
