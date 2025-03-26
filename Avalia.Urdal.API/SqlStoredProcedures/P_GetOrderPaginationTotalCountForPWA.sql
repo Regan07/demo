@@ -74,9 +74,13 @@ BEGIN
 	SELECT COUNT(*) AS Total FROM (
 		SELECT
 		[Order].Status,
+		(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
+		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+		IIF((@user_id = [Order].Responsible_Id)
+							OR (@user_id = [Order].ProjectLead_Id)
+							OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
 		IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
 							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
-		(select TOP(1) * FROM SplitString(@responsibleid, ',') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), ','))) AS ParticipantCount,
 		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
 		CASE 
 			WHEN ISJSON([Order].Responsible_Status) = 1
@@ -185,6 +189,7 @@ BEGIN
 		--		OR (@myOrderOnly = 0 OR (@myorderOnly = 1 And IsMyOrder = 1))
 		--		)
 		-- new filter approach
+		AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
 		AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
 		AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND (Status = 1 OR ResponsibleOrParticipantExists = 0)))
 		AND (@latestbookingstatus = '' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
