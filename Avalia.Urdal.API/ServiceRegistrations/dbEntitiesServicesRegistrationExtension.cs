@@ -51,6 +51,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<HSEProcessDiagram>, DBRepository<HSEProcessDiagram>>();
             services.AddScoped<IPDOData<HSEProcessDiagram>, PDOData<HSEProcessDiagram>>();
 
+            services.AddScoped<IDBRepository<ShiftSetting>, DBRepository<ShiftSetting>>();
+            services.AddScoped<IPDOData<ShiftSetting>, PDOData<ShiftSetting>>();
+
             services.AddScoped<IDBRepository<ChecklistBackgroundJob>, DBRepository<ChecklistBackgroundJob>>();
             services.AddScoped<IPDOData<ChecklistBackgroundJob>, PDOData<ChecklistBackgroundJob>>();
 
