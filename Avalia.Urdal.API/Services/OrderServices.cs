@@ -22,7 +22,6 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
-using Spire.Doc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -581,7 +580,7 @@ namespace Avalia.Urdal.API.Services
                 var getAllHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
                 var workTypes = await _workTypesRepository.GetAll();
                 var allInvoices = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus>();
-                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithPhone>();
                 var orderOverviewItems = await _orderOverviewRepository.GetAllWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>();
                 var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
                 var allOrderBalances = await _orderBalanceRepository.GetAll();
@@ -671,6 +670,11 @@ namespace Avalia.Urdal.API.Services
                     if (customerObj != null)
                     {
                         reportItem.Customer_Name = customerObj.Name;
+                        reportItem.Customer_Email = customerObj.Email;
+                        if (!string.IsNullOrEmpty(customerObj.Phone))
+                        {
+                            reportItem.Customer_Phone = $"{(string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode)} {customerObj.Phone}";
+                        }
                     }
 
                     reportItem = calculateReportForOrder(reportItem, order, exchangeRate, orderOverviewItems, getAllHours,
@@ -1130,6 +1134,12 @@ namespace Avalia.Urdal.API.Services
                             case "customer_name":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                                 break;
+                            case "customer_email":
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.customerEmail", lang, translations);
+                                break;
+                            case "customer_phone":
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
+                                break;
                             case "departmentname":
                                 title = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
                                 break;
@@ -1238,6 +1248,12 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "customer_name":
                                     value = item.Customer_Name;
+                                    break;
+                                case "customer_email":
+                                    value = item.Customer_Email;
+                                    break;
+                                case "customer_phone":
+                                    value = item.Customer_Phone;
                                     break;
                                 case "department_name":
                                     value = item.Department_Name;
@@ -2001,73 +2017,105 @@ namespace Avalia.Urdal.API.Services
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Orders");
 
                 int row = 0;
-
+                int columnIndex = 0;
+                
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = nameof(Order.Id);
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = nameof(Order.CustomerId);
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = nameof(Order.Number);
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Project Name";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = nameof(Order.Description);
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = nameof(Order.Tasks_Performed);
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = nameof(Order.StartDate);
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = nameof(Order.EndDate);
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = nameof(Order.Status);
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = nameof(Order.Category_Id);
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = nameof(Order.Type_Id);
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = nameof(Order.Responsible_Id);
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = nameof(Order.ProjectLead_Id);
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"N{row}"].Value = nameof(Order.Payment_Term);
-                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                worksheet.Cells[$"O{row}"].Value = "Contact Person";
-                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.CustomerId);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                foreach (var order in _allOrders1)
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Number);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Project Name";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Description);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Tasks_Performed);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.StartDate);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.EndDate);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Status);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Category_Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Type_Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Responsible_Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.ProjectLead_Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Payment_Term);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Contact Person";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+
+                foreach (var order1 in _allOrders1)
                 {
+                    var order = order1.Order;
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = order.Order.Id;
-                    worksheet.Cells[$"B{row}"].Value = order.Order.CustomerId;
-                    worksheet.Cells[$"C{row}"].Value = order.Order.Number;
-                    worksheet.Cells[$"D{row}"].Value = order.Order.Name;
-                    worksheet.Cells[$"E{row}"].Value = order.Order.Description;
-                    worksheet.Cells[$"F{row}"].Value = order.Order.Tasks_Performed;
-                    if (order.Order.StartDate != null)
-                    {
-                        worksheet.Cells[$"G{row}"].Value = order.Order.StartDate.Value.ToString("dd.MM.yyyy");
-                    }
-                    else
-                    {
-                        worksheet.Cells[$"G{row}"].Value = "";
-                    }
-                    if (order.Order.EndDate != null)
-                    {
-                        worksheet.Cells[$"H{row}"].Value = order.Order.EndDate.Value.ToString("dd.MM.yyyy");
-                    }
-                    else
-                    {
-                        worksheet.Cells[$"H{row}"].Value = "";
-                    }
+                    columnIndex = 0;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.CustomerId;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Number;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Name;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Description;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Tasks_Performed;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.StartDate.Value.ToString("dd.MM.yyyy");
+                    columnIndex++;
 
                     var status = string.Empty;
-                    if (order.Order.Status != null && order.Order.Status > 0)
+                    if (order.Status != null && order.Status > 0)
                     {
-                        if (order.Order.Status > 7)
+                        if (order.Status > 7)
                         {
-                            var statusObj = allOrderStaus.FirstOrDefault(x => x.Status == order.Order.Status);
+                            var statusObj = allOrderStaus.FirstOrDefault(x => x.Status == order.Status);
                             if (statusObj != null)
                             {
                                 status = statusObj.Name;
@@ -2075,7 +2123,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         else
                         {
-                            switch (order.Order.Status)
+                            switch (order.Status)
                             {
                                 case 1: // toBeAssigned
                                     status = "toBeAssigned";
@@ -2107,13 +2155,27 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    worksheet.Cells[$"I{row}"].Value = status;
-                    worksheet.Cells[$"J{row}"].Value = order.Order.Category_Id;
-                    worksheet.Cells[$"K{row}"].Value = order.Order.Type_Id;
-                    worksheet.Cells[$"L{row}"].Value = order.Order.Responsible_Id;
-                    worksheet.Cells[$"M{row}"].Value = order.Order.ProjectLead_Id;
-                    worksheet.Cells[$"N{row}"].Value = order.Order.Payment_Term;
-                    worksheet.Cells[$"O{row}"].Value = order.ContactPerson;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = status;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Category_Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Type_Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Responsible_Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.ProjectLead_Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Payment_Term;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order1.ContactPerson;
+                    columnIndex++;
+
                 }
 
                 package.Save(); //Save the workbook.
