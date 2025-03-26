@@ -21,6 +21,11 @@ namespace Avalia.Urdal.BLL.Models
         public string Domain { get; set; }
     }
 
+    public class SharePointParentIdsWithOpenApiAuthorizationModel : OpenApiAuthorizationModel
+    {
+        public List<string> ParentIds { get; set; }
+    }
+
     public class OpenApiEquipmentRequestModel : OpenApiAuthorizationModel
     {
         public string Barcode { get; set; }
