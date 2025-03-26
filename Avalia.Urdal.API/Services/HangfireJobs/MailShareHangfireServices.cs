@@ -1001,11 +1001,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                     if (!string.IsNullOrEmpty(filePath) && System.IO.File.Exists(filePath))
                                     {
-                                        var destFileName = Path.GetFileName(filePath);
-                                        if (!string.IsNullOrEmpty(singleInspectionChecklistName))
-                                        {
-                                            destFileName = singleInspectionChecklistName;
-                                        }
+                                        string destFileName = !string.IsNullOrEmpty(singleInspectionChecklistName) ? singleInspectionChecklistName : Path.GetFileName(filePath);
+                                        string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(filePath);
 
                                         string destFilePath = Path.Combine(filesLocation, destFileName);
                                         if (System.IO.File.Exists(destFilePath))
@@ -1018,6 +1015,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                             Directory.CreateDirectory(destDirectory);
                                         }
                                         System.IO.File.Copy(filePath, destFilePath);
+
+                                        if (System.IO.File.Exists(destFilePath))
+                                        {
+                                            filePath = destFilePath;
+                                        }
 
                                         pdfFilePaths.Add(filePath);
                                     }
