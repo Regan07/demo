@@ -379,7 +379,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@ids", ids);
 
-            parameters.Add("@user_id", userId);
+            int user_id = userId; 
+            if (paginationRequest.UserId != null && paginationRequest.UserId > 0)
+            {
+                user_id = paginationRequest.UserId ?? 0;
+                paginationRequest.OrderListType = "user";
+            }
+            parameters.Add("@user_id", user_id);
+            
             if (!string.IsNullOrEmpty(paginationRequest.OrderListType))
             {
                 orderListType = paginationRequest.OrderListType;

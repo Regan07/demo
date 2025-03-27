@@ -26,6 +26,8 @@ namespace Avalia.Urdal.BLL.Models
         public string WorkTypeName { get; set; }
         public string WorkType_Ext_Salary_Code { get; set; }
         public List<HoursInDetail> Hours { get; set; }
+        public string ProjectNumber { get; set; }
+        public string ProjectName{ get; set; }
     }
 
     public class HourReportsByOrder : OrderHourReport
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.BLL.Models
         public string WorkType_Ext_Salary_Code { get; set; }
         public string Comments { get; set; }
         public decimal Amount { get; set; }
+        public List<string> Projects { get; set; }
     }
 
     public class HourReportsByEmployeeDepartment : HourReportsByEmployeeForTripletexExport

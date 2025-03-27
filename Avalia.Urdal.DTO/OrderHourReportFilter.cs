@@ -30,5 +30,6 @@ namespace Avalia.Urdal.DTO
         public bool IsForOrderOverviewReport { get; set; }
         public string SortBy { get; set; }
         public bool? SortDesc { get; set; }
+        public bool? IncludeProjectInReport { get; set; }
     }
 }
