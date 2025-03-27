@@ -451,7 +451,7 @@ namespace Avalia.Urdal.API.Services
                     acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                     StralforsPartyTaxScheme acppts = new StralforsPartyTaxScheme();
-                    acppts.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{customer.OrganizationNumber.Trim()}MVA" } : null;
+                    acppts.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{customer.OrganizationNumber.Trim()}MVA", SchemeId = "9909" } : null;
                     acppts.TaxScheme = new StralforsTaxScheme() { Id = "VAT" };
 
                     StralforsPartyLegalEntity acpple = new StralforsPartyLegalEntity();
