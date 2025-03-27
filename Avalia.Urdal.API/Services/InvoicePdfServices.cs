@@ -603,7 +603,18 @@ namespace Avalia.Urdal.API.Services
                             creationModel.ProjectAddressObjData.City,
                             creationModel.ProjectAddressObjData.PostCode
                         };
-                        var concatBy = invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA ? " - " : ", ";
+                        var concatBy = ", ";
+
+                        if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA) {
+                          concatBy = " - ";
+
+                          addressItems = new List<string>() {
+                            creationModel.ProjectAddressObjData.Address1,
+                            creationModel.ProjectAddressObjData.Address2,
+                            creationModel.ProjectAddressObjData.PostCode,
+                            creationModel.ProjectAddressObjData.City
+                          };
+                        }
                         creationModel.ProjectAddressString = string.Join(concatBy, addressItems.Where(x => !string.IsNullOrEmpty(x)));
                     }
                 }
