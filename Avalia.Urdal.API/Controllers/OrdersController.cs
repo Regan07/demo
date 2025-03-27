@@ -2110,13 +2110,11 @@ namespace Avalia.Urdal.API.Controllers
             OrderPaginationRequest paginationRequest)
         {
 
-            paginationRequest.rowsPerPage = -1;
-
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
 
             var parameters = constructOrderPaginationParams(paginationRequest);
-
-            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             var orders = await dBProcedureRepository.PaginateOrders(parameters, false);
 
