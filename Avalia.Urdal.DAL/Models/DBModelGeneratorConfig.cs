@@ -6160,6 +6160,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DoSyncDimension { get; set; }
         public virtual int? DimensionOrdinal { get; set; }
         public virtual bool? SyncCostAccountOnInvoice { get; set; }
+        public virtual bool? SetEquipmentSerialNumberForDimSetting { get; set; }
     }
 
     /// <summary>
