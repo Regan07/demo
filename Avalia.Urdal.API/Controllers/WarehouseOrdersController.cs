@@ -28,6 +28,7 @@ using Microsoft.AspNetCore.Hosting;
 using System.Text.RegularExpressions;
 using AutoMapper;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Spire.Pdf.Graphics;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -862,9 +863,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public async Task<ActionResult<string>> CreateReport(
+        public async Task<ActionResult<WarehouseOrderReportResponseModel>> CreateReport(
+            [FromServices] IAuthServices authServices,
             WarehouseOrderReportRequestModel requestModel)
         {
+            var response = new WarehouseOrderReportResponseModel();
             var orderObj = await _commonManipulations.GetSingle(x => x.Id == requestModel.Id);
             if (orderObj == null)
             {
@@ -873,15 +876,36 @@ namespace Avalia.Urdal.API.Controllers
 
             if (requestModel.FileType == "pdf")
             {
-                return Path.GetFileName(await GeneratePdfReport(requestModel.PdfContent.Content, orderObj));
+                string pdfTempFilePath = await GeneratePdfReport(requestModel.PdfContent.Content, orderObj);
+
+                var supplierOrderPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}SupplierOrderPreview/{authServices.GetDomain()}/";
+
+                // Delete 2 days before created files
+                CommonHelper.DeleteTempFiles(supplierOrderPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                if (!Directory.Exists(supplierOrderPdfpreviewFilePath))
+                {
+                    Directory.CreateDirectory(supplierOrderPdfpreviewFilePath);
+                }
+                supplierOrderPdfpreviewFilePath = supplierOrderPdfpreviewFilePath + Path.GetFileName(pdfTempFilePath);
+
+                if (System.IO.File.Exists(supplierOrderPdfpreviewFilePath))
+                {
+                    System.IO.File.Delete(supplierOrderPdfpreviewFilePath);
+                }
+                System.IO.File.Copy(pdfTempFilePath, supplierOrderPdfpreviewFilePath, true);
+
+                response.Filename = Path.GetFileName(pdfTempFilePath);
+                response.Domain = authServices.GetDomain();
             }
             if (requestModel.FileType == "excel")
             {
                 var tempPath = await _warehouseServices.ExportWarehouseOrderXLSXReport(orderObj, requestModel);
-                return Path.GetFileName(tempPath);
+                response.Filename = Path.GetFileName(tempPath);
 
             }
-            return null;
+
+            return response;
         }
 
         private async Task<string> GeneratePdfReport(string content, WarehouseOrder warehouseOrder)
