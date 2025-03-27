@@ -1,0 +1,7 @@
+﻿INSERT INTO [dbo].[ProcedureMigrations]
+           ([ProcedureName] ,[IsExecuted]) VALUES ('P_GetProductPaginationTotalCountSimplified.sql' ,0)
+GO
+
+INSERT INTO [dbo].[ProcedureMigrations]
+           ([ProcedureName] ,[IsExecuted]) VALUES ('P_PaginateProductsSimplified.sql' ,0)
+GO
