@@ -24,6 +24,7 @@ using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.DAL.ViewModels;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
+using System.Diagnostics.Eventing.Reader;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -2282,86 +2283,84 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     int columnIndex = 0;
-                    var number = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
+                    Order order = new Order();
 
-                    if (number > 0)
+                    order.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+
+                    order.CustomerId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    var customerEmail = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    var customerPhone = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    order.Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+
+                    order.Name = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    order.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    order.Tasks_Performed = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    order.StartDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    order.EndDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    //Status
+                    var statusText = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
                     {
-                        Order order = new Order();
 
-                        order.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-
-                        order.CustomerId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        var customerEmail = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        var customerPhone = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        order.Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-
-                        order.Name = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        order.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        order.Tasks_Performed = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-
-                        order.StartDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        order.EndDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
-
-                        //Status
-                        var statusText = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
+                        order.Status = 0;
+                        if (!string.IsNullOrEmpty(statusText))
                         {
-
-                            order.Status = 0;
-                            if (!string.IsNullOrEmpty(statusText))
+                            var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
+                            if (statusObj != null)
                             {
-                                var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
-                                if (statusObj != null)
-                                {
-                                    order.Status = statusObj.Status;
-                                }
+                                order.Status = statusObj.Status;
                             }
                         }
+                    }
 
-                        order.Category_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
+                    order.Category_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
 
-                        order.Type_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
+                    order.Type_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
 
-                        order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
+                    order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
 
-                        order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
+                    order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
 
-                        order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                        columnIndex++;
+                    order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
 
-                        var contactName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        columnIndex++;
-                        if (order.CustomerId != 0 && !string.IsNullOrEmpty(contactName) && !string.IsNullOrWhiteSpace(contactName))
+                    var contactName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+                    if (order.CustomerId != 0 && !string.IsNullOrEmpty(contactName) && !string.IsNullOrWhiteSpace(contactName))
+                    {
+                        var contactObj = allContacts.FirstOrDefault(x => x.Customer_Id == order.CustomerId && string.Concat(x.FirstName ?? string.Empty, " ", x.LastName ?? string.Empty).Equals(contactName));
+                        if (contactObj != null)
                         {
-                            var contactObj = allContacts.FirstOrDefault(x => x.Customer_Id == order.CustomerId && string.Concat(x.FirstName ?? string.Empty, " ", x.LastName ?? string.Empty).Equals(contactName));
-                            if(contactObj != null)
-                            {
-                                order.Contact_Id = contactObj.Id;
-                            }
+                            order.Contact_Id = contactObj.Id;
                         }
+                    }
 
+                    if (order.Number > 0)
+                    {
                         orders.Add(order);
                     }
                     else
