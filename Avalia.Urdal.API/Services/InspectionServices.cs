@@ -10,11 +10,14 @@ using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Spire.Doc.Interface;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -41,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly int _userId = -1;
         public InspectionServices(
             IDBRepository<Equipment> equipmentRepository,
@@ -63,7 +67,8 @@ namespace Avalia.Urdal.API.Services
             IModuleFolderServices sharePointFolderServices,
             IDocumentManagementServices documentManagementServices,
             IDBProcedureRepository dBProcedureRepository,
-            IOrderOverviewServices orderOverviewServices
+            IOrderOverviewServices orderOverviewServices,
+            IChecklistApiConfiguration checklistApiConfiguration
             )
         {
             _userId = authServices.GetUserId();
@@ -89,6 +94,7 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
 
             _orderOverviewServices = orderOverviewServices;
+            _checklistApiConfiguration = checklistApiConfiguration;
         }
 
         public DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest)
@@ -731,6 +737,100 @@ namespace Avalia.Urdal.API.Services
             
 
             return userSignature;
+        }
+
+        public async Task UpdateInspectionToFlexibleChecklist(Inspection inspectionObj)
+        {
+            var headerFields = new List<string> { "inspectioncontrollnumber" };
+            var footerFields = new List<string> { "inspectioncontrollnumber" };
+
+            var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == inspectionObj.Id);
+            if (inspectionChecklists == null || !inspectionChecklists.Any()) return;
+
+            List<int> templateIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).ToList();
+            var checklistTemplates = await _checklistRepository.GetMultiple(x => templateIds.Contains(x.Id));
+
+            foreach (var checklist in inspectionChecklists)
+            {
+                var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == checklist.Checklist_Template_Id);
+                if (checklistTemplate != null && checklistTemplate.AllowFlexibleHeaderAndFooter == true)
+                {
+                    var rawData = await getChecklistData(checklist.Checklist_Id);
+                    if (string.IsNullOrWhiteSpace(rawData)) continue;
+
+                    var checklistJObj = JObject.Parse(rawData);
+                    var dataString = checklistJObj["data"]?.ToString();
+                    if (string.IsNullOrWhiteSpace(dataString)) continue;
+
+                    var innerDataJObj = JObject.Parse(dataString);
+                    bool updated = false;
+
+                    var firstPage = innerDataJObj?["MachineChecklistHeaderFooter"]?["firstpage"] as JObject;
+                    if (firstPage != null)
+                    {
+                        foreach (var field in headerFields)
+                        {
+                            if (firstPage.ContainsKey(field))
+                            {
+                                firstPage[field] = inspectionObj.ControlNumber;
+                                updated = true;
+                            }
+                        }
+                    }
+
+                    // Update footerpage (footer)
+                    var footerPage = innerDataJObj?["MachineChecklistHeaderFooter"]?["footerpage"] as JObject;
+                    if (footerPage != null)
+                    {
+                        foreach (var field in footerFields)
+                        {
+                            if (footerPage.ContainsKey(field))
+                            {
+                                footerPage[field] = inspectionObj.ControlNumber;
+                                updated = true;
+                            }
+                        }
+                    }
+
+                    if (updated)
+                    {
+                        checklistJObj["data"] = innerDataJObj.ToString(Formatting.None);
+                        string updatedJson = checklistJObj.ToString(Formatting.None);
+
+                        await updateChecklist(checklist.Checklist_Id, updatedJson);
+                    }
+                }
+            }
+        }
+
+        private async Task<string> getChecklistData(string checklistId)
+        {
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/{checklistId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await _checklistApiServices.GetChecklistApiAccessToken());
+            var result = await httpClient.GetAsync(url);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    return resultContent;
+                }
+            }
+            return null;
+        }
+
+        public async Task updateChecklist(string checklistId, string model)
+        {
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/{checklistId}";
+
+            using (var httpClient = new HttpClient())
+            {
+                httpClient.DefaultRequestHeaders.Add("x-accesstoken", await _checklistApiServices.GetChecklistApiAccessToken());
+                var data = new StringContent(model, Encoding.UTF8, "application/json");
+                var response = await httpClient.PutAsync(url, data);
+                await response.Content.ReadAsStringAsync();
+            }
         }
     }
 }

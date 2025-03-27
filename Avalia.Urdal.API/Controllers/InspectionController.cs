@@ -818,11 +818,12 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
+                    await _inspectionServices.UpdateInspectionToFlexibleChecklist(existingObj);
+
                     var newObj = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", newObj.Id);
                     return await dBProcedureRepository.GetInspectionDetailView(parameters);
-
                 }
                 else
                 {

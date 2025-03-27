@@ -32,5 +32,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         DynamicParameters GetPaginationParams(InspectionSearchRequest paginationRequest);
         Task<List<InspectionPaginationModel>> FilterInspecitons(List<InspectionSettingFilter> filters);
+        Task UpdateInspectionToFlexibleChecklist(Inspection inspectionObj);
     }
 }
