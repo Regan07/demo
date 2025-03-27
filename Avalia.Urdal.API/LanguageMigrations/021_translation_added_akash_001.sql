@@ -65,3 +65,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderItemInvoicedAt', N'Order item invoiced at', N'Ordrelinje fakturert den', N'Order item invoiced at', N'Order item invoiced at')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'setEquipmentSerialNumberForDimSetting')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'setEquipmentSerialNumberForDimSetting', N'Set equipment serial number for dimension setting', N'Set equipment serial number for dimension setting', N'Set equipment serial number for dimension setting', N'Set equipment serial number for dimension setting')
+END;
