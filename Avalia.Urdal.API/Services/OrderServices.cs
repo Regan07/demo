@@ -2283,7 +2283,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     int columnIndex = 0;
-                    Order order = new Order();
+                  Order order = new Order();
 
                     order.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
@@ -2292,10 +2292,13 @@ namespace Avalia.Urdal.API.Services
                     order.CustomerId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
 
-                    var customerEmail = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    var customerName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
-                    var customerPhone = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    var customerEmail = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    var customerPhone = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
                     order.Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
