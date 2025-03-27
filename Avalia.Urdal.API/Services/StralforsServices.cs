@@ -369,12 +369,8 @@ namespace Avalia.Urdal.API.Services
                 asppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                 StralforsPartyTaxScheme asppts = new StralforsPartyTaxScheme();
-                asppts.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{commonSetting.OrganizationNumber.Trim()}MVA" } : null;
+                asppts.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{commonSetting.OrganizationNumber.Trim()}MVA", SchemeId = "9909" } : null;
                 asppts.TaxScheme = new StralforsTaxScheme() { Id = "VAT" };
-
-                StralforsPartyTaxScheme asppts2 = new StralforsPartyTaxScheme();
-                asppts2.CompanyId = new StralforsCompanyId() { Value = "Foretaksregisteret" };
-                asppts2.TaxScheme = new StralforsTaxScheme() { Id = "TAX" };
 
                 StralforsPartyLegalEntity aspple = new StralforsPartyLegalEntity();
                 aspple.RegistrationName = commonSetting.PartyName ?? null;
@@ -391,7 +387,6 @@ namespace Avalia.Urdal.API.Services
                 aspparty.PartyName = !string.IsNullOrEmpty(commonSetting.PartyName) ? new List<StralforsPartyName> { asppn } : null;
                 aspparty.PostalAddress = asppa;
                 aspparty.PartyTaxScheme = asppts;
-                aspparty.PartyTaxScheme = asppts2;
                 aspparty.PartyLegalEntity = aspple;
                 aspparty.Contact = asppc;
 
