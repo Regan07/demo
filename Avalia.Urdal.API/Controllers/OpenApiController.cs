@@ -259,6 +259,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             result.InspectionCompanyName = commonSetting?.CaseBusiness;
+            result.CommonSetting_CertificationBody = commonSetting?.CertificationBody;
             result.InspectionCompanyLogo = systemConfig?.Certification_Logo;
 
             return result;
