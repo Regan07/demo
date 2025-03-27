@@ -24,6 +24,7 @@ using HtmlAgilityPack;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DTO;
 using AutoMapper;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -62,6 +63,45 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<DAL.Models.Translation> translationsRepo = new DBRepository<DAL.Models.Translation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var result = await translationsRepo.GetAll();
             return result.OrderBy(x => x.SectionKey).ToList();
+        }
+
+
+        [HttpPost]
+        [Route("schedule_job")]
+        public async Task<ActionResult> ScheduleJob(
+            [FromServices] IConfiguration configuration,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices,
+            [FromBody] ChecklistBackgroundJobScheduleModel model)
+        {
+            //if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            await checklistBackgroundJobHangfireServices.EnqueueBackgroundJob(model, model.UserId ?? 0, tenant.DBName);
+
+            return Ok();
+        }
+
+        [HttpPost]
+        [Route("cancel_scheduled_job")]
+        public async Task<ActionResult> CancelScheduledJob(
+             [FromServices] IConfiguration configuration,
+             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices,
+            [FromBody] ChecklistBackgroundJobScheduleCanelModel model)//, Query query
+        {
+            //if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            if (model.Action != null && model.Action.Any())
+            {
+                await checklistBackgroundJobHangfireServices.DeleteExistingBackgroundJobs(tenant.DBName, model.ChecklistId, model.FieldUniqueId, model.Action);
+            }
+
+            return Ok();
         }
 
         [HttpPost]
