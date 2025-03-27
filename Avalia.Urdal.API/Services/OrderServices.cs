@@ -2118,7 +2118,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Payment_Term;
                     columnIndex++;
 
-                    var contactNameProps = new List<string>() { order.ContactFirstName, order.ContactLastName }.Where(x => !string.IsNullOrEmpty(x));
+                    var contactNameProps = new List<string>() { order.Contact_FirstName, order.Contact_LastName }.Where(x => !string.IsNullOrEmpty(x));
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = string.Join(" ", contactNameProps);
                     columnIndex++;
 
