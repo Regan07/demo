@@ -1,0 +1,1 @@
+﻿Insert into SystemConfiguration_V2  ([KeyName],[Value]) values ('EnableSimplifiedProductPagination', 'false');

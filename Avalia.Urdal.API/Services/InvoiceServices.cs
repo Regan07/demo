@@ -2573,7 +2573,7 @@ namespace Avalia.Urdal.API.Services
             if (orderEquipmentObj != null)
             {
                 var equipmentObj = await _equipmentRepository.GetById(orderEquipmentObj.Equipment_Id);
-                if (equipmentObj != null && !string.IsNullOrEmpty(equipmentObj.Number) && !string.IsNullOrWhiteSpace(equipmentObj.Number))
+                if (equipmentObj != null)
                 {
                     await _syncForIntegrations.MakeSureEquipmentExtraDimension(equipmentObj);
                 }

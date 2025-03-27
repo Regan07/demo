@@ -658,10 +658,15 @@ namespace Avalia.Urdal.API.Services
 
                     calcualtedTotalDaysOfRental = calculateRentalQty(rentalEquipment, rentalStartDate, rentalEndDate, allRentalPauseAndResumes, allHolidays);
                 }
-                else
+                else if(orderlinesAddedTill != null && orderlinesAddedTill != DateTime.MinValue)
                 {
                     //this means already the orderlines have covered all summing and qty calculation, so no need of calculating any more qties with start and end dates
                     calcualtedTotalDaysOfRental = 0;
+                }
+                else if(orderlinesAddedTill == null)
+                {
+                    //this means, no orderlines were read for this rental, then calculate the days with current rental start and end date
+                    calcualtedTotalDaysOfRental = calculateRentalQty(rentalEquipment, rentalStartDate.Date, rentalEndDate, allRentalPauseAndResumes, allHolidays);
                 }
 
                 rentalEquipment.RentalDays = totalRecurringQtyFromOrderLines + calcualtedTotalDaysOfRental;

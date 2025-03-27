@@ -579,7 +579,7 @@ namespace Avalia.Urdal.API.Services
                 lmt.AllowanceTotalAmount = new StralforsAllowanceTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.ChargeTotalAmount = new StralforsChargeTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.PrepaidAmount = new StralforsPrepaidAmount() { CurrencyId = currency, Value = 0 };
-                lmt.PayableRoundingAmount = new StralforsPayableRoundingAmount() { CurrencyId = currency, Value = Math.Abs(roundValue) };
+                lmt.PayableRoundingAmount = new StralforsPayableRoundingAmount() { CurrencyId = currency, Value = roundValue };
                 lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = Math.Abs(totalSumRoundedValue) };
                 invoice.LegalMonetaryTotal = lmt;
 
