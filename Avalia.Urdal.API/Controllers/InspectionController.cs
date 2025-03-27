@@ -160,6 +160,12 @@ namespace Avalia.Urdal.API.Controllers
             return await dBProcedureRepository.GetNextInspectionNumber(inspectionDate);
         }
 
+        [HttpGet("is_controlnumber_exists/{id}")]
+        public async Task<ActionResult<bool>> IsSameNumberExists(int id, string controlNumber)
+        {
+            return await _inspectionServices.IsSameControlNumberExists(id, controlNumber);
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(

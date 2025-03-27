@@ -684,6 +684,13 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<bool> IsSameControlNumberExists(int inspectionId, string inspectionNumber)
+        {
+            if (string.IsNullOrWhiteSpace(inspectionNumber)) return false;
+            var inspections = await _inspectionRepository.GetSingle(x => x.Id != inspectionId && x.ControlNumber == inspectionNumber);
+            return inspections != null;
+        }
+
         public async Task<UserSignature> SyncUserSignature(int userId, string signature)
         {
             var userSignature = await _userSignatureRepository.GetSingle(x => x.UserId == userId);
