@@ -12,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -23,6 +24,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
         private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<CustomerPriority> _customerPriortyRepository;
         private readonly IDBRepository<DiscountGroup> _productDiscountEarningRepository;
         private readonly IDBRepository<HourWorktypeDiscountEarning> _hourDiscountEarningRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
@@ -36,6 +39,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CustomerBuilding> customerBuildingsRepository,
+            IDBRepository<CustomerPriority> customerPriortyRepository,
+            IDBRepository<User> userRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<Contact> contactRepository,
@@ -51,6 +56,8 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _customerBuildingsRepository = customerBuildingsRepository;
             _syncForIntegrations = syncForIntegrations;
+            _customerPriortyRepository = customerPriortyRepository;
+            _userRepository = userRepository;
             _contactRepository = contactRepository;
             _productDiscountEarningRepository = productDiscountEarningRepository;
             _hourDiscountEarningRepository = hourDiscountEarningRepository;
@@ -172,9 +179,10 @@ namespace Avalia.Urdal.API.Services
             await importCustomers(customers, existingCustomers, importOnlyNew);
         }
 
-        private List<Customer> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
+        private List<CustomerPaginationModel> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
         {
-            List<Customer> models = new List<Customer>();
+            
+            List<CustomerPaginationModel> models = new List<CustomerPaginationModel>();
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -190,23 +198,37 @@ namespace Avalia.Urdal.API.Services
                     string name = cells[$"B{row}"].Text;
                     if (!string.IsNullOrEmpty(name))
                     {
-                        Customer model = new Customer();
+                        CustomerPaginationModel model = new CustomerPaginationModel();
+                        int columnIndex = 0;
 
-                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.Name = cells[$"B{row}"].Text;
+                        model.Name = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.OrganizationNumber = cells[$"C{row}"].Text;
+                        model.OrganizationNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Custom_Number = CommonHelper.ParseStringToInt(cells[$"D{row}"].Text);
+                        model.Custom_Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.Agreement_Number = cells[$"E{row}"].Text;
+                        model.Agreement_Number = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Industry = cells[$"F{row}"].Text;
+                        model.Industry = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        var phoneWithDialCode = cells[$"G{row}"].Text;
+                        model.ResponsibleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                       var phoneNumberModel = CommonHelper.SplitPhoneNumber(phoneWithDialCode);
+                        model.PriorityName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var phoneWithDialCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        var phoneNumberModel = CommonHelper.SplitPhoneNumber(phoneWithDialCode);
 
                         if (phoneNumberModel != null)
                         {
@@ -218,45 +240,62 @@ namespace Avalia.Urdal.API.Services
                             model.Phone = phoneWithDialCode;
                         }
 
-                        model.Email = cells[$"H{row}"].Text;
+                        model.Email = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Website = cells[$"I{row}"].Text;
+                        model.Website = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
                         // Customer
-                        var companyName = cells[$"J{row}"].Text;
+                        var companyName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
                         if (!string.IsNullOrEmpty(companyName))
                         {
                             var companyObj = allCustomers.FirstOrDefault(x => x.Name == companyName);
                             model.Company_Id = companyObj != null ? companyObj.Id : 0;
                         }
 
-                        model.Invoice_Email = cells[$"K{row}"].Text;
+                        model.Invoice_Email = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.PaymentMethod = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
+                        model.PaymentMethod = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.PaymentTerm = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
+                        model.PaymentTerm = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.Description = cells[$"N{row}"].Text;
+                        model.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Hours_Discount_Rate = CommonHelper.ParseStringToDecimal(cells[$"O{row}"].Text);
+                        model.Hours_Discount_Rate = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.IsSupplier = CommonHelper.ParseStringToBoolean(cells[$"P{row}"].Text);
+                        model.IsSupplier = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.IsCustomer = CommonHelper.ParseStringToBoolean(cells[$"Q{row}"].Text);
+                        model.IsCustomer = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.IsPrivateCustomer = CommonHelper.ParseStringToBoolean(cells[$"R{row}"].Text);
+                        model.IsPrivateCustomer = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"S{row}"].Text);
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
-                        model.Address = cells[$"T{row}"].Text;
+                        model.Address = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.PostCode = cells[$"U{row}"].Text;
+                        model.PostCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.City = cells[$"V{row}"].Text;
+                        model.City = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.Country = cells[$"W{row}"].Text;
+                        model.Country = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
 
-                        model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"X{row}"].Text);
+                        model.CustomerClub = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
                         models.Add(model);
                     }
@@ -269,9 +308,12 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task importCustomers(List<Customer> customers, IEnumerable<Customer> existingCustomers, bool importOnlyNew)
+        private async Task importCustomers(List<CustomerPaginationModel> customers, IEnumerable<Customer> existingCustomers, bool importOnlyNew)
         {
             var lastCustomNumber = await GetNextCustomerNumber();
+            var allPriorites = await _customerPriortyRepository.GetAll();
+            var allPrioritesList = allPriorites.ToList();
+            var allUsers = await _userRepository.GetAll();
             foreach (var item in customers)
             {
 
@@ -298,6 +340,34 @@ namespace Avalia.Urdal.API.Services
                             lastCustomNumber++;
                         }
                         existingObj.Custom_Number = item.Custom_Number;
+                    }
+
+                    if (!string.IsNullOrEmpty(item.PriorityName))
+                    {
+                        var priorityObj = allPrioritesList.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == item.PriorityName.ToLower());
+                        if (priorityObj == null)
+                        {
+                            priorityObj = new CustomerPriority()
+                            {
+                                Name = item.PriorityName,
+                                IsActive = true,
+                            };
+
+                            priorityObj = await _customerPriortyRepository.Add(priorityObj);
+                            allPrioritesList.Add(priorityObj);
+                        }
+
+                        existingObj.Priority = priorityObj.Id;
+                    }
+
+                    if (!string.IsNullOrEmpty(item.ResponsibleName))
+                    {
+                        var responsibleObj = allUsers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == item.ResponsibleName.ToLower());
+                        if (responsibleObj != null)
+                        {
+                            existingObj.ResponsibleId = responsibleObj.Id;
+                        }
+
                     }
 
                     existingObj.Agreement_Number = item.Agreement_Number;
