@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
@@ -59,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             ISyncForIntegrations syncForIntegrations,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IConfiguration configuration)
         {
             _stocksRepository = stocksRepository;
@@ -74,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             _unitMatrixRepository = unitMatrixRepository;
             _syncForIntegrations = syncForIntegrations;
             _productWorkflowRepository = productWorkflowRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
         }
 
         [HttpGet]
@@ -194,7 +197,23 @@ namespace Avalia.Urdal.API.Controllers
 
             var parameters = constructProductPaginationParams(paginationRequest);
 
-            paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
+            bool doSimplifiedPagination = false;
+            var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_PAGINATION);
+            if(systemConfigObj != null && !string.IsNullOrEmpty(systemConfigObj.Value) && systemConfigObj.Value == "true")
+            {
+                doSimplifiedPagination = true;
+            }
+
+            paginationResult.items = new List<ProductPaginationModel>();
+            if(doSimplifiedPagination)
+            {
+                paginationResult.items = await dBProcedureRepository.PaginateProductsSimplified(parameters);
+            }
+            else
+            {
+                paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
+            }
+            
             paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
@@ -219,7 +238,22 @@ namespace Avalia.Urdal.API.Controllers
         {
             var parameters = constructProductPaginationParams(paginationRequest);
 
-            return await dBProcedureRepository.GetPaginateProductsCount(parameters);
+
+            bool doSimplifiedPagination = false;
+            var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_PAGINATION);
+            if (systemConfigObj != null && !string.IsNullOrEmpty(systemConfigObj.Value) && systemConfigObj.Value == "true")
+            {
+                doSimplifiedPagination = true;
+            }
+            if(doSimplifiedPagination)
+            {
+                return await dBProcedureRepository.GetPaginateProductsCountSimplified(parameters);
+            }
+            else
+            {
+                return await dBProcedureRepository.GetPaginateProductsCount(parameters);
+            }
+            
         }
 
         private DynamicParameters constructProductPaginationParams(ProductPaginationRequest paginationRequest)

@@ -1,0 +1,35 @@
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetProductPaginationTotalCountSimplified]
+	-- Add the parameters for the stored procedure here
+	@groupId int,
+	@whatToShow int,
+	@supplierId int,
+	@isMainSupplier int,
+	@status int,
+	@search varchar(255),
+	@offset int,
+	@limit int,
+	@sortcolumn NVARCHAR(MAX),  
+    @sortOrder NVARCHAR(MAX)
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+	SELECT Count(*) FROM (
+		Select [Product].Id
+		FROM Product
+		  LEFT JOIN ProductGroup on ProductGroup.Id = Product.Group_Id
+		WHERE
+		(@status = 0 OR (@status = 1 AND Product.IsActive = 1) OR (@status = 2 AND Product.IsActive != 1))
+		AND (@groupId = 0 OR (@groupId = Product.Group_Id))
+		AND (@supplierId = 0 OR (@supplierId = (Select TOP(1) ProductSupplier.SupplierId FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id AND ProductSupplier.SupplierId = @supplierId AND ProductSupplier.IsMain = @isMainSupplier)))
+		AND (@whatToShow = 0 OR (@whatToShow = 1 AND Product.IsPackage = 1) OR (@whatToShow = 2 AND Product.IsPackage != 1))
+		AND (
+			[Product].Number LIKE '%'+@search+'%'
+			OR [Product].Name LIKE '%'+@search+'%'
+			)) As Records 
+		
+	EXEC sp_recompile P_GetProductPaginationTotalCount
+
+END

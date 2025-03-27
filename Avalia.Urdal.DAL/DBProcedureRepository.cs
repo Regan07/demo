@@ -199,6 +199,25 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<ProductPaginationModel>> PaginateProductsSimplified(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProductsSimplified", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<int> GetPaginateProductsCountSimplified(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetProductPaginationTotalCountSimplified", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
         public async Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersInDetails(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
