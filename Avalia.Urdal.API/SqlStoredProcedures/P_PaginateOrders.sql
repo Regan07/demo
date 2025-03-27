@@ -218,6 +218,8 @@ BEGIN
             [Order].Name,
 			[Order].CustomerId,
 			[Customer].Name AS CustomerName,
+			[Contact].FirstName As Contact_FirstName,
+			[Contact].LastName As Contact_LastName,
 			[Order].ProjectLead_Id,
 			ProjectLead.Name AS ProjectLead_Name,
 			OurReference.Name as OurReference_Name,
@@ -313,6 +315,7 @@ BEGIN
 				LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = ProjectLead_Id
 				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
 				LEFT JOIN [dbo].[Customer] ON [Customer].Id = [Order].CustomerId
+				LEFT JOIN [dbo].[Contact] ON [Contact].Id = [Order].Contact_Id
 				LEFT JOIN [dbo].[Department] ON [Department].Id = [Order].DepartmentId
 				LEFT JOIN OrderStatusList ON OrderStatusList.Status = [Order].Status
 				LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0

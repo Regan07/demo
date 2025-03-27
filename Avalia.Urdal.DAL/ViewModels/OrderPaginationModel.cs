@@ -8,8 +8,8 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class OrderPaginationModel : Order
     {
         public string CustomerName { get; set; }
-        public string ContactFirstName { get; set; }
-        public string ContactLastName { get; set; }
+        public string Contact_FirstName { get; set; }
+        public string Contact_LastName { get; set; }
         public string ProjectLead_Name { get; set; }
         public string ProjectLead_DepartmentIds { get; set; }
         public string ResponsibleName { get; set; }
