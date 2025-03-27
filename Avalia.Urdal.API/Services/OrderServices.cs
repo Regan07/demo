@@ -2085,7 +2085,10 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Tasks_Performed;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.StartDate.Value.ToString("dd.MM.yyyy");
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.StartDate != null ? order.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.EndDate != null ? order.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
                     columnIndex++;
 
                     var statusName = string.Empty;
