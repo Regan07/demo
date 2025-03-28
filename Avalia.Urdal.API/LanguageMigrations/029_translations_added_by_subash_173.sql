@@ -2060,3 +2060,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'showdownloadalloptiononpackinglist', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistBuilder' AND [Key] = 'printOnLandscape')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistBuilder', N'printOnLandscape', N'Print in landscape', N'Print in landscape', N'Print in landscape', N'Print in landscape')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistBuilder' AND [Key] = 'printOnNextPage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistBuilder', N'printOnNextPage', N'Print out in next page', N'Vis liste på ny side', N'Print out in next page', N'Print out in next page')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistBuilder' AND [Key] = 'printOnTopPage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistBuilder', N'printOnTopPage', N'Print out in top page', N'Print out in top page', N'Print out in top page', N'Print out in top page')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistBuilder' AND [Key] = 'printBelowCheckpoints')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistBuilder', N'printBelowCheckpoints', N'Print below checkpoints', N'Print below checkpoints', N'Print below checkpoints', N'Print below checkpoints')
+END;
