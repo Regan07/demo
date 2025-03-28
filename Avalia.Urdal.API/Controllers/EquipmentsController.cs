@@ -1997,7 +1997,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@availableForRental", paginationRequest.AvailableForRental);
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
-            parameters.Add("@number", paginationRequest.Number);
+            parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
 
             // InspectionStatuses filter
             var InspectionStatuses = string.Empty;
