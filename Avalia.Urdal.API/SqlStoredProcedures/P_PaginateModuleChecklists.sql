@@ -112,6 +112,7 @@ BEGIN
 		[CheckList].AllowFlexibleHeaderAndFooter,
 		[CheckList].HeaderId,
 		[CheckList].FooterId,
+		[CheckList].IsPdfLandscape,
 		[Equipment].Machine as Equipment_Name,
 		[Equipment].Number as Equipment_Number,
 		[Equipment].Serial_Number as Equipment_Serial_Number,
