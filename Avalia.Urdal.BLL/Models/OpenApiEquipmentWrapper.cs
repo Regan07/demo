@@ -49,6 +49,7 @@ namespace Avalia.Urdal.BLL.Models
         public IEnumerable<EquipmentInspectionDetailViewModelWithLastReportLink> InspectionDetails { get; set; }
         public string InspectionCompanyName { get; set; }
         public string InspectionCompanyLogo { get; set; }
+        public string CommonSetting_CertificationBody { get; set; }
     }
 
     public class RentalEquipmentModelView : OpenApiEquipmentRequestModel

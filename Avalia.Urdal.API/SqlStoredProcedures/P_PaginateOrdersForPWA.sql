@@ -136,6 +136,7 @@ BEGIN
 
 	SET @CommonSearchQuery_2 = N'
 				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '',''))) OR  (ParticipantCount > 0))
+				AND (@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
 				AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
 				AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
 				AND (
@@ -173,8 +174,12 @@ BEGIN
 			[Order].Description,
 			[Order].Tasks_Performed,
             [Order].Status,
+			OurReference.Name as OurReference_Name,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
+			IIF((@user_id = [Order].Responsible_Id)
+							OR (@user_id = [Order].ProjectLead_Id)
+							OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
 			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
 							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
 			(select TOP(1) * FROM SplitString(@responsibleid, '','') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '',''))) AS ParticipantCount,
@@ -195,6 +200,7 @@ BEGIN
 				LEFT JOIN [dbo].[Customer] ON [Customer].Id = [Order].CustomerId
 				LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
 				LEFT JOIN OrderStatusList ON OrderStatusList.Status = [Order].Status
+				LEFT JOIN [dbo].[User] OurReference ON OurReference.Id = [Order].Our_Reference
 				LEFT JOIN [dbo].CustomerAddress As ProjectAddress ON ProjectAddress.Id = [Order].ProjectAddressId
 				LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = ProjectLead_Id
 				LEFT JOIN [dbo].[Department] ON [Department].Id = [Order].DepartmentId
