@@ -1984,6 +1984,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@availableForRental", paginationRequest.AvailableForRental);
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
+            parameters.Add("@number", paginationRequest.Number);
 
 
 

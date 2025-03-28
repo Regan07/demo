@@ -20,6 +20,12 @@ namespace Avalia.Urdal.BLL.Models
         public HtmlContentModel PdfContent { get; set; }
     }
 
+    public class WarehouseOrderReportResponseModel
+    {
+        public string Filename { get; set; }
+        public string Domain { get; set; }
+    }
+
     public class WarehouseOrderItemViewModel : WarehouseOrderItem
     {
         public int? LocationId { get; set; }
