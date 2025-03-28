@@ -127,6 +127,10 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return create_9_DIGITSKid(invoiceNumber);
                 }
+                else if(systemConfiguration.KidNumberTemplate == Constants.KID_14DIGIT_6CUSTOMERNR_7INVOICENUMBER_1CHECKDIGIT)
+                {
+                    return createKid_CustomerNum6_InvoiceNum7_CheckDigit_14Digits(invoiceNumber, customerAccNo);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
@@ -276,6 +280,35 @@ namespace Avalia.Urdal.API.Helpers
             return invoiceNumber;
         }
 
+        private static string createKid_CustomerNum6_InvoiceNum7_CheckDigit_14Digits(string invoiceNumber, string customerAccNo)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            if (customerAccNo == null)
+            {
+                customerAccNo = string.Empty;
+            }
+
+            int customerAccLength = 6;
+            customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
+            if (customerAccNo.Length > customerAccLength)
+            {
+                customerAccNo = customerAccNo.Substring(0, customerAccLength);
+            }
+            int invoiceNumLength = 7;
+
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
+            if (invoiceNumber.Length > invoiceNumLength)
+            {
+                invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
+            }
+            invoiceNumber = $"{customerAccNo}{invoiceNumber}";//as informed by Kent in #17794
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
 
         private static string createKid_CustomerNum7_InvoiceNum8_CheckDigit_16Digits(string invoiceNumber, string customerAccNo)//sample : 0010836000179676
         {
