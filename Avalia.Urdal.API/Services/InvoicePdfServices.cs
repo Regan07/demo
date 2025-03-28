@@ -603,7 +603,19 @@ namespace Avalia.Urdal.API.Services
                             creationModel.ProjectAddressObjData.City,
                             creationModel.ProjectAddressObjData.PostCode
                         };
-                        creationModel.ProjectAddressString = string.Join(", ", addressItems.Where(x => !string.IsNullOrEmpty(x)));
+                        var concatBy = ", ";
+
+                        if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA) {
+                          concatBy = " - ";
+
+                          addressItems = new List<string>() {
+                            creationModel.ProjectAddressObjData.Address1,
+                            creationModel.ProjectAddressObjData.Address2,
+                            creationModel.ProjectAddressObjData.PostCode,
+                            creationModel.ProjectAddressObjData.City
+                          };
+                        }
+                        creationModel.ProjectAddressString = string.Join(concatBy, addressItems.Where(x => !string.IsNullOrEmpty(x)));
                     }
                 }
                 // have to add thousand separetor!
@@ -6992,13 +7004,9 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
                                     <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
-                                  <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
-                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + reminderDate + @"</td>
-                                  </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.dueDate + @"</td>
-                                    <td class='text-right'>" + (payload.IsReminderInvoice ? reminderDueDate : dueDate) + @"</td>
+                                    <td class='fw-bold'>" + (payload.IsReminderInvoice ? TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) : translation.invoiced_date) + @"</td>
+                                    <td class='text-right'>" + invoiceDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.order.customer", locale, allTranslations) + @"</td>

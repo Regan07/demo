@@ -16,10 +16,15 @@ namespace Avalia.Urdal.BLL.Models
         public ShareAttachment SendMail {  get; set; }
         public ToDo ToDo {  get; set; }
         public int? TaskAssignee { get; set; }
+        public int? UserId { get; set; }
         public List<int> TaskAssigneeIds { get; set; }
         public List<string> Action { get; set; }
         public string ChecklistId { get; set; }
         public string FieldUniqueId { get; set; }
+
+        //
+        public string Secret { get; set; }
+        public string Domain { get; set; }
     }
 
     public class ChecklistBackgroundJobScheduleCanelModel
@@ -27,6 +32,10 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> Action { get; set; }
         public string ChecklistId { get; set; }
         public string FieldUniqueId { get; set; }
+
+        //
+        public string Secret { get; set; }
+        public string Domain { get; set; }
     }
 
 }
