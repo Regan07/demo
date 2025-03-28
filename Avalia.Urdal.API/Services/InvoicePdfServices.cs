@@ -603,19 +603,18 @@ namespace Avalia.Urdal.API.Services
                             creationModel.ProjectAddressObjData.City,
                             creationModel.ProjectAddressObjData.PostCode
                         };
-                        var concatBy = ", ";
 
                         if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA) {
-                          concatBy = " - ";
-
-                          addressItems = new List<string>() {
-                            creationModel.ProjectAddressObjData.Address1,
-                            creationModel.ProjectAddressObjData.Address2,
-                            creationModel.ProjectAddressObjData.PostCode,
-                            creationModel.ProjectAddressObjData.City
+                          var citAndZipProps = new List<string>() { creationModel.ProjectAddressObjData.PostCode, creationModel.ProjectAddressObjData.City }
+                          var zipAndCityConcated = string.Join(" ", citAndZipProps.Where(x => !string.IsNullOrEmpty(x)));
+                                                  
+                          List<string> addressItems = new List<string>() {
+                              creationModel.ProjectAddressObjData.Address1,
+                              creationModel.ProjectAddressObjData.Address2,
+                              zipAndCityConcated
                           };
                         }
-                        creationModel.ProjectAddressString = string.Join(concatBy, addressItems.Where(x => !string.IsNullOrEmpty(x)));
+                        creationModel.ProjectAddressString = string.Join(", ", addressItems.Where(x => !string.IsNullOrEmpty(x)));
                     }
                 }
                 // have to add thousand separetor!
