@@ -605,14 +605,14 @@ namespace Avalia.Urdal.API.Services
                         };
 
                         if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA) {
-                          var citAndZipProps = new List<string>() { creationModel.ProjectAddressObjData.PostCode, creationModel.ProjectAddressObjData.City }
-                          var zipAndCityConcated = string.Join(" ", citAndZipProps.Where(x => !string.IsNullOrEmpty(x)));
+                            var citAndZipProps = new List<string>() { creationModel.ProjectAddressObjData.PostCode, creationModel.ProjectAddressObjData.City };
+                            var zipAndCityConcated = string.Join(" ", citAndZipProps.Where(x => !string.IsNullOrEmpty(x)));
                                                   
-                          List<string> addressItems = new List<string>() {
-                              creationModel.ProjectAddressObjData.Address1,
-                              creationModel.ProjectAddressObjData.Address2,
-                              zipAndCityConcated
-                          };
+                            addressItems = new List<string>() {
+                                 creationModel.ProjectAddressObjData.Address1,
+                                 creationModel.ProjectAddressObjData.Address2,
+                                  zipAndCityConcated
+                            };
                         }
                         creationModel.ProjectAddressString = string.Join(", ", addressItems.Where(x => !string.IsNullOrEmpty(x)));
                     }
