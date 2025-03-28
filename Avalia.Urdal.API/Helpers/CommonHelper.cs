@@ -159,10 +159,10 @@ namespace Avalia.Urdal.API.Helpers
             // If the endDate is the last day of the month, count it as a full month.
             bool isEndDateLastDayOfMonth = endDate == lastDayOfEndMonth;
 
-            // If the endDate is not the last day and endDate's day is less than startDate's day, subtract one month.
-            if (!isEndDateLastDayOfMonth && endDate.Day < startDate.Day)
+            //calculate the months in between
+            if (startDate.Day == 1 && endDate.Day == DateTime.DaysInMonth(endDate.Year, endDate.Month))
             {
-                monthsBetween--;
+                monthsBetween++;
             }
 
             return monthsBetween;
@@ -189,16 +189,8 @@ namespace Avalia.Urdal.API.Helpers
 
         public static int GetNumberOfWeeks(DateTime startDate, DateTime endDate)
         {
-            var startWeekNumber = GetWeekNumber(startDate);
-            var endWeekNumber = GetWeekNumber(endDate);
-
-            // Calculate the number of weeks between the dates
-            var numberOfWeeks = endWeekNumber - startWeekNumber + 1;
-
-            //TimeSpan timeSpan = endDate - startDate;
-            //int numberOfWeeks = timeSpan.Days / 7;
-
-            return numberOfWeeks;
+            var days = (endDate.Date - startDate.Date).TotalDays;
+            return (int)Math.Ceiling(days / 7);
         }
 
         public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType)

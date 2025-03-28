@@ -23,11 +23,11 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Interfaces;
-using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using System.Text.RegularExpressions;
 using AutoMapper;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Spire.Pdf.Graphics;
 
 namespace Avalia.Urdal.API.Controllers
@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Controllers
             WarehouseOrderPaginationRequest paginationRequest)
         {
             var myWarehouses = await warehousServices.GetMyWarehouses();
-            if (myWarehouses != null && myWarehouses.Any())
+            if (myWarehouses != null && myWarehouses.Count() > 0)
             {
                 if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
@@ -445,7 +445,6 @@ namespace Avalia.Urdal.API.Controllers
             obj = await SetCurrencyRateAndCodeOnWarehouseOrder(obj);
 
             var newObj = await _commonManipulations.Add(obj);
-
             var oldStatus = string.Empty;
             var newStatus = _warehouseServices.FindOrderStatusTextByValue(newObj.Status);
             var newStatusTranslation = _warehouseServices.FindOrderStatusTranslationByValue(newObj.Status);
@@ -1173,14 +1172,15 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     reportInfo.CustomerContact = customerContact;
                 }
-                
+
                 if (warehouseOrderObj.DeliverTo != null && warehouseOrderObj.DeliverTo > 0)
                 {
                     var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
                     if (deliverAddress != null)
                     {
                         reportInfo.Delivery_Address = deliverAddress;
-                    } else
+                    }
+                    else
                     {
                         var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == warehouseOrderObj.DeliverTo);
                         if (customerAddress != null)
@@ -1195,9 +1195,8 @@ namespace Avalia.Urdal.API.Controllers
                                 reportInfo.Delivery_Address = customerAddress.FirstOrDefault();
                             }
                         }
-                    } 
+                    }
                 }
-
 
                 var ourConttact = await _userRepo.GetById(warehouseOrderObj.Responsible ?? 0);
                 if (ourConttact != null)
@@ -1215,7 +1214,6 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IModuleFolderServices moduleFolderServices,
              [FromServices] IMailHistoryTrackingServices mailHistorTrackingServices, 
              [FromServices] IDocumentManagementServices documentManagementServices,
-             [FromServices] IMailServices mailServices,
              int order_id,
              ShareAttachment share)
         {
@@ -1272,7 +1270,7 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            var mailId = await mailServices.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments, true);
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
             {
                 //log the mail sent history
@@ -1473,22 +1471,5 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@warehouseIds", JsonConvert.SerializeObject(warehouseIds));
             return parameters;
         }
-
-        //public async Task AddHistory(WarehouseOrder obj, string comments = null, string recipients = null, string mailId = null)
-        //{
-        //    if (string.IsNullOrEmpty(comments))
-        //    {
-        //        comments = "Updated";
-        //    }
-        //    WarehouseOrderHistory orderHistory = new WarehouseOrderHistory
-        //    {
-        //        OrderId = obj.Id,
-        //        Status = obj.Status,
-        //        UpdatedOn = DateTime.Now,
-        //        Comments = comments,
-        //        UpdatedBy = _authServices.GetUserId()
-        //    };
-        //    await _orderHistoriesRepository.Add(orderHistory);
-        //}
     }
 }

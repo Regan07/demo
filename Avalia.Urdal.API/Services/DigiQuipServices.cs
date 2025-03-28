@@ -108,13 +108,21 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Equipment> SyncEquipment(string tenantDomain, Equipment equipment, EquipmentModel model, EquipmentFabricate fabricateObj)
         {
+
+            string barcodeValue = equipment.Barcode;
+
+            if(string.IsNullOrEmpty(barcodeValue) || string.IsNullOrWhiteSpace(barcodeValue))
+            {
+                //if the barcode is empty, then don't sync the equipment to digiquip
+                return equipment;
+            }
+
             string serialNumber = equipment.Serial_Number;
             if (string.IsNullOrEmpty(serialNumber) || string.IsNullOrWhiteSpace(serialNumber))
             {
                 throw new Exception("Serial number is mandatory for syncing equipment to DigiQuip.");
             }
 
-            string barcodeValue = equipment.Barcode;
 
             string modelValue = string.Empty;
 
@@ -167,7 +175,12 @@ namespace Avalia.Urdal.API.Services
                     //19.03.2025 as discussed with Vitali, we will always clear the barcodes then create a new one.
                     foreach (var identifierObj in digiQuipAssetObj.identifiers)
                     {
-                        await DeleteIdentifier(accessToken, identifierObj.identity, identifierObj.source);
+                        //check if current barcode exists in the array and call the deleteindentifer method
+                        string identityWithDomain = $"{tenantDomain}{equipment.Id.ToString()}";   
+                        if (identifierObj.identity == barcodeValue || identifierObj.identity == equipment.Id.ToString() || identifierObj.identity == identityWithDomain)
+                        {
+                            await DeleteIdentifier(accessToken, identifierObj.identity, identifierObj.source);
+                        }
                     }
 
                     //create identifier
@@ -258,7 +271,7 @@ namespace Avalia.Urdal.API.Services
                 identifier.source = _digiQuipAppSettings.Source;//soure will always be set as digitool in first
                 identifier.foreign_id = foreingId;
                 identifier.type = type;
-                identifier.identity = equipmentId.ToString();//for first identifier
+                identifier.identity = $"{tenantDomain}{equipmentId.ToString()}";//for first identifier
                 identifier.external_content = new DigiQuipIdentifierExternalContent { Url = $"{_configuration["PwaUrl"]}{tenantDomain}/equipment/{identityValue}", Source = _digiQuipAppSettings.Source };
                 string url = $"identifiers/";
                 string accessToken = await GetAccessToken();
@@ -417,36 +430,38 @@ namespace Avalia.Urdal.API.Services
                     equipment = await SyncEquipment(domain, equipment, equipmentModel, fabricateModel);
                 }
 
-                var inspectionDigiQuip = await _inspectionDigiQuipRepository.GetSingle(x => x.InspectionId == inspection.Id);
-                if (inspectionDigiQuip == null)
+                if (!string.IsNullOrEmpty(equipment.DigiQuipId))
                 {
-                    inspectionDigiQuip = new InspectionDigiQuip();
-                    inspectionDigiQuip.InspectionId = inspection.Id;
-                    inspectionDigiQuip = await _inspectionDigiQuipRepository.Add(inspectionDigiQuip);
-                }
-
-                //Create or Update Action
-                var actionModel = await CreateOrUpdateAction(accessToken, domain, performedByName, tenant.DigiQuipId, tenant.Name, equipment.DigiQuipId, inspectionDigiQuip.DigiQuipId, inspection);
-                inspectionDigiQuip.DigiQuipId = actionModel.id;
-                await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
-
-                if (!string.IsNullOrEmpty(filePath))
-                {
-                    //create action document
-                    if (string.IsNullOrEmpty(inspectionDigiQuip.DigiQuipActionDocumentId))
+                    var inspectionDigiQuip = await _inspectionDigiQuipRepository.GetSingle(x => x.InspectionId == inspection.Id);
+                    if (inspectionDigiQuip == null)
                     {
-                        var actionDoc = await CreateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId);
-
-                        inspectionDigiQuip.DigiQuipActionDocumentId = actionDoc.id;
-                        await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
+                        inspectionDigiQuip = new InspectionDigiQuip();
+                        inspectionDigiQuip.InspectionId = inspection.Id;
+                        inspectionDigiQuip = await _inspectionDigiQuipRepository.Add(inspectionDigiQuip);
                     }
-                    else
+
+                    //Create or Update Action
+                    var actionModel = await CreateOrUpdateAction(accessToken, domain, performedByName, tenant.DigiQuipId, tenant.Name, equipment.DigiQuipId, inspectionDigiQuip.DigiQuipId, inspection);
+                    inspectionDigiQuip.DigiQuipId = actionModel.id;
+                    await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
+
+                    if (!string.IsNullOrEmpty(filePath))
                     {
-                        //Update the action document
-                        await UpdateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId, inspectionDigiQuip.DigiQuipActionDocumentId);
+                        //create action document
+                        if (string.IsNullOrEmpty(inspectionDigiQuip.DigiQuipActionDocumentId))
+                        {
+                            var actionDoc = await CreateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId);
+
+                            inspectionDigiQuip.DigiQuipActionDocumentId = actionDoc.id;
+                            await _inspectionDigiQuipRepository.Update(inspectionDigiQuip);
+                        }
+                        else
+                        {
+                            //Update the action document
+                            await UpdateActionDocument(accessToken, domain, inspectionHistoryId, inspection.ControlNumber, filePath, inspectionDigiQuip.DigiQuipId, inspectionDigiQuip.DigiQuipActionDocumentId);
+                        }
                     }
                 }
-
             }
             return inspection;
         }
@@ -724,7 +739,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<string> MakeAPIRequest(string method, string accessToken, string url, object formData = null)
+        public virtual async Task<string> MakeAPIRequest(string method, string accessToken, string url, object formData = null)
         {
             try
             {
