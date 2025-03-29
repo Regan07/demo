@@ -947,6 +947,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             IDBRepository<InspectionHistory> _inspectionHistoryRepository = new DBRepository<InspectionHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<InspectionChecklist> _inspectionChecklistRepository = new DBRepository<InspectionChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Inspection> _inspectionRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<DefaultMailContent> _defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -962,6 +963,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 try
                 {
                     var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
+                    var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
 
                     var tempPath = CommonHelper.GetTempFolderPath();
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
@@ -995,6 +997,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                             .Where(x => x.Inspection_Id == inspection_id)
                                                             .OrderByDescending(x => x.Id)
                                                             .FirstOrDefault();
+                        var currentInspectionChecklists = inspectionChecklists.Where(x => x.Inspection_Id == inspection_id);
+
+                        var singleInspectionChecklistName = string.Empty;
+                        if (currentInspectionChecklists != null && currentInspectionChecklists.Count() == 1)
+                        {
+                            var firstInspctionChecklist = currentInspectionChecklists.First();
+                            if (firstInspctionChecklist != null && !string.IsNullOrEmpty(firstInspctionChecklist.Name))
+                            {
+                                singleInspectionChecklistName = firstInspctionChecklist.Name + ".pdf";
+                            }
+                        }
+
                         if (inspectionHistory != null)
                         {
                             string docSharePointId = inspectionHistory.SharePointId;
@@ -1008,7 +1022,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                     if (!string.IsNullOrEmpty(filePath) && System.IO.File.Exists(filePath))
                                     {
-                                        string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                        string destFileName = !string.IsNullOrEmpty(singleInspectionChecklistName) ? singleInspectionChecklistName : Path.GetFileName(filePath);
+                                        string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(filePath);
+
+                                        string destFilePath = Path.Combine(filesLocation, destFileName);
                                         if (System.IO.File.Exists(destFilePath))
                                         {
                                             System.IO.File.Delete(destFilePath);
@@ -1019,6 +1036,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                             Directory.CreateDirectory(destDirectory);
                                         }
                                         System.IO.File.Copy(filePath, destFilePath);
+
+                                        if (System.IO.File.Exists(destFilePath))
+                                        {
+                                            filePath = destFilePath;
+                                        }
 
                                         pdfFilePaths.Add(filePath);
                                     }

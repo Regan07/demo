@@ -3875,7 +3875,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     stock.ReceivedDate = DateTime.Now;
                 }
-                
+
+                if (stock.ReceivedDate != null && stock.ReceivedDate.Value.TimeOfDay == TimeSpan.Zero)
+                {
+                    stock.ReceivedDate = stock.ReceivedDate.Value.Date.Add(stock.Date.TimeOfDay);
+                }
+
                 stock.Type = Constants.WAREHOUSE;
 
                 stock.OrderItemId = warehouseReceivedOrder.OrderItemId;
@@ -4020,6 +4025,10 @@ namespace Avalia.Urdal.API.Services
                 } else
                 {
                     stock.ReceivedDate = DateTime.Now;
+                }
+                if (stock.ReceivedDate != null && stock.ReceivedDate.Value.TimeOfDay == TimeSpan.Zero)
+                {
+                    stock.ReceivedDate = stock.ReceivedDate.Value.Date.Add(stock.Date.TimeOfDay);
                 }
                 stock.Type = Constants.WAREHOUSE;
                 stock.OrderItemId = item.Id;

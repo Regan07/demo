@@ -221,6 +221,7 @@ BEGIN
 	) AS mailHistory ON mailHistory.RecordId = CustomersWithRowNumbers_2.Id
 
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+	ORDER BY RowNum
     '
 
     EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerTypes NVARCHAR(MAX), @status INT, @responsibleIds varchar(MAX), 
