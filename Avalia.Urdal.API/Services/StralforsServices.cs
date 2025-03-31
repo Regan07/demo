@@ -400,7 +400,7 @@ namespace Avalia.Urdal.API.Services
 
                 // AccountingCustomerParty
                 StralforsParty acpparty = new StralforsParty();
-                string customerEmail = !string.IsNullOrEmpty(customer.Invoice_Email) ? customer.Invoice_Email.Trim() : null;
+                string customerEmail = (!string.IsNullOrEmpty(customer.Invoice_Email) || !string.IsNullOrWhiteSpace(customer.Invoice_Email)) ? customer.Invoice_Email.Trim() : null;
                 if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
                 {
                     customerEmail = customer.Email.Trim();
