@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Services
                 invoice.IssueDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
                 invoice.Note = (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? getInvoice.InvoiceEHF.Comments : null;
                 invoice.AccountingCost = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? getInvoice.InvoiceEHF.Your_Contact.Trim() : null;
-                invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : null;
+                invoice.BuyerReference = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? getInvoice.InvoiceEHF.Your_Reference.Trim() : "-";
                 invoice.InvoiceTypeCode = typeCodeValue;
                 //invoice.TaxExchangeRate = new StralforsTaxExchangeRate() { CalculationRate = exchangerate, SourceCurrencyCode = currency, TargetCurrencyCode = currency, Date = DateTime.Now.AddDays(1).ToString("yyyy-MM-ddTHH:mm:ssZ") };
                 invoice.DocumentCurrencyCode = currency;
@@ -403,7 +403,7 @@ namespace Avalia.Urdal.API.Services
                 string customerEmail = !string.IsNullOrEmpty(customer.Invoice_Email) ? customer.Invoice_Email.Trim() : null;
                 if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
                 {
-                    customerEmail = customer.Email.Trim();
+                    customerEmail = !string.IsNullOrEmpty(customer.Email) ? customer.Email.Trim() : null;
                 }
                 if (invoiceParams.IsEinvoice)
                 {
