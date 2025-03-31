@@ -82,6 +82,9 @@ namespace Avalia.Urdal.BLL.Models
         public int? DefectCounts { get; set; }
         public int? DefectsApproved { get; set; }
         public int? Checklist_Template_Id { get; set; }
+        public int? HeaderId { get; set; }
+        public int? FooterId { get; set; }
+        public bool? AllowFlexibleHeaderAndFooter { get; set; }
     }
     public class OfferChecklistViewModel : OrderEquipmentChecklist
     {

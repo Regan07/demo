@@ -508,6 +508,9 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                             checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
                             checklist.Checklist_Template_Id = checklistTemplate.Id;
+                            checklist.HeaderId = checklistTemplate.HeaderId;
+                            checklist.FooterId = checklistTemplate.FooterId;
+                            checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                         }
 
                         checklists.Add(checklist);
