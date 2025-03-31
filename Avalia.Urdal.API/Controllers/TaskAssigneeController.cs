@@ -174,7 +174,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (taskObj.SendNotificationAtCreation == true)
                 {
                     var updatedAssignees = await _commonManipulations.GetMultiple(x => x.TaskId == id);
-                    var updatedAssingeeIds = existingAssingees.Select(x => x.UserId).ToList();
+                    var updatedAssingeeIds = updatedAssignees.Select(x => x.UserId).ToList();
 
                     if (updatedAssingeeIds != null && updatedAssingeeIds.Any())
                     {

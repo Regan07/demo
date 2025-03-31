@@ -27,6 +27,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Web;
 using NuGet.Packaging.Signing;
+using Microsoft.SqlServer.Management.HadrModel;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -95,6 +96,16 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_On = DateTime.Now;
             obj.Updated_By = obj.Created_By;
             obj.Updated_On = DateTime.Now;
+
+            var defaultCheckpointValue = new MachineServiceCheckpointLabelModel() {
+                label0 = "0",
+                label1 = "1",
+                label2 = "2",
+                label3 = "3",
+                explaination = "NA: Ikke relevant, 0: OK, 1: Feil rettes, ingen etterkontroll, 2: Feil rettes, krever etterkontroll,3: Anbefalt bruksforbud, krever etterkontroll, -: Ikke aktuell" 
+            };
+            obj.CheckPointLabels = JsonConvert.SerializeObject(defaultCheckpointValue);
+
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -239,7 +250,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var files = Request.Form.Files;
 
-                if (files != null && files.Count > 0)
+                if (files != null && files.Any())
                 {
                     var domain = authServices.GetDomain();
                     var file = files[0];
@@ -657,7 +668,7 @@ namespace Avalia.Urdal.API.Controllers
             var fileName = string.Empty;
             if (pdfGenerateModel != null)
             {
-                if (pdfGenerateModel.HtmlContents != null && pdfGenerateModel.HtmlContents.Count > 0)
+                if (pdfGenerateModel.HtmlContents != null && pdfGenerateModel.HtmlContents.Any())
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
                     string filesLocation = tempPath + $"machine_checklist_{Guid.NewGuid()}/";
@@ -775,7 +786,7 @@ namespace Avalia.Urdal.API.Controllers
             MultipleIntIds ids, int module)
         {
             bool copied = false;
-            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
                 copied = await checklistServices.CopyChecklists(ids.ids, module);
             }
@@ -789,7 +800,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             //bool copied = false;
             List <CheckList> listOFChecklist = new List<CheckList>();
-            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            if (ids != null && ids.ids != null && ids.ids.Any())
             {
                 listOFChecklist = await checklistServices.CopyChecklistsForms(ids.ids);
             }
@@ -819,8 +830,11 @@ namespace Avalia.Urdal.API.Controllers
                 sortOrder = "DESC";
             }
 
+            int rowsPerPage = paginationRequest.rowsPerPage;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
             start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            length = rowsPerPage;
             DynamicParameters parameters = new DynamicParameters();
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
@@ -843,7 +857,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Category filter
             var categoryIds = string.Empty;
-            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Count > 0)
+            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Any())
             {
                 categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
             }
@@ -851,7 +865,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Period filter
             var periodIds = string.Empty;
-            if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Count > 0)
+            if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Any())
             {
                 periodIds = JsonConvert.SerializeObject(paginationRequest.PeriodIds);
             }
@@ -859,7 +873,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Created by filter
             var createdByIds = string.Empty;
-            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Count > 0)
+            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Any())
             {
                 createdByIds = JsonConvert.SerializeObject(paginationRequest.Created_By);
             }
@@ -867,7 +881,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Updated by filter
             var updatedByIds = string.Empty;
-            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Count > 0)
+            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Any())
             {
                 updatedByIds = JsonConvert.SerializeObject(paginationRequest.Updated_By);
             }
@@ -875,7 +889,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Asigned tofilter
             var assignedToIds = string.Empty;
-            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Count > 0)
+            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Any())
             {
                 assignedToIds = JsonConvert.SerializeObject(paginationRequest.Assigned_To);
             }

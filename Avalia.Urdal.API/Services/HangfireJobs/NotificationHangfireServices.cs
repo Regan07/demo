@@ -126,7 +126,21 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         bool dueDateInToday = toDoObj.DueDate.Value.Date == DateTime.Now.Date;
 
-                        DateTime reminderDate = dueDateInToday ? DateTime.Now.AddMinutes(2) : toDoObj.DueDate.Value.Date;
+                        DateTime reminderDate;
+
+                        //send the notification at #24464
+                        if (dueDateInToday)
+                        {
+                            // 8 AM today if time hasn't passed; otherwise, schedule for immediate execution
+                            reminderDate = DateTime.Now > DateTime.Today.AddHours(8)
+                                ? DateTime.Now.AddMinutes(2)
+                                : DateTime.Today.AddHours(8);
+                        }
+                        else
+                        {
+                            // 8 AM on the due date
+                            reminderDate = toDoObj.DueDate.Value.Date.AddHours(8);
+                        }
 
                         toDoObj.ToDoReminderJobId = Hangfire.BackgroundJob.Schedule(() => SendToDoNotificationMail(dbName, id), reminderDate);
                     }
@@ -398,8 +412,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     var _messageBody = await notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Bank_Guarantee);
 
-                    string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", orderNumber);
-                    _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
+                    //string _emailBody = _messageBody.EmailTemplate.Replace("{ProjectCode}", orderNumber);
+                    //_emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Bank guarantee notification order#" + orderNumber, _emailBody, null);
 
                 }
             }

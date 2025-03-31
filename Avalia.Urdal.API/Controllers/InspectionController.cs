@@ -30,6 +30,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Azure;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -41,13 +42,10 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Inspection> _dbRepository;
         private readonly IAuthServices _authServices;
-        private readonly IModuleFolderServices _sharePointFolderServices;
-        private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetialRepository;
-        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
-        private readonly IChecklistApiServices _checklistApiServices;
         private readonly IInspectionServices _inspectionServices;
         private readonly IAzureBlobServices _azureBlobServices;
         private readonly IConfiguration _configuration;
@@ -56,28 +54,23 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Inspection> dbRepository,
             IAuthServices authServices,
             IAzureBlobServices azureBlobServices,
-            IModuleFolderServices sharePointFolderServices,
-            IDBRepository<CheckList> checklistRepository,
+            IModuleFolderServices moduleFolderServices,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionDetialRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
-            IChecklistApiServices checklistApiServices,
             IInspectionServices inspectionServices,
             IConfiguration configuration)
         {
             _dbRepository = dbRepository;
             _authServices = authServices;
             _azureBlobServices = azureBlobServices;
-            _sharePointFolderServices = sharePointFolderServices;
-            _checklistRepository = checklistRepository;
+            _moduleFolderServices = moduleFolderServices;
             _equipmentInspectionDetialRepository = equipmentInspectionDetialRepository;
-            _orderEquipmentRepository = orderEquipmentRepository;
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _equipmentRepository = equipmentRepository;
-            _checklistApiServices = checklistApiServices;
             _inspectionServices = inspectionServices;
             _configuration = configuration;
         }
@@ -150,6 +143,10 @@ namespace Avalia.Urdal.API.Controllers
                         result.UserHavePermissionOnEquipmentCategory = true;
                     }
                 }
+            } 
+            else
+            {
+                result.UserHavePermissionOnEquipmentCategory = true;
             }
 
             result.AttachmentsCount = await moduleAttachmentFileRepository.GetTotalCount(x => x.Record_Id == id && x.Module_Id == (int)ModuleIdConstants.INSPECTION);
@@ -158,9 +155,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("get_next_inspection_number")]
-        public async Task<ActionResult<string>> GetNextInspectionNumber([FromServices] IDBProcedureRepository dBProcedureRepository)
+        public async Task<ActionResult<string>> GetNextInspectionNumber([FromServices] IDBProcedureRepository dBProcedureRepository, DateTime? inspectionDate)
         {
-            return  await dBProcedureRepository.GetNextInspectionNumber();
+            return await dBProcedureRepository.GetNextInspectionNumber(inspectionDate);
         }
 
         [HttpPost]
@@ -182,7 +179,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             DynamicParameters parameters = _inspectionServices.GetPaginationParams(paginationRequest);
             PaginationResponse<InspectionPaginationModel> inspectionPaginationResult = new PaginationResponse<InspectionPaginationModel>();
-            
+
             inspectionPaginationResult.items = await dBProcedureRepository.PaginateInspections(parameters);
             inspectionPaginationResult.total = inspectionPaginationResult.items != null && inspectionPaginationResult.items.Any() ? (int)inspectionPaginationResult.items.FirstOrDefault().Total : 0;
             return inspectionPaginationResult;
@@ -213,7 +210,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                if (request.Attachments != null)
+                if (request.Attachments != null && request.Attachments.Any())
                 {
                     await SaveInvoiceAttachments(request.Attachments, request.RecordId);
                 }
@@ -249,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("paginate_filter_as_simplified/{inspection_id}")]
         public async Task<IEnumerable<InspectionSimplifiedPaginationModel>> PaginateAndFilterAsSimplified(
-            [FromServices] IDBProcedureRepository dBProcedureRepository, 
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             int inspection_id,
             InspectionSearchRequest paginationRequest)
         {
@@ -288,7 +285,7 @@ namespace Avalia.Urdal.API.Controllers
                 bool saveEmptySign = string.IsNullOrEmpty(inspectionSign.base64content);
                 var filePath = saveEmptySign ? "" : ModuleImagesHelper.SaveImageFromBase64(inspectionSign.base64content);
                 var newUrl = saveEmptySign ? "" : await _azureBlobServices.UploadFile(filePath);
-                
+
                 // Handle deletion and update based on signatureType enum
                 switch (signatureType)
                 {
@@ -311,12 +308,6 @@ namespace Avalia.Urdal.API.Controllers
                         throw new ArgumentOutOfRangeException();
                 }
 
-                if (!string.IsNullOrEmpty(oldSign) && oldSign.StartsWith("https"))
-                {
-                    // delete the existing file
-                    await _azureBlobServices.DeleteFile(oldSign);
-                }
-
                 await _dbRepository.Update(inspection);
 
                 return newUrl;
@@ -324,91 +315,6 @@ namespace Avalia.Urdal.API.Controllers
 
             return null;
         }
-
-        //[HttpPost, DisableRequestSizeLimit]
-        //[Route("upload_signatures/{inspection_id}/{signatureType}")]
-        //public async Task<ActionResult<string>> UploadProfile([FromServices] IAzureBlobServices azureBlobServices, int inspection_id, SignatureType signatureType)
-        //{
-        //    var obj = await _dbRepository.GetById(inspection_id);
-        //    if (obj != null)
-        //    {
-        //        var files = Request.Form.Files;
-        //        if (files != null && files.Any())
-        //        {
-        //            var file = files[0];
-        //            if (file.Length > 0)
-        //            {
-        //                string storagePath = CommonHelper.GetTempFolderPath();
-        //                if (!Directory.Exists(storagePath))
-        //                {
-        //                    Directory.CreateDirectory(storagePath);
-        //                }
-
-        //                string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-        //                string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
-        //                string fullPath = Path.Combine(storagePath, newFileName);
-
-        //                using (var stream = new FileStream(fullPath, FileMode.Create))
-        //                {
-        //                    await file.CopyToAsync(stream);
-        //                }
-
-        //                if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath))
-        //                {
-        //                    // Handle deletion and update based on signatureType enum
-        //                    switch (signatureType)
-        //                    {
-        //                        case SignatureType.customersignature:
-        //                            //if (!string.IsNullOrEmpty(obj.CustomerSignature) && !IsBase64Image(obj.CustomerSignature))
-        //                            //{
-        //                            //    await azureBlobServices.DeleteFile(obj.CustomerSignature);
-        //                            //}
-        //                            obj.CustomerSignature = await azureBlobServices.UploadFile(fullPath);
-        //                            break;
-
-        //                        case SignatureType.inspectorsignature:
-        //                            //if (!string.IsNullOrEmpty(obj.InspectorSignature) && !IsBase64Image(obj.InspectorSignature))
-        //                            //{
-        //                            //    await azureBlobServices.DeleteFile(obj.InspectorSignature);
-        //                            //}
-        //                            obj.InspectorSignature = await azureBlobServices.UploadFile(fullPath);
-        //                            break;
-
-        //                        case SignatureType.responsiblesignature:
-        //                            //if (!string.IsNullOrEmpty(obj.ResponsibleSignature) && !IsBase64Image(obj.ResponsibleSignature))
-        //                            //{
-        //                            //    await azureBlobServices.DeleteFile(obj.ResponsibleSignature);
-        //                            //}
-        //                            obj.ResponsibleSignature = await azureBlobServices.UploadFile(fullPath);
-        //                            break;
-
-        //                        default:
-        //                            throw new ArgumentOutOfRangeException();
-        //                    }
-
-        //                    await _dbRepository.Update(obj);
-
-        //                    return signatureType switch
-        //                    {
-        //                        SignatureType.customersignature => obj.CustomerSignature,
-        //                        SignatureType.inspectorsignature => obj.InspectorSignature,
-        //                        SignatureType.responsiblesignature => obj.ResponsibleSignature,
-        //                        _ => null
-        //                    };
-        //                }
-        //                else
-        //                {
-        //                    throw new Exception("Uploaded image is corrupted.");
-        //                }
-        //            }
-        //        }
-        //        else
-        //        {
-        //            throw new Exception("No file provided.");
-        //        }
-        //    }
-        //    return NotFound();
-        //}
 
         [HttpGet("get_sign_base64/{inspection_id}/{signatureType}")]
         public async Task<ActionResult<string>> GetBase64ContentForSign(int inspection_id, SignatureType signatureType)
@@ -501,6 +407,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Inspection>> Post(
+            [FromServices] IDBRepository<Equipment> equipmentRepo,
             [FromServices] IDBRepository<UserSignature> userSignatureRepo,
             [FromServices] IDBRepository<Translation> translationRepo,
             [FromServices] IDBRepository<Contact> contactRepo,
@@ -514,32 +421,74 @@ namespace Avalia.Urdal.API.Controllers
             obj.ModifiedAt = DateTime.Now;
             obj.InspectedBy = _authServices.GetUserId();
 
-            var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
-            if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+            var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
+            if (obj.IsCorrectedInspection == true)
             {
-                if(string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                obj.InspectedBy = 0;
+
+                if (obj.CustomerId == null || obj.CustomerId == 0)
                 {
-                    userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                    // var equipmentObj = await equipmentRepo.GetById(obj.EquipmentId ?? 0);
+                    if (equipmentObj != null && equipmentObj.Customer_Id != null && equipmentObj.Customer_Id > 0)
+                    {
+                        obj.CustomerId = equipmentObj.Customer_Id;
+                    }
                 }
 
-                obj.InspectorSignature = userSignatureObj.SignatureUrl ?? userSignatureObj.Signature;
+            }
+
+            if (obj.InspectedBy != null && obj.InspectedBy > 0)
+            {
+                var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == obj.InspectedBy);
+                if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+                {
+                    if (string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                    {
+                        userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                    }
+
+                    if (!string.IsNullOrEmpty(userSignatureObj.SignatureUrl))
+                    {
+                        obj.InspectorSignature = userSignatureObj.SignatureUrl;
+                    }
+                    else
+                    {
+                        obj.InspectorSignature = userSignatureObj.Signature;
+                    }
+                }
             }
 
             if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
 
-            // sync to sharepoint
-            obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
-
-            if (obj.CustomerId != null && obj.CustomerId > 0)
+            if(string.IsNullOrEmpty(obj.ControlNumber))
             {
-                var customerContacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.CustomerId);
-                if (customerContacts != null && customerContacts.Any())
-                {
-                    var customerContact = customerContacts.OrderByDescending(x => x.IsMain).FirstOrDefault();
+                throw new Exception("Inspection can't be created with empty number!");
+            }
 
-                    if (customerContact != null)
+            // sync to sharepoint
+            obj = await _moduleFolderServices.SyncInspectionFolder(obj);
+            Contact contact = null;
+            if (equipmentObj != null && equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
+            {
+                if (equipmentObj.Customer_Id != null && equipmentObj.Customer_Id > 0)
+                {
+                    var allContacts = await contactRepo.GetMultiple(x => x.Customer_Id == equipmentObj.Customer_Id);
+
+                    allContacts = allContacts.OrderBy(x => x.FirstName);
+
+                    if (equipmentObj.Building_Id != null && equipmentObj.Building_Id > 0)
                     {
-                        obj.ContactId = customerContact.Id;
+                        contact = allContacts.OrderBy(x => x.FirstName).FirstOrDefault(x => !string.IsNullOrEmpty(x.Building_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Building_Ids).Contains(equipmentObj.Building_Id ?? 0));
+                    }
+
+                    if (contact == null)
+                    {
+                        contact = allContacts.OrderByDescending(x => x.IsMain).FirstOrDefault();
+                    }
+
+                    if (contact != null)
+                    {
+                        obj.ContactId = contact.Id;
                     }
                 }
             }
@@ -565,6 +514,11 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dbRepository.Add(obj);
 
+            if (newObj.IsCorrectedInspection == true && !string.IsNullOrEmpty(newObj.Status) && newObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
+            {
+                newObj = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+            }
+
             // create checklist if selected
             if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
             {
@@ -572,6 +526,9 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
+
+            // #25124 fix
+            await dBProcedureRepository.UpdateEquipmentLastVisitFromInspection(newObj.EquipmentId ?? 0);
 
             return newObj;
         }
@@ -647,26 +604,53 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_next_inspection_date/{equipment_id}/{inspection_type_id}/{inspection_date}")]
-        public async Task<DateTime> GetNextInspectioDate(
+        [Route("get_next_inspection_date_by_inspection/{inspection_id}/{inspection_date}")]
+        public async Task<DateTime> GetNextInspectioDateByInspection(
             [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepo,
-            int equipment_id, int inspection_type_id, DateTime inspection_date)
+            int inspection_id, DateTime inspection_date)
         {
-            var equipmentObj = await _equipmentRepository.GetById(equipment_id);
-            if(equipmentObj == null)
+            var inspectionObj = await _dbRepository.GetById(inspection_id);
+            if (inspectionObj == null)
+            {
+                throw new Exception("Inspection not found!");
+            }
+
+            var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
+            if (equipmentObj == null)
             {
                 throw new Exception("Equipment not found!");
             }
 
-            var inspectionType = await inspectionControlTypeRepo.GetById(inspection_type_id);
-            if(inspectionType == null)
+            var inspectionType = await inspectionControlTypeRepo.GetById(inspectionObj.TypeId ?? 0);
+            if (inspectionType == null)
             {
                 throw new Exception("Inspection type is not found!");
             }
 
             return await _inspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionType, inspection_date);
         }
-        
+
+        [HttpGet]
+        [Route("get_next_inspection_date/{equipment_id}/{inspection_type_id}/{inspection_date}")]
+        public async Task<DateTime> GetNextInspectioDate(
+            [FromServices] IDBRepository<InspectionControlType> inspectionControlTypeRepo,
+            int equipment_id, int inspection_type_id, DateTime inspection_date)
+        {
+            var equipmentObj = await _equipmentRepository.GetById(equipment_id);
+            if (equipmentObj == null)
+            {
+                throw new Exception("Equipment not found!");
+            }
+
+            var inspectionType = await inspectionControlTypeRepo.GetById(inspection_type_id);
+            if (inspectionType == null)
+            {
+                throw new Exception("Inspection type is not found!");
+            }
+
+            return await _inspectionServices.CalculateNextInspectionDate(equipmentObj, inspectionType, inspection_date);
+        }
+
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Inspection>> Put(int id, Inspection obj)
@@ -674,11 +658,16 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var userId = _authServices.GetUserId();
-                var newObj = await _sharePointFolderServices.SyncInspectionFolder(obj);
+                var newObj = await _moduleFolderServices.SyncInspectionFolder(obj);
                 newObj.ModifiedBy = userId;
                 newObj.ModifiedAt = DateTime.Now;
 
                 newObj = await _dbRepository.Update(newObj);
+
+                if (newObj.IsCorrectedInspection == true && !string.IsNullOrEmpty(newObj.Status) && newObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
+                {
+                    newObj = await updateInspectionStatusAsFinanlized(newObj, newObj.Status);
+                }
 
                 await _inspectionServices.UpdateOrderEquipmentRelation(newObj);
 
@@ -699,20 +688,28 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost("finalize_inspection/{id}")]
-        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id, string overwriteStatus,
+        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id, string overwriteStatus, bool preCheck, int? repairedBy,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IInspectionServices inspectionServices)
+            [FromServices] IInspectionServices inspectionServices,
+            [FromServices] IDBRepository<UserSignature> userSignatureRepo)
         {
             var existingObj = await _dbRepository.GetById(id);
             if (existingObj != null)
             {
+                if (existingObj.IsCorrectedInspection == true)
+                {
+                    var newObj = await updateInspectionStatusAsFinanlized(existingObj, overwriteStatus);
+
+                    DynamicParameters parameters = new DynamicParameters();
+                    parameters.Add("@id", newObj.Id);
+                    return await dBProcedureRepository.GetInspectionDetailView(parameters);
+                }
+
+
                 // check if inspection has checklist
                 var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
                 if (inspectionChecklists != null && inspectionChecklists.Any())
                 {
-                    /*var notCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2 && x.MachineServiceRadioStatus != 2).ToList();
-                    if (notCompletedChecklists.Count() > 0) return StatusCode(205);*/
-
                     /* Updated status to completed to unlocked checklists */
                     var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.Status != 2 || x.Is_Approved != true).ToList(); // x.MachineServiceRadioStatus == "Ja" && 
                     Dictionary<string, object> updateProperty = new Dictionary<string, object>();
@@ -729,48 +726,48 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     var userId = _authServices.GetUserId();
-                    existingObj.isFinalized = true;
                     // Set status based on the checklist's defect status
-                    var inpsectionChecklits = inspectionChecklists.Where(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
+                    // var inpsectionChecklits = inspectionChecklists.Where(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
                     string inspectionStatus = string.Empty;
-                    
-                    var havingDefects3 = inspectionChecklists.Any(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
-                    var havingDefects1Or2 = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
-                                                                                        || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
 
-                    var havingDefects = havingDefects1Or2 || havingDefects3;
+                    var havingDefects3 = inspectionChecklists.Any(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
+                    var havingDefects2 = inspectionChecklists.Any(x => x.Defect2TotalCount != null && x.Defect2TotalCount > 0);
+
+                    var havingDefects = havingDefects2 || havingDefects3;
 
                     if (havingDefects) // One or more checklist has defects
                     {
-                        var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
-                        if (havingDefects3 && !isAllDefectsApproved)
+                        if (havingDefects3)
                         {
-                            inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
-                        } 
-                        else
-                        {
-                            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
-
-                            if (havingDefects1Or2)
+                            var isAllDefectsApproved = inspectionChecklists.All(x => x.DefectCounts == x.DefectsApproved);
+                            if (isAllDefectsApproved)
                             {
-                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                            }
+                            else
+                            {
+                                inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
                             }
                         }
-                        //inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
+                        else if (havingDefects2)
+                        {
+                            inspectionStatus = Constants.INSPECTION_STATUS_APPROVED_WITH_REMARKS;
 
-                        //if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                        //{
-                        //    if (inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                        //    {
-                        //        var isHavingSmallDefects = inpsectionChecklits.Any(x => (x.Defect1TotalCount != null && x.Defect1TotalCount > 0)
-                        //                                                                || (x.Defect2TotalCount != null && x.Defect2TotalCount > 0));
+                            int defectsSolvedCountFor2 = inspectionChecklists.Sum(x => x.Defects2Approved ?? 0);
+                            if(defectsSolvedCountFor2 > 0)
+                            {
+                                var isAllDefectsApproved = inspectionChecklists.All(x => (x.Defect2TotalCount ?? 0) == defectsSolvedCountFor2);
 
-                        //        if (isHavingSmallDefects)
-                        //        {
-                        //            inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
-                        //        }
-                        //    }
-                        //}
+                                if (isAllDefectsApproved)
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED;
+                                }
+                                else
+                                {
+                                    inspectionStatus = Constants.INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS;
+                                }
+                            }
+                        }
                     }
                     else // No defects in checklists
                     {
@@ -781,20 +778,13 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    // If at all there is no defects or defects are approved then check if there are checklist's status not completed. // as discussion with Ruban/Vitali on 21.02.2024, don't consider Yes/No for Inspection Status change, just consider defects solved/not.
-                    /*var statusNotCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2);
-                    if ((inspectionStatus == Constants.INSPECTION_STATUS_APPROVED || inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED) && statusNotCompletedChecklists.Count() > 0)
-                    {
-                        inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
-                    }*/
-
                     var statusNotCompletedChecklists = inspectionChecklists.Any(x => string.IsNullOrEmpty(x.MachineServiceRadioStatus) || (string.Equals(x.MachineServiceRadioStatus, "Nei", StringComparison.OrdinalIgnoreCase)));
                     if (statusNotCompletedChecklists)
                     {
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
                     }
 
-                    if(string.IsNullOrEmpty(inspectionStatus))
+                    if (string.IsNullOrEmpty(inspectionStatus))
                     {
                         //if no state was found, then set it to not approved
                         inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
@@ -806,26 +796,69 @@ namespace Avalia.Urdal.API.Controllers
                         inspectionStatus = overwriteStatus;
                     }
 
-                    existingObj.Status = inspectionStatus;
-
-                    if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                    if (preCheck)
                     {
-                        existingObj.ApprovedBy = userId;
-                        existingObj.ApprovedAt = DateTime.Now;
+                        InspectionDetailViewModel model = new InspectionDetailViewModel();
+                        model.Status = inspectionStatus;
+                        return model;
                     }
-                    existingObj.ModifiedBy = userId;
-                    existingObj.ModifiedAt = DateTime.Now;
-                    UpdateEquipmentNextInspectionDate(existingObj, existingObj.EquipmentId ?? 0);
-                    var newObj = await _dbRepository.Update(existingObj);
+
+                    if (repairedBy != null && repairedBy > 0)
+                    {
+                        var userSignatureObj = await userSignatureRepo.GetSingle(x => x.UserId == repairedBy);
+                        if (userSignatureObj != null && !string.IsNullOrEmpty(userSignatureObj.Signature))
+                        {
+                            if (string.IsNullOrEmpty(userSignatureObj.SignatureUrl) || string.IsNullOrWhiteSpace(userSignatureObj.SignatureUrl))
+                            {
+                                userSignatureObj = await _inspectionServices.SyncUserSignature(userSignatureObj.UserId, userSignatureObj.Signature);
+                            }
+
+                            existingObj.RepairedBy = repairedBy;
+                            existingObj.RepairedBySignature = userSignatureObj.SignatureUrl ?? userSignatureObj.Signature;
+                        }
+                    }
+
+                    var newObj = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", newObj.Id);
                     return await dBProcedureRepository.GetInspectionDetailView(parameters);
-                } else return StatusCode(204); // No checklist found for the inspection.
+
+                }
+                else
+                {
+                    return StatusCode(204); // No checklist found for the inspection.
+                }
             }
             else
             {
                 return NotFound();
             }
+        }
+
+        private async Task<Inspection> updateInspectionStatusAsFinanlized(Inspection existingObj, string inspectionStatus)
+        {
+            var userId = _authServices.GetUserId();
+
+            existingObj.Status = inspectionStatus;
+
+            if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+            {
+                existingObj.ApprovedBy = userId;
+                existingObj.ApprovedAt = DateTime.Now;
+            }
+            existingObj.ModifiedBy = userId;
+            existingObj.ModifiedAt = DateTime.Now;
+
+            if (existingObj.Status != Constants.INSPECTION_STATUS_NOT_CONTROLLED)
+            {
+                existingObj.isFinalized = true;
+            }
+
+            UpdateEquipmentNextInspectionDate(existingObj, existingObj.EquipmentId ?? 0);
+
+            var newObj = await _dbRepository.Update(existingObj);
+
+            return newObj;
         }
 
         [HttpPut("update_by_property/{id}")]
@@ -857,9 +890,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dbRepository.GetById(id);
             if (obj != null)
             {
-                await _dbRepository.Delete(obj);
-
-                await _inspectionServices.UpdateOrderEquipmentRelation(obj, true);
+                await deleteInspections(new List<int>() { id });
 
                 return true;
             }
@@ -881,7 +912,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (inspections != null && inspections.Any())
                     {
-                        foreach(var inspection in inspections)
+                        foreach (var inspection in inspections)
                         {
                             inspection.OrderId = order_id;
                             var newObj = await _dbRepository.Update(inspection);
@@ -899,23 +930,32 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        private async Task deleteInspections(List<int> ids)
+        {
+            var inspections = await _dbRepository.GetMultiple(x => ids.Contains(x.Id));
+
+            if (inspections != null && inspections.Any())
+            {
+                foreach (var inspection in inspections)
+                {
+
+                    await _moduleFolderServices.RenameFolderAsDeleted((int)ModuleIdConstants.INSPECTION, inspection.Id);
+
+                    await _dbRepository.Delete(inspection);
+
+                    await _inspectionServices.UpdateOrderEquipmentRelation(inspection, true);
+
+                }
+            }
+        }
+
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var inspections = await _dbRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-
-                if (inspections != null && inspections.Any())
-                {
-                    foreach (var inspection in inspections)
-                    {
-                        await _dbRepository.Delete(inspection);
-
-                        await _inspectionServices.UpdateOrderEquipmentRelation(inspection, true);
-                    }
-                }
+                await deleteInspections(ids.ids);
 
                 return true;
             }
@@ -948,11 +988,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             return false;
         }
-        
+
         private async void UpdateEquipmentNextInspectionDate(Inspection inspectionObj, int EquipmentId)
         {
             if (inspectionObj != null && inspectionObj.NextInspection != null
-                && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0 
+                && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0
                 && inspectionObj.TypeId != null && inspectionObj.TypeId > 0)
             {
                 var equipmentInspectionDetail = await _equipmentInspectionDetialRepository.GetSingle(x => x.ControlTypeId == inspectionObj.TypeId && x.EquipmentId == EquipmentId);
@@ -961,7 +1001,7 @@ namespace Avalia.Urdal.API.Controllers
                     equipmentInspectionDetail.CalculatedNextVisitDate = inspectionObj.NextInspection;
                     await _equipmentInspectionDetialRepository.Update(equipmentInspectionDetail);
                 }
-            } 
+            }
         }
 
         private bool IsBase64Image(string str)

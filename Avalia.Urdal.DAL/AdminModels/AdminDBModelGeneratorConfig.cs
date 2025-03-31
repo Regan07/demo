@@ -148,6 +148,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string OrganizationNumber { get; set; }
         public virtual bool? HaveOutlookEventSync { get; set; }
         public virtual string GivenMSConsents { get; set; }
+        public virtual string DigiQuipId { get; set; }
     }
 
     /// <summary>
@@ -212,6 +213,29 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual int Id { get; set; }
         public virtual int TenantId { get; set; }
         public virtual string MailId { get; set; }
+    }
+
+    [Table("OpenCallbackConfig", Schema = "dbo")]
+    public partial class OpenCallbackConfig
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Domain { get; set; }
+        public virtual string UniqueToken { get; set; }
+    }
+
+
+    [Table("DigiQuipConfig", Schema = "dbo")]
+    public partial class DigiQuipConfig
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AppId { get; set; }
+        public virtual string AppSecret { get; set;}
+        public virtual string AccessToken { get; set;}
+        public virtual DateTime? AccessTokenExpiresAt { get;set;}
     }
 }
 

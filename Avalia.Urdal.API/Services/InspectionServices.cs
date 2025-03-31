@@ -510,6 +510,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> InspectionHasMachineServiceChecklists(int id)
         {
+            var allAreAutoCompleteChecklist = false;
             var existingObj = await _inspectionRepository.GetById(id);
             if (existingObj != null)
             {
@@ -520,12 +521,17 @@ namespace Avalia.Urdal.API.Services
                     var inspectionChecklistIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).Distinct().ToList();
                     if (inspectionChecklistIds == null) inspectionChecklistIds = new List<int>();
 
-                    var checklists = await _checklistRepository.GetMultipleWithProjection<DTO_ChecklistSimplifiedModel>(x => inspectionChecklistIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
-                    return checklists.Any();
+                    var checklists = await _checklistRepository.GetMultipleWithProjection<CheckList>(x => inspectionChecklistIds.Contains(x.Id));
+                    if(checklists.Any())
+                    {
+                        allAreAutoCompleteChecklist = !checklists.Any(x => x.ShowCompleteActionOnInspection == true);
+                    }
                 }
             }
-            return false;
+            return allAreAutoCompleteChecklist;
         }
+
+
         public bool IsInspectionFilterApplied(List<InspectionSettingFilter> inspectionSettingFilters)
         {
             bool filterApplied = false;
@@ -710,21 +716,25 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (userSignature != null)
+            if(signatureUrl != null)
             {
-                userSignature.Signature = signature;
-                userSignature.SignatureUrl = signatureUrl;
-                userSignature = await _userSignatureRepository.Update(userSignature);
-            }
-            else
-            {
-                if (!string.IsNullOrEmpty(signature))
+                if (userSignature != null)
                 {
-                    userSignature = new UserSignature() { UserId = userId, Signature = signature, SignatureUrl = signatureUrl };
+                    userSignature.Signature = signature;
+                    userSignature.SignatureUrl = signatureUrl;
+                    userSignature = await _userSignatureRepository.Update(userSignature);
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(signature))
+                    {
+                        userSignature = new UserSignature() { UserId = userId, Signature = signature, SignatureUrl = signatureUrl };
 
-                    userSignature = await _userSignatureRepository.Add(userSignature);
+                        userSignature = await _userSignatureRepository.Add(userSignature);
+                    }
                 }
             }
+            
 
             return userSignature;
         }

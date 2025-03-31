@@ -22,6 +22,13 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Interfaces;
+using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using System.Text.RegularExpressions;
+using AutoMapper;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Spire.Pdf.Graphics;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,29 +41,56 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _commonManipulations;
         private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
         private readonly IDBRepository<Currency> _currenciesRepository;
+        private readonly IDBRepository<Warehouse> _warehouseRepository;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<CommonSetting> _settingsRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IStockServices _stockServices;
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IMapper _mapper;
 
         public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
             IDBRepository<Currency> currenciesRepository,
+            IDBRepository<Warehouse> warehouseRepository,
+            IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<CommonSetting> settingsRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration, 
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
-            IWarehouseServices warehouseServices)
+            IWebHostEnvironment hostingEnvironment,
+            IWarehouseServices warehouseServices,
+            IStockServices stockServices,
+            IMapper mapper)
         {
             _authServices = authServices;
             _commonManipulations = commonManipulations;
             _orderItemsManipulations = orderItemsManipulations;
             _currenciesRepository = currenciesRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _configuration = configuration;
+            _settingsRepository = settingsRepository;
+            _customersRepository = customersRepository;
+            _translationRepository = translationRepository;
             _warehouseServices = warehouseServices;
+            _hostingEnvironment = hostingEnvironment;
             _documentManagementServices = documentManagementServices;
+            _warehouseRepository = warehouseRepository;
+            _warehouseLocationRepository = warehouseLocationRepository;
+            _stockServices = stockServices;
+            _mapper = mapper;
         }
 
         [HttpGet]
@@ -157,6 +191,50 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return new WarehouseOrderPaginationResponse();
             }
+        }
+
+        [HttpGet]
+        [Route("has_own_warehouse")]
+        public async Task<ActionResult<bool>> HasOwnWarehouse()
+        {
+            var userId = _authServices.GetUserId();
+            var myWarehouse = await _warehouseRepository.GetSingle(x => x.ResponsibleId == userId);
+            return myWarehouse != null;
+        }
+
+        [HttpGet("get_product_with_stock/{value}")]
+        public async Task<ActionResult<ProductsViewWithStock>> GetProductWithStock(string value)
+        {
+            return await _warehouseServices.GetProductView(value);
+        }
+
+        [HttpGet]
+        [Route("get_own_default_location/{warehouseId}")]
+        public async Task<ActionResult<int>> GetOwnLocation(int warehouseId)
+        {
+            var userId = _authServices.GetUserId();
+            var myLocations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == warehouseId);
+            var myLocationList = myLocations.ToList();
+            if (myLocationList.Any())
+            {
+                var defaultLocation = myLocationList.FirstOrDefault(x => x.IsDefault == true);
+                if (defaultLocation != null)
+                {
+                    return defaultLocation.Id;
+                }
+                else
+                {
+                    return myLocationList[0].Id;
+                }
+            }
+            return 0;
+        }
+
+        [HttpPost]
+        [Route("transfer_to_my_warehouse")]
+        public async Task<ActionResult<bool>> TransferProductsToMyWarehouse([FromBody] TransferToOwnWarehouse payload)
+        {
+            return await _stockServices.TransferOrderToMyWarehouse(payload);
         }
 
         [HttpPost]
@@ -475,10 +553,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_picking_report")]
         public async Task<ActionResult<List<StockPickReport>>> CreateBulkSupplierOrders(
-            [FromServices] IWarehouseServices warehouseServices,
+            [FromServices] IProductsToBePickedHangfireServices warehouseServices,
             [FromBody] StockPickFilter filter)
         {
-            return await warehouseServices.GenerateReportToBePickedFromBackOrder(filter, false);
+            var dbName = _authServices.GetDbName();
+            if (string.IsNullOrEmpty(dbName))
+            {
+                return new List<StockPickReport>();
+            }
+            return await warehouseServices.GenerateReportToBePickedFromBackOrder(dbName, filter, false);
         }
         
 
@@ -780,9 +863,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public async Task<ActionResult<string>> CreateReport(
+        public async Task<ActionResult<WarehouseOrderReportResponseModel>> CreateReport(
+            [FromServices] IAuthServices authServices,
             WarehouseOrderReportRequestModel requestModel)
         {
+            var response = new WarehouseOrderReportResponseModel();
             var orderObj = await _commonManipulations.GetSingle(x => x.Id == requestModel.Id);
             if (orderObj == null)
             {
@@ -791,21 +876,170 @@ namespace Avalia.Urdal.API.Controllers
 
             if (requestModel.FileType == "pdf")
             {
-                return Path.GetFileName(GeneratePdfReport(requestModel.PdfContent.Content, orderObj.Number));
+                string pdfTempFilePath = await GeneratePdfReport(requestModel.PdfContent.Content, orderObj);
+
+                var supplierOrderPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}SupplierOrderPreview/{authServices.GetDomain()}/";
+
+                // Delete 2 days before created files
+                CommonHelper.DeleteTempFiles(supplierOrderPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+                if (!Directory.Exists(supplierOrderPdfpreviewFilePath))
+                {
+                    Directory.CreateDirectory(supplierOrderPdfpreviewFilePath);
+                }
+                supplierOrderPdfpreviewFilePath = supplierOrderPdfpreviewFilePath + Path.GetFileName(pdfTempFilePath);
+
+                if (System.IO.File.Exists(supplierOrderPdfpreviewFilePath))
+                {
+                    System.IO.File.Delete(supplierOrderPdfpreviewFilePath);
+                }
+                System.IO.File.Copy(pdfTempFilePath, supplierOrderPdfpreviewFilePath, true);
+
+                response.Filename = Path.GetFileName(pdfTempFilePath);
+                response.Domain = authServices.GetDomain();
             }
             if (requestModel.FileType == "excel")
             {
                 var tempPath = await _warehouseServices.ExportWarehouseOrderXLSXReport(orderObj, requestModel);
-                return Path.GetFileName(tempPath);
+                response.Filename = Path.GetFileName(tempPath);
 
             }
-            return null;
+
+            return response;
         }
 
-        private string GeneratePdfReport(string content, string orderNumber)
+        private async Task<string> GeneratePdfReport(string content, WarehouseOrder warehouseOrder)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + $"Order_{orderNumber}_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+            string filePath = tempDir + $"Order_{warehouseOrder.Number}_" + DateTime.Now.ToString("dd.MM.yyyy.HH.mm.ss") + ".pdf";
+
+
+            string invoiceTemplateFooterFileName = "";
+
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            if (systemConfig == null)
+            {
+                systemConfig = new SystemConfiguration();
+            }
+
+            if (systemConfig.Supplier_Order_Pdf_Template_File_Id == 3) // powermec
+            {
+                invoiceTemplateFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
+            }
+            var footerText = string.Empty;
+            string headerString = string.Empty;
+
+
+            if (!string.IsNullOrEmpty(invoiceTemplateFooterFileName))
+            {
+                var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
+                //Read License template file 
+                using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+                {
+                    footerText = sr.ReadToEnd();
+                }
+
+                string lang = "No";
+
+
+                if (warehouseOrder != null && warehouseOrder.SupplierId > 0)
+                {
+                    var customerbj = await _customersRepository.GetById(warehouseOrder.SupplierId);
+                    if (customerbj != null && !string.IsNullOrEmpty(customerbj.Language))
+                    {
+                        lang = customerbj.Language;
+                    }
+                }
+
+                var translations = await _translationRepository.GetAll();
+
+                var commonSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+                if (commonSetting == null)
+                {
+                    commonSetting = new CommonSetting();
+                }
+
+                var commonSettingForInvoiceRendering = _mapper.Map<CommonSettingForInvoiceRendering>(commonSetting);
+
+                var postAddress = string.Empty;
+                if (!string.IsNullOrEmpty(commonSettingForInvoiceRendering.Post_Address))
+                {
+                    postAddress = Regex.Replace(commonSettingForInvoiceRendering.Post_Address, @"\r\n?|\n", "<br />");
+                }
+
+                var commonSettingForInvoiceDetails = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(commonSetting, lang);
+
+
+                string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
+                string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
+
+
+                footerText = footerText.Replace("{{powermec_footer_website_info}}", ""); //powerMecFooterInfo
+                footerText = footerText.Replace("{{party_name}}", commonSettingForInvoiceRendering.PartyName);
+                // Get invoice total
+                footerText = footerText.Replace("{{standard_invoice_text}}", commonSettingForInvoiceRendering.Standard_Invoice_Text);
+                footerText = footerText.Replace("{{phone}}", commonSettingForInvoiceRendering.ContactTelephone);
+                footerText = footerText.Replace("{{company_information}}", commonSettingForInvoiceRendering.Company_Information);
+                footerText = footerText.Replace("{{post_address}}", postAddress);
+                footerText = footerText.Replace("{{email}}", commonSettingForInvoiceRendering.ContactEmail);
+                footerText = footerText.Replace("{{vat}}", commonSettingForInvoiceRendering.VAT);
+                footerText = footerText.Replace("{{account_number}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier);
+                footerText = footerText.Replace("{{organization_number}}", commonSettingForInvoiceRendering.OrganizationNumber);
+                if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", commonSettingForInvoiceRendering.OrganizationNumberPostFix);
+                footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
+                footerText = footerText.Replace("{{company_name}}", commonSettingForInvoiceRendering.PartyName ?? string.Empty);
+                footerText = footerText.Replace("{{website}}", commonSettingForInvoiceRendering.WebSite_Url ?? string.Empty);
+                footerText = footerText.Replace("{{IBAN}}", commonSettingForInvoiceDetails.Financial_Payment_Identifier_International ?? string.Empty);
+                footerText = footerText.Replace("{{SWIFT}}", commonSettingForInvoiceDetails.Swift ?? string.Empty);
+                footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(commonSettingForInvoiceRendering.Standard_Invoice_Text) ? string.Empty : "bordertop");
+                //
+                //
+                footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
+                footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
+                footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
+                //
+                footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
+                footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+                footerText = footerText.Replace("{{lang_companyRegNumber}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegNo", lang, translations));
+                footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+                // Replace Footer label with placeholders to set label from translation
+
+                // var invoicePdfFooterTranslations = await getInvoicePDFFooterTranslations(lang, _translationRepository);
+                footerText = footerText.Replace("{{lang_sender}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.sender", lang, translations));
+                footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
+                footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
+                footerText = footerText.Replace("{{lang_website}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.website", lang, translations));
+                footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.orgNumber", lang, translations));
+                footerText = footerText.Replace("{{lang_businessRegister}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.businessRegister", lang, translations));
+                footerText = footerText.Replace("{{lang_accountNo}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.accountNo", lang, translations));
+                footerText = footerText.Replace("{{lang_iban}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.iban", lang, translations));
+                footerText = footerText.Replace("{{lang_swift}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.swift", lang, translations));
+
+
+
+                // 
+                var orderConfirmationHeaderFileName = "offerHeader_pageNumber.txt";
+                var headerTemplatepath = _hostingEnvironment.WebRootPath + $"/HeaderTemplates/{orderConfirmationHeaderFileName}";
+
+                if (System.IO.File.Exists(headerTemplatepath))
+                {
+                    headerString = System.IO.File.ReadAllText(headerTemplatepath);
+                }
+                if (!string.IsNullOrEmpty(headerString))
+                {
+                    string customerName = string.Empty;
+                    string orderOfferNumber = string.Empty;
+
+                    headerString = headerString.Replace("{{order_offer_number}}", "");
+                    headerString = headerString.Replace("{{number_label}}", "");
+                    headerString = headerString.Replace("{{customer_name}}", "");
+                    headerString = headerString.Replace("{{Report_Logo}}", "");
+                    headerString = headerString.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
+                    headerString = headerString.Replace("{{customer_or_lead}}", "");
+                }
+            }
+
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings
@@ -813,7 +1047,9 @@ namespace Avalia.Urdal.API.Controllers
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageFooterHtml = footerText,
+                PageHeaderHtml = headerString,
             });
 
             return filePath;
@@ -834,10 +1070,149 @@ namespace Avalia.Urdal.API.Controllers
             return saleOrder;
         }
 
+        [HttpGet]
+        [Route("get_supplier_order_info/{id}")]
+        public async Task<ActionResult<SupplierOrderReportInfo>> getSaleOrderInfo(
+            [FromServices] IDBRepository<Order> _saleOrderManipulations,
+            [FromServices] IDBRepository<User> _userRepo,
+            [FromServices] IDBRepository<CommonSetting> _commonSettingRepo,
+            [FromServices] IDBRepository<CustomerAddress> _customerAddressRepo,
+            [FromServices] IDBRepository<Customer> _customersRepository,
+            [FromServices] IDBRepository<Contact> _contactRepository,
+            [FromServices] IDBRepository<WarehouseOrder> _warehouseOrderRepository,
+            [FromServices] IDBRepository<CustomerAddress> _customerAddressRepository,
+            int id) // supplier id
+        {
+            var reportInfo = new SupplierOrderReportInfo();
+            var warehouseOrderObj = await _warehouseOrderRepository.GetSingle(x => x.Id ==  id);
+            if (warehouseOrderObj != null)
+            {
+                var orderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.CustomerOrderId != null && x.CustomerOrderId > 0));
+                var saleOrderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.SaleOrderId != null && x.SaleOrderId > 0));
+                var relatedSaleOrderId = orderItem != null && orderItem.CustomerOrderId != null ? orderItem.CustomerOrderId : 0;
+
+                if (relatedSaleOrderId == 0 && saleOrderItem != null && saleOrderItem.SaleOrderId > 0) relatedSaleOrderId = saleOrderItem.SaleOrderId;
+
+                Order saleOrder = new Order();
+                if (relatedSaleOrderId > 0)
+                {
+                    saleOrder = await _saleOrderManipulations.GetById((int)relatedSaleOrderId);
+                    if (saleOrder != null)
+                    {
+                        reportInfo.Order = saleOrder;
+
+                        var customerObj = await _customersRepository.GetById(saleOrder.CustomerId);
+                        if (customerObj != null) 
+                        {
+                            reportInfo.Customer = customerObj;
+                            if (saleOrder.DeliveryAddress != 0)
+                            {
+                                reportInfo.Customer_Address = await _customerAddressRepository.GetById(saleOrder.DeliveryAddress);
+                            }
+
+
+
+                            if (reportInfo.Customer_Address == null)
+                            {
+                                var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                if (customerAddress != null)
+                                {
+                                    var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                    if (defaultAddress != null)
+                                    {
+                                        reportInfo.Customer_Address = defaultAddress;
+                                    }
+                                    else
+                                    {
+                                        reportInfo.Customer_Address = customerAddress.FirstOrDefault();
+                                    }
+                                }
+                            }
+                        }
+
+                        
+                    }
+                }
+
+                var supplierObj = await _customersRepository.GetById(warehouseOrderObj.SupplierId);
+                if (supplierObj != null)
+                {
+                    reportInfo.Supplier = supplierObj;
+
+
+                    var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == supplierObj.Id);
+                    if (customerAddress != null)
+                    {
+                        var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultAddress != null)
+                        {
+                            reportInfo.Supplier_Address = defaultAddress;
+                        }
+                        else
+                        {
+                            reportInfo.Supplier_Address = customerAddress.FirstOrDefault();
+                        }
+                    }
+                }
+
+                var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id != 0);
+                if (commonSetting != null)
+                {
+                    reportInfo.CommonSetting = commonSetting;
+                }
+
+                var contact = await _contactRepository.GetById(warehouseOrderObj.SupplierContactId ?? 0);
+                if (contact != null)
+                {
+                    reportInfo.Contact = contact;
+                }
+
+                var customerContact = await _contactRepository.GetById(warehouseOrderObj.CustomerContactId ?? 0);
+                if (customerContact != null)
+                {
+                    reportInfo.CustomerContact = customerContact;
+                }
+
+                if (warehouseOrderObj.DeliverTo != null && warehouseOrderObj.DeliverTo > 0)
+                {
+                    var deliverAddress = await _customerAddressRepository.GetById(warehouseOrderObj.DeliveryAddress ?? 0);
+                    if (deliverAddress != null)
+                    {
+                        reportInfo.Delivery_Address = deliverAddress;
+                    }
+                    else
+                    {
+                        var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == warehouseOrderObj.DeliverTo);
+                        if (customerAddress != null)
+                        {
+                            var defaultAddress = customerAddress.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                            if (defaultAddress != null)
+                            {
+                                reportInfo.Delivery_Address = defaultAddress;
+                            }
+                            else
+                            {
+                                reportInfo.Delivery_Address = customerAddress.FirstOrDefault();
+                            }
+                        }
+                    }
+                }
+
+                var ourConttact = await _userRepo.GetById(warehouseOrderObj.Responsible ?? 0);
+                if (ourConttact != null)
+                {
+                    reportInfo.OurContactInitial = ourConttact.Initial ?? string.Empty;
+                    reportInfo.OurContactName = ourConttact.Name ?? string.Empty;
+                }
+            }
+            return reportInfo;
+        }
+
         [HttpPost]
         [Route("share/{order_id}")]
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
              [FromServices] IModuleFolderServices moduleFolderServices,
+             [FromServices] IMailHistoryTrackingServices mailHistorTrackingServices, 
              [FromServices] IDocumentManagementServices documentManagementServices,
              int order_id,
              ShareAttachment share)
@@ -895,7 +1270,13 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            MailSender.SendMailAsync(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            if (share.ModuleId != null && share.ModuleId > 0 && share.RecordId != null && share.RecordId > 0)
+            {
+                //log the mail sent history
+                await mailHistorTrackingServices.LogTracking(share.ModuleId ?? 0, share.RecordId ?? 0, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, mailId, 0);
+            }
+
             await _warehouseServices.AddWarehouseOrderTrackingActivity(order_id, "Sent", share.To, null, null);
 
             var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
@@ -1052,14 +1433,14 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_bulk_back_orders")]
         public async Task<bool> CreateBackOrdersForSaleOrder([FromBody] List<OverviewBackOrder> data)
         {
-            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, true);
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, false, true);
         }
 
         [HttpPost]
         [Route("create_supplier_order_from_sale_order")]
-        public async Task<bool> CreateSupplierOrderFromSaleOrder([FromBody] List<OverviewBackOrder> data)
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(bool includeComments, [FromBody] List<OverviewBackOrder> data)
         {
-            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, false);
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(data, includeComments, false);
         }
 
         [HttpGet("get_respective_view/{value}")]

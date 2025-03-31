@@ -12,6 +12,9 @@ using System.Net.Http.Headers;
 using System.Net.Mail;
 using System.Threading;
 using System.Threading.Tasks;
+using HtmlAgilityPack;
+using System.Linq;
+using System.Web;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -28,6 +31,7 @@ namespace Avalia.Urdal.API.Helpers
         {
             try
             {
+                ILoggerManager loggerManager = new LoggerManager();
                 var fromAddress = new MailAddress(From);
                 //org.Contact
                 string Username = smtpConfig.UserName;
@@ -49,6 +53,8 @@ namespace Avalia.Urdal.API.Helpers
                     IsBodyHtml = true,
                 })
                 {
+                    loggerManager.LogInfo($"SendMail: FromMailAddress: {From}, Body: {body}");
+
                     if (attachments != null && attachments.Count > 0)
                     {
                         foreach (var item in attachments)
@@ -99,6 +105,9 @@ namespace Avalia.Urdal.API.Helpers
 
         public static async Task<string> SendMailByApiKey(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
         {
+
+            ILoggerManager loggerManager = new LoggerManager();
+
             // Construct payload
             NewMail newMail = new NewMail();
             newMail.api_key = smtpConfig.Smtp2GoApiKey;
@@ -118,6 +127,24 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             newMail.html_body = body;
+
+            if(!string.IsNullOrEmpty(body))
+            {
+                try
+                {
+                    HtmlDocument htmlDoc = new HtmlDocument();
+                    htmlDoc.LoadHtml(body);
+                    var root = htmlDoc.DocumentNode;
+                    string textContent = string.Empty;
+                    if (htmlDoc.DocumentNode == null || !htmlDoc.DocumentNode.HasChildNodes)
+                    {
+                        textContent = string.Empty;
+                    }
+                    textContent = ProcessNode(root).Trim();
+                    newMail.text_body = textContent;
+                }
+                catch  { }
+            }
 
             if (To != null)
             {
@@ -193,7 +220,6 @@ namespace Avalia.Urdal.API.Helpers
                     }
                     else
                     {
-                        ILoggerManager loggerManager = new LoggerManager();
                         loggerManager.LogError($"Issue with mail sending: \nError code: {mailResponseObj.data.error_code}, Error: {mailResponseObj.data.error}");
                         throw new Exception($"Issue with mail sending: \nError code: {mailResponseObj.data.error_code}, Error: {mailResponseObj.data.error}");
                     }
@@ -273,6 +299,39 @@ namespace Avalia.Urdal.API.Helpers
                 loggerManager.LogError(ex.ToString());
                 return new ResultBase { status = false, errorMessage = ex.Message };
             }
+        }
+
+        private static string ProcessNode(HtmlNode node)
+        {
+            if (node == null) return string.Empty;
+
+            // If the node is a Document, process its children
+            if (node.NodeType == HtmlNodeType.Document)
+            {
+                return ProcessChildren(node);
+            }
+
+            switch (node.NodeType)
+            {
+                case HtmlNodeType.Text:
+                    var text = HttpUtility.HtmlDecode(node.InnerText);
+                    return string.IsNullOrWhiteSpace(text) ? string.Empty : text.Trim();
+
+                case HtmlNodeType.Element:
+                    if (node.Name == "br") return "\n";
+                    if (node.Name == "p") return ProcessChildren(node) + "\n\n";
+                    return ProcessChildren(node);
+
+                default:
+                    return string.Empty;
+            }
+        }
+
+        private static string ProcessChildren(HtmlNode node)
+        {
+            if (!node.HasChildNodes) return string.Empty;
+
+            return string.Join("", node.ChildNodes.Select(ProcessNode));
         }
     }
 }

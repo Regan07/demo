@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <script>
+            function setFooter() {
+              var vars={};
+              var x=document.location.search.substring(1).split('&');
+              for (var i in x) {var z=x[i].split('=',2);vars[z[0]] = unescape(z[1]);}
+              var x=['topage','page'];
+              for (var i in x) {
+                var y = document.getElementsByClassName(x[i]);
+                for (var j=0; j<y.length; ++j) y[j].textContent = vars[x[i]];
+              }
+            }
+        </script>
+        <style>
+        	html {
+              margin-top: 50px !important;
+              margin-top: 50px !important;
+              font-family: 'Roboto', sans-serif;
+    		  font-size: 13px;
+    		}
+            p {
+                margin-bottom: 2px;
+                margin-top: 0px;
+                word-break: break-word;
+                color: #bdb9b9;
+            }
+            .borderbottom {
+              border-bottom: 1px solid !important;
+            }
+            body {
+              margin-bottom: 0px;
+            }
+            .hide-element { display: none !important; }
+            .row {
+                width: 100%;
+            }
+            .text-right {
+                text-align: right;
+            }
+            .footer_logo1 {
+                border: 0 !important;
+            	max-width: 100%;
+			    max-height: 14mm;
+            }
+            .footer_logo3 {
+                border: 0 !important;
+			    max-width: 100%;
+			    max-height: 9mm;
+		    }
+            .footer_logo4 {
+                border: 0 !important;
+			    max-width: 100%;
+			    max-height: 30mm;
+                display: block;
+                margin-top: -50px !important;
+		    }
+            .footer-sections {
+            	color: #bdb9b9;
+            }
+        </style>
+    </head>
+    <body onload="setFooter()">
+        <hr style="margin: 1px;">
+        <form id="firstPage">
+            <table align="center" border="0" cellpadding="1" cellspacing="0" width="100%" style="margin-top: 52px;">
+                <tbody class="align-top-vertically">
+                    <tr width="100%" >
+                      <td width="12%" style="vertical-align: middle;">
+                        <img class="footer_logo1" src="https://api.novapdigital.no//system_logos/e243b91d-89f1-4bdc-ba40-92280687728e.png">
+                      </td>
+                      <td width="25%" style="vertical-align: middle;">
+                        <p>{{company_name}}</p>
+                        <p>{{company_information}}</p>
+                        <p>NO {{organization_number}} {{organization_number_postfix}}</p>
+                      </td>
+                      <td width="22%" style="vertical-align: middle;">
+                        <p>&nbsp;</p>
+                        <p>{{lang_telePhone}} {{phone}}</p>
+                        <p>{{email}}</p>
+                        <p>{{website}}</p>
+                      </td>
+                      <td width="28%" style="vertical-align: middle;">
+                        <img class="footer_logo3" src="https://api.novapdigital.no//system_logos/80b58ca5-1755-4d59-8c94-a31468f95906.png">
+                      </td>
+                      <td width="12%" style="text-align: end;">
+                         <img class="footer_logo4" src="https://api.novapdigital.no//system_logos/0aa65302-2415-4003-acb1-4e80f831ee33.jpg">
+                      </td>
+                    </tr>
+                </tbody>
+            </table>
+        </form>
+	</body>
+</html>

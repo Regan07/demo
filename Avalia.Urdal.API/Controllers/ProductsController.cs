@@ -12,7 +12,6 @@ using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -26,7 +25,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
-using NLog.Targets.Wrappers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -48,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
@@ -61,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             ISyncForIntegrations syncForIntegrations,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IConfiguration configuration)
         {
             _stocksRepository = stocksRepository;
@@ -76,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             _unitMatrixRepository = unitMatrixRepository;
             _syncForIntegrations = syncForIntegrations;
             _productWorkflowRepository = productWorkflowRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
         }
 
         [HttpGet]
@@ -196,7 +197,23 @@ namespace Avalia.Urdal.API.Controllers
 
             var parameters = constructProductPaginationParams(paginationRequest);
 
-            paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
+            bool doSimplifiedPagination = false;
+            var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_PAGINATION);
+            if(systemConfigObj != null && !string.IsNullOrEmpty(systemConfigObj.Value) && systemConfigObj.Value == "true")
+            {
+                doSimplifiedPagination = true;
+            }
+
+            paginationResult.items = new List<ProductPaginationModel>();
+            if(doSimplifiedPagination)
+            {
+                paginationResult.items = await dBProcedureRepository.PaginateProductsSimplified(parameters);
+            }
+            else
+            {
+                paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
+            }
+            
             paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
@@ -221,7 +238,22 @@ namespace Avalia.Urdal.API.Controllers
         {
             var parameters = constructProductPaginationParams(paginationRequest);
 
-            return await dBProcedureRepository.GetPaginateProductsCount(parameters);
+
+            bool doSimplifiedPagination = false;
+            var systemConfigObj = await _systemConfigV2Repository.GetSingle(x => x.KeyName == SystemConfigurationV2_Constants.ENABLE_SIMPLIFIED_PRODUCT_PAGINATION);
+            if (systemConfigObj != null && !string.IsNullOrEmpty(systemConfigObj.Value) && systemConfigObj.Value == "true")
+            {
+                doSimplifiedPagination = true;
+            }
+            if(doSimplifiedPagination)
+            {
+                return await dBProcedureRepository.GetPaginateProductsCountSimplified(parameters);
+            }
+            else
+            {
+                return await dBProcedureRepository.GetPaginateProductsCount(parameters);
+            }
+            
         }
 
         private DynamicParameters constructProductPaginationParams(ProductPaginationRequest paginationRequest)
@@ -322,9 +354,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Product>> Post([FromServices] IAuthServices authServices,
-                [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
-                                        Product obj)
+        public async Task<ActionResult<Product>> Post([FromServices] IAuthServices authServices, Product obj)
         {
             //make sure the product creation is not allowed for "visma_lakks"
             await canCreateEditProduct();
@@ -346,7 +376,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Product>> Put([FromServices] IProductServices productServices,
             [FromServices] IAuthServices authServices,
-            // [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
 
@@ -365,6 +394,22 @@ namespace Avalia.Urdal.API.Controllers
                 //sync for integrations
                 newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
 
+                // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
+                var oldEarningGroupId = oldObj.EarningGroupId;
+                var newEarningGroupId = newObj.EarningGroupId;
+                if (oldEarningGroupId != newEarningGroupId)
+                {
+                    await _syncForIntegrations.On_ProductUpdateWhenGroupModified(newObj, oldEarningGroupId ?? 0);
+                }
+
+                // check if the SalePrice is modified, if yes then consider to update it on Shopify discount sync!
+                var oldSalePrice = oldObj.SalesPrice;
+                var newSalePrice = newObj.SalesPrice;
+                if (oldSalePrice != newSalePrice)
+                {
+                    await _syncForIntegrations.On_ProductSalePriceUpdate(new List<int>() { newObj.Id });
+                }
+
                 return newObj;
             }
             else
@@ -372,6 +417,39 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPut("update_shopify_description/{id}")]
+        public async Task<ActionResult<Product>> UpdateShopifyComments([FromServices] IAuthServices authServices, int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            await canCreateEditProduct();
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                obj.UpdatedAt = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
+                if (!string.IsNullOrEmpty(obj.ShopifyDescription))
+                {
+                    if (parameters.ContainsKey(nameof(obj.ShopifyDescription)))
+                    {
+                        parameters[nameof(obj.ShopifyDescription)] = obj.ShopifyDescription + "<br />" + parameters[nameof(obj.ShopifyDescription)];
+                    }
+                    else
+                    {
+                        parameters[nameof(obj.ShopifyDescription)] = obj.ShopifyDescription;
+                    }
+                }
+
+                var newObj = await _dBRepository.Update(obj, parameters);
+                //sync for integrations
+                newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
 
         [HttpPost]
         [Route("mass_adjust_prices")]
@@ -399,12 +477,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 var allProducts = await _dBRepository.GetMultiple(x => x.Group_Id != null && model.ProductGroups.Contains(x.Group_Id ?? 0) && supplierProductIds.Contains(x.Id));
 
+                List<int> listOfProductIds = new List<int>();
+
                 var allGrossMargins = await _grossMarginRepository.GetAll();
                 foreach (var supplier in suppliers)
                 {
                     var product = allProducts.FirstOrDefault(x => x.Id == supplier.ProductId && x.Group_Id != null && model.ProductGroups.Contains(x.Group_Id ?? 0));
                     if (product != null)
                     {
+                        var productOldObj = CommonHelper.Clone(product);
                         ProductPriceHistory productPriceHistory = new ProductPriceHistory();
                         productPriceHistory.ProductId = product.Id;
                         productPriceHistory.PriceValidFrom = model.Date.Date;
@@ -474,6 +555,11 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (canDoTheUpdateNow)
                             {
+                                bool isPriceChanged = checkIfSalePriceChanged(productOldObj, product);
+                                if (isPriceChanged)
+                                {
+                                    listOfProductIds.Add(product.Id);
+                                }
                                 //Update prices
                                 await _dBRepository.Update(product);
                             }
@@ -489,8 +575,20 @@ namespace Avalia.Urdal.API.Controllers
                         await productsPriceHistoryRepository.Add(productPriceHistory);
                     }
                 }
+
+                if (listOfProductIds.Any())
+                {
+                    await _syncForIntegrations.On_ProductUpdateAndSyncFixedPrice(listOfProductIds);
+                }
             }
             return true;
+        }
+
+        private bool checkIfSalePriceChanged(Product oldObj, Product newObj)
+        {
+            var oldSalesPrice = oldObj.SalesPrice;
+            var newSalesPrice = newObj.SalesPrice;
+            return oldSalesPrice != newSalesPrice;
         }
 
         [HttpDelete("{id}")]
@@ -918,7 +1016,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<bool>> ImportExcel([FromServices] IProductServices productServices, int type, int supplierId)
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] IProductServices productServices,
+                int type,
+                bool replaceMainSupplierWithNewAndDeactivateExisting, 
+                int supplierId)
         {
             var files = Request.Form.Files;
             if (files != null && files.Any())
@@ -942,11 +1043,11 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         if (type == 1)
                         {
-                            productServices.ImportProducts(fullPath); // Products import
+                            await productServices.ImportProducts(fullPath, replaceMainSupplierWithNewAndDeactivateExisting); // Products import
                         }
                         else if (type == 2)
                         {
-                            productServices.ImportProductSuppliers(fullPath); // Suppliers import
+                            await productServices.ImportProductSuppliers(fullPath); // Suppliers import
                         }
                         else if (type == 3)
                         {
@@ -1009,7 +1110,7 @@ namespace Avalia.Urdal.API.Controllers
             return productEarningAndDiscount;
         }
 
-        private string printerSize51_26Content()
+        private string printerSize51_26Content(bool withPrice)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1021,12 +1122,12 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,45 
                         ^FO0,160
                         ^FB390,1,0,R,0
-                        ^FD{price}^FS
+                        " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
-        private string printerSize57_32Content()
+        private string printerSize57_32Content(bool withPrice)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1038,12 +1139,12 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,50 
                         ^FO20,205
                         ^FB430,1,0,R,0
-                        ^FD{price}^FS
+                        " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
-        private string printerSize106_32Content()
+        private string printerSize106_32Content(bool withPrice)
         {
             string cmd = @"^XA
                         ^CI28^CF0,25
@@ -1055,18 +1156,42 @@ namespace Avalia.Urdal.API.Controllers
                         ^CF0,65 
                         ^FO400,180
                         ^FB430,1,0,R,0
-                        ^FD{price}^FS
+                        " + (withPrice ? @"^FD{price}^FS" : string.Empty) + @"
                         ^XZ";
             return cmd;
         }
 
         [HttpPost]
         [Route("generate_label_pdf")]
-        public async Task<ActionResult<string>> GenerateLabelPdf(ProductPrintLabelModel model)
+        public async Task<ActionResult<string>> GenerateLabelPdf(ProductPrintLabelModel model,
+            [FromServices] IMapper mapper,
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository)
         {
             if (model != null && model.ids != null && model.ids.Count > 0)
             {
-                var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                List<ProductPrintWithMeta> productsToPrint = new List<ProductPrintWithMeta>();
+                if (model.is_from_supplierorder)
+                {
+                    var orderItems = await orderItemRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    if (orderItems.Any())
+                    {
+                        var productIds = orderItems.Select(x => x.ProductId).ToList();
+                        var products = await _dBRepository.GetMultiple(x => productIds.Contains(x.Id));
+                        foreach (var item in orderItems)
+                        {
+                            var productModel = products.FirstOrDefault(x => x.Id == item.ProductId);
+                            if (productModel != null)
+                            {
+                                productsToPrint.Add(new ProductPrintWithMeta() { Number = item.ProductNumber, Name = item.ProductText, SalesPrice = productModel.SalesPrice });
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                    productsToPrint = mapper.Map<List<ProductPrintWithMeta>>(products);
+                }
 
                 string content = string.Empty;
                 int descriptionSize = 50;
@@ -1075,17 +1200,17 @@ namespace Avalia.Urdal.API.Controllers
                 switch (model.size)
                 {
                     case PrinterSize.Small:
-                        content = printerSize51_26Content();
+                        content = printerSize51_26Content(model.with_price);
                         descriptionSize = 50;
                         numberSize = 30;
                         break;
                     case PrinterSize.Medium:
-                        content = printerSize57_32Content();
+                        content = printerSize57_32Content(model.with_price);
                         descriptionSize = 85;
                         numberSize = 32;
                         break;
                     case PrinterSize.Large:
-                        content = printerSize106_32Content();
+                        content = printerSize106_32Content(model.with_price);
                         descriptionSize = 90;
                         numberSize = 35;
                         break;
@@ -1093,7 +1218,7 @@ namespace Avalia.Urdal.API.Controllers
                         break;
                 }
                 StringBuilder pdfText = new StringBuilder();
-                foreach (var item in products)
+                foreach (var item in productsToPrint)
                 {
                     string currentRecord = content;
                     

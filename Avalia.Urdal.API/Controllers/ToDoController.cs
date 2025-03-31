@@ -190,8 +190,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<ToDo>> Post(ToDo obj,
+            [FromServices] IDBRepository<TaskAssignee> taksAssigneeRepository,
             [FromServices] IDBRepository<Order> _ordersRepository,
-            [FromServices] INotificationHangfireServices notificationHangfireServices)
+            int assignedTo)
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
@@ -210,11 +211,26 @@ namespace Avalia.Urdal.API.Controllers
                     obj.CompleteDate = DateTime.Now;
                 }
             }
+
+            
+
             // if order id set then set customer id also
             var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
             if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
 
             var newObj = await _toDoList.Add(obj);
+
+            if (assignedTo > 0)
+            {
+                var taskAssignee = new TaskAssignee()
+                {
+                    UserId = assignedTo,
+                    Status = "new",
+                    TaskId = newObj.Id
+                };
+
+                taskAssignee = await taksAssigneeRepository.Add(taskAssignee);
+            }
 
             // sync to sharepoint 
             //13.09.2024 - this needs to be called only after .Add() since we need the Id for syncing
@@ -268,8 +284,7 @@ namespace Avalia.Urdal.API.Controllers
                 var isUpdated = false;
                 if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
                 {
-                    var sendClosedNotification = _exitData.TaskStatusId == null || _exitData.TaskStatusId == 0 ? true : (obj.TaskStatusId != _exitData.TaskStatusId ? true : false);
-                    if (sendClosedNotification)
+                    if (obj.TaskStatusId != null && oldObj.TaskStatusId != obj.TaskStatusId)
                     {
                         var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
                         if (taskStatusObj != null && taskStatusObj.IsClosed == true)

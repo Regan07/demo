@@ -113,6 +113,8 @@ namespace Avalia.Urdal.BLL.Models
     public class ReportInvoiceReverse
     {
         public DateTime? FilterDate { get; set; }
+        public List<int> CustomerIds { get; set; }
+        public List<int> ProjectLeadIds { get; set; }
         public string OrderStatus_To_Exclude_Ids { get; set; }
     }
 

@@ -110,9 +110,10 @@ namespace Avalia.Urdal.API.Services
                 baseUrl = _uniMicroAPIConfiguration.DnB_BaseUrl;
             }
             var result = await httpClient.PostAsync(new Uri($"{baseUrl}connect/token"), content);
-            var resposnseText = await result.Content.ReadAsStringAsync();
-            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
-            if (string.IsNullOrEmpty(tokenObj.access_token))
+            var responseText = await result.Content.ReadAsStringAsync();
+            _logger.LogInfo("Uni response: " + responseText);
+            var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(responseText);
+            if (tokenObj == null || string.IsNullOrEmpty(tokenObj.access_token))
             {
                 throw new Exception("UniMicro: Login Failed");
             }
@@ -262,7 +263,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                throw new Exception("Something went wrong during UniMicro syncing! Error: " + ex.Message + $"\n {response}");
+                throw new Exception("Something went wrong during UniMicro syncing! Error: " + ex.Message + $"\n Uni response: {response}");
             }
         }
 
@@ -474,10 +475,10 @@ namespace Avalia.Urdal.API.Services
         public async Task<UniMicroProduct> SyncProduct(Product product)
         {
 
+            string response = string.Empty;
             try
             {
                 string url = "api/biz/products";
-                string response = string.Empty;
                 if (product.UniMicro_Id == 0)
                 {
                     var uniMicroCustomer = await mapProductToUniMicroProduct(new UniMicroProduct(), product);
@@ -512,16 +513,16 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}");
+                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}, Uni response: {response}");
             }
         }
 
         public async Task<UniMicroProduct> SyncWorkTypeAsProduct(WorkType product)
         {
+            string response = string.Empty;
             try
             {
                 string url = "api/biz/products";
-                string response = string.Empty;
                 if (product.UniMicro_Id == 0)
                 {
                     var uniMicroCustomer = mapWorkTypeToUniMicroProduct(new UniMicroProduct(), product);
@@ -556,7 +557,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}");
+                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}, Uni response: {response}");
             }
         }
 
@@ -758,21 +759,41 @@ namespace Avalia.Urdal.API.Services
             {
                 var invoicesList = JsonConvert.DeserializeObject<List<UniMicroInvoice>>(response);
 
-                lastInvoiceNumber = invoicesList.Max(x => x.InvoiceNumber) ?? 0;
+                if (invoicesList != null && invoicesList.Any())
+                {
+                    lastInvoiceNumber = invoicesList.Max(x => x.InvoiceNumber) ?? 0;
+                } 
             }
+
             return lastInvoiceNumber;
         }
 
-        public async Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
             {
-                // var uniInvoiceObj = await createInvoiceUsingOrderPostMethod(invoice, invoiceItems);
-                var uniInvoiceObj = await createInvoice(invoice, invoiceItems);
+                try
+                {
+                    var uniInvoiceObj = await createInvoice(invoice, invoiceItems);
+                    if (uniInvoiceObj != null)
+                    {
+                        invoice.UniMicro_Id = uniInvoiceObj.ID;
+                        invoice.Number = uniInvoiceObj.InvoiceNumber;
+                        await _invoicesRepository.Update(invoice);
+                    }
+                    return invoice;
+                }
+                catch
+                {
+                    //if the invoice sync fails then reset the invoice to draft again.
+                    invoice.Number = null;
+                    invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                    await _invoicesRepository.Update(invoice);
 
-                return uniInvoiceObj;
+                    throw;
+                }
             }
-            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
+            else if ((invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && invoice.Invoice_Ref != null)
             {
                 var parentInvoice = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
                 if (parentInvoice != null && parentInvoice.UniMicro_Id != 0)
@@ -782,13 +803,33 @@ namespace Avalia.Urdal.API.Services
                     var creditNoteResponse = JsonConvert.DeserializeObject<UniMicroInvoiceResponse>(response);
                     if (creditNoteResponse != null)
                     {
-                        url = $"api/biz/invoices/{creditNoteResponse.ID}?action=invoice";
-                        var invoicedResponse = await MakeAPIRequest("POST", url, string.Empty);
-                        var invoiceObj = JsonConvert.DeserializeObject<UniMicroInvoiceResponse>(invoicedResponse);
-                        return invoiceObj;
+                        try
+                        {
+                            url = $"api/biz/invoices/{creditNoteResponse.ID}?action=invoice";
+                            var invoicedResponse = await MakeAPIRequest("POST", url, string.Empty);
+                            var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroInvoiceResponse>(invoicedResponse);
+                            if (uniInvoiceObj != null)
+                            {
+                                invoice.UniMicro_Id = uniInvoiceObj.ID;
+                                invoice.Number = uniInvoiceObj.InvoiceNumber;
+                                await _invoicesRepository.Update(invoice);
+                            }
+                            return invoice;
+                        }
+                        catch
+                        {
+                            //if the invoice sync fails then reset the invoice to draft again.
+                            invoice.Number = null;
+                            invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                            await _invoicesRepository.Update(invoice);
 
+                            throw;
+                        }
                     }
-                    return creditNoteResponse;
+                    else
+                    {
+                        throw new Exception($"{url} returned null");
+                    }
                 }
                 else
                 {

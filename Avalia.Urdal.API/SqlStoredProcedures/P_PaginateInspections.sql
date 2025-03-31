@@ -35,6 +35,7 @@ BEGIN
 			Inspection.OrderId,
 			Inspection.LastInspected,
 			Inspection.NextInspection,
+			Inspection.IsHidden,
 			Inspection.TimeInterval,
 			Inspection.[Status],
 			Inspection.[TypeId],
@@ -43,6 +44,7 @@ BEGIN
 			Inspection.CreatedAt,
 			Inspection.ModifiedAt,
 			Inspection.LastMailSent,
+			Inspection.IsCorrectedInspection,
 			Equipment.Number as Equipment_Number,
 			Equipment.Serial_Number as Equipment_Serial_Number,
 			Equipment.Machine as Equipment_Name,
@@ -67,6 +69,7 @@ BEGIN
 
 		WHERE 
 		(@equipmentId = 0 OR (@equipmentId = [Inspection].EquipmentId))
+		AND ([Inspection].IsHidden is null Or [Inspection].IsHidden = 0)
 		AND (@customerId = 0 OR @customerId = [Inspection].CustomerId)
 		AND (@orderId = 0 OR @orderId = [Inspection].OrderId)
 		AND (@typeId = 0 OR @typeId = [Inspection].TypeId)
@@ -101,6 +104,7 @@ BEGIN
 		CreatedAt,
 		ModifiedAt,
 		LastMailSent,
+		IsCorrectedInspection,
 		Equipment_Name,
 		Equipment_Number,
 		Equipment_Serial_Number,

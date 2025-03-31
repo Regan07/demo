@@ -47,10 +47,12 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<Translation> _translationRepo;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         private readonly IStockServices _stockServices;
         private readonly ILoggerManager _loggerManager;
+        private readonly IOrderServices _orderServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
@@ -65,10 +67,12 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<Translation> translationRepo,
+            IDBRepository<Product> productRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices,
             IStockServices stockServices,
-            ILoggerManager loggerManager)
+            ILoggerManager loggerManager,
+            IOrderServices orderServices)
         {
             _orderOverviewServices = orderOverviewServices;
             _dBRepository = dBRepository;
@@ -87,7 +91,9 @@ namespace Avalia.Urdal.API.Controllers
             _translationRepo = translationRepo;
             _stockServices = stockServices;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
+            _productRepository = productRepository;
             _loggerManager = loggerManager;
+            _orderServices = orderServices;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -102,6 +108,24 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = _orderOverviewServices.GetOrderOverviewProcedureParams(order_id, filter);
 
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
+
+            if (filter.StockFilter != null)
+            {
+                switch (filter.StockFilter)
+                {
+                    case StockFilter.StockAvailable:
+                        list = list.Where(x => (x.Product_Available > x.Qty) || x.IsPackage == true);
+                        break;
+                    case StockFilter.Backlog:
+                        list = list.Where(x => (x.Product_Available < x.Qty));
+                        break;
+                    case StockFilter.Picked:
+                        list = list.Where(x => (x.IsPackedAndStockAdjusted  == true) || x.IsPackage == true);
+                        break;
+                    default:
+                        break;
+                }
+            }
 
             return list;
         }
@@ -200,7 +224,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
-            await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
+            await _syncForIntegrations.SyncOrderProducts(orderObj);
 
             await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
@@ -219,13 +243,12 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<OrderOverview>>> Bulk_Save_For_Fixed_Rows(List<OrderOverview> orderLines)
         {
             List<OrderOverview> orderOverviewsItems = new List<OrderOverview>();
-            int orderId = 0;
+            Order orderObj = null;
             if (orderLines != null && orderLines.Count > 0)
             {
-                var orderObj = await _ordersRepository.GetById(orderLines[0].Order_Id);
+                orderObj = await _ordersRepository.GetById(orderLines[0].Order_Id);
                 if (orderObj != null && orderObj.Id > 0)
                 {
-                    orderId = orderObj.Id;
                     foreach (OrderOverview orderLine in orderLines)
                     {
                         int userId = _authServices.GetUserId();
@@ -241,9 +264,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            if (orderId != 0 && orderOverviewsItems != null && orderOverviewsItems.Count > 0)
+            if (orderObj != null && orderOverviewsItems != null && orderOverviewsItems.Count > 0)
             {
-                await _syncForIntegrations.SyncOrderProducts(orderId, orderOverviewsItems);
+                await _syncForIntegrations.SyncOrderProducts(orderObj);
             }
             return orderOverviewsItems;
         }
@@ -366,6 +389,16 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.Supplier_InvoiceNumber = null;
             orderOverViewClone.IsSentForPriceRequest = null;
             orderOverViewClone.IsSupplierOrderCreatedByBackOrder = null;
+            orderOverViewClone.ShopifyId = null;
+            orderOverViewClone.StockNotAdjustedDuringCredit = null;
+            orderOverViewClone.IsFixedPriceRowForCredit = null;
+            orderOverViewClone.AttachDataSheet = null;
+            orderOverViewClone.GeneratedCode = null;
+            orderOverViewClone.ShopifyId = null;
+            orderOverViewClone.ShopifyFulFillmentOrderId = null;
+            orderOverViewClone.ShopifyFulfillmentOrderLineItemId = null;
+            orderOverViewClone.CommercialInvoiceId = null;
+            orderOverViewClone.NotifiedUserForPicking = null;
             return orderOverViewClone;
         }
 
@@ -611,7 +644,6 @@ namespace Avalia.Urdal.API.Controllers
                                 await _dBRepository.Add(newOrderlineObj);
 
                                 orderOverview.CopiedToOrderId = targetOrderObj.Id;
-                                orderOverview.Is_Excluded_From_Invoice = true;
                                 await _dBRepository.Update(orderOverview);
                             }
                         }
@@ -713,6 +745,16 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.CopiedToOrderId = 0;
             newOrderlineObj.IsSentForPriceRequest = null;
             newOrderlineObj.IsSupplierOrderCreatedByBackOrder = null;
+            newOrderlineObj.ShopifyId = null;
+            newOrderlineObj.StockNotAdjustedDuringCredit = null;
+            newOrderlineObj.IsFixedPriceRowForCredit = null;
+            newOrderlineObj.AttachDataSheet = null;
+            newOrderlineObj.GeneratedCode = null;
+            newOrderlineObj.ShopifyId = null;
+            newOrderlineObj.ShopifyFulFillmentOrderId = null;
+            newOrderlineObj.ShopifyFulfillmentOrderLineItemId = null;
+            newOrderlineObj.CommercialInvoiceId = null;
+            newOrderlineObj.NotifiedUserForPicking = null;
             return newOrderlineObj;
         }
 
@@ -818,14 +860,15 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (item.IsPackage == true)
                         {
-                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-                            if(allOverviewRecords == null)
+                            var allOverviewRecords = existingItems;
+                            if (allOverviewRecords == null)
                             {
                                 allOverviewRecords = new List<OrderOverview>();
                             }
                             // update order index for rest of the rows!
                             await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
                         }
+
 
                         await _dBRepository.Update(item);
 
@@ -847,7 +890,7 @@ namespace Avalia.Urdal.API.Controllers
             var updatedItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             result = updatedItems.ToList();
 
-            await _syncForIntegrations.SyncOrderProducts(order_id, items);
+            await _syncForIntegrations.SyncOrderProducts(orderObj);
             await syncHourEntries(result);
             await syncDeviationEntries(result);
             if (orderObj != null && orderObj.IsFixedPriceOrder == true)
@@ -922,7 +965,38 @@ namespace Avalia.Urdal.API.Controllers
                     orderProducts.Add(orderProduct);
                 }
             }
-            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts);
+            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts, null);
+            return true;
+        }
+
+        [HttpPost]
+        [Route("create_orderoverview_from_hose/{orderId}")]
+        public async Task<ActionResult<bool>> CreateOrderOverviewRecordsForHose(int orderId, HoseModel model)
+        {
+            List<OrderProduct> orderProducts = new List<OrderProduct>();
+
+            int hosePackageId = 0;
+            var hosePackage = await _productRepository.GetSingle(x => x.IsHosePackage == true);
+            if (hosePackage != null)
+            {
+                hosePackageId = hosePackage.Id;
+            }
+
+            OrderProduct orderProduct = new OrderProduct();
+            orderProduct.OrderId = orderId;
+            orderProduct.Cost = 0;
+            orderProduct.Price = 0;
+            orderProduct.ProductId = hosePackageId;
+            orderProduct.Product_Text = model.HosePackageModel.Name;
+            orderProduct.Comments = model.HosePackageModel.Comments;
+            orderProduct.Qty = 1;
+            orderProduct.DateUsed = DateTime.Now;
+            orderProduct.IsPackage = true;
+            orderProduct.GeneratedCode = model.HosePackageModel.CodeValue;
+            orderProduct = await _orderProductsRepository.Add(orderProduct);
+            orderProducts.Add(orderProduct);
+
+            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts, model);
             return true;
         }
 
@@ -938,6 +1012,13 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<bool> DoBulkEarningAndDiscountCalculation(int order_id, [FromBody] List<int> ids)
         {
             return await _orderOverviewServices.DoBulkEarningAndDiscountCalculation(order_id, ids);
+        }
+
+        [HttpPost]
+        [Route("do_bulk_earning_and_discount_update/{order_id}")]
+        public async Task<bool> DoBulkEarningUpdate(int order_id, OrderOverviewEarningAndDiscountBulkUpdate model)
+        {
+            return await _orderOverviewServices.DoBulkEarningAndDiscountUpdate(order_id, model.ids, model);
         }
 
         [HttpPost]
@@ -965,7 +1046,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 var newObj = await _dBRepository.Update(item);
 
-                await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
+                var orderObj = await _ordersRepository.GetById(newObj.Order_Id);
+                await _syncForIntegrations.SyncOrderProducts(orderObj);
                 await syncHourEntries(new List<OrderOverview> { newObj });
                 await syncDeviationEntries(new List<OrderOverview> { newObj });
 
@@ -1387,26 +1469,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                await _dBRepository.Delete(obj);
-
-                await deleteRelatedTaxRow(obj);
-
-                await deleteRespectiveOrderProducts(new List<OrderOverview> { obj });
-
-                await removeReferencesFromRespectiveSupplierOrderItems(new List<OrderOverview> { obj });
-
-                if (obj.IsPackage == true && !(obj.IsFixedPriceRow == true))
-                {
-                    await deleteRelatedPackageItems(obj);
-                    var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
-                    if (packageItems != null && packageItems.Count() > 0)
-                    {
-                        foreach (var item in packageItems)
-                        {
-                            await _dBRepository.Delete(item);
-                        }
-                    }
-                }
+                await _orderOverviewServices.DeleteOrderOverviews(new List<OrderOverview> { obj });
 
                 return true;
             }
@@ -1423,63 +1486,9 @@ namespace Avalia.Urdal.API.Controllers
             var ids = model.ids;
             if (ids != null && ids.Count > 0)
             {
-                List<OrderOverview> deletedLines = new List<OrderOverview>();
-                int orderId = 0;
-                Order orderObj = null;
                 var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
 
-                if (objs != null && objs.Any())
-                {
-                    orderId = objs.FirstOrDefault()?.Order_Id ?? 0;
-                    orderObj = await _ordersRepository.GetById(orderId);
-                }
-
-                foreach (var obj in objs)
-                {
-                    await _dBRepository.Delete(obj);
-                    await deleteRelatedTaxRow(obj);
-
-                    if (obj.IsPackage == true && (!(obj.IsFixedPriceRow == true) || model.delete_fixed_row_with_content))
-                    {
-                        await deleteRelatedPackageItems(obj);
-                        var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == obj.Id);
-                        if (packageItems != null && packageItems.Any())
-                        {
-                            foreach (var item in packageItems)
-                            {
-                                await _dBRepository.Delete(item);
-                            }
-                        }
-                    }
-
-                    deletedLines.Add(obj);
-
-                    if (!model.delete_only_parent_row)
-                    {
-                        //then need to delete its children as well
-                        var allChildren = await _dBRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
-                        if (allChildren != null && allChildren.Any())
-                        {
-                            foreach (var item in allChildren)
-                            {
-                                await _dBRepository.Delete(item);
-
-                                deletedLines.Add(item);
-                            }
-                        }
-                    }
-
-                    if (orderObj != null && orderObj.IsFixedPriceOrder == true && obj.IsFixedPriceRow == true)
-                    {
-                        // make this order as not fixed price order!
-                        orderObj.IsFixedPriceOrder = false;
-                        await _ordersRepository.Update(orderObj);
-                    }
-                }
-
-                await removeReferencesFromRespectiveSupplierOrderItems(deletedLines);
-
-                await deleteRespectiveOrderProducts(deletedLines);
+                await _orderOverviewServices.DeleteOrderOverviews(objs, model.delete_fixed_row_with_content, model.delete_only_parent_row);
             }
             return true;
         }
@@ -1576,62 +1585,6 @@ namespace Avalia.Urdal.API.Controllers
                     orderOverview.Modified_By = _authServices.GetUserId();
                     orderOverview.Modified_On = DateTime.Now;
                     await _dBRepository.Update(orderOverview);
-                }
-            }
-        }
-
-        private async Task deleteRelatedTaxRow(OrderOverview obj)
-        {
-            var taxObj = await _dBRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
-            if (taxObj != null)
-            {
-                await _dBRepository.Delete(taxObj);
-            }
-        }
-
-        private async Task deleteRespectiveOrderProducts(List<OrderOverview> orderOverviews)
-        {
-            if (orderOverviews != null && orderOverviews.Any())
-            {
-                List<int> orderProductIds = new List<int>();
-                foreach (var orderOverview in orderOverviews)
-                {
-                    if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && orderOverview.Entry_Id != 0)
-                    {
-                        orderProductIds.Add(orderOverview.Entry_Id);
-                    }
-                }
-                if (orderProductIds.Any())
-                {
-                    var orderProducts = await _orderProductsRepository.GetMultiple(x => orderProductIds.Contains(x.Id));
-                    foreach (var orderProduct in orderProducts)
-                    {
-                        await _orderProductsRepository.Delete(orderProduct);
-                    }
-                }
-            }
-        }
-
-        private async Task removeReferencesFromRespectiveSupplierOrderItems(List<OrderOverview> orderOverviews)
-        {
-            if (orderOverviews != null && orderOverviews.Any())
-            {
-                var supplierOrderItemIds = orderOverviews.Where(x => x.SupplierOrderItemIdRef != null && x.SupplierOrderItemIdRef > 0).Select(x => x.SupplierOrderItemIdRef).ToList();
-
-                if (supplierOrderItemIds != null && supplierOrderItemIds.Any())
-                {
-                    var supplierOrderItems = await _warehouseOrderItemRepository.GetMultiple(x => supplierOrderItemIds.Contains(x.Id));
-                    foreach (var supplierOrderItem in supplierOrderItems)
-                    {
-                        supplierOrderItem.SaleOrderId = null;
-                        supplierOrderItem.SaleOrderlineId = null;
-                        supplierOrderItem.IsCreatedFromBackOrder = false;
-
-                        supplierOrderItem.ModifiedOn = DateTime.Now;
-                        supplierOrderItem.ModifiedBy = _authServices.GetUserId();
-
-                        await _warehouseOrderItemRepository.Update(supplierOrderItem);
-                    }
                 }
             }
         }
@@ -1803,6 +1756,31 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpGet]
+        [Route("get_parent_materials/{orderId}")]
+        public async Task<ActionResult<List<OrderMaterialParentRow>>> GetOrderProductsForListView(int orderId)
+        {
+            return await _orderOverviewServices.GetOrderMaterialParentRows(orderId);
+        }
+
+        [HttpGet]
+        [Route("get_materials_pick_at_pwa/{id}")] // OrderId
+        public async Task<ActionResult<OrderOverviewModel>> GetMaterials(int id)
+        {
+            var result = await _orderServices.GetPickedAndToPickProducts(id);
+            if (result != null) return result;
+            else return new OrderOverviewModel();
+        }
+
+        [HttpGet]
+        [Route("get_materials_with_packed/{id}")] // OrderId
+        public async Task<ActionResult<List<OrderOverviewWithPackedModel>>> GetMaterialsWithPacked(int id)
+        {
+            var result = await _orderServices.MaterialsForOrderIncludesPackedQty(id);
+            if (result != null) return result;
+            else return new List<OrderOverviewWithPackedModel>();
+        }
+
         private DynamicParameters constructProcedureParamsForProvisionReport(OrderOverviewProvisionRequestModel request)
         {
             DynamicParameters parameters = new DynamicParameters();
@@ -1831,29 +1809,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@employeeIds", employeeIds);
 
             return parameters;
-        }
-
-        private async Task<bool> deleteRelatedPackageItems(OrderOverview obj)
-        {
-            var getNestedPackage = await _dBRepository.GetMultiple(x => x.IsPackage == true && x.MainPackageId == obj.Id);
-            if (getNestedPackage != null)
-            {
-                foreach (var item in getNestedPackage)
-                {
-                    var packageItems = await _dBRepository.GetMultiple(x => x.PackageId == item.Id);
-                    if (packageItems != null && packageItems.Count() > 0)
-                    {
-                        foreach (var packageItem in packageItems)
-                        {
-                            await _dBRepository.Delete(packageItem);
-                        }
-                    }
-
-                    await _dBRepository.Delete(item);
-                    await deleteRelatedPackageItems(item);
-                }
-            }
-            return true;
         }
     }
 }

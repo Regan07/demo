@@ -21,6 +21,7 @@ namespace Avalia.Urdal.BLL.Models
         // Appointment filter
         public List<int> CustomerIds { get; set; }
         public List<int> LeadIds { get; set; }
+        public List<int> OrderStatus { get; set; }
     }
 
     public class CalendarView
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Status { get; set; }
         public bool? IsNotPlanned { get; set; }
         public string OrderStatusColor { get; set; }
+        public string EquipmentNumber { get; set; }
     }
 
     public class ResourcePlaningSaveResult

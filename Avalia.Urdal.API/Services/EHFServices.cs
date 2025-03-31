@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IDBRepository<User> usersRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IPricesCalculationServices _pricesCalculationServices;
 
         public EHFServices(
@@ -46,6 +47,7 @@ namespace Avalia.Urdal.API.Services
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             ICurrencyServices currencyServices, IDBRepository<User> usersRepository, IPricesCalculationServices pricesCalculationServices)
         {
             _logger = logger;
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _currencyServices = currencyServices;
             this.usersRepository = usersRepository;
             _pricesCalculationServices = pricesCalculationServices;
+            _systemConfigV2Repository = systemConfigV2Repository;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string webRootPath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -89,6 +92,20 @@ namespace Avalia.Urdal.API.Services
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
                 var commonSetting = JsonConvert.DeserializeObject<CommonSettingForInvoiceRendering>(getInvoice.InvoiceEHF.CommonSettingData);
                 CommonSettingDataForInvoiceDetails commonSettingForInvoiceDetail = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData), customer.Language);
+
+                // if paymentmethod1 option enabled!
+                bool isPaymentMethod1Enabled = await CheckIfPaymentMethod1IsEnabled();
+                if (isPaymentMethod1Enabled)
+                {
+                    var paymentBankData = getInvoice.InvoiceEHF.PaymentMethodBankDetailData != null ? JsonConvert.DeserializeObject<PaymentMethodBankDetail>(getInvoice.InvoiceEHF.PaymentMethodBankDetailData) : null;
+                    if (paymentBankData != null)
+                    {
+                        commonSettingForInvoiceDetail.Financial_Institution_Branch = paymentBankData.Financial_Institution_Branch;
+                        commonSettingForInvoiceDetail.Financial_Payment_Identifier = paymentBankData.Financial_Payment_Identifier;
+                        commonSettingForInvoiceDetail.Financial_Payment_Identifier_International = paymentBankData.Financial_Payment_Identifier_International;
+                    }
+                }
+
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
 
                 string ourReferenceName = null;
@@ -429,6 +446,20 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<bool> CheckIfPaymentMethod1IsEnabled()
+        {
+            var systemConfigV2 = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.ENABLE_PAYMENTMETHOD1);
+            if (systemConfigV2 != null)
+            {
+                bool result;
+                if (bool.TryParse(systemConfigV2.Value, out result))
+                {
+                    return result;
+                }
+            }
+            return false;
+        }
+
         private void validateEHF(string fileName)
         {
             XmlSchemaSet schemas = new XmlSchemaSet();
@@ -582,32 +613,28 @@ namespace Avalia.Urdal.API.Services
 
                     if (resposeContentType != null)
                     {
-                        var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
-                        if (_docPDF != null)
+                        string AttachmentContent = String.Empty;
+
+                        if (item.StorageType == 3) // 3 = Image
                         {
-                            var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
-                            //if (System.IO.File.Exists(filePath))
-                            //{
-                            //    var tempPath = CommonHelper.GetTempFolderPath();
-                            //    string filesLocation = tempPath + $"invoice_{id}/";
-                            //    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                            //    if (System.IO.File.Exists(destFilePath))
-                            //    {
-                            //        System.IO.File.Delete(destFilePath);
-                            //    }
-                            //    System.IO.File.Copy(filePath, destFilePath);
-                            //}
-                            string AttachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
-                            var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
-                                       new XElement(cbcXmlns + "ID", item.FileName),
-                                       new XElement(cacXmlns + "Attachment",
-                                            new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", resposeContentType), new XAttribute("filename", item.FileName), AttachmentContent)
-                                        ));
-                            listOfElements.Add(_data);
+                            AttachmentContent = await CommonHelper.ConvertFileToBase64FromUrl(item.FileId);
+                        } else
+                        {
+                            var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
+                            if (_docPDF != null)
+                            {
+                                var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                                AttachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
+                            }
                         }
 
+                        var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
+                                new XElement(cbcXmlns + "ID", item.FileName),
+                                new XElement(cacXmlns + "Attachment",
+                                    new XElement(cbcXmlns + "EmbeddedDocumentBinaryObject", new XAttribute("mimeCode", resposeContentType), new XAttribute("filename", item.FileName), AttachmentContent)
+                                ));
+                        listOfElements.Add(_data);
                     }
-
                 }
             }
             return listOfElements;
@@ -658,6 +685,11 @@ namespace Avalia.Urdal.API.Services
             if(string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
             {
                 customerEmail = customer.Email;
+            }
+            if(string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+            {
+                //if it is empty, make it null to avoid empty element #25285
+                customerEmail = null;
             }
             if (isEfaktura)
             {

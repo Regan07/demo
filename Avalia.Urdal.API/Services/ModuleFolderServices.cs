@@ -23,9 +23,12 @@ namespace Avalia.Urdal.API.Services
     public class ModuleFolderServices : IModuleFolderServices
     {
         private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
         private readonly IAzureFolderServices _azureFolderServices;
+        private readonly IAzureStorageServices _azureStorageServices;
         private readonly IAuthServices _authServices;
-        
+        private readonly IInvoicePdfServices _invoicePdfServices;
+
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
@@ -36,7 +39,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentRepository;
-        
+        private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerentDetailRepository;
+        private readonly IDBRepository<Refrigerant> _refrigerentRepository;
+
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Order> _ordersRepository;
@@ -77,6 +82,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferOrderOverview> _offerOrderOverviewRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<CommonSetting> _commonSettinRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionDetailRepository;
 
@@ -87,14 +93,19 @@ namespace Avalia.Urdal.API.Services
         private int userId = 0;
 
         public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
+            ISharePointGraphServices sharePointGraphServices,
             IAzureFolderServices azureFolderServices,
+            IAzureStorageServices azureStorageServices,
+            IInvoiceServices invoiceServices,
             IAuthServices authServices,
+            IInvoicePdfServices invoicePdfServices,
             IDBRepository<User> userRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<InternalEquipment> internalEquipmentRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
@@ -104,6 +115,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<Equipment> equipmentRepo,
+            IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
+            IDBRepository<Refrigerant> refrigerentRepository,
             IDBRepository<ChemicalList> chemicalListRepo,
             IDBRepository<Expertise> expertiseRepo,
             IDBRepository<User> usersRepo,
@@ -139,7 +152,9 @@ namespace Avalia.Urdal.API.Services
             )
         {
             _sharePointFolderServices = sharePointFolderServices;
+            _sharePointGraphServices = sharePointGraphServices;
             _azureFolderServices = azureFolderServices;
+            _azureStorageServices = azureStorageServices;
             _authServices = authServices;
 
             _userRepository = userRepository;
@@ -150,7 +165,11 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
+            _invoiceItemRepository = invoiceItemRepository;
+            _invoicePdfServices = invoicePdfServices;
             _orderEquipmentRepository = orderEquipmentRepository;
+            _equipmentRefrigerentDetailRepository = equipmentRefrigerentDetailRepository;
+            _refrigerentRepository = refrigerentRepository;
             _offerEquipmentRepository = offerEquipmentRepository;
             _buildingsRepository = buildingsRepository;
             _serviceContractRepository = serviceContractRepository;
@@ -606,18 +625,6 @@ namespace Avalia.Urdal.API.Services
                                         }
                                     }
                                     moduleFieldValues["projectresponsible"] = projectResponsibleName;
-
-                                    // Project Leader
-                                    //string projectLeaderName = string.Empty;
-                                    //if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
-                                    //{
-                                    //    var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
-                                    //    if (leadObj != null)
-                                    //    {
-                                    //        projectLeaderName = leadObj.Name;
-                                    //    }
-                                    //}
-                                    //moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
 
@@ -691,6 +698,21 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["Ordertype"] = orderTypeName;
 
+                            // invoiceNumber
+                            string invoiceNumber = string.Empty;
+                            var invoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == obj.Id && x.Number != null && x.Number > 0);
+                            if (invoices != null && invoices.Any())
+                            {
+                                var recentInvoice = invoices.OrderByDescending(x => x.Id).FirstOrDefault();
+                                if (recentInvoice != null)
+                                {
+                                    if (recentInvoice.Number != null && recentInvoice.Number > 0)
+                                    {
+                                        invoiceNumber = recentInvoice.Number.ToString();
+                                    }
+                                }
+                            }
+                            moduleFieldValues["Invoice_Number"] = invoiceNumber;
 
                             // orderItems
                             var orderItemHtml = string.Empty;
@@ -875,29 +897,33 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["responsible_name"] = responsibleName;
 
-                            // Equipment Fabricate
-                            //string fabricateName = string.Empty;
-                            //if (obj.Fabricate_Id != null && obj.Fabricate_Id > 0)
-                            //{
-                            //    var fabriicateObj = await _equipmentFabricateRepository.GetById(obj.Fabricate_Id ?? 0);
-                            //    if (fabriicateObj != null)
-                            //    {
-                            //        fabricateName = fabriicateObj.Name;
-                            //    }
-                            //}
                             moduleFieldValues["fabricate_name"] = obj.FabricateName;
 
-                            // Equipment Model
-                            //string modelName = string.Empty;
-                            //if (obj.Model_Id != null && obj.Model_Id > 0)
-                            //{
-                            //    var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
-                            //    if (modelObj != null)
-                            //    {
-                            //        modelName = modelObj.Name;
-                            //    }
-                            //}
                             moduleFieldValues["model_name"] = obj.ModelName;
+
+
+                            // refrigerent details
+                            var refrigerentDetailsName = string.Empty;
+                            decimal? refrigerentDetailsCo2Total = null;
+
+                            var equipmentRefrigerentDetails = await _equipmentRefrigerentDetailRepository.GetMultiple(x => x.EquipmentId == obj.Id);
+                            if (equipmentRefrigerentDetails != null && equipmentRefrigerentDetails.Any())
+                            {
+                                refrigerentDetailsCo2Total = equipmentRefrigerentDetails.Sum(x => x.CO2 ?? 0);
+                                var refrigerentIds = equipmentRefrigerentDetails.Select(x => x.Refrigerant_Id);
+                                if (refrigerentIds != null && refrigerentIds.Any())
+                                {
+                                    var refrigerants = await _refrigerentRepository.GetMultiple(x => refrigerentIds.Contains(x.Id));
+                                    if (refrigerants != null && refrigerants.Any())
+                                    {
+                                        var refrigerantNames = refrigerants.Select(x => x.Name).ToList();
+                                        refrigerentDetailsName = String.Join(", ", refrigerantNames);
+                                    }
+                                }
+                            }
+
+                            moduleFieldValues["RefrigerentDetailsNames"] = refrigerentDetailsName;
+                            moduleFieldValues["RefrigerentDetailsCo2Total"] = refrigerentDetailsCo2Total;
 
                             // Customer data
                             string customerName = string.Empty;
@@ -961,10 +987,6 @@ namespace Avalia.Urdal.API.Services
                                 var buildingObj = await _buildingsRepository.GetById(obj.Building_Id ?? 0);
                                 if (buildingObj != null)
                                 {
-                                    //var cityAndZip = new List<string>() { buildingObj.Zip, buildingObj.City }.Where(x => !string.IsNullOrEmpty(x));
-                                    //var cityAndZipStr = string.Join(" ", cityAndZip);
-
-                                    //var buildingStrings = new List<string> { buildingObj.Short_Name, buildingObj.Address, cityAndZipStr }.Where(x => !string.IsNullOrEmpty(x));
                                     buildingAddress = buildingObj.Address; // string.Join(", ", buildingStrings);
                                     buildingCity = buildingObj.City;
                                     buildingZip = buildingObj.Zip;
@@ -1501,11 +1523,37 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Invoice>(query, parameters);
+                        var recordObjs = await _dbProcedureRepository.ExecuteCustomScript<Invoice>(query, parameters);
 
-                        if (recordObj != null && recordObj.Any())
+                        if (recordObjs != null && recordObjs.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
+                            var recordObj = recordObjs.FirstOrDefault();
+
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+
+                            var kidNumber = await _invoicePdfServices.GenerateKidNunmber(recordObj.Number.ToString(), recordObj.Customer_Id ?? 0);
+                            moduleFieldValues["KidNumber"] = kidNumber?.KidNumber ?? string.Empty;
+
+                            decimal grandTotal = 0;
+                            decimal sumExVat = 0;
+                            decimal sumMva = 0;
+                            var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == recordObj.Id);
+                            if (invoiceItems != null && invoiceItems.Any())
+                            {
+                                var totalValues = _invoicePdfServices.CalculateTotalValues(recordObj, invoiceItems.ToList());
+                                if (totalValues != null)
+                                {
+                                    sumExVat = totalValues.Sum;
+                                    sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+
+                                    sumMva = totalValues.Mva;
+                                    sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
+
+                                    grandTotal = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+                                }
+                            }
+
+                            moduleFieldValues["Sum_Incl_Vat"] = grandTotal;
                         }
                     }
                     break;
@@ -1825,6 +1873,59 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return moduleFieldValues;
+        }
+
+        public async Task<int> getDMSType()
+        {
+            var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+            if (tenantObj == null)
+            {
+                throw new Exception("No such tenant found!");
+            }
+
+            int type = Constants.DMS_TYPE_SHAREPOINT;
+            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
+            {
+                type = Constants.DMS_TYPE_AZURE_SHARE;
+            }
+            return type;
+        }
+
+        public async Task<bool> RenameFolderAsDeleted(int module, int recordId)
+        {
+            int dmsType = await getDMSType();
+
+            var folderId = string.Empty;
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                folderId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
+                if (!string.IsNullOrEmpty(folderId))
+                {
+                    var folderObj = await _sharePointGraphServices.GetDocument(folderId);
+                    if (folderObj != null)
+                    {
+                        var oldName = folderObj.Name;
+                        var newName = folderObj.Name + " - deleted";
+                        await _sharePointGraphServices.RenameFolder(folderObj.Id, newName);
+                    }
+                }
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                folderId = await _azureFolderServices.GetRecordsFolderPath(module, recordId);
+                if (!string.IsNullOrEmpty(folderId))
+                {
+                    var folderObj = await _azureStorageServices.GetFolder(folderId);
+                    if (folderObj != null)
+                    {
+                        var oldName = folderObj.Name;
+                        var newName = folderObj.Name + " - deleted";
+                        await _azureStorageServices.RenameFolder(Path.GetDirectoryName(folderObj.Path), oldName, newName);
+                    }
+                }
+            }
+
+            return true;
         }
 
         private async Task<string> getOrderStatusTextById(int status)
@@ -2545,11 +2646,14 @@ namespace Avalia.Urdal.API.Services
                                 [Order].OrderDate,
                                 [User].Name as ResponsibleName,
                                 [Order].VismaBusiness_Id As Visma_Order_Number,
-                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged
+                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged,
+                                [OrderType].Name as TypeName,
+                                [Order].[DeliveryDate]
                                 from [Order]
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
                                 LEFT JOIN [User] ON [User].Id = [Order].Responsible_Id
+                                LEFT JOIN [OrderType] ON [OrderType].Id = [Order].[Type_Id]
                                 where [Order].Id = @recordId";
                             }
 

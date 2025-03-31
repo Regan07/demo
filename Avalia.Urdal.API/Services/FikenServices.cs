@@ -254,185 +254,202 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<string> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            string modelPost = string.Empty;
+            try
             {
-                FikenInvoice fikenInvoice = new FikenInvoice();
-                var invoiceComments = CommonHelper.StripHTML(invoice.Comments);
-                if (!string.IsNullOrEmpty(invoiceComments) && invoiceComments.Length > 500)//Fiken allows only 500 chars
+                if (invoice.Type == Constants.INVOICE_TYPE_INVOICE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
                 {
-                    invoiceComments = invoiceComments.Substring(0, 499);
-                }
-                fikenInvoice.invoiceText = invoiceComments;
-                string bankAccountCode = "1920:10001";
-                var fikenConfiguration = await getFikenConfiguration();
-                if (!string.IsNullOrEmpty(fikenConfiguration.BankAccountCode))
-                {
-                    bankAccountCode = fikenConfiguration.BankAccountCode;
-                }
-
-                fikenInvoice.bankAccountCode = bankAccountCode;//need to change this
-                if (invoice.Invoice_Date != null)
-                {
-                    fikenInvoice.issueDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-dd");
-                }
-                if (invoice.Due_Date != null)
-                {
-                    fikenInvoice.dueDate = invoice.Due_Date.Value.ToString("yyyy-MM-dd");
-                }
-                var customerObj = await _customersRepository.GetById((int)invoice.Customer_Id);
-                if (customerObj != null)
-                {
-                    Int64 customerId = 0;
-                    if (Int64.TryParse(customerObj.Fiken_Id, out customerId))
+                    FikenInvoice fikenInvoice = new FikenInvoice();
+                    var invoiceComments = CommonHelper.StripHTML(invoice.Comments);
+                    if (!string.IsNullOrEmpty(invoiceComments) && invoiceComments.Length > 500)//Fiken allows only 500 chars
                     {
-                        fikenInvoice.customerId = customerId;
+                        invoiceComments = invoiceComments.Substring(0, 499);
                     }
-                }
-
-                var orderObj = await _ordersRepository.GetById(invoice.Order_Id);
-                if (orderObj != null && orderObj.Number != null)
-                {
-                    fikenInvoice.orderReference = orderObj.Number.ToString();
-                }
-
-                fikenInvoice.ourReference = invoice.OurReferenceName;
-                fikenInvoice.yourReference = invoice.Your_Reference;
-                fikenInvoice.lines = new List<FikenInvoiceLine>();
-
-                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedFikenId>();
-
-                foreach (var invoiceItem in invoiceItems)
-                {
-                    FikenInvoiceLine fikenLine = new FikenInvoiceLine();
-                    fikenLine.productName = invoiceItem.Description;
-                    fikenLine.comment = invoiceItem.Comments;
-                    fikenLine.description = invoiceItem.Description;
-                    fikenLine.discount = invoiceItem.Discount ?? 0;
-                    fikenLine.quantity = invoiceItem.Qty ?? 0;
-                    fikenLine.unitPrice = invoiceItem.Base_Price ?? 0;
-
-                    fikenLine.unitPrice = fikenLine.unitPrice * 100;
-                    fikenLine.net = Math.Round(fikenLine.unitPrice * fikenLine.quantity, 0, MidpointRounding.AwayFromZero);
-
-                    if (invoiceItem.Product_Id != null)
+                    fikenInvoice.invoiceText = invoiceComments;
+                    string bankAccountCode = "1920:10001";
+                    var fikenConfiguration = await getFikenConfiguration();
+                    if (!string.IsNullOrEmpty(fikenConfiguration.BankAccountCode))
                     {
-                        var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
-                        if (productObj != null && !string.IsNullOrEmpty(productObj.Fiken_Id))
+                        bankAccountCode = fikenConfiguration.BankAccountCode;
+                    }
+
+                    fikenInvoice.bankAccountCode = bankAccountCode;//need to change this
+                    if (invoice.Invoice_Date != null)
+                    {
+                        fikenInvoice.issueDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-dd");
+                    }
+                    if (invoice.Due_Date != null)
+                    {
+                        fikenInvoice.dueDate = invoice.Due_Date.Value.ToString("yyyy-MM-dd");
+                    }
+                    var customerObj = await _customersRepository.GetById((int)invoice.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        Int64 customerId = 0;
+                        if (Int64.TryParse(customerObj.Fiken_Id, out customerId))
                         {
-                            Int64 productId = 0;
-                            if (Int64.TryParse(productObj.Fiken_Id, out productId))
+                            fikenInvoice.customerId = customerId;
+                        }
+                    }
+
+                    var orderObj = await _ordersRepository.GetById(invoice.Order_Id);
+                    if (orderObj != null && orderObj.Number != null)
+                    {
+                        fikenInvoice.orderReference = orderObj.Number.ToString();
+                    }
+
+                    fikenInvoice.ourReference = invoice.OurReferenceName;
+                    fikenInvoice.yourReference = invoice.Your_Reference;
+                    fikenInvoice.lines = new List<FikenInvoiceLine>();
+
+                    var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedFikenId>();
+
+                    foreach (var invoiceItem in invoiceItems)
+                    {
+                        FikenInvoiceLine fikenLine = new FikenInvoiceLine();
+                        fikenLine.productName = invoiceItem.Description;
+                        fikenLine.comment = invoiceItem.Comments;
+                        fikenLine.description = invoiceItem.Description;
+                        fikenLine.discount = invoiceItem.Discount ?? 0;
+                        fikenLine.quantity = invoiceItem.Qty ?? 0;
+                        fikenLine.unitPrice = invoiceItem.Base_Price ?? 0;
+
+                        fikenLine.unitPrice = fikenLine.unitPrice * 100;
+                        fikenLine.net = Math.Round(fikenLine.unitPrice * fikenLine.quantity, 0, MidpointRounding.AwayFromZero);
+
+                        if (invoiceItem.Product_Id != null)
+                        {
+                            var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
+                            if (productObj != null && !string.IsNullOrEmpty(productObj.Fiken_Id))
                             {
-                                fikenLine.productId = productId;
-                                fikenLine.productName = null;
+                                Int64 productId = 0;
+                                if (Int64.TryParse(productObj.Fiken_Id, out productId))
+                                {
+                                    fikenLine.productId = productId;
+                                    fikenLine.productName = null;
+                                }
                             }
                         }
+
+
+                        var vatType = _fikenAPIConfiguration.VatTypes.FirstOrDefault(x => x.Vat == invoiceItem.Vat);
+                        if (vatType != null)
+                        {
+                            fikenLine.vatType = vatType.Value;
+                        }
+                        if (string.IsNullOrEmpty(fikenLine.vatType))
+                        {
+                            fikenLine.vatType = "none";
+                        }
+
+                        fikenLine.vatInPercent = invoiceItem.Vat ?? 0;
+                        if (fikenLine.vatInPercent > 0)
+                        {
+                            // fikenLine.vat = Math.Round(fikenLine.unitPrice * fikenLine.vatInPercent / 100, 2, MidpointRounding.AwayFromZero);
+                        }
+
+                        //fikenLine.gross = invoiceItem.Price ?? 0;
+                        fikenLine.incomeAccount = "3000";
+
+                        if (invoiceItem.Vat == 0)
+                        {
+                            fikenLine.incomeAccount = "3100";//on 22.6.23 hotfix done for 
+                        }
+
+                        fikenInvoice.lines.Add(fikenLine);
+
                     }
+                    string url = $"invoices";
+                    string method = "POST";
 
+                    modelPost = JsonConvert.SerializeObject(fikenInvoice);
 
-                    var vatType = _fikenAPIConfiguration.VatTypes.FirstOrDefault(x => x.Vat == invoiceItem.Vat);
-                    if (vatType != null)
+                    var response = await MakeAPIRequest(method, url, fikenInvoice);
+                    var idStr = response.Split('/').Last();
+
+                    //need to set invoice as manually sent
+                    if (!string.IsNullOrEmpty(idStr))
                     {
-                        fikenLine.vatType = vatType.Value;
+                        url = $"invoices/{idStr}";
+                        FikenSetInvoiceAsSentModel fikenSetInvoiceAsSentModel = new FikenSetInvoiceAsSentModel();
+                        fikenSetInvoiceAsSentModel.sentManually = true;
+                        await MakeAPIRequest("PATCH", url, fikenSetInvoiceAsSentModel);
+
+                        var fikenInvoiceResponse = await MakeAPIRequest("GET", url, null, true);
+                        var fikenInvoiceObj = JsonConvert.DeserializeObject<FikenInvoice>(fikenInvoiceResponse);
+
+                        invoice.Fiken_Id = idStr;
+                        if (fikenInvoiceObj != null) invoice.Number = fikenInvoiceObj.invoiceNumber;
+                        await _invoicesRepository.Update(invoice);
                     }
-                    if (string.IsNullOrEmpty(fikenLine.vatType))
-                    {
-                        fikenLine.vatType = "none";
-                    }
-
-                    fikenLine.vatInPercent = invoiceItem.Vat ?? 0;
-                    if (fikenLine.vatInPercent > 0)
-                    {
-                        // fikenLine.vat = Math.Round(fikenLine.unitPrice * fikenLine.vatInPercent / 100, 2, MidpointRounding.AwayFromZero);
-                    }
-
-                    //fikenLine.gross = invoiceItem.Price ?? 0;
-                    fikenLine.incomeAccount = "3000";
-
-                    if (invoiceItem.Vat == 0)
-                    {
-                        fikenLine.incomeAccount = "3100";//on 22.6.23 hotfix done for 
-                    }
-
-                    fikenInvoice.lines.Add(fikenLine);
-
+                    return invoice;
                 }
-                string url = $"invoices";
-                string method = "POST";
-
-                var response = await MakeAPIRequest(method, url, fikenInvoice);
-                var idStr = response.Split('/').Last();
-
-                //need to set invoice as manually sent
-                if (!string.IsNullOrEmpty(idStr))
+                else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
                 {
-                    url = $"invoices/{idStr}";
-                    FikenSetInvoiceAsSentModel fikenSetInvoiceAsSentModel = new FikenSetInvoiceAsSentModel();
-                    fikenSetInvoiceAsSentModel.sentManually = true;
-                    await MakeAPIRequest("PATCH", url, fikenSetInvoiceAsSentModel);
+                    var relatedInvoice = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
+                    if (relatedInvoice != null && !string.IsNullOrEmpty(relatedInvoice.Fiken_Id))
+                    {
+                        Int64 invoiceId = 0;
+                        if (Int64.TryParse(relatedInvoice.Fiken_Id, out invoiceId))
+                        {
+                            FikenCreditNote fikenCreditNote = new FikenCreditNote();
+                            fikenCreditNote.invoiceId = invoiceId;
+                            if (invoice.Invoice_Date != null)
+                            {
+                                fikenCreditNote.issueDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-dd");
+                            }
+                            fikenCreditNote.creditNoteText = CommonHelper.StripHTML(invoice.Comments);
 
-                    var fikenInvoiceResponse = await MakeAPIRequest("GET", url, null, true);
-                    var fikenInvoiceObj = JsonConvert.DeserializeObject<FikenInvoice>(fikenInvoiceResponse);
+                            string url = $"creditNotes/full";
+                            string method = "POST";
 
-                    invoice.Fiken_Id = idStr;
-                    if (fikenInvoiceObj != null) invoice.Number = fikenInvoiceObj.invoiceNumber;
-                    await _invoicesRepository.Update(invoice);
+                            modelPost = JsonConvert.SerializeObject(fikenCreditNote);
+
+                            var response = await MakeAPIRequest(method, url, fikenCreditNote);
+                            var idStr = response.Split('/').Last();
+
+
+                            //need to set invoice as manually sent
+                            if (!string.IsNullOrEmpty(idStr))
+                            {
+                                url = $"creditNotes/{idStr}";
+
+                                var fikenCreditNoteResponse = await MakeAPIRequest("GET", url, null, true);
+                                var fikenCreditNoteObj = JsonConvert.DeserializeObject<FikenCreditNoteGetResponse>(fikenCreditNoteResponse);
+
+                                invoice.Fiken_Id = idStr;
+                                if (fikenCreditNoteObj != null) invoice.Number = fikenCreditNoteObj.creditNoteNumber;
+                                await _invoicesRepository.Update(invoice);
+                            }
+
+
+                            return invoice;
+
+                        }
+
+                    }
+                    else
+                    {
+                        throw new Exception("No related Fiken invoice is found to credit!");
+                    }
                 }
-                return idStr;
             }
-            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            catch
             {
-                var relatedInvoice = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
-                if (relatedInvoice != null && !string.IsNullOrEmpty(relatedInvoice.Fiken_Id))
-                {
-                    Int64 invoiceId = 0;
-                    if (Int64.TryParse(relatedInvoice.Fiken_Id, out invoiceId))
-                    {
-                        FikenCreditNote fikenCreditNote = new FikenCreditNote();
-                        fikenCreditNote.invoiceId = invoiceId;
-                        if (invoice.Invoice_Date != null)
-                        {
-                            fikenCreditNote.issueDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-dd");
-                        }
-                        fikenCreditNote.creditNoteText = CommonHelper.StripHTML(invoice.Comments);
+                //if the invoice sync fails then reset the invoice to draft again.
+                invoice.Number = null;
+                invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+                await _invoicesRepository.Update(invoice);
 
-                        string url = $"creditNotes/full";
-                        string method = "POST";
+                _logger.LogInfo($"Invoice id: {invoice.Id} , Model posted : {modelPost}");
 
-                        var response = await MakeAPIRequest(method, url, fikenCreditNote);
-                        var idStr = response.Split('/').Last();
-
-
-                        //need to set invoice as manually sent
-                        if (!string.IsNullOrEmpty(idStr))
-                        {
-                            url = $"creditNotes/{idStr}";
-
-                            var fikenCreditNoteResponse = await MakeAPIRequest("GET", url, null, true);
-                            var fikenCreditNoteObj = JsonConvert.DeserializeObject<FikenCreditNoteGetResponse>(fikenCreditNoteResponse);
-
-                            invoice.Fiken_Id = idStr;
-                            if (fikenCreditNoteObj != null) invoice.Number = fikenCreditNoteObj.creditNoteNumber;
-                            await _invoicesRepository.Update(invoice);
-                        }
-
-
-                        return idStr;
-
-                    }
-
-                }
-                else
-                {
-                    throw new Exception("No related Fiken invoice is found to credit!");
-                }
+                throw;
             }
-            return null;
 
+            throw new Exception("Something went wrong during Fiken sync!");
         }
-
-
 
         private FikenContact mapCustomerToFikenCustomer(FikenContact fikenCustomer, Customer customer)
         {

@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -27,14 +28,18 @@ namespace Avalia.Urdal.API.Controllers
 
         private readonly IOfferOrderOverviewService _offerOverviewServices;
         private readonly IDBRepository<OfferOrderOverview> _offerOrderRepository;
+        private readonly IDBRepository<OfferProduct> _offerProductRepository;
         private readonly IDBRepository<Offer> _offersRepository;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<Product> _productRepository;
         public OfferOrderOverviewController(IOfferOrderOverviewService offerOverviewServices,
             IDBRepository<OfferOrderOverview> offerOrderRepository,
             IDBRepository<Offer> offersRepository,
+            IDBRepository<OfferProduct> offerProductRepository,
             IAuthServices authServices,
+            IDBRepository<Product> productRepository,
             IDBRepository<Currency> currencyRepository,
             ILoggerManager loggerManager)
         {
@@ -43,6 +48,8 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _offersRepository = offersRepository;
             _currencyRepository = currencyRepository;
+            _offerProductRepository = offerProductRepository;
+            _productRepository = productRepository;
             _loggerManager = loggerManager;
         }
 
@@ -233,6 +240,66 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("create_orderoverview_from_hose/{offerId}")]
+        public async Task<ActionResult<bool>> CreateOrderOverviewRecordsForHose(int offerId, HoseModel model,
+            [FromServices] IOfferOrderOverviewService _offerOrderOverviewServices)
+        {
+            List<OfferProduct> orderProducts = new List<OfferProduct>();
+
+            int hosePackageId = 0;
+            var hosePackage = await _productRepository.GetSingle(x => x.IsHosePackage == true);
+            if (hosePackage != null)
+            {
+                hosePackageId = hosePackage.Id;
+            }
+
+            OfferProduct orderProduct = new OfferProduct();
+            orderProduct.OrderId = offerId;
+            orderProduct.Cost = 0;
+            orderProduct.Price = 0;
+            orderProduct.ProductId = hosePackageId;
+            orderProduct.Product_Text = model.HosePackageModel.Name;
+            orderProduct.Comments = model.HosePackageModel.Comments;
+            orderProduct.Qty = 1;
+            orderProduct.DateUsed = DateTime.Now;
+            orderProduct.IsPackage = true;
+            orderProduct.GeneratedCode = model.HosePackageModel.CodeValue;
+            orderProduct = await _offerProductRepository.Add(orderProduct);
+            orderProducts.Add(orderProduct);
+
+            await _offerOrderOverviewServices.AddOrUpdateFromProduct(orderProducts, model);
+            return true;
+        }
+
+        [HttpPost]
+        [Route("update_costprices_to_saleprices/{offer_id}")]
+        public async Task<bool> UpdateCostPriceToSalePrices(int offer_id, [FromBody] List<int> ids)
+        {
+            return await _offerOverviewServices.DoBulkCostPriceToSalePriceUpdate(offer_id, ids);
+        }
+
+        [HttpPost]
+        [Route("do_bulk_earning_and_discount_calculation/{offer_id}")]
+        public async Task<bool> DoBulkEarningAndDiscountCalculation(int offer_id, [FromBody] List<int> ids)
+        {
+            return await _offerOverviewServices.DoBulkEarningAndDiscountCalculation(offer_id, ids);
+        }
+
+        [HttpPost]
+        [Route("do_bulk_earning_and_discount_update/{offer_id}")]
+        public async Task<bool> DoBulkEarningUpdate(int offer_id, OrderOverviewEarningAndDiscountBulkUpdate model)
+        {
+            return await _offerOverviewServices.DoBulkEarningAndDiscountUpdate(offer_id, model.ids, model);
+        }
+
+        [HttpPost]
+        [Route("do_vat_recalculation/{offer_id}")]
+        public async Task<bool> DoVatReCalculation(int offer_id, [FromBody] List<int> ids)
+        {
+            return await _offerOverviewServices.DoVatReCalculation(offer_id, ids);
+        }
+
+        [HttpPost]
         [Route("exclude_rows")]
         public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids)
         {
@@ -262,6 +329,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return true;
+        }
+
+        [HttpGet]
+        [Route("get_parent_materials/{offerId}")]
+        public async Task<ActionResult<List<OrderMaterialParentRow>>> GetOrderProductsForListView(int offerId)
+        {
+            return await _offerOverviewServices.GetOrderMaterialParentRows(offerId);
         }
 
         [HttpPost]

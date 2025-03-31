@@ -14,6 +14,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -24,9 +25,12 @@ namespace Avalia.Urdal.API.Controllers
     public class DiscountGroupsController : ControllerBase
     {
         private readonly IDBRepository<DiscountGroup> _commonManipulations;
-        public DiscountGroupsController(IDBRepository<DiscountGroup> commonManipulations)
+        private readonly IDBRepository<CustomerPriority> _customerPriorityRepo;
+        public DiscountGroupsController(IDBRepository<DiscountGroup> commonManipulations,
+            IDBRepository<CustomerPriority> customerPriorityRepo)
         {
             _commonManipulations = commonManipulations;
+            _customerPriorityRepo = customerPriorityRepo;
         }
 
         [HttpGet]
@@ -155,14 +159,32 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("sync_catalogs_to_shopify")]
+        public async Task SyncCustomerPriorityAsCatalogs([FromServices] ISyncForIntegrations syncForIntegrations)
+        {
+            await syncForIntegrations.SyncAllCustomerPriorityAsCatalogs();
+        }
+
+        [HttpGet("has_pending_catalogs_to_shopify")]
+        public async Task<bool> HasAnyPendingCatalogs()
+        {
+            var allPriorities = await _customerPriorityRepo.GetMultiple(x => (x.ShopifyPriceListId == null || x.ShopifyPriceListId == 0) || (x.ShopifyCatalogId == null || x.ShopifyCatalogId == 0));
+            if (allPriorities == null) return true;
+            return allPriorities.Any();
+        }
+
+        [HttpPost]
         [Route("bulk_save")]
-        public async Task<ActionResult<bool>> BulkSave([FromBody] List<DiscountGroup> objs,
+        public async Task<ActionResult<bool>> BulkSave([FromBody] DiscountGroupModel discountGroupModel,
             [FromServices] ICustomerService customerServices,
+            [FromServices] ISyncForIntegrations syncForIntegrations,
             [FromServices] IMapper mapper)
         {
-            var existingObjs = await _commonManipulations.GetAll();
+            var existingObjs = (await _commonManipulations.GetAll()).ToList();
             var isUpdated = false;
-            if (objs != null && objs.Count >0)
+            var objs = discountGroupModel.DiscountGroups;
+            List<int> modifiedRecords = discountGroupModel.ModifiedRecords;
+            if (objs != null && objs.Count > 0)
             {
                 foreach(var obj in objs)
                 {
@@ -174,6 +196,9 @@ namespace Avalia.Urdal.API.Controllers
                         } else
                         {
                             var newObj = await _commonManipulations.Add(obj);
+                            modifiedRecords.Add(newObj.Id);
+
+                            existingObjs.Add(newObj);
                         }
                     }
                     else
@@ -195,6 +220,16 @@ namespace Avalia.Urdal.API.Controllers
 
                 // Update customer earning and discount of matching group
                 customerServices.UpdateDiscountAndEarning(Constants.PRODUCT);
+
+                //sync to integrations!
+                if (modifiedRecords != null && modifiedRecords.Any())
+                {
+                    var allModified = existingObjs.Where(x => modifiedRecords.Contains(x.Id));
+                    if (allModified != null && allModified.Any())
+                    {
+                        await syncForIntegrations.On_DiscountGroupsDiscountUpdate(allModified.ToList());
+                    }
+                }
             }
             return isUpdated;
         }

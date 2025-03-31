@@ -4,6 +4,7 @@ using HtmlAgilityPack;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Shark.PdfConvert;
+using Spire.Doc;
 using System;
 using System.Collections.Generic;
 using System.Dynamic;
@@ -16,12 +17,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-
+        
         public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
         {
             var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
@@ -162,6 +164,18 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             return monthsBetween;
+        }
+
+        public static decimal GetNOKPriceWithExchangeRate(decimal exchangeRate, decimal price)
+        {
+            if (exchangeRate != 1 && exchangeRate != 0)
+            {
+                price = price * exchangeRate;
+
+                price = Math.Round(price, 2, MidpointRounding.AwayFromZero);
+            }
+
+            return price;
         }
 
         public static decimal CalculateAmountInclVat(decimal amount, decimal vatPercentage)
@@ -1285,6 +1299,66 @@ namespace Avalia.Urdal.API.Helpers
             return filePath;
         }
 
+        public static string StripHtmlTags(string body)
+        {
+            string textBody = body;
+            if (!string.IsNullOrEmpty(body))
+            {
+                try
+                {
+                    HtmlDocument htmlDoc = new HtmlDocument();
+                    htmlDoc.LoadHtml(body);
+                    var root = htmlDoc.DocumentNode;
+                    string textContent = string.Empty;
+                    if (htmlDoc.DocumentNode == null || !htmlDoc.DocumentNode.HasChildNodes)
+                    {
+                        textContent = string.Empty;
+                    }
+                    textContent = ProcessNode(root).Trim();
+                    textBody = textContent;
+                }
+                catch 
+                {
+                    textBody = body;
+                }
+            }
+
+            return textBody;
+        }
+
+        private static string ProcessNode(HtmlNode node)
+        {
+            if (node == null) return string.Empty;
+
+            // If the node is a Document, process its children
+            if (node.NodeType == HtmlNodeType.Document)
+            {
+                return ProcessChildren(node);
+            }
+
+            switch (node.NodeType)
+            {
+                case HtmlNodeType.Text:
+                    var text = HttpUtility.HtmlDecode(node.InnerText);
+                    return string.IsNullOrWhiteSpace(text) ? string.Empty : text.Trim();
+
+                case HtmlNodeType.Element:
+                    if (node.Name == "br") return "\n";
+                    if (node.Name == "p") return ProcessChildren(node) + "\n\n";
+                    return ProcessChildren(node);
+
+                default:
+                    return string.Empty;
+            }
+        }
+
+        private static string ProcessChildren(HtmlNode node)
+        {
+            if (!node.HasChildNodes) return string.Empty;
+
+            return string.Join("", node.ChildNodes.Select(ProcessNode));
+        }
+
         public static bool IsContentContainsHtmlStructure(string htmlContent) // for now checking only DOCTYPE
         {
             try
@@ -1319,7 +1393,7 @@ namespace Avalia.Urdal.API.Helpers
             // Use a verbatim string literal for conciseness
             return $@"
             <!DOCTYPE html>
-            <html lang=""en"">
+            <html>
             <head>
                 <meta charset=""UTF-8"">
                 <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
@@ -1330,7 +1404,7 @@ namespace Avalia.Urdal.API.Helpers
             </html>";
         }
 
-        public static bool IsHtmlValid (string htmlContent)
+        public static bool IsHtmlValid(string htmlContent)
         {
             try
             {
@@ -1350,6 +1424,52 @@ namespace Avalia.Urdal.API.Helpers
             var dateFormatted = date.ToString(format, provider);
 
             return dateFormatted;
+        }
+
+        public static decimal Truncate(decimal d, byte decimals)
+        {
+            decimal r = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
+            if (d > 0 && r > d)
+            {
+                return r - new decimal(1, 0, 0, false, decimals);
+            }
+            else if (d < 0 && r < d)
+            {
+                return r + new decimal(1, 0, 0, false, decimals);
+            }
+            return r;
+        }
+        public static string EscapeSemicolonForInvoiceFactoring(string val, int length)
+        {
+            if (!string.IsNullOrEmpty(val))
+            {
+                if (val.Contains(";"))
+                {
+                    val = val.Replace(";", " ");
+                }
+                if (length > 0)
+                {
+                    return LimitString(val, length);
+                }
+                else
+                {
+                    return val;
+                }
+            }
+            else
+            {
+                return string.Empty;
+
+            }
+        }
+
+        public static string LimitString(string val, int length)
+        {
+            if (!string.IsNullOrEmpty(val) && val.Length > length)
+            {
+                return val.Substring(0, length);
+            }
+            return val;
         }
 
     }

@@ -7,6 +7,7 @@
     @orders varchar(MAX),
 	@customers varchar(MAX),
 	@workTypes varchar(MAX),
+    @absenceTypes varchar(MAX),
     @employees varchar(MAX),
 	@departmentIds varchar(MAX)
 AS
@@ -101,8 +102,16 @@ BEGIN
         WHERE
 		(@type = '' OR @type = Hour.Type) 
 		AND (@state = '' OR (Hour.State IN (SELECT value FROM OPENJSON(@state))))
-		AND (@workTypes = '' OR (Hour.Work_Id IN (SELECT value FROM OPENJSON(@workTypes))))
-		AND (@orders = '' OR (Hour.Order_Id IN (SELECT value FROM OPENJSON(@orders))))
+		
+        
+        AND ((@workTypes = '' AND @absenceTypes ='') 
+				OR (@workTypes = '' AND @absenceTypes != '' AND ISJSON(@absenceTypes) = 1 AND [Hour].AbsenceType_Id IN (SELECT value FROM OPENJSON(@absenceTypes)))
+				OR (@workTypes != '' AND @absenceTypes = '' AND ISJSON(@workTypes) = 1 AND [Hour].Work_Id IN (SELECT value FROM OPENJSON(@workTypes)))
+				OR ((ISJSON(@absenceTypes) = 1 AND [Hour].AbsenceType_Id IN (SELECT value FROM OPENJSON(@absenceTypes))) OR (ISJSON(@workTypes) = 1 AND [Hour].Work_Id IN (SELECT value FROM OPENJSON(@workTypes))))
+				)
+        
+        
+        AND (@orders = '' OR (Hour.Order_Id IN (SELECT value FROM OPENJSON(@orders))))
 		AND (@employees = '' OR (Hour.User_Id IN (SELECT value FROM OPENJSON(@employees))))
 		AND (@customers = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customers))))
 		AND (@departmentIds = '' OR ([Order].DepartmentId IN (SELECT value FROM OPENJSON(@departmentIds))))
@@ -157,10 +166,17 @@ BEGIN
 	Records.Status,
 	Records.CustomerName,
 	Records.CustomerId,
+	Records.InvoiceSetAt,
+	Records.InvoiceSetBy,
+	Records.CreatedBy,
+	Records.Updated_By,
+    [Project].Number AS ProjectNumber,
+    [Project].Id AS ProjectId,
     WorkType.Name AS WorkTypeName,
 	WorkType.Number as WorkTypeNumber,
 	WorkType.Ext_Salary_Code as WorkType_Ext_Salary_Code,
 	WorkType.IsOvertime,
+	WorkType.ExcludeFromTimeBank AS WorkTypeExcludeFromTimeBank,
     AbsenceType.Name AS AbsenceTypeName,
 	AbsenceType.Ext_Salary_Code AS AbsenceType_Ext_Salary_Code,
     [User].Name AS EmployeeName,
@@ -169,14 +185,10 @@ BEGIN
 	Department.Name as Employee_Department_Name,
 	Department.Number as Employee_Department_Number,
 	FieldOfExpertise.Name as Employee_FieldOfExpertise_Name,
-	Records.InvoiceSetAt,
-	Records.InvoiceSetBy,
 	InvoiceUser.Name as InvoiceSetByName,
 	InvoiceUser.Initial AS InvoiceSetByInitial,
 	CreatedByUser.Initial AS CreatedByInitial,
 	UpdatedByUser.Initial AS UpdatedByInitial,
-	Records.CreatedBy,
-	Records.Updated_By,
 	OrderDepartment.Name as Order_Department_Name,
 	OrderDepartment.Number as Order_Department_Number,
     CASE 
@@ -188,6 +200,7 @@ BEGIN
     From
     Records
     LEFT JOIN [Order] ON Records.Order_Id = [Order].Id
+    LEFT JOIN [Project] ON [Order].Project_Id = [Project].Id
 	LEFT JOIN Department OrderDepartment ON OrderDepartment.Id = [Order].DepartmentId
 	LEFT JOIN [Customer] ON Customer.Id = [Order].CustomerId
     LEFT JOIN AbsenceType ON Records.AbsenceType_Id = AbsenceType.Id

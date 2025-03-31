@@ -139,6 +139,11 @@ namespace Avalia.Urdal.BLL.Models
 
     }
 
+    public class SharePointParentIds
+    {
+        public List<string> ParentIds { get; set; }
+    }
+
     public class SharePointItem
     {
         public string Id { get; set; }
@@ -162,6 +167,8 @@ namespace Avalia.Urdal.BLL.Models
         public bool? ShowInPublic { get; set; }
         public bool? IsAutoAddToInvoice { get; set; }
         public bool? IsAutoAddToOffer { get; set; }
+        public virtual bool? ShopifyProductImage_IsMainThumbnail { get; set; }
+        public virtual bool? ShopifyProductImage_SyncToShopify { get; set; }
     }
 
     public class SharePointDocumentVersion

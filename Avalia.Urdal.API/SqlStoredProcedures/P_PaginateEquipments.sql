@@ -42,7 +42,8 @@
     @latestbookingstatus varchar(MAX),
 	@equipmentareaid int,
 	@servicecontractid int,
-	@customerpriorityid int
+	@customerpriorityid int,
+	@number varchar(100)
 AS
 BEGIN
     
@@ -147,7 +148,7 @@ BEGIN
 
 		EquipmentStatusList.Id AS EquipmentStatusId,
 		EquipmentStatusList.Name AS EquipmentStatus,
-		IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
+		-- IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
 		
 		EquipmentLastNote.CreatedOn As LastNoteAddedAt,
 		
@@ -192,7 +193,7 @@ BEGIN
 	LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
 	LEFT JOIN [Customer] ON [Customer].Id = EquipmentPaginationView.Customer_Id -- its added only for customfiedlId
 	LEFT JOIN Customer AS OrderCustomer ON OrderCustomer.Id = [Order].CustomerId
-	LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON EquipmentPaginationView.EquipmentId = EC.Equipment_Id
+	--LEFT JOIN (SELECT TOP 1 * FROM EquipmentChecklist WHERE Order_Id = @order_id) EC ON EquipmentPaginationView.EquipmentId = EC.Equipment_Id
 	LEFT JOIN (SELECT Note.EquipmentId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.EquipmentId) AS EquipmentLastNote ON EquipmentPaginationView.EquipmentId = EquipmentLastNote.EquipmentId
     WHERE 
 		(@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
@@ -257,7 +258,7 @@ BEGIN
 
 		InspectionDate,
         IsServiceAgreement,
-        IsChecklistCreated,
+        -- IsChecklistCreated,
         AvailableForRental,
         Pnr,
         AnsweredMessage,
@@ -306,6 +307,7 @@ BEGIN
 
      SELECT 
      EquipmentResultRecords2.*,
+	 IIF(@order_id = 0, 0, IIF (EXISTS(SELECT TOP 1 Id FROM EquipmentChecklist WHERE Order_Id = @order_id AND Equipment_Id = EquipmentResultRecords2.Id), 1, 0)) As IsChecklistCreated,
      smsSentTrack.DateOn As LastSmsSent,
 	 MailSentHistory.SentOn As LastMailSent,
 	 OE.NumberOfOffers AS OffersCount,
@@ -393,7 +395,7 @@ BEGIN
                 Type_Id,
                 AirVolume_Supply,
 		        AirVolume_Deduction,
-                IsChecklistCreated,
+                -- IsChecklistCreated,
                 RentedOut,
 				RentedOrderId,
 				RentedOrderName,
@@ -438,6 +440,7 @@ BEGIN
             AND (@hasnodefaultchecklistonly = 0 OR (@hasnodefaultchecklistonly = 1 AND (Records.Checklist_Id is null Or Records.Checklist_Id = 0)))
             AND (@districtSearchTerm = ''''  OR Customer_District_Address LIKE ''%''+@districtSearchTerm+''%'')
             AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
+			AND (@number = '''' OR Number LIKE ''%''+@number+''%'')
             AND (
                 Id LIKE ''%''+@search+''%''
 				OR Number LIKE ''%''+@search+''%''
@@ -501,11 +504,11 @@ EXEC sp_executesql @SqlQuery,
         @followupFrom varchar(50), @followupTo varchar(50), @districtSearchTerm varchar(255), @customer_id int, @customer_customfieldid int,  @customer_ids_for_cp varchar(255), @order_id int, @offer_id int, @typeId int, @typeIds varchar(MAX), @ids varchar(MAX), 
 		@fabricateId int, @fabricateIds varchar(MAX), @modelId int, @modelIds varchar(MAX), @orderEquipmentStatusId int, @categoryId int,
         @availableForRental bit, @inspectionStatuses NVARCHAR(max), @status int, @ownStatusIds varchar(max), @detailFilterApplied int, @inspectionFilterApplied int, @responsibleIds varchar(max), @latestbookingstatus varchar(MAX),
-		@equipmentareaid int, @servicecontractid int, @customerpriorityid int',
+		@equipmentareaid int, @servicecontractid int, @customerpriorityid int, @number varchar(100)',
         @offset, @limit, @search, @sortcolumn, @sortOrder, @fromdate, @tilldate, @lastVisitFromDate, @lastVisitToDate, @buildingid, @plannedfilter, @serviceagreement, @hasnodefaultchecklistonly, @zipfrom, @zipto,
         @followupFrom, @followupTo, @districtSearchTerm, @customer_id, @customer_customfieldid, @customer_ids_for_cp, @order_id, @offer_id, @typeId, @typeIds, @ids, 
 		@fabricateId, @fabricateIds, @modelId, @modelIds, @orderEquipmentStatusId, @categoryId,
-        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid;
+        @availableForRental, @inspectionStatuses, @status, @ownStatusIds, @detailFilterApplied, @inspectionFilterApplied, @responsibleIds, @latestbookingstatus, @equipmentareaid, @servicecontractid, @customerpriorityid, @number;
 
 EXEC sp_recompile P_PaginateEquipments
 

@@ -33,7 +33,38 @@ namespace Avalia.Urdal.API.Services
             _graphAPIConfiguration = graphAPIConfiguration;
         }
 
-        
+        public async Task<string> GeSystemUser_SharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository)
+        {
+            if (sharePointSetting.AccessTokenExpiresAt <= DateTime.Now)
+            {
+                string clientId = _graphAPIConfiguration.ClientId;
+                string secretKey = _graphAPIConfiguration.SecretKey;
+                string callBackUrl = _graphAPIConfiguration.CallbackUrl;
+                string scopes = _graphAPIConfiguration.Scopes;
+                string url = _graphAPIConfiguration.MSTokenCreationUrl;
+
+                var authResult = await GraphTokenHelper.GetAccessTokenWithRefreshToken(url, clientId, secretKey, sharePointSetting.RefreshToken, callBackUrl, scopes);
+                if (authResult != null && !string.IsNullOrEmpty(authResult.AccessToken))
+                {
+
+                    var expiresIn = DateTime.Now.AddSeconds(authResult.ExpiresIn).AddMinutes(-5);//adding -5 mins for safety
+                    sharePointSetting.AccessToken = authResult.AccessToken;
+                    sharePointSetting.RefreshToken = authResult.RefreshToken;
+                    sharePointSetting.AccessTokenExpiresAt = expiresIn;
+                    await _sharePointSettingRepository.Update(sharePointSetting);
+
+                    return sharePointSetting.AccessToken;
+                }
+                else
+                {
+                    throw new Exception("Somethign went wrong while creating authtoken for sharepoint!");
+                }
+            }
+            else
+            {
+                return sharePointSetting.AccessToken;
+            }
+        }
 
         public async Task<SharePointSiteModel> GetSiteId(string accessToken, string baseUrl, string siteUrl)
         {

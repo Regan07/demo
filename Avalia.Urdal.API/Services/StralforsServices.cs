@@ -1,0 +1,1046 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.BLL.Models;
+using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Hangfire.Storage;
+using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Threading.Tasks;
+using System.Web;
+using System.Xml.Linq;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class StralforsServices : IStralforsServices
+    {
+        private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
+        private readonly ILoggerManager _loggerManager;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IStralforsAPIConfiguration _stralforsAPIConfiguration;
+        private readonly ICurrencyServices _currencyServices;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IPricesCalculationServices _pricesCalculationServices;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly ILoggerManager _logger;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IDBRepository<Currency> _currencyRepository;
+        private string _accessToken;
+
+        public StralforsServices(
+            IAuthServices authServices,
+            IConfiguration configuration,
+            IConnectionStringProvider connectionStringProvider,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            ILoggerManager loggerManager,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            IStralforsAPIConfiguration stralforsAPIConfiguration,
+            ICurrencyServices currencyServices,
+            IDBRepository<Currency> currencyRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<User> usersRepository,
+            ISmtpMailboxServices smtpMailboxServices,
+            ILoggerManager logger,
+            IDocumentManagementServices documentManagementServices,
+            IPricesCalculationServices pricesCalculationServices)
+        {
+            _authServices = authServices;
+            _configuration = configuration;
+            _loggerManager = loggerManager;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _stralforsAPIConfiguration = stralforsAPIConfiguration;
+            _currencyServices = currencyServices;
+            _currencyListRepository = currencyListRepository;
+            _usersRepository = usersRepository;
+            _pricesCalculationServices = pricesCalculationServices;
+            _systemConfigurationRepository = systemConfigurationRepository;
+            _smtpMailboxServices = smtpMailboxServices;
+            _logger = logger;
+            _documentManagementServices = documentManagementServices;
+            _currencyRepository = currencyRepository;
+            _accessToken = null;
+
+        }
+        public async Task<List<string>> GetInvoiceChannels()
+        {
+            var config = _stralforsAPIConfiguration;
+
+            string actionId = config.ActionId;
+            string url = $"outputmanagement/apiomni/v1/invoices/channels/{actionId}";
+
+            var result = new List<string>();
+            StralforsResponse response = await MakeAPIRequest("GET", $"{url}", null);
+
+            if (response.Status)
+            {
+                result = JsonConvert.DeserializeObject<List<string>>(response.Text);
+            }
+                
+            return result;
+        }
+
+        public async Task<bool> GenerateInvoiceDTO(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
+        {
+            try
+            {
+                var config = _stralforsAPIConfiguration;
+
+                string actionId = config.ActionId;
+                Boolean isTest = config.isTest;
+                string swiftCode = config.SwiftCode;
+                string url = $"outputmanagement/apiomni/v1/invoices{(isTest ? "/true" : "")}";
+
+                string nameSpace = string.Empty;
+                string rootNode = string.Empty;
+                string typeCode = string.Empty;
+                string typeCodeValue = string.Empty;
+                string paymentCode = string.Empty;
+                string currency = await _currencyServices.GetDefaultCurrency();
+                decimal exchangerate = 0;
+
+                if (getInvoice.InvoiceEHF == null)
+                {
+                    throw new Exception("No EHF content found!");
+                }
+                
+                if (getInvoice.InvoiceEHF.InvoiceCurrencyId != null && getInvoice.InvoiceEHF.InvoiceCurrencyId != 0)
+                {
+                    var currencyListObj = await _currencyListRepository.GetById((int)getInvoice.InvoiceEHF.InvoiceCurrencyId);
+                    if (currencyListObj != null)
+                    {
+                        currency = currencyListObj.Name;
+                    }
+
+                    var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == getInvoice.InvoiceEHF.InvoiceCurrencyId);
+                    var previousCurrencyList = previousRates.OrderByDescending(x => x.ValidFrom).ToList();
+                    var prevExchangeRateObj = previousCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (prevExchangeRateObj != null)
+                    {
+                        exchangerate = prevExchangeRateObj.ExchangeRate;
+                    }
+                }
+
+                Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
+                var commonSetting = JsonConvert.DeserializeObject<CommonSettingForInvoiceRendering>(getInvoice.InvoiceEHF.CommonSettingData);
+                CommonSettingDataForInvoiceDetails commonSettingForInvoiceDetail = InvoiceHelper.GetCommonSettingDataForInvoiceDetails(JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData), customer.Language);
+                CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
+
+                string ourReferenceName = null;
+                string ourReferenceEmail = null;
+                string ourReferencePhone = null;
+                string ourReferenceDialCode = null;
+                string ourReferenceFax= null;
+
+                if (getInvoice.InvoiceEHF.Our_Reference != null)
+                {
+                    var ourReferenceUserObj = await _usersRepository.GetById((int)getInvoice.InvoiceEHF.Our_Reference);
+                    if (ourReferenceUserObj != null)
+                    {
+                        ourReferenceDialCode = string.IsNullOrEmpty(ourReferenceUserObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : ourReferenceUserObj.Phone_Dialcode;
+                        ourReferenceName = ourReferenceUserObj.Name.Trim();
+                        ourReferenceEmail = ourReferenceUserObj.Email.Trim();
+                        ourReferencePhone = !string.IsNullOrEmpty(ourReferenceUserObj.Mobile) ? $"{ourReferenceDialCode}{ourReferenceUserObj.Mobile}" : null;
+                    }
+                }
+
+                StralforsRoot root = new StralforsRoot();
+                root.ActionId = config.ActionId;
+
+                StralforsDocument document = new StralforsDocument();
+
+                StralforsDocumentHeader documentHeader = new StralforsDocumentHeader();
+                documentHeader.TimeStamp = DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ssZ");
+
+                List<StralforsAdditionalDocumentReference> invoiceAttachments = new List<StralforsAdditionalDocumentReference>();
+
+                StralforsInvoice invoice = new StralforsInvoice();
+
+                if (invoiceParams.Type == 1)
+                {
+                    nameSpace = "Invoice-2";
+                    rootNode = "Invoice";
+                    typeCode = "InvoiceTypeCode";
+                    typeCodeValue = "380";
+                    paymentCode = "30";
+                }
+                else if (invoiceParams.Type == 2)
+                {
+                    nameSpace = "CreditNote-2";
+                    rootNode = "CreditNote";
+                    typeCode = "CreditNoteTypeCode";
+                    typeCodeValue = "381";
+                    paymentCode = "30";
+                }
+
+                decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
+                sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+                decimal sumMva = getInvoice.GetInvoiceMVA.Value;
+                sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
+                var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(getInvoice.InvoiceEHF.DontDoTotalRounding, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                totalSumRoundedValue = Math.Round(totalSumRoundedValue, 2, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                roundValue = Math.Round(roundValue, 2, MidpointRounding.AwayFromZero);
+
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : null, systemConfig);
+
+                if (systemConfig != null && systemConfig.DontGenerateKidInInvoice != null && (bool)systemConfig.DontGenerateKidInInvoice)
+                {
+                    //27.4.23 //if this flag is true, then make Kid (paymentAutoCode) value empty, so that it wont get set in EHF
+                    paymentAutoCode = null;
+                }
+
+                string domain = _authServices.GetDomain();
+
+                string fileName = getInvoice.InvoiceEHF.Number != null ? getInvoice.InvoiceEHF.Number : DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
+                string tenantIdentifier = domain;
+                if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.OrganizationNumber))
+                {
+                    tenantIdentifier = commonSetting.OrganizationNumber;
+                }
+                string ehfFileName = $"Invoice_{tenantIdentifier}_{fileName}.xml";
+
+                int projectNumber = 0;
+                if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ProjectData))
+                {
+                    var projectObj = JsonConvert.DeserializeObject<Project>(getInvoice.InvoiceEHF.ProjectData);
+                    if (projectObj != null && projectObj.Number != 0)
+                    {
+                        projectNumber = projectObj.Number;
+                    }
+                }
+
+                // InvoiceData
+                invoice.Id = getInvoice.InvoiceEHF.Number.ToString();
+                invoice.IssueDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
+                invoice.Note = (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? getInvoice.InvoiceEHF.Comments : null;
+                invoice.AccountingCost = getInvoice.InvoiceEHF.Your_Contact;
+                invoice.BuyerReference = getInvoice.InvoiceEHF.Your_Reference ?? "-";
+                invoice.InvoiceTypeCode = typeCodeValue;
+                //invoice.TaxExchangeRate = new StralforsTaxExchangeRate() { CalculationRate = exchangerate, SourceCurrencyCode = currency, TargetCurrencyCode = currency, Date = DateTime.Now.AddDays(1).ToString("yyyy-MM-ddTHH:mm:ssZ") };
+                invoice.DocumentCurrencyCode = currency;
+
+                if (invoiceParams.IsEinvoice)
+                {
+                    invoice.TaxPointDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
+
+                    // InvoicePeriod
+                    StralforsInvoicePeriod ip = new StralforsInvoicePeriod();
+                    if (getInvoice.InvoiceEHF.Invoice_Date != null)
+                    {
+                        ip.StartDate = getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd");
+                        ip.StartTime = getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("HH:mm:ssZ");
+                    }
+
+                    if (getInvoice.InvoiceEHF.Due_Date != null)
+                    {
+                        ip.EndDate = getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd");
+                        ip.EndTime = getInvoice.InvoiceEHF.Due_Date.Value.ToString("HH:mm:ssZ");
+                    }
+
+                    // OrderReference
+                    StralforsOrderReference or = new StralforsOrderReference();
+                    or.Id = getInvoice.InvoiceEHF.Order_Number;
+
+                    // ContractDocumentReference
+                    StralforsContractDocumentReference cdr = new StralforsContractDocumentReference();
+                    cdr.Id = getInvoice.InvoiceEHF.Your_Contact;
+
+                    invoice.InvoicePeriod = ip;
+                    invoice.OrderReference = or;
+                    invoice.ContractDocumentReference = cdr;
+                } else
+                {
+                    invoice.TaxPointDate = getInvoice.InvoiceEHF.Invoice_Date != null ? getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd") : null;
+                }
+
+                if (invoiceParams.Type == 2)
+                {
+                    // InvoiceDocumentReference
+                    StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
+                    idr.Id = getInvoice.InvoiceEHF.Ref_Invoice_Number;
+                    StralforsBillingReference br = new StralforsBillingReference();
+                    br.InvoiceDocumentReference = idr;
+                    invoice.BillingReference = new List<StralforsBillingReference>() { br };
+                }
+
+                // AdditionalDocumentReference
+                if (invoiceParams.IsEinvoice)
+                {
+                    StralforsAdditionalDocumentReference adr = new StralforsAdditionalDocumentReference();
+                    adr.Id = new StralforsId() { Value = "elektroniskB2Cfaktura" };
+                    //adr.DocumentType = "elektroniskB2Cfaktura";
+                }
+
+                StralforsAdditionalDocumentReference adrpdf = new StralforsAdditionalDocumentReference();
+                adrpdf.Id = new StralforsId() { Value = getInvoice.InvoiceEHF.Number };
+                adrpdf.DocumentType = "layout";
+
+                if (!string.IsNullOrEmpty(invoiceParams.AttachmentContent))
+                {
+                    StralforsEmbeddedDocumentBinaryObject edbo = new StralforsEmbeddedDocumentBinaryObject();
+                    edbo.MimeCode = "application/pdf";
+                    edbo.Filename = $"Invoice_{getInvoice.InvoiceEHF.Number}.pdf";
+                    edbo.Value = invoiceParams.AttachmentContent;
+                    StralforsAttachment attachment = new StralforsAttachment() { EmbeddedDocumentBinaryObject = edbo };
+
+                    adrpdf.Attachment = attachment;
+                }
+                invoiceAttachments.Add(adrpdf);
+
+                // InvoiceAttachments
+                foreach (var item in invoiceParams.InvoiceAttachments)
+                {
+                    string resposeContentType = CommonHelper.GetResposeContentTypeForEHF(item.FileName);
+
+                    if (resposeContentType != null)
+                    {
+                        string attachmentContent = String.Empty;
+
+                        if (item.StorageType == 3) // 3 = Image
+                        {
+                            attachmentContent = await CommonHelper.ConvertFileToBase64FromUrl(item.FileId);
+                        } else
+                        {
+                            var _docPDF = await _documentManagementServices.GetFilePath(item.FileId);
+                            if (_docPDF != null)
+                            {
+                                var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                                attachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
+                            }
+                        }
+
+                        StralforsAdditionalDocumentReference attadr = new StralforsAdditionalDocumentReference();
+                        attadr.Id = new StralforsId() { Value = item.FileName };
+                        attadr.DocumentType = "layout";
+
+                        if (!string.IsNullOrEmpty(attachmentContent))
+                        {
+                            StralforsEmbeddedDocumentBinaryObject attedbo = new StralforsEmbeddedDocumentBinaryObject();
+                            attedbo.MimeCode = resposeContentType;
+                            attedbo.Filename = item.FileName;
+                            attedbo.Value = attachmentContent;
+
+                            StralforsAttachment att = new StralforsAttachment() { EmbeddedDocumentBinaryObject = attedbo };
+                            attadr.Attachment = att;
+                            invoiceAttachments.Add(attadr);
+                        }
+                    }
+                }
+
+                invoice.AdditionalDocumentReference = invoiceAttachments;
+
+                // ProjectReference
+                if (projectNumber != 0)
+                {
+                    StralforsProjectReference projectReference = new StralforsProjectReference() { Id = projectNumber.ToString() };
+                }
+
+                // AccountingSupplierParty
+                StralforsEndPointId aspei = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = "0192", Value = commonSetting.OrganizationNumber.Trim() } : null;
+                StralforsPartyIdentification asppi = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsPartyIdentification() { Id = new StralforsId() { SchemeId = "0192", Value = commonSetting.OrganizationNumber.Trim() } } : null;
+                StralforsPartyName asppn = !string.IsNullOrEmpty(commonSetting.PartyName) ? new StralforsPartyName() { Name = commonSetting.PartyName } : null;
+
+                StralforsPostalAddress asppa = new StralforsPostalAddress();
+                asppa.StreetName = commonSetting.StreetName ?? null;
+                asppa.CityName = commonSetting.CityName ?? null;
+                asppa.PostalZone = commonSetting.PostalZone ?? null;
+                asppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
+
+                StralforsPartyTaxScheme asppts = new StralforsPartyTaxScheme();
+                asppts.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{commonSetting.OrganizationNumber.Trim()}MVA", SchemeId = "9909" } : null;
+                asppts.TaxScheme = new StralforsTaxScheme() { Id = "VAT" };
+
+                StralforsPartyLegalEntity aspple = new StralforsPartyLegalEntity();
+                aspple.RegistrationName = commonSetting.PartyName ?? null;
+                aspple.CompanyId = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = "0192", Value = commonSetting.OrganizationNumber.Trim() } : null;
+
+                StralforsContact asppc = new StralforsContact();
+                asppc.Name = ourReferenceName ?? null;
+                asppc.Telephone = ourReferencePhone ?? null;
+                asppc.ElectronicMail = ourReferenceEmail ?? null;
+
+                StralforsParty aspparty = new StralforsParty();
+                aspparty.EndPointId = aspei;
+                aspparty.PartyIdentification = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new List<StralforsPartyIdentification>() { asppi } : null;
+                aspparty.PartyName = !string.IsNullOrEmpty(commonSetting.PartyName) ? new List<StralforsPartyName> { asppn } : null;
+                aspparty.PostalAddress = asppa;
+                aspparty.PartyTaxScheme = asppts;
+                aspparty.PartyLegalEntity = aspple;
+                aspparty.Contact = asppc;
+
+                if (invoiceParams.IsEinvoice)
+                {
+                    StralforsAccountingSupplierParty asp = new StralforsAccountingSupplierParty() { Party = aspparty };
+                    invoice.AccountingSupplierParty = asp;
+                }
+                StralforsSellerSupplierParty ssp = new StralforsSellerSupplierParty() { Party = aspparty };
+                invoice.SellerSupplierParty = ssp;
+
+                // AccountingCustomerParty
+                StralforsParty acpparty = new StralforsParty();
+                string customerEmail = customer.Invoice_Email;
+                if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+                {
+                    customerEmail = customer.Email;
+                }
+                if (invoiceParams.IsEinvoice)
+                {
+                    List<StralforsPartyIdentification> accpis = new List<StralforsPartyIdentification>();
+                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
+
+                    StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name } : null;
+
+                    StralforsPostalAddress acppa = new StralforsPostalAddress();
+                    acppa.StreetName = customerAddress.Address1 ?? null;
+                    acppa.CityName = customerAddress.City ?? null;
+                    acppa.PostalZone = customerAddress.PostCode ?? null;
+                    acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
+
+                    StralforsContact acppc = new StralforsContact();
+                    acppc.Name = customer.Name ?? null;
+                    acppc.Telephone = customerPhone;
+                    acppc.ElectronicMail = customerEmail ?? null;
+
+                    // acpparty.EndPointId = acpei;
+                    // acpparty.PartyIdentification = accpis;
+                    acpparty.PartyName = !string.IsNullOrEmpty(customer.Name) ? new List<StralforsPartyName> { acppn } : null;
+                    acpparty.PostalAddress = acppa;
+                    acpparty.Contact = acppc;
+
+                    StralforsAccountingCustomerParty acp = new StralforsAccountingCustomerParty() { Party = acpparty };
+                    invoice.AccountingCustomerParty = acp;
+                }
+                else
+                {
+                    List<StralforsPartyIdentification> accpis = new List<StralforsPartyIdentification>();
+                    if (!string.IsNullOrEmpty(customer.OrganizationNumber))
+                    {
+                        accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = customer.OrganizationNumber.Trim(), SchemeId = "0192" } });
+                    }
+                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
+
+                    StralforsEndPointId acpei = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
+                    StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name } : null;
+
+                    StralforsPostalAddress acppa = new StralforsPostalAddress();
+                    acppa.StreetName = customer.Address ?? null;
+                    acppa.CityName = customer.City ?? null;
+                    acppa.PostalZone = customer.PostCode ?? null;
+                    acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
+
+                    StralforsPartyTaxScheme acppts = new StralforsPartyTaxScheme();
+                    acppts.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { Value = $"NO{customer.OrganizationNumber.Trim()}MVA", SchemeId = "9909" } : null;
+                    acppts.TaxScheme = new StralforsTaxScheme() { Id = "VAT" };
+
+                    StralforsPartyLegalEntity acpple = new StralforsPartyLegalEntity();
+                    acpple.RegistrationName = customer.Name ?? null;
+                    acpple.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
+
+                    StralforsContact acppc = new StralforsContact();
+                    acppc.Name = customer.Name ?? null;
+                    acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
+                    acppc.ElectronicMail = customerEmail ?? null;
+
+                    acpparty.EndPointId = acpei;
+                    acpparty.PartyIdentification = accpis;
+                    acpparty.PartyName = !string.IsNullOrEmpty(customer.Name) ? new List<StralforsPartyName> { acppn } : null;
+                    acpparty.PostalAddress = acppa;
+                    acpparty.PartyTaxScheme = acppts;
+                    acpparty.PartyLegalEntity = acpple;
+                    acpparty.Contact = acppc;
+                }
+                StralforsBuyerCustomerParty bcp = new StralforsBuyerCustomerParty() { Party = acpparty };
+                invoice.BuyerCustomerParty = bcp;
+
+                // PaymentMeans
+                StralforsPaymentMean pm = new StralforsPaymentMean();
+                pm.PaymentId = paymentAutoCode ?? null;
+                pm.PaymentMeansCode = paymentCode;
+                pm.PaymentDueDate = getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null;
+                pm.PayeeFinancialAccount = new StralforsPayeeFinancialAccount()
+                {
+                    Id = new StralforsId()
+                    {
+                        SchemeId = "BBAN",
+                        Value = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Payment_Identifier) ? commonSettingForInvoiceDetail.Financial_Payment_Identifier.Replace(" ", "") : null
+                    },
+                    FinancialInstitutionBranch = new StralforsFinancialInstitutionBranch()
+                    {
+                        FinancialInstitution = new StralforsFinancialInstitution()
+                        {
+                            Id = new StralforsId()
+                            {
+                                SchemeId = "BIC",
+                                Value = swiftCode
+                            }
+                        }
+                    },
+                };
+
+                //StralforsPaymentMean pm2 = new StralforsPaymentMean();
+                //pm2.PaymentId = paymentAutoCode ?? null;
+                //pm2.PaymentMeansCode = paymentCode;
+                //pm2.PaymentDueDate = getInvoice.InvoiceEHF.Due_Date.Value != null ? getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd") : null;
+                //pm2.PayeeFinancialAccount = new StralforsPayeeFinancialAccount()
+                //{
+                //    Id = new StralforsId()
+                //    {
+                //        SchemeId = "IBAN",
+                //        Value = commonSettingForInvoiceDetail.Financial_Payment_Identifier_International ?? null
+                //    },
+                //    FinancialInstitutionBranch = !string.IsNullOrEmpty(commonSettingForInvoiceDetail.Financial_Institution_Branch) ? new StralforsFinancialInstitutionBranch()
+                //    {
+                //        FinancialInstitution = new StralforsFinancialInstitution()
+                //        {
+                //            Id = new StralforsId()
+                //            {
+                //                SchemeId = "BIC",
+                //                Value = commonSettingForInvoiceDetail.Financial_Institution_Branch ?? null
+                //            }
+                //        }
+                //    } : null,
+                //};
+
+                invoice.PaymentMeans = new List<StralforsPaymentMean>() { pm };
+
+                // PaymentTerms
+                StralforsPaymentTerms pt = new StralforsPaymentTerms();
+                pt.Note = $"{getInvoice.InvoiceEHF.Payment_Term} dager";
+                invoice.PaymentTerms = pt;
+
+                // TaxTotal
+                StralforsTaxTotal tt = new StralforsTaxTotal();
+                if (getInvoice.ListOfInvoiceItemEHF != null)
+                {
+                    var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
+                    StralforsTaxAmount ta = new StralforsTaxAmount();
+                    ta.CurrencyId = currency;
+                    ta.Value = Math.Abs(getInvoice.GetInvoiceMVA.Value);
+
+                    List<StralforsTaxSubtotal> lts = new List<StralforsTaxSubtotal>();
+                    foreach (var taxTag in getGroupedProducts)
+                    {
+                        var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
+                        getPrice = Math.Round((decimal)getPrice, 2, MidpointRounding.AwayFromZero);
+                        var getMVAAmount = (getPrice * taxTag.Key) / 100;
+                        getMVAAmount = Math.Round((decimal)getMVAAmount, 2, MidpointRounding.AwayFromZero);
+
+                        string taxCode = "S";
+                        if (taxTag.Key == 0)
+                        {
+                            taxCode = "E";
+                        }
+
+                        StralforsTaxSubtotal ts = new StralforsTaxSubtotal();
+                        ts.TaxableAmount = new StralforsTaxableAmount() { CurrencyId = currency, Value = Math.Abs(getPrice) };
+                        ts.TaxAmount = new StralforsTaxAmount() { CurrencyId = currency, Value = Math.Abs((decimal)getMVAAmount) };
+                        ts.TaxCategory = new StralforsTaxCategory()
+                        {
+                            Id = taxCode,
+                            Percent = (decimal)taxTag.Key,
+                            TaxExemptionReason = taxCode == "E" ? "MVA fritt" : null,
+                            TaxScheme = new StralforsTaxScheme() { Id = "VAT" }
+                        };
+                        lts.Add(ts);
+                    }
+
+                    tt.TaxAmount = ta;
+                    tt.TaxSubtotal = lts;
+                }
+                invoice.TaxTotal = new List<StralforsTaxTotal>() { tt };
+
+                // LegalMonetaryTotal
+                StralforsLegalMonetaryTotal lmt = new StralforsLegalMonetaryTotal();
+                lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
+                lmt.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
+                lmt.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(getTotalAmount) };
+                lmt.AllowanceTotalAmount = new StralforsAllowanceTotalAmount() { CurrencyId = currency, Value = 0 };
+                lmt.ChargeTotalAmount = new StralforsChargeTotalAmount() { CurrencyId = currency, Value = 0 };
+                lmt.PrepaidAmount = new StralforsPrepaidAmount() { CurrencyId = currency, Value = 0 };
+                lmt.PayableRoundingAmount = new StralforsPayableRoundingAmount() { CurrencyId = currency, Value = roundValue };
+                lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = Math.Abs(totalSumRoundedValue) };
+                invoice.LegalMonetaryTotal = lmt;
+
+                // InvoiceLineItems
+                string lineValue = string.Empty;
+                string invoicedQuantity = string.Empty;
+
+                if (invoiceParams.Type == 1) // 1 - invoice
+                {
+                    lineValue = "InvoiceLine";
+                    invoicedQuantity = "InvoicedQuantity";
+                }
+                else
+                {
+                    lineValue = "CreditNoteLine";
+                    invoicedQuantity = "CreditedQuantity";
+                }
+
+                List<StralforsInvoiceLine> lineItems = new List<StralforsInvoiceLine>();
+
+                int count = 1;
+                bool canShowProductNumberInEHF = true;
+                if (systemConfig != null && systemConfig.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemConfig.DontShowProductNumberInInvoicePDFAndEHF)
+                {
+                    canShowProductNumberInEHF = false;
+                }
+
+                IEnumerable<InvoiceItemEHF> invoiceItems = getInvoice.ListOfInvoiceItemEHF.ToList();
+                foreach (var invoiceItem in invoiceItems)
+                {
+                    var lineSumExVat = invoiceItem.Sum_Ex_Vat.Value;
+                    lineSumExVat = Math.Round(lineSumExVat, 2, MidpointRounding.AwayFromZero);
+                    var lineQty = invoiceItem.Qty ?? 0;
+                    lineQty = Math.Round(lineQty, 2, MidpointRounding.AwayFromZero);
+                    var vat = invoiceItem.Vat ?? 0;
+                    var getPrice = (decimal)invoiceItem.Sum_Ex_Vat;
+                    var getMVAAmount = (getPrice * vat) / 100;
+                    var lineIncVat = getPrice + getMVAAmount;
+                    lineIncVat = Math.Round(lineIncVat, 2, MidpointRounding.AwayFromZero);
+                    string taxCode = "S";
+                    if (vat == 0)
+                    {
+                        taxCode = "E";
+                    }
+
+                    StralforsInvoiceLine line = new StralforsInvoiceLine();
+                    line.Id = count;
+                    line.InvoicedQuantity = new StralforsInvoicedQuantity()
+                    {
+                        UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK",
+                        Value = Math.Abs((decimal)invoiceItem.Qty)
+                    };
+                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = Math.Abs((decimal)invoiceItem.Sum_Ex_Vat) };
+                    line.Item = new StralforsItem()
+                    {
+                        Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments : null,
+                        Name = invoiceItem.ProductDescription.Trim(),
+                        SellersItemIdentification = invoiceItem.Number != null ? new StralforsSellersItemIdentification() { id = invoiceItem.Number } : null,
+                        ClassifiedTaxCategory = new StralforsClassifiedTaxCategory()
+                        {
+                            Id = taxCode,
+                            Percent = vat,
+                            TaxScheme = new StralforsTaxScheme()
+                            {
+                                Id = "VAT"
+                            },
+                            TaxExemptionReason = taxCode == "E" ? "MVA fritt" : null
+                        }
+                    };
+                    line.Price = new StralforsPrice()
+                    {
+                        PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(lineSumExVat) },
+                        BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(lineQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
+                    };
+                    line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(lineSumExVat) };
+                    line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(lineIncVat) };
+                    lineItems.Add(line);
+                    count++;
+                }
+                invoice.InvoiceLine = lineItems;
+
+                List<string> channels = await GetInvoiceChannels();
+                List<string> allowedChannels = new List<string>();
+
+                if (invoiceParams.Print)
+                {
+                    if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
+                }
+                else
+                {
+                    if (invoiceParams.IsEinvoice)
+                    {
+                        if (channels.Contains("eInvoice")) allowedChannels.Add("eInvoice");
+                        if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
+                    }
+                    else
+                    {
+                        if (channels.Contains("EDI")) allowedChannels.Add("EDI");
+                        if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
+                    }
+                }
+
+
+                var channelMetadata = new StralforsChannelMetadata();
+                foreach (var channel in allowedChannels)
+                {
+                    SetProperty(channelMetadata, channel, loadChannel(channel, customer, customerAddress));
+                }
+
+                documentHeader.ChannelPriority = allowedChannels;
+                documentHeader.ChannelMetadata = channelMetadata;
+                documentHeader.TemplateParameter = new StralforsTemplateParameter()
+                {
+                    StandardId = 0,
+                };
+                documentHeader.SubCustomer = new StralforsSubCustomer()
+                {
+                    SubcustomerNr = !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? commonSetting.OrganizationNumber.Trim() : null,
+                    SubcustomerName = !string.IsNullOrEmpty(commonSetting.PartyName) ? commonSetting.PartyName.Trim() : null
+                };
+
+                document.DocumentHeader = documentHeader;
+                document.Invoice = invoice;
+                root.Document = document;
+
+                // Create file for reference
+                var jsonData = JsonConvert.SerializeObject(root);
+                CreateJsonFile(getInvoice.InvoiceEHF.Number, jsonData);
+
+                StralforsResponse response = await MakeAPIRequest("POST", $"{url}", root);
+                if (!response.Status)
+                {
+                    string errorJson = response.Text;
+                    List<string> errors = decodeStralforsErrorMessage(errorJson);
+
+                    _logger.LogError("[Stralfors Invoice: " + getInvoice.InvoiceEHF.Number + "] " + errorJson);
+
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                    var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
+
+                    string subject = $"{_authServices.GetDomain()}: Stralfors EHF generation failed!";
+                    string mailBody = $"Hi, the Stralfors EHF generation for the invoice {getInvoice.InvoiceEHF.Number} failed with following error: <br/><br/>";
+                    foreach (var error in errors)
+                    {
+                        mailBody += HttpUtility.HtmlEncode(error) + "<br/>";
+                    }
+
+                    mailBody += "<br/><br/>";
+                    mailBody += "====================================================================================";
+                    mailBody += "<br/><br/>Json Data:<br/><br/>";
+                    mailBody += JsonConvert.SerializeObject(root);
+
+                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
+                        supportTeams, null, null, subject, mailBody, null);
+                }
+
+                return response.Status;
+            } catch (Exception ex)
+            {
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+                _logger.LogError(ex.ToString());
+                var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
+                string subject = $"{_authServices.GetDomain()}: Stralfors EHF generation failed!";
+                string mailBody = $"Hi, the Stralfors EHF generation for the invoice {getInvoice.InvoiceEHF.Number} failed with " +
+                    $"following error: <br/> {ex.ToString()}";
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From,
+                    supportTeams, null, null, subject, mailBody, null);
+                return false;
+            }
+            
+        }
+
+        private async Task<string> GetBearerToken()
+        {
+            var config = _stralforsAPIConfiguration;
+            if (string.IsNullOrEmpty(config.Username) || string.IsNullOrEmpty(config.Password))
+            {
+                throw new Exception("Stralfors username/password is missing...");
+            }
+
+            HttpClient httpClient = new HttpClient();
+
+            var byteArray = Encoding.ASCII.GetBytes($"{config.Username}:{config.Password}");
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(byteArray));
+
+            MultipartFormDataContent content = new MultipartFormDataContent();
+            content.Add(new StringContent("client_credentials"), "grant_type");
+            content.Add(new StringContent(config.Scope), "scope");
+
+            HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, config.AuthUrl);
+            request.Content = content;
+
+            var response = await httpClient.SendAsync(request);
+            if (response.StatusCode == HttpStatusCode.OK)
+            {
+                var result = await response.Content.ReadAsStringAsync();
+                StralforsAuthTokenResponse resultObj = JsonConvert.DeserializeObject<StralforsAuthTokenResponse>(result);
+
+                if (!string.IsNullOrEmpty(resultObj.access_token))
+                {
+                    _accessToken = resultObj.access_token;
+                    return resultObj.access_token;
+                }
+
+                return string.Empty;
+            }
+            else
+            {
+                throw new Exception($"Stralfors error: {response.StatusCode} : {await response.Content.ReadAsStringAsync()}");
+            }
+        }
+
+        private async Task<StralforsResponse> MakeAPIRequest(string method, string url, object formData)
+        {
+            try
+            {
+                var config = _stralforsAPIConfiguration;
+
+                // Load the client certificate (.pfx format, with or without password)
+                string certPath = config.CertificatePFXPath;
+                string certPassword = config.CertificatePFXPassword;
+
+                var cert = new X509Certificate2(certPath, certPassword, X509KeyStorageFlags.MachineKeySet | X509KeyStorageFlags.PersistKeySet | X509KeyStorageFlags.Exportable);
+
+                // Use RSACng instead of RSACryptoServiceProvider
+                var rsa = cert.GetRSAPrivateKey();
+
+                if (rsa == null)
+                {
+                    throw new Exception("Private key is unavailable or cannot be accessed.");
+                }
+
+
+                // Set up HttpClientHandler to include the client certificate
+                var handler = new HttpClientHandler();
+                handler.ClientCertificates.Add(cert);
+                handler.SslProtocols = System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13;
+
+                // Optional: Disable SSL verification for testing purposes (not recommended in production)
+                //handler.ServerCertificateCustomValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
+
+                string token = string.Empty;
+                if (!string.IsNullOrEmpty(_accessToken))
+                {
+                    token = _accessToken;
+                } else
+                {
+                    token = await GetBearerToken();
+                }
+
+                HttpClient httpClient = new HttpClient(handler);
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{token}");
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri($"{config.ApiUrl}/{url}");
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(uri);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(uri, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "PATCH":
+                        response = await httpClient.PatchAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
+                        break;
+                }
+
+                var responseText = await response.Content.ReadAsStringAsync();
+
+                var stralforsResponse = new StralforsResponse();
+                stralforsResponse.Status = response.IsSuccessStatusCode;
+                stralforsResponse.Text = responseText;
+                return stralforsResponse;
+            }
+            catch (WebException ex)
+            {
+                throw new Exception("Stralfors error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+        }
+
+        private List<string> decodeStralforsErrorMessage (string text)
+        {
+            var error = JsonConvert.DeserializeObject<StralforsErrorResponse>(text);
+
+            List<string> messages = new List<string>();
+            messages.Add(error.message);
+
+            error.compositeFault.faults.ForEach(x =>
+            {
+                x.paramValues.ForEach(y =>
+                {
+                    messages.Add($"{y.param} - {y.value}");
+                });
+            });
+
+            return messages;
+        }
+
+        private static dynamic loadChannel(string name, Customer customer, CustomerAddress customerAddress)
+        {
+            StralforsAdditionalLookupParameters alp = new StralforsAdditionalLookupParameters();
+
+            string customerEmail = customer.Invoice_Email;
+            if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+            {
+                customerEmail = customer.Email;
+            }
+            if (!string.IsNullOrEmpty(customerEmail))
+            {
+                alp.ElectronicMail = customerEmail;
+            }
+
+            string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
+            if (customerPhone != null)
+            {
+                alp.Telephone = customerPhone;
+            }
+
+            if (!string.IsNullOrEmpty(customerAddress.PostCode)) alp.PostalZone = customerAddress.PostCode;
+
+            switch (name)
+            {
+                case "eBrevWeMail": return new StralforsEBrevWeMail();
+                case "WeMailNO": return new StralforsWeMailNO();
+                case "eMail": return new StralforsEMail();
+                case "eInvoice":
+                    {
+                        StralforsEInvoice channel = new StralforsEInvoice();
+                        channel.AdditionalLookupParameters = alp;
+                        return channel;
+                    }
+                case "Kivra": return new StralforsKivra();
+                case "MinaMeddelanden": return new StralforsMinaMeddelanden();
+                case "Billo": return new StralforsBillo();
+                case "Digipost": return new StralforsDigipost();
+                case "Custom": return new StralforsCustom();
+                case "SMS": return new StralforsSms();
+                case "EDI": return new StralforsEdi();
+            }
+
+            return null;
+        }
+
+        private string GetUnitValue(string unitName)
+        {
+            string getUnit = string.Empty;
+            try
+            {
+                if (!string.IsNullOrEmpty(unitName))
+                {
+                    unitName = unitName.ToLower();
+                    switch (unitName)
+                    {
+                        case "meter":
+                        case "meters":
+                        case "mtr":
+                            getUnit = "MTR";
+                            break;
+                        case "kilogram":
+                        case "kilograms":
+                        case "kg":
+                        case "kgm":
+                            getUnit = "KGM";
+                            break;
+                        case "square metre":
+                        case "square metres":
+                        case "squaremetres":
+                        case "squaremetre":
+                        case "MTK":
+                            getUnit = "MTK";
+                            break;
+                        case "hour":
+                        case "hours":
+                        case "hur":
+                        case "time":
+                        case "timer":
+                            getUnit = "HUR";
+                            break;
+                        case "piece":
+                        case "pieces":
+                        case "pcs":
+                        case "c62":
+                        case "stk":
+                        case "kr":
+                            getUnit = "STK";
+                            break;
+                        case "litre":
+                        case "litres":
+                        case "ltr":
+                        case "liter":
+                            getUnit = "LTR";
+                            break;
+                        default:
+                            getUnit = "STK";
+                            break;
+                    }
+                }
+                return getUnit;
+            }
+            catch
+            {
+                return string.Empty;
+            }
+        }
+
+        private static void SetProperty<T>(T obj, string propertyName, object value)
+        {
+            var propertyInfo = typeof(T).GetProperty(propertyName);
+            if (propertyInfo != null && propertyInfo.CanWrite)
+            {
+                propertyInfo.SetValue(obj, value);
+            }
+        }
+
+        private static TProperty GetProperty<TProperty>(object obj, string propertyName)
+        {
+            var propertyInfo = obj.GetType().GetProperty(propertyName);
+            if (propertyInfo != null)
+            {
+                return (TProperty)propertyInfo.GetValue(obj);
+            }
+            return default;
+        }
+
+        private void CreateJsonFile(string invoiceNumber, string data)
+        {
+            var domain = _authServices.GetDomain();
+            var jsonPath = $"{_configuration["FilesStorageLocation"]}StralforsInvoiceJSON/{_authServices.GetDomain()}/";
+            string fileName = $"{invoiceNumber}.txt";
+
+            if (!Directory.Exists(jsonPath))
+            {
+                Directory.CreateDirectory(jsonPath);
+            }
+            jsonPath = jsonPath + fileName;
+
+            if (System.IO.File.Exists(jsonPath))
+            {
+                System.IO.File.Delete(jsonPath);
+            }
+
+            try
+            {
+                File.WriteAllText(jsonPath, data);
+            }
+            catch (Exception ex)
+            {
+                _loggerManager.LogError(ex.ToString());
+            }
+        }
+    }
+}

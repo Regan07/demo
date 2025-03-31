@@ -348,7 +348,8 @@ namespace Avalia.Urdal.API.Controllers
                             if (jobId > 0) {
                                 CustomerBooking customerBooking = noticationView.CustomerBooking;
 
-                                customerBooking.HangfireJobId = jobId;
+                                if (noticationView.HangFireIdColumnName == "HangfireJobId") customerBooking.HangfireJobId = jobId;
+                                if (noticationView.HangFireIdColumnName == "HangfireJobId2") customerBooking.HangfireJobId2 = jobId;
                                 await _customerBookingRepository.Update(customerBooking);
                             }
                         }
@@ -381,19 +382,18 @@ namespace Avalia.Urdal.API.Controllers
                         var noticationViews = await _bookingServices.GetNotificationOfBookingContentAndSend(newObj, false, null, null); // Need to fix this when we enable editing of booking
                         foreach (var noticationView in noticationViews)
                         {
-                            if (noticationView != null)
+                            if (noticationView != null && noticationView.HangFireIdColumnName == "HangfireJobId2") // Allow only updating of second reminder
                             {
-                                if (noticationView.CustomerBooking != null && noticationView.CustomerBooking.HangfireJobId > 0)
+                                if (noticationView.CustomerBooking != null)
                                 {
-                                    _bookingHangfireService.DeleteHangfireJobId((int)noticationView.CustomerBooking.HangfireJobId);
+                                    if (noticationView.CustomerBooking.HangfireJobId2 > 0) _bookingHangfireService.DeleteHangfireJobId((int)noticationView.CustomerBooking.HangfireJobId2);
                                 }
 
                                 int jobId = bookingBackgroundServices.EnqueueBackgroundJob(noticationView, tenantObj);
                                 if (jobId > 0)
                                 {
                                     CustomerBooking customerBooking = noticationView.CustomerBooking;
-
-                                    customerBooking.HangfireJobId = jobId;
+                                    if (noticationView.HangFireIdColumnName == "HangfireJobId2") customerBooking.HangfireJobId2 = jobId;
                                     await _customerBookingRepository.Update(customerBooking);
                                 }
                             }
@@ -409,7 +409,11 @@ namespace Avalia.Urdal.API.Controllers
 
         public static bool CheckDiscrepancy(Booking model1, Booking model2)
         {
-            return model1.NotificationTime != model2.NotificationTime;
+            return model1.NotificationTime2 != model2.NotificationTime2
+                || model1.NotifyByEmail2 != model2.NotifyByEmail2
+                || model1.NotificationTemplateEmailId2 != model2.NotificationTemplateEmailId2
+                || model1.NotifyBySMS2 != model2.NotifyBySMS2
+                || model1.NotificationTemplateSMSId2 != model2.NotificationTemplateSMSId2;
         }
     }
 }

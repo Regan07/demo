@@ -22,6 +22,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
+using Spire.Doc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -96,6 +97,12 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InspectionControlType> _inspectionControlTypeRepository;
         private readonly IDBRepository<EquipmentInspectionDetail> _equipmentInspectionRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemRepository;
+        private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrderRepository;
+        private readonly IDBRepository<WarehouseLocation> _locationsRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitRepository;
+        private readonly IDBRepository<Stock> _stocksRepository;
+        private readonly IDBRepository<OrderType> _orderTypeListRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IChecklistApiServices _checklistApiServices;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -116,7 +123,6 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IMapper _mapper;
         private int userId = 0;
-        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
 
         public OrderServices(
@@ -185,6 +191,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SmsSetting> smsSettingRepository,
             IDBRepository<TextTemplate> textTemplateRepository,
             IDBRepository<InspectionControlType> inspectionControlTypeRepository,
+            IDBRepository<WarehouseReceivedOrder> receivedOrderRepository,
+            IDBRepository<ProductUnit> productUnitRepository,
+            IDBRepository<Stock> stocksRepository,
+            IDBRepository<OrderType> orderTypeListRepository,
+            IDBRepository<Currency> currencyRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -201,6 +212,7 @@ namespace Avalia.Urdal.API.Services
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDBRepository<EquipmentInspectionDetail> equipmentInspectionRepository,
             IDBRepository<PackingListItem> packingListItemRepository,
+            IDBRepository<WarehouseLocation> locationsRepository,
             IMapper mapper)
         {
             _checklistApiConfiguration = checklistApiConfiguration;
@@ -272,6 +284,12 @@ namespace Avalia.Urdal.API.Services
             _textTemplateRepository = textTemplateRepository;
             _inspectionControlTypeRepository = inspectionControlTypeRepository;
 
+            _receivedOrderRepository = receivedOrderRepository;
+            _locationsRepository = locationsRepository;
+            _productUnitRepository = productUnitRepository;
+            _stocksRepository = stocksRepository;
+            _orderTypeListRepository = orderTypeListRepository;
+
             _syncForIntegrations = syncForIntegrations;
             _currencyServices = currencyServices;
             _documentManagementServices = documentManagementServices;
@@ -289,6 +307,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentInspectionRepository = equipmentInspectionRepository;
             _checklistApiServices = checklistApiServices;
             _packingListItemRepository = packingListItemRepository;
+            _currencyRepository = currencyRepository;
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -393,10 +412,11 @@ namespace Avalia.Urdal.API.Services
 
                     var currentOrders = allOrders.Where(x => x.Project_Id != null && x.Project_Id == project.Id);
 
+                    var exchangeRate = 1;
+
                     foreach (var order in currentOrders)
                     {
-                        var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee,
-                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, packingListItem, allOrderBalances, hourCostMatrices, true, request);
+                        var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, exchangeRate, orderOverviewItems, getAllHours, allSupplierInvoices, allInvoices, packingListItem, allOrderBalances, hourCostMatrices, true, request);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -421,6 +441,22 @@ namespace Avalia.Urdal.API.Services
             }
 
             return results;
+        }
+
+        public decimal GetExchangeRate(int invoiceCurrencyId, IEnumerable<Currency> allCurrencies)
+        {
+            // Get currency exchange rate & apply the calculation!
+            decimal exchangeRate = 1;
+            if (invoiceCurrencyId > 0)
+            {
+                var currencyList = allCurrencies.Where(x => x.CurrencyId == invoiceCurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRateObj != null)
+                {
+                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                }
+            }
+            return exchangeRate;
         }
 
         public async Task<List<OrderReportResult>> GetReportResult(OrderReportRequestModel request)
@@ -467,17 +503,33 @@ namespace Avalia.Urdal.API.Services
                     getAllOrders = getAllOrders.Where(x => x.ProjectLead_Id != null && x.ProjectLead_Id == request.ProjectLeadId);
                 }
 
+                if (request.Responsible_Id != null && request.Responsible_Id != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Responsible_Id != null && x.Responsible_Id == request.Responsible_Id);
+                }
+
                 if (request.Status != null && request.Status.Count > 0)
                 {
                     getAllOrders = getAllOrders.Where(x => x.Status != null && request.Status.Contains((int)x.Status));
                 }
-                if (request.StartDate != null)
+
+                if (request.StartDateFrom != null)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On >= request.StartDate);
+                    getAllOrders = getAllOrders.Where(x => x.StartDate != null && x.StartDate >= request.StartDateFrom);
                 }
-                if (request.EndDate != null)
+                if (request.StartDateTo != null)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On <= request.EndDate);
+                    getAllOrders = getAllOrders.Where(x => x.StartDate != null && x.StartDate <= request.StartDateTo);
+                }
+
+                //
+                if (request.CreatedDateFrom != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On >= request.CreatedDateFrom);
+                }
+                if (request.CreatedDateTo != null)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On <= request.CreatedDateTo);
                 }
 
                 //if orderitem date filters are applied, apply the same filters on the orders as well, only then they wont be shown without any orderlines, refer comments#4 on #22910
@@ -520,6 +572,9 @@ namespace Avalia.Urdal.API.Services
 
             if (getAllOrders != null && getAllOrders.Any())
             {
+
+                var currencies = await _currencyRepository.GetAll();
+
                 var getAllHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
                 var workTypes = await _workTypesRepository.GetAll();
                 var allInvoices = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus>();
@@ -559,10 +614,13 @@ namespace Avalia.Urdal.API.Services
                     reportItem.Id = order.Id;
 
                     var currency = currencyList.FirstOrDefault(x => x.Id == order.InvoiceCurrencyId);
+                   
                     if (currency != null)
                     {
                         reportItem.Currency = currency.Name;
                     }
+
+                    decimal exchangeRate = GetExchangeRate(order.InvoiceCurrencyId ?? 0, currencies);
 
                     reportItem.CreatedBy = order.Created_By ?? 0;
                     var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
@@ -612,8 +670,7 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Customer_Name = customerObj.Name;
                     }
 
-                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours,
-                                                            getHourCostFromEmployee, allUsers, workTypes,
+                    reportItem = calculateReportForOrder(reportItem, order, exchangeRate, orderOverviewItems, getAllHours,
                                                             allSupplierInvoices, allInvoices, packingListItem,
                                                             allOrderBalances, hourCostMatrices, false, request);
 
@@ -660,6 +717,10 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    bool equipmentFilterApplied = request.EquipmentIds != null && request.EquipmentIds.Any();
+
+                    bool orderHasFilteredEquipment = false;
+
                     var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == order.Id);
                     if (orderEquipments.Any())
                     {
@@ -685,13 +746,29 @@ namespace Avalia.Urdal.API.Services
                                 };
                                 text = text.Except(new List<string> { string.Empty }).ToArray();
                                 equipmentText.Add(string.Join(" ", text));
+
+                                if (equipmentFilterApplied && request.EquipmentIds.Contains(equipment.Id))
+                                {
+                                    orderHasFilteredEquipment = true;
+                                }
                             }
 
                             reportItem.OrderEquipmentsNumber = string.Join(", ", equipmentText.Where(x => !string.IsNullOrEmpty(x)));
                         }
                     }
 
-                    results.Add(reportItem);
+                    if (equipmentFilterApplied)
+                    {
+                        if (orderHasFilteredEquipment)
+                        {
+                            results.Add(reportItem);
+                        }
+
+                    } else
+                    {
+                        results.Add(reportItem);
+                    }
+
                 }
             }
             return results;
@@ -703,12 +780,14 @@ namespace Avalia.Urdal.API.Services
             return orderList.Contains(orderId);
         }
 
-        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, DTO_OrderSimplifiedModelForOrderReport order, IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,
-                                                            IEnumerable<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId> getAllHours,
-                                                            bool getHourCostFromEmployee, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, IEnumerable<WorkType> workTypes,
-                                                            IEnumerable<DTO_TripletexSupplierInvoiceSimplifiedModel> allSupplierInvoices, IEnumerable<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus> allInvoices,
-                                                            IEnumerable<PackingListItem> allPackingListItems,
-                                                            IEnumerable<OrderBalance> allOrderBalances, IEnumerable<HourCostMatrix> hourCostMatrices, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
+        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, DTO_OrderSimplifiedModelForOrderReport order, decimal exchangeRate,                                                                                                IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,
+                                                    IEnumerable<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId> getAllHours,
+                                                    IEnumerable<DTO_TripletexSupplierInvoiceSimplifiedModel> allSupplierInvoices, IEnumerable<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus> allInvoices,
+                                                     IEnumerable<PackingListItem> allPackingListItems,
+                                                     IEnumerable<OrderBalance> allOrderBalances,
+                                                     IEnumerable<HourCostMatrix> hourCostMatrices, 
+                                                     bool isFromProjectAndDontCalculateSupplierInvCost, 
+                                                     OrderReportRequestModel request)
         {
             decimal materialCost = 0;
             decimal pickedmaterialCost = 0;
@@ -716,6 +795,12 @@ namespace Avalia.Urdal.API.Services
             var getOrderOverviews = orderOverviewItems.Where(x => x.Order_Id == order.Id
                                                                     && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
                                                                     && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
+
+            if (request.ShowOnlyRowsWithVat0)
+            {
+                //filter rows with vat == null || vat == 0
+                getOrderOverviews = getOrderOverviews.Where(x => x.Vat == null || x.Vat == 0);
+            }
 
             if (request.OrderItemCreatedFrom != null && request.OrderItemCreatedTo != null)
             {
@@ -732,18 +817,6 @@ namespace Avalia.Urdal.API.Services
 
             //total invoiced
             var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
-            //if (request.StartDate != null && request.EndDate != null)
-            //{
-            //    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate && x.Invoice_Date <= request.EndDate);
-            //}
-            //else if (request.StartDate != null)
-            //{
-            //    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate);
-            //}
-            //else if (request.EndDate != null)
-            //{
-            //    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.EndDate);
-            //}
 
             if (request.OrderItemInvoicedFrom != null || request.OrderItemInvoicedTo != null)
             {
@@ -998,6 +1071,21 @@ namespace Avalia.Urdal.API.Services
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
             reportItem.UnInvoiced_Excl_Vat = unInvoicedExcludingVat;
             reportItem.KickBack = orderOverviewItems.Where(x => x.Order_Id == order.Id).Sum(x => (x.KickBack ?? 0));
+
+            reportItem.Earning = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
+
+            //
+            reportItem.Total_Cost_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.Total_Cost);
+
+            reportItem.Invoiced_Excl_Vat_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.Invoiced_Excl_Vat);
+
+            reportItem.Earning_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.Earning);
+
+            reportItem.Invoiced_Incl_Vat_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.Invoiced_Incl_Vat);
+
+            reportItem.UnInvoiced_Excl_Vat_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, reportItem.UnInvoiced_Excl_Vat);
+
+
             return reportItem;
         }
 
@@ -1105,10 +1193,25 @@ namespace Avalia.Urdal.API.Services
                             case "createdbyinitial":
                                 title = TranslationHelper.GetTextByTranslationKey("message.unimicro.createdBy", lang, translations);
                                 break;
+                            case "total_cost_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalCost", lang, translations) + " (NOK)";
+                                break;
+                            case "earning_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.common.earning", lang, translations) + " (NOK)";
+                                break;
+                            case "invoiced_excl_vat_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValExVat", lang, translations) + " (NOK)";
+                                break;
+                            case "invoiced_incl_vat_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.invoicedValIncVat", lang, translations) + " (NOK)";
+                                break;
+                            case "uninvoiced_excl_vat_nok":
+                                title = TranslationHelper.GetTextByTranslationKey("message.order.totalUninvoicedPrice", lang, translations) + " (NOK)";
+                                break;
                         }
 
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Font.Bold = true;
 
                         excelColumnIndex++;
                     }
@@ -1163,7 +1266,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalHours != 0)
                                         {
                                             value = totalHours;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1174,7 +1277,7 @@ namespace Avalia.Urdal.API.Services
                                         if (hourcost != 0)
                                         {
                                             value = hourcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
 
                                         }
                                     }
@@ -1185,7 +1288,7 @@ namespace Avalia.Urdal.API.Services
                                         if (materialcost != 0)
                                         {
                                             value = materialcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1195,7 +1298,7 @@ namespace Avalia.Urdal.API.Services
                                         if (pickedmaterialcost != 0)
                                         {
                                             value = pickedmaterialcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1205,7 +1308,7 @@ namespace Avalia.Urdal.API.Services
                                         if (exclVat != 0)
                                         {
                                             value = exclVat;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1216,7 +1319,7 @@ namespace Avalia.Urdal.API.Services
                                         if (inclVat != 0)
                                         {
                                             value = inclVat;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1226,7 +1329,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalUninvoicedCost != 0)
                                         {
                                             value = totalUninvoicedCost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1236,7 +1339,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalCost != 0)
                                         {
                                             value = totalCost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1247,7 +1350,7 @@ namespace Avalia.Urdal.API.Services
                                         if (earning != 0)
                                         {
                                             value = earning;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1258,7 +1361,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalcostonlysupplierinvoiceandhours != 0)
                                         {
                                             value = totalcostonlysupplierinvoiceandhours;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1269,7 +1372,7 @@ namespace Avalia.Urdal.API.Services
                                         if (costofunimportedsupplierinvoices != 0)
                                         {
                                             value = costofunimportedsupplierinvoices;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1280,7 +1383,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalUninvoicedPrice != 0)
                                         {
                                             value = totalUninvoicedPrice;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1291,7 +1394,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalKickback != 0)
                                         {
                                             value = totalKickback;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1303,7 +1406,7 @@ namespace Avalia.Urdal.API.Services
                                         if (total_db != 0)
                                         {
                                             value = total_db;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1313,9 +1416,64 @@ namespace Avalia.Urdal.API.Services
                                 case "createdbyinitial":
                                     value = item.CreatedByInitial;
                                     break;
+                                case "total_cost_nok":
+                                    {
+                                        var total_cost_nok = Math.Round(item.Total_Cost_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (total_cost_nok != 0)
+                                        {
+                                            value = total_cost_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "earning_nok":
+                                    {
+                                        var earning_nok = Math.Round(item.Earning_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (earning_nok != 0)
+                                        {
+                                            value = earning_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "invoiced_excl_vat_nok":
+                                    {
+                                        var invoiced_excl_vat_nok = Math.Round(item.Invoiced_Excl_Vat_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (invoiced_excl_vat_nok != 0)
+                                        {
+                                            value = invoiced_excl_vat_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "invoiced_incl_vat_nok":
+                                    {
+                                        var invoiced_incl_vat_nok = Math.Round(item.Invoiced_Incl_Vat_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (invoiced_incl_vat_nok != 0)
+                                        {
+                                            value = invoiced_incl_vat_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "uninvoiced_excl_vat_nok":
+                                    {
+                                        var uninvoiced_excl_vat_nok = Math.Round(item.UnInvoiced_Excl_Vat_Nok, 2, MidpointRounding.AwayFromZero);
+
+                                        if (uninvoiced_excl_vat_nok != 0)
+                                        {
+                                            value = uninvoiced_excl_vat_nok;
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
                             }
 
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
                             excelColumnIndex++;
                         }
                     }
@@ -1386,15 +1544,30 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "createdbyinitial":
                                 break;
+                            case "total_cost_nok":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Cost_Nok, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "earning_nok":
+                                value = recordsList.Sum(x => Math.Round(x.Earning_Nok, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "invoiced_excl_vat_nok":
+                                value = recordsList.Sum(x => Math.Round(x.Invoiced_Excl_Vat_Nok, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "invoiced_incl_vat_nok":
+                                value = recordsList.Sum(x => Math.Round(x.Invoiced_Incl_Vat_Nok, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "uninvoiced_excl_vat_nok":
+                                value = recordsList.Sum(x => Math.Round(x.UnInvoiced_Excl_Vat_Nok, 2, MidpointRounding.AwayFromZero));
+                                break;
                         }
 
                         Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
 
                         excelColumnIndex++;
@@ -1485,8 +1658,8 @@ namespace Avalia.Urdal.API.Services
                                 break;
                         }
 
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Font.Bold = true;
 
                         excelColumnIndex++;
                     }
@@ -1522,7 +1695,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalHours != 0)
                                         {
                                             value = totalHours;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1533,7 +1706,7 @@ namespace Avalia.Urdal.API.Services
                                         if (hourcost != 0)
                                         {
                                             value = hourcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
 
                                         }
                                     }
@@ -1544,7 +1717,7 @@ namespace Avalia.Urdal.API.Services
                                         if (materialcost != 0)
                                         {
                                             value = materialcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1554,7 +1727,7 @@ namespace Avalia.Urdal.API.Services
                                         if (exclVat != 0)
                                         {
                                             value = exclVat;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1565,7 +1738,7 @@ namespace Avalia.Urdal.API.Services
                                         if (inclVat != 0)
                                         {
                                             value = inclVat;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1575,7 +1748,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalUninvoicedCost != 0)
                                         {
                                             value = totalUninvoicedCost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1585,7 +1758,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalCost != 0)
                                         {
                                             value = totalCost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1596,7 +1769,7 @@ namespace Avalia.Urdal.API.Services
                                         if (earning != 0)
                                         {
                                             value = earning;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1607,7 +1780,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalcostonlysupplierinvoiceandhours != 0)
                                         {
                                             value = totalcostonlysupplierinvoiceandhours;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1618,7 +1791,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalUninvoicedPrice != 0)
                                         {
                                             value = totalUninvoicedPrice;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -1630,7 +1803,7 @@ namespace Avalia.Urdal.API.Services
                                         if (total_db != 0)
                                         {
                                             value = total_db;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -1639,7 +1812,7 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
                             excelColumnIndex++;
                         }
                     }
@@ -1702,12 +1875,12 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
 
                         excelColumnIndex++;
@@ -1984,7 +2157,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (order.Number == null || order.Number == 0)
                     {
-                        order.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers);
+                        order.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _authServices.GetDomain());
                     }
                 }
                 else
@@ -2077,6 +2250,9 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<Order>> extractValuesFromXlsx(string filePath)
         {
             List<Order> orders = new List<Order>();
+
+            var allContacts = await _contactRepository.GetAllWithProjection<DTO_ContactSimplifiedModel>();
+
             FileInfo file = new FileInfo(filePath);
 
             // var rowsHavingWithoutNumber = new List<int>();
@@ -2174,7 +2350,15 @@ namespace Avalia.Urdal.API.Services
 
                         order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"N{row}"].Text);
 
-                        order.Contact_Id = CommonHelper.ParseStringToInt(cells[$"O{row}"].Text);
+                        var contactName = cells[$"O{row}"].Text;
+                        if(order.CustomerId != 0 && !string.IsNullOrEmpty(contactName) && !string.IsNullOrWhiteSpace(contactName))
+                        {
+                            var contactObj = allContacts.FirstOrDefault(x => x.Customer_Id == order.CustomerId && string.Concat(x.FirstName ?? string.Empty, " ", x.LastName ?? string.Empty).Equals(contactName));
+                            if(contactObj != null)
+                            {
+                                order.Contact_Id = contactObj.Id;
+                            }
+                        }
 
                         orders.Add(order);
                     }
@@ -2213,15 +2397,118 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> checkCustomerBlackListed(int customerId)
         {
             var customerObj = await _customersRepository.GetById(customerId);
-            if (customerObj.IsBlacklisted == true)
+            if (customerObj != null)
             {
-                return true;
+                if (customerObj.IsBlacklisted == true)
+                {
+                    return true;
+                }
             }
             return false;
         }
 
+        public async Task<Order> CreateStoreSaleOrder(Order order)
+        {
+            if (order != null)
+            {
+                order.StartDate = DateTime.Now;
+                order.OrderDate = DateTime.Now;
+                var customerObj = await _customersRepository.GetById(order.CustomerId);
+                if (customerObj != null)
+                {
+                    order.CustomerPhone = customerObj.Phone;
+                    order.CustomerPhone_Dialcode = customerObj.Phone_Dialcode;
+
+                    order.CustomerEmail = customerObj.Email;
+                }
+
+                var defaultOrderType = await _orderTypeListRepository.GetSingle(x => x.IsDefault == true);
+                if (defaultOrderType != null)
+                {
+                    order.Type_Id = defaultOrderType.Id;
+                }
+
+                order = await CreateOrder(order, 0, 0, null, false);
+            }
+            return order;
+        }
+
+        public async Task<ProductsViewWithStock> GetProductView(string productCode)
+        {
+            ProductsViewWithStock productView = new ProductsViewWithStock();
+            var getProduct = await _productsRepository.GetSingle(x => !x.IsPackage && x.Barcode == productCode || x.Number == productCode);
+
+            if (getProduct != null)
+            {
+                var orders = await _receivedOrderRepository.GetMultiple(x => x.ProductId == getProduct.Id);
+                var allReceiveOrders = orders.ToList();
+
+                var locationsList = await _locationsRepository.GetAll();
+                var allLocations = locationsList.ToList();
+                var unitsList = await _productUnitRepository.GetAll();
+                var allUnits = unitsList.ToList();
+
+                var listOfStock = await _stocksRepository.GetMultiple(x => x.ProductId == getProduct.Id);
+                var allStocks = listOfStock.ToList();
+
+                productView.ProductId = getProduct.Id;
+                productView.ProductNumber = getProduct.Number;
+                productView.ProductName = getProduct.Name;
+                productView.IsBatch = getProduct.BatchRequired;
+                productView.Barcode = getProduct.Barcode;
+                productView.CostPrice = getProduct.CostPrice ?? 0;
+                productView.SalesPrice = getProduct.SalesPrice ?? 0;
+                productView.UnitId = getProduct.UnitId ?? 0;
+                var getUnit = allUnits.Find(x => x.Id == getProduct.UnitId);
+                if (getUnit != null)
+                {
+                    productView.UnitName = getUnit.Name;
+                }
+                productView.ProductType = getProduct.Type;
+
+                var stocks = allStocks.FindAll(x => x.ProductId == getProduct.Id);
+                productView.Locations = new List<LocationWithQty>();
+                foreach (var stock in stocks)
+                {
+                    LocationWithQty location = new LocationWithQty();
+                    location.LocationId = stock.LocationId;
+                    var getLocation = allLocations.Find(x => x.Id == stock.LocationId);
+                    if (getLocation != null)
+                    {
+                        location.LocationName = getLocation.Name;
+                    }
+                    location.Batches = new List<ReceivedOrderWrapper>();
+
+                    location.WarehouseId = stock.WarehouseId;
+                    location.AvailableQty = stock.OnStock;
+
+                    //logic from warehouseorderitem
+                    var getBatchNumbers = allReceiveOrders.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.WarehouseId == stock.WarehouseId && x.ProductId == stock.ProductId && x.LocationId == stock.LocationId);
+
+                    var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+                    foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                    {
+                        ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                        model.BatchNumber = groupedByBatchNumber.Key;
+                        var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                        var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                        model.OnStock = receivedQties + adjustedQties;
+                        if (model.OnStock != null && model.OnStock > 0)
+                        {
+                            location.Batches.Add(model);
+                        }
+                    }
+                    productView.Locations.Add(location);
+                }
+                productView.Locations = productView.Locations.Where(x => x.AvailableQty > 0).OrderBy(x => x.LocationName).ToList();
+
+                return productView;
+            }
+            return null;
+        }
+
         public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0)
         {
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
             if (blacklistedCustomer)
@@ -2446,13 +2733,26 @@ namespace Avalia.Urdal.API.Services
             ServiceContract serviceContractObj = null;
             if (from_module == "servicecontracts" || obj.ServiceContractId > 0)
             {
-                var servicecontract = await _serviceContractRepository.GetById((int)obj.ServiceContractId);
+                var servicecontract = await _serviceContractRepository.GetById(obj.ServiceContractId ?? 0);
                 if (servicecontract != null)
                 {
+                    bool fixedPriceOrder = servicecontract.FixedPriceAgreement ?? false;
+                    var fixedPriceProducts = await _serviceContractFixedPriceAgreementRepository.GetMultiple(x => x.ServiceContractId == servicecontract.Id && x.OrderType == obj.Type_Id);
+                    if (fixedPriceProducts.Any())
+                    {
+                        var addonProducts = fixedPriceProducts.Where(x => x.Addon == true).ToList();
+                        int fixedPriceCount = fixedPriceProducts.Count();
+                        int addonCount = addonProducts.Count;
+                        fixedPriceOrder = !(fixedPriceCount == addonCount);
+                    } else
+                    {
+                        fixedPriceOrder = false;
+                    }
+
                     serviceContractObj = servicecontract;
                     obj.IsHourlyBased = servicecontract.IsHourlyBased;
                     obj.HasFixedPrice = servicecontract.HasFixedPrice;
-                    obj.IsFixedPriceOrder = servicecontract.FixedPriceAgreement;
+                    obj.IsFixedPriceOrder = fixedPriceOrder;
                     wasAddedFromServiceContract = true;
                 }
             }
@@ -2531,7 +2831,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                     List<OrderOverview> orderOverviews = await _orderOverviewServices.AddProductsToOrderFromServiceContract((int)newObj.ServiceContractId, newObj.Id, allProducts.ToList(), userId);
-                    await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews);
+                    if ((bool)newObj.IsFixedPriceOrder) await _orderProductServices.CreateFixedPriceRow(newObj.Id, userId, orderOverviews, true);
 
                     // recalculate
                     var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == newObj.Id);
@@ -2541,9 +2841,26 @@ namespace Avalia.Urdal.API.Services
                         await _orderOverviewServices.CalculateTotalSalePriceForFixedPriceRow(allOrderOverviews.ToList(), fixedPriceRow.Id);
                     }
                 }
+
+                // add service contract related equipments to order
+                if (serviceContractObj != null)
+                {
+                    var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+
+                    if (equipments.Any())
+                    {
+                        foreach(var equipment in equipments)
+                        {
+                            OrderEquipment orderEquipment = new OrderEquipment();
+                            orderEquipment.Order_Id = newObj.Id;
+                            orderEquipment.Equipment_Id = equipment.Id;
+                            orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+                        }
+                    }
+                }
             }
 
-            if (!pricesWereCopiedFromBuilding && !pricesWereCopiedFromServiceContract)
+            if (!pricesWereCopiedFromBuilding && !pricesWereCopiedFromServiceContract && clonedorder == 0)
             {
                 //quick fix for Blikra's scenario
                 if (newObj.Project_Id > 0)
@@ -2582,7 +2899,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             //do auto add products
-            if (!isfrompartialcredit && from_module != "servicecontracts")
+            if (!isfrompartialcredit && from_module != "servicecontracts" && clonedorder == 0)
             {
                 if (buildingObj == null && building_id != 0)
                 {
@@ -2591,7 +2908,7 @@ namespace Avalia.Urdal.API.Services
 
                 await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
             }
-            if (equipment_id > 0)
+            if (equipment_id > 0 && clonedorder == 0)
             {
                 //add orderequipment relation
                 OrderEquipment orderEquipment = new OrderEquipment();
@@ -2604,7 +2921,7 @@ namespace Avalia.Urdal.API.Services
                 await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
             }
 
-            if (building_id > 0)
+            if (building_id > 0 && clonedorder == 0)
             {
                 //add orderequipment relation
                 OrderBuilding orderBuilding = new OrderBuilding();
@@ -2628,6 +2945,18 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+            }
+
+            if (clonedorder > 0)
+            {
+                var copyModel = new CopyOrderModel();
+                copyModel.order_ids = new List<int>() { clonedorder };
+                copyModel.copy_products = true;
+                copyModel.copy_equipments = true;
+                copyModel.copy_buildings = true;
+                copyModel.copy_checklists = true;
+
+                await CopyOrder(copyModel, newObj);
             }
 
             //add history
@@ -2693,6 +3022,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     //if only the responsible or the participant was set, we can allow this changing from Ongoing to completed 
                     newObj.Status = state;
+                    newObj.Updated_On = DateTime.Now;
+                    newObj.Updated_By = _authServices.GetUserId();
 
                     newObj = await _ordersRepository.Update(newObj);
 
@@ -2710,7 +3041,7 @@ namespace Avalia.Urdal.API.Services
             await SyncOrderResourcePlannings(newObj);
 
             // create default checklists
-            await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
+            if (clonedorder == 0) await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
 
             // sync order in outlook calendar
             await _outlookServices.SyncOrderAsOutlookEvent(newObj);
@@ -2723,6 +3054,129 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
+        public async Task<bool> UpdatePriceFromSource(int orderId, string source)
+        {
+            Order order = await _ordersRepository.GetById(orderId);
+            if (order != null)
+            {
+                await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == order.Id);
+                await _orderHourPricingRepository.DeleteMultiple(x => x.OrderId == order.Id);
+
+                switch (source)
+                {
+                    case "servicecontract":
+                        ServiceContract serviceContractObj = await _serviceContractRepository.GetById((int)order.ServiceContractId);
+
+                        if (serviceContractObj != null)
+                        {
+                            order.IsHourlyBased = serviceContractObj.IsHourlyBased;
+                            order.HasFixedPrice = serviceContractObj.HasFixedPrice;
+                            await _ordersRepository.Update(order);
+
+                            // clone pricing options
+                            var serviceContractHourPricings = await _serviceContractHourPricingRepository.GetMultiple(x => x.ServiceContractId == order.ServiceContractId);
+                            if (serviceContractHourPricings != null && serviceContractHourPricings.Any())
+                            {
+                                var orderHourPricings = new List<OrderHourPricing>();
+                                foreach (var serviceContractHourPricing in serviceContractHourPricings)
+                                {
+                                    var orderHourPricing = new OrderHourPricing()
+                                    {
+                                        OrderId = order.Id,
+                                        Type = serviceContractHourPricing.Type,
+                                        ProductId = serviceContractHourPricing.ProductId,
+                                        WorkTypeId = serviceContractHourPricing.WorkTypeId,
+                                        SalePrice = serviceContractHourPricing.SalePrice
+                                    };
+                                    orderHourPricings.Add(orderHourPricing);
+                                }
+
+                                await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+                            }
+
+                            //clone earning and discounts
+                            await CloneEarningAndDiscountsFromServiceContract(order.Id, (int)order.ServiceContractId);
+                        }
+
+                        break;
+                    case "building":
+                        OrderBuilding orderBldgObj = await _orderBuildingsRepository.GetSingle(x => x.Order_Id == order.Id);
+
+                        if (orderBldgObj != null)
+                        {
+                            Building bldgObj = await _buildingRepository.GetById(orderBldgObj.Building_Id);
+                            if (bldgObj != null)
+                            {
+                                order.IsHourlyBased = bldgObj.IsHourlyBased;
+                                order.HasFixedPrice = bldgObj.HasFixedPrice;
+                                order.ExpectedCost = bldgObj.ExpectedCost;
+                                order.ExpectedEarning = bldgObj.ExpectedEarning;
+                                order.ExpectedSale = bldgObj.ExpectedSale;
+                                order.HoursEstimation = bldgObj.HoursEstimation;
+                                order.HoursNotifyPercentage = bldgObj.HoursNotifyPercentage;
+                                order.NotifyWhenHoursReach = bldgObj.NotifyWhenHoursReach;
+                                order.SumEstimation = bldgObj.SumEstimation;
+                                order.SumNotifyPercentage = bldgObj.SumNotifyPercentage;
+                                order.NotifyWhenSumReach = bldgObj.NotifyWhenSumReach;
+                                order.RoundTrip_Km = bldgObj.RoundTrip_Km;
+                                await _ordersRepository.Update(order);
+
+                                // clone pricing options
+                                var buildingHourPricings = await _buildingHourPricingRepository.GetMultiple(x => x.BuildingId == bldgObj.Id);
+                                if (buildingHourPricings != null && buildingHourPricings.Any())
+                                {
+                                    var orderHourPricings = new List<OrderHourPricing>();
+                                    foreach (var buildingHourPricing in buildingHourPricings)
+                                    {
+                                        var offerHourPricing = new OrderHourPricing()
+                                        {
+                                            OrderId = order.Id,
+                                            Type = buildingHourPricing.Type,
+                                            ProductId = buildingHourPricing.ProductId,
+                                            WorkTypeId = buildingHourPricing.WorkTypeId,
+                                            SalePrice = buildingHourPricing.SalePrice
+                                        };
+                                        orderHourPricings.Add(offerHourPricing);
+                                    }
+
+                                    await _orderHourPricingRepository.AddMultiple(orderHourPricings);
+                                }
+
+                                //clone earning and discounts
+                                await CloneEarningAndDiscountsFromBuilding(order.Id, bldgObj.Id);
+                            }
+                        }
+                        break;
+                    case "customer":
+                        Customer customerObj = await _customersRepository.GetById(order.CustomerId);
+
+                        if (customerObj != null)
+                        {
+                            order.HasFixedPrice = customerObj.HasFixedPrice;
+                            order.IsHourlyBased = customerObj.IsHourlyBased;
+                            await _ordersRepository.Update(order);
+                        }
+
+                        await CloneEarningAndDiscountsFromCustomer(order.Id, order.CustomerId);
+                        await CloneFixedPricingFromCustomerIntoOrder(order.Id, order.CustomerId);
+                        break;
+                    case "invoiceto":
+                        Customer invoiceToObj = await _customersRepository.GetById(order.InvoiceTo);
+
+                        if (invoiceToObj != null)
+                        {
+                            order.HasFixedPrice = invoiceToObj.HasFixedPrice;
+                            order.IsHourlyBased = invoiceToObj.IsHourlyBased;
+                            await _ordersRepository.Update(order);
+                        }
+
+                        await CloneEarningAndDiscountsFromCustomer(order.Id, order.InvoiceTo);
+                        await CloneFixedPricingFromCustomerIntoOrder(order.Id, order.InvoiceTo);
+                        break;
+                }
+            }
+            return true;
+        }
 
         public async Task<Order> CreateOrderFromProject(Project projectObj)
         {
@@ -3015,8 +3469,344 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<OrderOverviewModel> GetPickedAndToPickProducts(int orderId)
+        {
+            OrderOverviewModel material = new OrderOverviewModel();
 
-        public async Task CopyOrder(CopyOrderModel model)
+            var allOrderMateials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+            var productIds = allOrderMateials.Select(x => x.Product_Id).ToList();
+            if (!productIds.Any()) productIds = new List<int?>();
+            var materialIds = allOrderMateials.Select(x => x.Id).ToList();
+            if (!materialIds.Any()) materialIds = new List<int>();
+            var allProductList = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+            var allProducts = allProductList.ToList();
+            var orderMateials = allOrderMateials.ToList();
+            var allReceiveOrders = await _receivedOrderRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+            var packingListItems = await _packingListItemRepository.GetMultiple(x => materialIds.Contains(x.OrderOverviewId));
+
+            var locationsList = await _locationsRepository.GetAll();
+            var allLocations = locationsList.ToList();
+            var unitsList = await _productUnitRepository.GetAll();
+            var allUnits = unitsList.ToList();
+
+            var listOfStock = await _stocksRepository.GetMultiple(x => productIds.Contains(x.ProductId));
+            var allStocks = listOfStock.ToList();
+
+            if (orderMateials != null)
+            {
+                material.PickedProducts = new List<PickedProducts>();
+                material.ToPickProducts = new List<ToPickProducts>();
+                for (int i = 0; i < orderMateials.Count; i++)
+                {
+                    decimal? packedQty = packingListItems.Where(x => x.OrderOverviewId == orderMateials[i].Id).Sum(x => x.PackedQty);
+                    if (orderMateials[i].IsPackage != null && (bool)orderMateials[i].IsPackage)
+                    {
+                        //check for all its content
+                        var childRows = orderMateials.Where(x => x.PackageId != null && x.PackageId == orderMateials[i].Id);
+                            // && !childRows.Any(x => x.Qty != x.PickedQty))
+                        if (childRows != null && childRows.Count() > 0)
+                        {
+                            var childIds = childRows.Select(x => x.Id).ToList();
+                            var contentPackedList = packingListItems.Where(x => childIds.Contains(x.OrderOverviewId));
+
+                            //if all is picked, then set this package as picked
+                            var contentPacked = contentPackedList.Sum(x => x.PackedQty ?? 0);
+                            var contentOrdered = childRows.Sum(x => x.Qty);
+                            if (!(contentOrdered != contentPacked))
+                            {
+                                packedQty = contentPacked;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        packedQty = packingListItems.Where(x => x.OrderOverviewId == orderMateials[i].Id).Sum(x => x.PackedQty);
+                    }
+                    // To pick products on material
+                    if (packedQty == null || packedQty <= 0 || (orderMateials[i].Qty != packedQty))
+                    {
+                        if (orderMateials[i].MainPackageId != null && orderMateials[i].MainPackageId > 0 && !material.ToPickProducts.Any(x => x.Id == orderMateials[i].MainPackageId))
+                        {
+                            var mainParentItem = orderMateials.FirstOrDefault(x => x.Id == orderMateials[i].MainPackageId);
+                            if (mainParentItem != null)
+                            {
+                                ToPickProducts toPickProductList = _mapper.Map<ToPickProducts>(mainParentItem);
+                                toPickProductList.Id = mainParentItem.Id;
+                                toPickProductList.Order_Id = mainParentItem.Order_Id;
+                                toPickProductList.OrderedQty = mainParentItem.Qty ?? 0;
+                                toPickProductList.Product_Id = mainParentItem.Product_Id;
+                                toPickProductList.AlreadyPacked = packedQty ?? 0;
+                                var getProductObj = allProducts.Find(x => x.Id == mainParentItem.Product_Id);
+                                if (getProductObj != null)
+                                {
+                                    if (mainParentItem.Qty != packedQty)
+                                    {
+                                        toPickProductList.OrderedQty = (toPickProductList.Qty - packedQty) ?? 0; // Since it is remaining!
+                                    }
+
+                                    toPickProductList.ProductNumber = getProductObj.Number;
+                                    toPickProductList.ProductName = getProductObj.Name;
+                                    toPickProductList.IsBatch = getProductObj.BatchRequired;
+                                    toPickProductList.Barcode = getProductObj.Barcode;
+                                    var getUnit = allUnits.Find(x => x.Id == getProductObj.UnitId);
+                                    if (getUnit != null)
+                                    {
+                                        toPickProductList.UnitName = getUnit.Name;
+                                    }
+                                    toPickProductList.ProductType = getProductObj.Type;
+
+                                    var stocks = allStocks.FindAll(x => x.ProductId == getProductObj.Id);
+                                    toPickProductList.Locations = new List<LocationWithQty>();
+                                    foreach (var stock in stocks)
+                                    {
+                                        if (stock.OnStock != 0)
+                                        {
+                                            LocationWithQty location = new LocationWithQty();
+                                            location.LocationId = stock.LocationId;
+                                            var getLocation = allLocations.Find(x => x.Id == stock.LocationId);
+                                            if (getLocation != null)
+                                            {
+                                                location.LocationName = getLocation.Name;
+                                            }
+                                            location.Batches = new List<ReceivedOrderWrapper>();
+
+                                            location.WarehouseId = stock.WarehouseId;
+                                            location.AvailableQty = stock.OnStock;
+
+                                            //logic from warehouseorderitem
+                                            var allOrderMaterials = allOrderMateials.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.Product_Id == getProductObj.Id && x.WarehouseId == stock.WarehouseId && x.LocationId == stock.LocationId);
+                                            var getBatchNumbers = allReceiveOrders.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.WarehouseId == stock.WarehouseId && x.ProductId == stock.ProductId && x.LocationId == stock.LocationId);
+
+                                            var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+                                            foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                                            {
+                                                ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                                                model.BatchNumber = groupedByBatchNumber.Key;
+                                                var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                                                var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                                                model.OnStock = receivedQties + adjustedQties;
+                                                if (model.OnStock != null && model.OnStock > 0)
+                                                {
+                                                    location.Batches.Add(model);
+                                                }
+                                            }
+                                            toPickProductList.Locations.Add(location);
+                                        }
+
+                                    }
+                                    toPickProductList.Locations = toPickProductList.Locations.OrderBy(x => x.LocationName).ToList();
+                                    if (string.IsNullOrEmpty(toPickProductList.FirstLocationName) && toPickProductList.Locations.Count > 0)
+                                    {
+                                        toPickProductList.FirstLocationName = toPickProductList.Locations.FirstOrDefault().LocationName;
+                                    }
+
+                                }
+                                material.ToPickProducts.Add(toPickProductList);
+                            }
+                        }
+
+                        ToPickProducts toPickProducts = _mapper.Map<ToPickProducts>(orderMateials[i]);
+                        toPickProducts.Id = orderMateials[i].Id;
+                        toPickProducts.Order_Id = orderMateials[i].Order_Id;
+                        toPickProducts.OrderedQty = orderMateials[i].Qty ?? 0;
+                        toPickProducts.Product_Id = orderMateials[i].Product_Id;
+                        var getProduct = allProducts.Find(x => x.Id == orderMateials[i].Product_Id);
+                        if (getProduct != null)
+                        {
+                            if (orderMateials[i].Qty != packedQty)
+                            {
+                                toPickProducts.OrderedQty = (orderMateials[i].Qty - packedQty) ?? 0; // Since it is remaining!
+                            }
+                            toPickProducts.ProductNumber = getProduct.Number;
+                            toPickProducts.ProductName = getProduct.Name;
+                            toPickProducts.IsBatch = getProduct.BatchRequired;
+                            toPickProducts.Barcode = getProduct.Barcode;
+                            var getUnit = allUnits.Find(x => x.Id == getProduct.UnitId);
+                            if (getUnit != null)
+                            {
+                                toPickProducts.UnitName = getUnit.Name;
+                            }
+                            toPickProducts.ProductType = getProduct.Type;
+
+                            var stocks = allStocks.FindAll(x => x.ProductId == getProduct.Id);
+                            toPickProducts.Locations = new List<LocationWithQty>();
+                            foreach (var stock in stocks)
+                            {
+                                if (stock.OnStock != 0)
+                                {
+                                    LocationWithQty location = new LocationWithQty();
+                                    location.LocationId = stock.LocationId;
+                                    var getLocation = allLocations.Find(x => x.Id == stock.LocationId);
+                                    if (getLocation != null)
+                                    {
+                                        location.LocationName = getLocation.Name;
+                                    }
+                                    location.Batches = new List<ReceivedOrderWrapper>();
+
+                                    location.WarehouseId = stock.WarehouseId;
+                                    location.AvailableQty = stock.OnStock;
+
+                                    //logic from warehouseorderitem
+                                    var allOrderMaterials = allOrderMateials.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.Product_Id == getProduct.Id && x.WarehouseId == stock.WarehouseId && x.LocationId == stock.LocationId);
+                                    var getBatchNumbers = allReceiveOrders.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.WarehouseId == stock.WarehouseId && x.ProductId == stock.ProductId && x.LocationId == stock.LocationId);
+
+                                    var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
+                                    foreach (var groupedByBatchNumber in groupedByBatchNumberList)
+                                    {
+                                        ReceivedOrderWrapper model = new ReceivedOrderWrapper();
+                                        model.BatchNumber = groupedByBatchNumber.Key;
+                                        var receivedQties = groupedByBatchNumber.Sum(x => x.ReceivedQty);
+                                        var adjustedQties = groupedByBatchNumber.Sum(x => x.AdjustedQty ?? 0);
+                                        model.OnStock = receivedQties + adjustedQties;
+
+                                        if (model.OnStock != null && model.OnStock > 0)
+                                        {
+                                            location.Batches.Add(model);
+                                        }
+                                    }
+                                    toPickProducts.Locations.Add(location);
+                                }
+                            }
+                            toPickProducts.Locations = toPickProducts.Locations.OrderBy(x => x.LocationName).ToList();
+                            if (string.IsNullOrEmpty(toPickProducts.FirstLocationName) && toPickProducts.Locations.Count > 0)
+                            {
+                                toPickProducts.FirstLocationName = toPickProducts.Locations.FirstOrDefault().LocationName;
+                            }
+                        }
+                        material.ToPickProducts.Add(toPickProducts);
+                    }
+
+                    // Assign picked products
+                    if (packedQty > 0)
+                    {
+                        if (orderMateials[i].PackageId != null && orderMateials[i].PackageId > 0)
+                        {
+                            if (orderMateials[i].MainPackageId != null && orderMateials[i].MainPackageId > 0 && !material.PickedProducts.Any(x => x.Id == orderMateials[i].MainPackageId))
+                            {
+                                var mainParentItem = orderMateials.FirstOrDefault(x => x.Id == orderMateials[i].MainPackageId);
+                                if (mainParentItem != null)
+                                {
+                                    var mainProductObj = PickedProductsManipulation(mainParentItem, packedQty, allLocations, allProducts, allUnits);
+                                    material.PickedProducts.Add(mainProductObj);
+                                }
+                            }
+
+                            var packId = orderMateials[i].PackageId;
+                            var parentItemObj = orderMateials.Find(x => x.Id == packId);
+                            if (parentItemObj.MainPackageId != null && parentItemObj.MainPackageId > 0 && !material.PickedProducts.Any(x => x.Id == parentItemObj.MainPackageId))
+                            {
+                                var mainParentItem = orderMateials.FirstOrDefault(x => x.Id == parentItemObj.MainPackageId);
+                                if (mainParentItem != null)
+                                {
+                                    var mainProductObj = PickedProductsManipulation(mainParentItem, packedQty, allLocations, allProducts, allUnits);
+                                    material.PickedProducts.Add(mainProductObj);
+                                }
+                            }
+                            var childRows = orderMateials.Where(x => x.PackageId == parentItemObj.Id).ToList();
+                            if (childRows != null && childRows.Count() > 0)
+                                //&& !childRows.All(x => x.Qty == x.PickedQty))
+                            {
+                                var childIds = childRows.Select(x => x.Id).ToList();
+                                var contentPackedList = packingListItems.Where(x => childIds.Contains(x.OrderOverviewId));
+
+                                var contentPacked = contentPackedList.Sum(x => x.PackedQty ?? 0);
+                                var contentOrdered = childRows.Sum(x => x.Qty);
+
+                                if (!(contentOrdered == contentPacked))
+                                {
+                                    if (!material.PickedProducts.Any(x => x.Id == parentItemObj.Id))//if only the pack is not added yet, then add it
+                                    {
+                                        var getParentPackageObj = PickedProductsManipulation(parentItemObj, packedQty, allLocations, allProducts, allUnits);
+                                        material.PickedProducts.Add(getParentPackageObj);
+                                    }
+                                }
+
+                            }
+                        }
+
+                        var getProductObj = PickedProductsManipulation(orderMateials[i], packedQty, allLocations, allProducts, allUnits);
+                        material.PickedProducts.Add(getProductObj);
+                    }
+                }
+                material.ToPickProducts = material.ToPickProducts.Where(x => x.ProductType == Constants.PRODUCT_TYPE_PRODUCT).OrderBy(x => x.FirstLocationName).ToList();
+                material.PickedProducts = material.PickedProducts.OrderBy(x => x.Order_Index).ToList();
+            }
+            return material;
+        }
+
+        private PickedProducts PickedProductsManipulation(OrderOverview mainParentItem, decimal? packedQty,
+            List<WarehouseLocation> allLocations, List<Product> allProducts, List<ProductUnit> allUnits)
+        {
+            PickedProducts pickedProductsObj = _mapper.Map<PickedProducts>(mainParentItem);
+            pickedProductsObj.Order_Id = mainParentItem.Order_Id;
+            pickedProductsObj.Product_Id = mainParentItem.Product_Id;
+            var getProductObj = allProducts.Find(x => x.Id == mainParentItem.Product_Id);
+            if (getProductObj != null)
+            {
+                pickedProductsObj.ProductNumber = getProductObj.Number;
+                pickedProductsObj.ProductAvaiable = getProductObj.Available ?? 0;
+                var getUnit = allUnits.Find(x => x.Id == getProductObj.UnitId);
+                if (getUnit != null)
+                {
+                    pickedProductsObj.UnitName = getUnit.Name;
+                }
+                pickedProductsObj.ProductType = getProductObj.Type;
+            }
+            pickedProductsObj.LocationId = mainParentItem.LocationId ?? 0;
+            var getLocationObj = allLocations.Find(x => x.Id == mainParentItem.LocationId);
+            if (getLocationObj != null)
+            {
+                pickedProductsObj.LocationName = getLocationObj.Name;
+            }
+            pickedProductsObj.OrderedQty = mainParentItem.Qty ?? 0;
+            pickedProductsObj.Qty = packedQty;
+            return pickedProductsObj;
+        }
+
+        public async Task<List<OrderOverviewWithPackedModel>> MaterialsForOrderIncludesPackedQty(int orderId)
+        {
+            List<OrderOverviewWithPackedModel> orderOverviewWithPackedModels = new List<OrderOverviewWithPackedModel>();
+            var orderMaterials = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithUnit>(x => x.Order_Id == orderId);
+            var productIds = orderMaterials.Select(x => x.Product_Id).ToList();
+            if (!productIds.Any()) productIds = new List<int?>();
+            var overviewIds = orderMaterials.Select(x => x.Id).ToList();
+            if (!overviewIds.Any()) overviewIds = new List<int>();
+            var allUnits = await _productUnitRepository.GetAll();
+            var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithAvailable>(x => productIds.Contains(x.Id));
+            var allPackedItems = await _packingListItemRepository.GetMultiple(x => overviewIds.Contains(x.OrderOverviewId));
+            if (orderMaterials.Any())
+            {
+                foreach (var item in orderMaterials)
+                {
+                    OrderOverviewWithPackedModel orderOverviewWithPacked = new OrderOverviewWithPackedModel();
+                    orderOverviewWithPacked.Id = item.Id;
+                    orderOverviewWithPacked.Qty = item.Qty;
+                    orderOverviewWithPacked.Number = item.Number;
+                    orderOverviewWithPacked.Description = item.Description;
+                    orderOverviewWithPacked.IsPackage = item.IsPackage ?? false;
+                    if (item.Unit_Id != null)
+                    {
+                        var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+                        if (unitObj != null)
+                        {
+                            orderOverviewWithPacked.ProductUnit_Name = unitObj.Name;
+                        }
+
+                        var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                        if (productObj != null)
+                        {
+                            orderOverviewWithPacked.Product_Type = productObj.Type;
+                            orderOverviewWithPacked.Product_Available = productObj.Available;
+                        }
+                    }
+                    orderOverviewWithPacked.PackedQty = allPackedItems.Where(x => x.OrderOverviewId == item.Id).Sum(x => x.PackedQty);
+                    orderOverviewWithPackedModels.Add(orderOverviewWithPacked);
+                }
+            }
+            return orderOverviewWithPackedModels;
+        }
+
+        public async Task CopyOrder(CopyOrderModel model, Order destOrder = null)
         {
             IEnumerable<Order> allOrders = new List<Order>();
             if (model.OrderObj != null)
@@ -3073,7 +3863,17 @@ namespace Avalia.Urdal.API.Services
                     item = await _sharePointFolderServices.SyncOrderCoBuilderFolder(item);
                 }
 
-                var newOrder = await _ordersRepository.Add(item);
+                Order newOrder = null;
+                if (destOrder == null)
+                {
+                    newOrder = await _ordersRepository.Add(item);
+                }
+                else
+                {
+                    newOrder = destOrder;
+
+                }
+
                 if (newOrder != null)
                 {
                     if (model.copy_products)
@@ -3378,6 +4178,16 @@ namespace Avalia.Urdal.API.Services
             neworderOverview.CopiedFromOrderOverviewId = null;
             neworderOverview.CopiedToOrderId = null;
             neworderOverview.SupplierOrderItemIdRef = null;
+            neworderOverview.ShopifyId = null;
+            neworderOverview.StockNotAdjustedDuringCredit = null;
+            neworderOverview.IsFixedPriceRowForCredit = null;
+            neworderOverview.AttachDataSheet = null;
+            neworderOverview.GeneratedCode = null;
+            neworderOverview.ShopifyId = null;
+            neworderOverview.ShopifyFulFillmentOrderId = null;
+            neworderOverview.ShopifyFulfillmentOrderLineItemId = null;
+            neworderOverview.CommercialInvoiceId = null;
+            neworderOverview.NotifiedUserForPicking = null;
             return neworderOverview;
         }
 
@@ -3409,7 +4219,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<int> getNumber()
         {
             var allRecords = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
-            return OrderHelper.GetNextOrderNumber(allRecords);
+            return OrderHelper.GetNextOrderNumber(allRecords, _authServices.GetDomain());
         }
 
         public async Task<bool> CloneEarningAndDiscountsFromBuilding(int orderId, int buildingId)
@@ -3855,7 +4665,7 @@ namespace Avalia.Urdal.API.Services
 
                 var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault == true);
                 var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault == true);
-                var allCustomers = await _customersRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
+                var allCustomers = await _customersRepository.GetAll(); // x => equipmentCustomerIds.Contains(x.Id)
 
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
                 var equipmentAsMachineEnabled = false;
@@ -4110,6 +4920,8 @@ namespace Avalia.Urdal.API.Services
                             if (invoiceCustomerObj != null)
                             {
                                 obj.Payment_Term = invoiceCustomerObj.PaymentTerm;
+
+                                obj.InvoiceTo = invoiceCustomerObj.Id;
                             }
                             else
                             {
@@ -4187,7 +4999,7 @@ namespace Avalia.Urdal.API.Services
 
                     var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault == true);
                     var defaultOrderStandard = await _orderStandardRepository.GetSingle(x => x.IsDefault == true);
-                    var allCustomers = await _customersRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
+                    var allCustomers = await _customersRepository.GetAll(); // x => equipmentCustomerIds.Contains(x.Id)
 
                     var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
                     var equipmentAsMachineEnabled = false;
@@ -4430,10 +5242,11 @@ namespace Avalia.Urdal.API.Services
                     orderStates = orderStates.Where(x => x.userid != 0).ToList();
                     foreach (var orderState in orderStates)
                     {
+                        if (orderState.state == 0) orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING; 
                         participants_status.Add(new OrderStateModel()
                         {
                             userid = orderState.userid,
-                            state = (orderState.state == 0 ? 2 : orderState.state)
+                            state = orderState.state
                         });
                     }
                 }
@@ -4455,7 +5268,7 @@ namespace Avalia.Urdal.API.Services
                 var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
                 if (orderState.userid != 0)
                 {
-                    if (orderState.state == 0) orderState.state = 2;
+                    if (orderState.state == 0) orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     order.Responsible_Status = JsonConvert.SerializeObject(orderState);
                 }
                 else
@@ -4465,6 +5278,57 @@ namespace Avalia.Urdal.API.Services
             }
 
             return order;
+        }
+
+
+        public bool CheckIsResponsibleOrParticipantModified(Order oldOrder, Order newObj)
+        {
+            oldOrder = validateOrderParticipantAndResponsible(oldOrder);
+            newObj = validateOrderParticipantAndResponsible(newObj);
+
+            bool isResponsibleModified = IsResponsibleStatusModified(oldOrder.Responsible_Status, newObj.Responsible_Status);
+            bool isParticipantModified = IsParticipantStatusModified(oldOrder.Participant_Status, newObj.Participant_Status);
+
+            return isResponsibleModified || isParticipantModified;
+        }
+
+        // Method to check if Responsible Status is modified
+        public bool IsResponsibleStatusModified(string oldStatus, string newStatus)
+        {
+            var oldResponsible = !string.IsNullOrEmpty(oldStatus) ? JsonConvert.DeserializeObject<OrderStateModel>(oldStatus) : null;
+            var newResponsible = !string.IsNullOrEmpty(newStatus) ? JsonConvert.DeserializeObject<OrderStateModel>(newStatus) : null;
+
+            return (oldResponsible == null && newResponsible != null) ||
+                   (oldResponsible != null && newResponsible == null) ||
+                   (oldResponsible != null && newResponsible != null &&
+                    (oldResponsible.userid != newResponsible.userid || oldResponsible.state != newResponsible.state));
+        }
+
+        // Method to check if Participant Status is modified
+        public bool IsParticipantStatusModified(string oldStatus, string newStatus)
+        {
+            var oldParticipants = !string.IsNullOrEmpty(oldStatus) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(oldStatus) : null;
+            var newParticipants = !string.IsNullOrEmpty(newStatus) ? JsonConvert.DeserializeObject<List<OrderStateModel>>(newStatus) : null;
+
+            if ((oldParticipants == null && newParticipants != null) ||
+                (oldParticipants != null && newParticipants == null))
+            {
+                return true;
+            }
+
+            if (oldParticipants != null && newParticipants != null)
+            {
+                return oldParticipants.Count != newParticipants.Count ||
+                       !oldParticipants.All(op => newParticipants.Any(np => CompareOrderStateModels(op, np)));
+            }
+
+            return false;
+        }
+
+        // Private method to compare two OrderStateModel objects
+        private bool CompareOrderStateModels(OrderStateModel x, OrderStateModel y)
+        {
+            return x != null && y != null && x.userid == y.userid && x.state == y.state;
         }
 
         public async Task CreateDefaultChecklistsForOrders(List<Order> orders)
@@ -4589,20 +5453,72 @@ namespace Avalia.Urdal.API.Services
                         if (projectLeader != null && !string.IsNullOrEmpty(projectLeader.Email))
                         {
                             var subject = $"Order status updated";
-                            string webUrl = _configuration["WebUrl"];
-                            string taskUrl = $"{webUrl}orders/{newOrderObj.Id}/detail";
+                            
+                           
                             string body = orderStatusObj.MailTemplate;
 
                             var moduleFieldValues = CommonHelper.ToDictionary<object>(newOrderObj);
                             body = ReplaceDocPlaceholdersWithValues(body, moduleFieldValues);
-                            body += $"<br /> <a href='{taskUrl}'> Click here to view </a>";
 
-                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
+                            body = constructOrderUpdateNotificationContent(body, newOrderObj.Id);
+
+                            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { projectLeader.Email }, null, null, subject, body, null);
                         }
                     }
                 }
             }
 
+        }
+
+        private string constructOrderUpdateNotificationContent(string content, int orderId)
+        {
+            string taskWebUrl = $"{_configuration["WebUrl"]}orders/{orderId}/detail";
+            string taskPwaUrl = $"{_configuration["PwaUrl"]}orders/{orderId}/detail";
+
+            string body = @"<!DOCTYPE html>
+                    <html lang='en'>
+                    <head>
+                    <meta charset='UTF-8'>
+                    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+                    <title>Notification</title>
+                    <style>
+                        /* Hide both links initially */
+                        .device-link {
+                            display: none;
+                        }
+
+                        /* Show the mobile link for devices with width 480px or less */
+                        @media screen and (max-width: 480px) {
+                            .mobile-link {
+                                display: block;
+                            }
+                        }
+
+                        /* Show the desktop link for devices with width 481px or more */
+                        @media screen and (min-width: 481px) {
+                            .desktop-link {
+                                display: block;
+                            }
+                        }
+                    </style>
+                    </head>
+                    <body>
+                        {{content}}
+                        <br>
+                        <!-- Mobile link -->
+                        <a class='device-link mobile-link' href='{{pwa_url}}' target='_blank'>Click here to view</a>
+
+                        <!-- Desktop link -->
+                        <a class='device-link desktop-link' href='{{web_url}}' target='_blank'>Click here to view</a>
+                    </body>
+                </html>";
+
+            body = body.Replace("{{web_url}}", taskWebUrl)
+                       .Replace("{{pwa_url}}", taskPwaUrl)
+                       .Replace("{{taskUrl}}", taskPwaUrl)
+                       .Replace("{{content}}", content);
+
+            return body;
         }
         private string ReplaceDocPlaceholdersWithValues(string content, Dictionary<string, object> properties)
         {

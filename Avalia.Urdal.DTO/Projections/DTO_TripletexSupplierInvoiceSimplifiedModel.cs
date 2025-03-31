@@ -24,5 +24,6 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual long SupplierInvoiceId { get; set; }
         public virtual string InvoiceDate { get; set; }
+        public virtual int? FieldOfExpertiseId { get; set; }
     }
 }

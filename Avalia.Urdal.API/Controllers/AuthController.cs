@@ -41,6 +41,8 @@ using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.CustomerPortalModels;
 using Microsoft.IdentityModel.Protocols.WsTrust;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.DataProtection;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly ITenantOpenServices _tenantOpenServices;
+        private readonly ICookieConfiguration _cookieConfiguration;
 
         public AuthController(IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
@@ -63,7 +66,8 @@ namespace Avalia.Urdal.API.Controllers
             ISecondarySharePointGraphServices sharePointGraphServices,
             IAdminDBRepository<SystemUser> systemUsersRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
-            ITenantOpenServices tenantOpenServices)
+            ITenantOpenServices tenantOpenServices,
+            ICookieConfiguration cookieConfiguration)
         {
             _configuration = configuration;
             _connectionStringProvider = connectionStringProvider;
@@ -72,39 +76,38 @@ namespace Avalia.Urdal.API.Controllers
             _systemUsersRepository = systemUsersRepository;
             _tenantsRepository = tenantsRepository;
             _tenantOpenServices = tenantOpenServices;
+            _cookieConfiguration = cookieConfiguration;
         }
 
-        [HttpGet]
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
+        //[Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test(
-            [FromServices] IUniMicroServices uniMicroServices,
-            string testVal)//
+        public async Task<ActionResult<bool>> Test(AirParserOrderCreationModel model)//
         {
             try
             {
 
+                var val = EncryptDecryptHelper.Decrypt("gPJ3K/x91BD9Rh8TXGcgnuM+evdiCAS8y4cE9DEKSys=");
+
                 // var nextInspectionDate = await inspectionServices.CalculateNextInspectionDate(new Equipment() { Id = 1 }, new InspectionControlType() { Interval = 12, ControlType = "yearly", Id = 1, SetDueDateToEndOfMonth = true }, new DateTime(2024, 10, 16));
 
-                await uniMicroServices.GetActiveUser();
-                await uniMicroServices.GetLastInvoiceNumber();
 
-               // var token = new JwtSecurityToken
-               //(
-               //    issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
-               //     : _configuration["Audience"],
-               //    expires: DateTime.UtcNow.AddDays(6),
-               //    notBefore: DateTime.UtcNow,
-               //    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
-               //            SecurityAlgorithms.HmacSha256)
-               //);
+                // var token = new JwtSecurityToken
+                //(
+                //    issuer: "7865c640fe1e9f674693bd3f53055f95668b2198b862d408147e0be273952464",
+                //     : _configuration["Audience"],
+                //    expires: DateTime.UtcNow.AddDays(6),
+                //    notBefore: DateTime.UtcNow,
+                //    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
+                //            SecurityAlgorithms.HmacSha256)
+                //);
 
                 string content = " ";
-                if(!string.IsNullOrEmpty(content) && !string.IsNullOrWhiteSpace(content))
+                if (!string.IsNullOrEmpty(content) && !string.IsNullOrWhiteSpace(content))
                 {
                     var content1 = content;
                 }
-                var val = EncryptDecryptHelper.Decrypt("8x6t1C7jCob+xkdITOp9w66SLnECWdlajTovYq/htVY=");
+
 
                 string mailcontent = $@"<p>test</p>";
                 CommonHelper.IsContentContainsHtmlStructure(mailcontent);
@@ -130,7 +133,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string clientId = graphAPIConfiguration.ClientId;
             string callBackUrl = graphAPIConfiguration.CallbackUrl;
-            
+
             if (fromPwa)
             {
                 callBackUrl = graphAPIConfiguration.CallbackUrlPWA;
@@ -141,7 +144,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var authUrl = $"{url}?client_id={clientId}&response_type=code&redirect_uri={callBackUrl}&response_mode=query&scope={scopes}&state={Guid.NewGuid().ToString()}";
             response.Url = authUrl;
-            
+
             return response;
         }
 
@@ -191,6 +194,20 @@ namespace Avalia.Urdal.API.Controllers
             return Content(htmlContent.ToString(), "text/html");
         }
 
+        private CookieOptions constructCookieOptions()
+        {
+            // Store the token in an HttpOnly cookie
+            var cookieOptions = new CookieOptions
+            {
+                HttpOnly = true,   // Prevent JavaScript access
+                Secure = true,     // Only send over HTTPS
+                SameSite = (SameSiteMode)_cookieConfiguration.SameSite, // Prevent CSRF attacks
+                Expires = DateTime.UtcNow.AddDays(6), // Set expiration
+                Path = "/"
+            };
+            return cookieOptions;
+        }
+
         [AllowAnonymous]
         [HttpPost]
         public async Task<ActionResult> Post(
@@ -199,7 +216,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ILoggerManager logger,
             [FromServices] IMapper mapper,
             [FromServices] IRedisConnectionManager redisConnectionManager,
-            LoginModel login)
+            LoginModel login, bool use_cookies = false)
         {
 
             int superAdminId = -100;
@@ -217,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
                 string tenantCustomerDomain = string.Empty;
 
                 Tenant tenant = null;
-                
+
                 var sharePointConfigDone = false;
                 bool isSharePointUser = false;
                 bool isSharePointUserFromAnotherDomain = false;
@@ -231,7 +248,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                         string customerSubDomain = login.CustomerDomain ?? String.Empty;//login.CustomerDomain must be the customer subdomain 
-                        if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
+                        if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Any())//if the customer domain was passed, make sure he has access
                         {
                             if (!listOfDomains.Contains(customerSubDomain, StringComparer.OrdinalIgnoreCase))
                             {
@@ -345,7 +362,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (systemUser.Tenants == null) systemUser.Tenants = string.Empty;
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
-                        if (listOfDomains != null && listOfDomains.Count > 0)
+                        if (listOfDomains != null && listOfDomains.Any())
                         {
                             customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(customerDomain, listOfDomains);
                         }
@@ -391,7 +408,7 @@ namespace Avalia.Urdal.API.Controllers
                                     throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                                 }
                             }
-                            catch(Exception ex)
+                            catch (Exception ex)
                             {
                                 logger.LogError("You don't have an access to domain's sharepoint site! Please contact your administrator. Error:" + ex.ToString());
                                 throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
@@ -570,9 +587,19 @@ namespace Avalia.Urdal.API.Controllers
                 user.LastLoggedInAt = DateTime.Now;
                 await usersRepository.Update(user);
 
+                string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+                if (use_cookies)
+                {
+                    // Store the token in an HttpOnly cookie
+                    var cookieOptions = constructCookieOptions();
+
+                    Response.Cookies.Append("access_token", accessToken, cookieOptions);
+                }
+
                 return Ok(new
                 {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    Token = use_cookies ? null : accessToken,
                     customerDomain = tenantCustomerDomain,
                     domain,
                     availableTenants,
@@ -588,6 +615,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.DepartmentIds,
                     user.Employee_DepartmentId,
                     user.ChangelogMD5,
+                    user.Default_Map_Navigation,
                     commonSetting,
                     modules,
                     isSuperAdmin,
@@ -598,8 +626,20 @@ namespace Avalia.Urdal.API.Controllers
                     EmployeesIdWhomIamHR,
                     checklistApiConfig
                 });
+
             }
             return BadRequest();
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpGet("session")]
+        public IActionResult GetAuthenticatedUser()
+        {
+            if (User.Identity?.IsAuthenticated == true)
+            {
+                return Ok(new { isAuthenticated = true });
+            }
+            return Unauthorized(new { isAuthenticated = false });
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -610,7 +650,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IDBRepository<User> userDBRepository,
-            SwithTenantRequest model)
+            SwithTenantRequest model, bool use_cookies = false)
         {
             if (ModelState.IsValid)
             {
@@ -853,9 +893,20 @@ namespace Avalia.Urdal.API.Controllers
                         if (HR_ResponsipleIds != null && HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
                     }
                 }
+
+                string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+                if (use_cookies)
+                {
+                    // Store the token in an HttpOnly cookie
+                    var cookieOptions = constructCookieOptions();
+
+                    Response.Cookies.Append("access_token", accessToken, cookieOptions);
+                }
+
                 return Ok(new
                 {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    Token = use_cookies ? null : accessToken,
                     customerDomain = tenantCustomerDomain, // Aevin requested on 31-1-2024
                     domain,
                     availableTenants,
@@ -870,6 +921,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.Default_Dashboard,
                     user.DepartmentIds,
                     user.Employee_DepartmentId,
+                    user.Default_Map_Navigation,
                     commonSetting,
                     modules,
                     isSuperAdmin,
@@ -998,7 +1050,7 @@ namespace Avalia.Urdal.API.Controllers
             string customerDomain = string.Empty;
             var domains = await _sharePointGraphServices.GetDomains(accessToken);
             string customerDomainFromEmail = userEmail.Split("@")[1];
-            if (domains != null && domains.Count > 0 && !string.IsNullOrEmpty(customerDomainFromEmail))
+            if (domains != null && domains.Any() && !string.IsNullOrEmpty(customerDomainFromEmail))
             {
                 var domainObj = domains.FirstOrDefault(x => x.Id != null && x.Id.ToLower() == customerDomainFromEmail.ToLower());
                 if (domainObj != null)
@@ -1047,7 +1099,7 @@ namespace Avalia.Urdal.API.Controllers
             User user, string accessToken, string refreshToken, DateTime accessTokenExpiresAt, bool fromPwa)
         {
             var obj = await _sharePointCredential.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == user.UserName.ToLower());
-            
+
             if (obj == null) obj = new SharePointCredential();
 
             if (fromPwa)
@@ -1076,6 +1128,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
+        [HttpPost("logout")]
+        public IActionResult Logout()
+        {
+            // Remove the access_token cookie
+            var expiredCookieOptions = constructCookieOptions();
+            expiredCookieOptions.Expires = DateTime.UtcNow.AddDays(-1);
+
+            Response.Cookies.Append("access_token", "", expiredCookieOptions);
+
+            return Ok(new { message = "Logged out successfully" });
+        }
+
         #region CustomerPortalAuth
 
         [AllowAnonymous]
@@ -1083,7 +1147,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("auth_customerportal_user")]
         public async Task<ActionResult> CustomerPortalUserLogin(
             [FromServices] ICustomerPortalDBRepository<PortalUserLogin> customerPortalUserRepository,
-            LoginModel login)
+            LoginModel login, bool use_cookies = false)
         {
 
             if (ModelState.IsValid)
@@ -1129,7 +1193,7 @@ namespace Avalia.Urdal.API.Controllers
                     //login.CustomerDomain must be the customer subdomain 
                     listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                     string customerSubDomain = login.CustomerDomain ?? String.Empty;
-                    if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
+                    if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Any())//if the customer domain was passed, make sure he has access
                     {
                         if (!listOfDomains.Contains(customerSubDomain, StringComparer.OrdinalIgnoreCase))
                         {
@@ -1214,7 +1278,7 @@ namespace Avalia.Urdal.API.Controllers
                         user.Is_Employee = true;
                         user.IsAdmin = allUsers != null && allUsers.Any() ? false : true;
                         user.Password = null;
-                        
+
                         if (user.IsAdmin == true)
                         {
                             user.Role_Id = 1;
@@ -1350,9 +1414,20 @@ namespace Avalia.Urdal.API.Controllers
                     checklistApiConfig = new ChecklistApiSetting();
                 }
 
+                string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+                if (use_cookies)
+                {
+                    // Store the token in an HttpOnly cookie
+
+                    var cookieOptions = constructCookieOptions();
+
+                    Response.Cookies.Append("access_token", accessToken, cookieOptions);
+                }
+
                 return Ok(new
                 {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    Token = use_cookies ? null : accessToken,
                     domain,
                     subDomain,
                     availableTenants,
@@ -1388,7 +1463,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ICustomerPortalDBRepository<PortalUserLogin> customerPortalUserRepository,
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IDBRepository<User> userDBRepository,
-            SwithTenantRequest model)
+            SwithTenantRequest model, bool use_cookies = false)
         {
             if (ModelState.IsValid)
             {
@@ -1641,9 +1716,21 @@ namespace Avalia.Urdal.API.Controllers
                         if (HR_ResponsipleIds != null && HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
                     }
                 }
+
+                string accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
+                if (use_cookies)
+                {
+                    // Store the token in an HttpOnly cookie
+
+                    var cookieOptions = constructCookieOptions();
+
+                    Response.Cookies.Append("access_token", accessToken, cookieOptions);
+                }
+
                 return Ok(new
                 {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    Token = use_cookies ? null : accessToken,
                     customerDomain = tenantCustomerDomain, // Aevin requested on 31-1-2024
                     domain,
                     subDomain,

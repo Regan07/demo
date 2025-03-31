@@ -20,6 +20,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL;
 using GenFu.ValueGenerators.Internet;
 using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -30,17 +31,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
-        private string _domain = string.Empty;
+        private readonly IDBRepository<OpenDocument> _openDocumentRepository;
 
 
-        public SecondaryAzureStorageServices(IMapper mapper, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, string domain, Tenant tenant)
+        public SecondaryAzureStorageServices(IMapper mapper, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, Tenant tenant)
         {
             _mapper = mapper;
-            _domain = domain;
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
             _azureStorageSettingsRepository = new DBRepository<AzureStorageSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _openDocumentRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         private async Task<AzureStorageSettingViewModel> getSetting(string domain)
@@ -142,6 +143,14 @@ namespace Avalia.Urdal.API.Services
                 var azurePathsWithoutSlash = items.Select(x => $"{parentFolderPAthWithOutStartSlash}/{x.Name}").ToList();
 
                 var azurePaths = items.Select(x => $"{parentFolderPAth}/{x.Name}").ToList();
+                var parentPaths = GetPathSegments(path);
+                if (parentPaths != null && parentPaths.Any())
+                {
+                    azurePaths.AddRange(parentPaths);
+                }
+
+                var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && azurePaths.Contains(x.AzurePath));
+                var openDocumentPaths = openDocuments.Select(x => x.AzurePath);
 
                 foreach (var item in items)
                 {
@@ -167,12 +176,46 @@ namespace Avalia.Urdal.API.Services
                         PermissionKey = item.PermissionKey
                     };
 
+                    var accessToParent = parentPaths != null && parentPaths.Any(path => openDocumentPaths.Contains(path));
+
+                    if (accessToParent)
+                    {
+                        folderItem.ShowInPublic = true;
+                        folderItem.ShowInCustomerPortal = true;
+                    }
+                    else
+                    {
+                        var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
+                        if (openDocumentObj != null)
+                        {
+                            folderItem.ShowInPublic = openDocumentObj.ShowInPublic;
+                            folderItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                        }
+                    }
+
                     folderItems.Add(folderItem);
                 }
             }
 
             return folderItems;
         }
+
+        public List<string> GetPathSegments(string path)
+        {
+            var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            List<string> result = new List<string>();
+
+            string currentPath = "";
+            foreach (var part in parts)
+            {
+                currentPath += "/" + part;
+                result.Add(currentPath);
+            }
+
+            return result;
+        }
+
+
 
         public async Task<List<ShareFileItem>> GetChildrenDocuments(string domain, string path)
         {

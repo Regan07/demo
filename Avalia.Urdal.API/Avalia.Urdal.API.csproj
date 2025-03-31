@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
 	<EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>
+	<UserSecretsId>b5c1c556-3c00-4148-af48-c7b5c5379bff</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
@@ -38,6 +39,7 @@
     <PackageReference Include="PowerOfficeGoSdk" Version="2.58.0" />
     <PackageReference Include="Sentry.AspNetCore" Version="3.39.1" />
     <PackageReference Include="Shark.PdfConvert" Version="1.0.5" />
+    <PackageReference Include="ShopifySharp" Version="6.20.0" />
     <PackageReference Include="Spire.Office" Version="9.5.0" />
     <PackageReference Include="SSH.NET" Version="2020.0.2" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
@@ -484,7 +486,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="wwwroot\images\digitool\" />
+    <Folder Include="wwwroot\images\digitool\lakks\" />
   </ItemGroup>
 
 </Project>

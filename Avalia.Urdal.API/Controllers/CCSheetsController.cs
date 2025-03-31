@@ -173,13 +173,13 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var productGroupIds = model.ProductGroupIds;
-                if (productGroupIds != null && productGroupIds.Count > 0 && !string.IsNullOrEmpty(obj.ProductGroupIds))
+                if (productGroupIds != null && productGroupIds.Any() && !string.IsNullOrEmpty(obj.ProductGroupIds))
                 {
                     var groupIds = JsonConvert.DeserializeObject<List<int>>(obj.ProductGroupIds);
                     var unUsedGroups = productGroupIds.Where(x => groupIds.Contains(x)).ToList();
                     return unUsedGroups.Count > 0;
                 }
-                else if (model.LocationIds != null && model.LocationIds.Count > 0 && !string.IsNullOrEmpty(obj.LocationIds))
+                else if (model.LocationIds != null && model.LocationIds.Any() && !string.IsNullOrEmpty(obj.LocationIds))
                 {
                     var locationIdsValue = model.LocationIds;
                     var locationIds = JsonConvert.DeserializeObject<List<int>>(obj.LocationIds);
@@ -229,7 +229,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("add_new")]
         public async Task<ActionResult<CCSheetItem>> AddNew(CCSheetItem items)
         {
-            return await _ccServices.AddNew(items);
+            var newObj = await _ccServices.AddNew(items);
+            await _ccServices.AddCCSheetCountHistory(newObj);
+            return newObj;
         }
 
         [HttpPost]
@@ -260,6 +262,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Updated_On = DateTime.Now;
                 obj.Updated_By = authServices.GetUserId();
                 var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
+
+                await _ccServices.AddCCSheetCountHistory(updatedObj);
+
                 CCSheetSaveCountedModel result = new CCSheetSaveCountedModel();
                 result.CCSheetItem = updatedObj;
                 var anyNotCountedRecords = await ccItemsManipulations.GetMultiple(x => x.CCSheetId == obj.CCSheetId && (x.Counted == null || x.LocationId == 0));
@@ -299,6 +304,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Updated_On = DateTime.Now;
                 obj.Updated_By = authServices.GetUserId();
                 var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
+
+                await _ccServices.AddCCSheetCountHistory(updatedObj);
+
                 return updatedObj;
             }
             else
@@ -511,7 +519,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 // Warehouse filter
                 var Warehouses = string.Empty;
-                if (paginationRequest.Warehouses != null && paginationRequest.Warehouses.Count > 0)
+                if (paginationRequest.Warehouses != null && paginationRequest.Warehouses.Any())
                 {
                     Warehouses = JsonConvert.SerializeObject(paginationRequest.Warehouses);
                 } else
@@ -523,7 +531,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 // Status filter
                 var Statuses = string.Empty;
-                if (paginationRequest.Statuses != null && paginationRequest.Statuses.Count > 0)
+                if (paginationRequest.Statuses != null && paginationRequest.Statuses.Any())
                 {
                     Statuses = JsonConvert.SerializeObject(paginationRequest.Statuses);
                 }
@@ -616,7 +624,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                if (numbersList.Count > 0)
+                if (numbersList.Any())
                 {
                     numStarts = numbersList.Max();
                     numStarts = numStarts + 1;

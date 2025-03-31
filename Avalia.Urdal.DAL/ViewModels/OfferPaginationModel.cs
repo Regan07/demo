@@ -16,6 +16,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CreatedBy_Name { get; set; }
         public string Type_Name { get; set; }
         public string ProjectLead_Name { get; set; }
+        public string OurReference_Name { get; set; }
         public string CreatedBy_Initial { get; set; }
         
         public string ContactName { get; set; }
@@ -33,6 +34,8 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Total_Incl_Vat { get; set; }
+        public decimal? Total_Cost { get; set; }
+        public decimal? Total_Invoiced_Cost { get; set; }
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
         public string LeadName { get; set; }
@@ -50,11 +53,30 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectAddress_PostCode { get; set; }
 
         public int? AttachmentsCount { get; set; }
+        public string InvoiceToName { get; set; }
+        public int? InvoiceTo_Custom_Number { get; set; }
 
         public DateTime? OfferSentAt { get; set; }
         public DateTime? FollowupSent { get; set; }
         public string FollowupSentType { get; set; }
+
+        //
+        public int? Equipment_Fabricate_Id { get; set; }
+        public string Equipment_Fabricate_Name { get; set; }
+        public int? Equipment_Model_Id { get; set; }
+        public int? Equipment_Id { get; set; }
+        public string Equipment_Model_Name { get; set; }
+        public string Equipment_Serial_Number { get; set; }
+
+        //
         public int? Total { get; set; }
+        public string Currency { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_ExVAT_NOK { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Total_InclVAT_NOK { get; set; }
     }
 
     public class ReportResultOffer : Offer

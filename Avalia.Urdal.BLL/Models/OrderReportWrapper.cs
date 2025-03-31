@@ -33,6 +33,24 @@ namespace Avalia.Urdal.BLL.Models
         public string ParentOfferName { get; set; }
         public string ParentOfferNumber { get; set; }
         public string ShipmentMethodName { get; set; }
+        public string DeliveryTermName { get; set; }
+        public string ResponsibleName { get; set; }
+    }
+
+
+    public class SupplierOrderReportInfo
+    {
+        public Order Order { get; set; }
+        public Customer Customer { get; set; }
+        public Contact Contact { get; set; }
+        public Contact CustomerContact { get; set; }
+        public Customer Supplier { get; set; }
+        public CustomerAddress Customer_Address { get; set; }
+        public CustomerAddress Supplier_Address { get; set; }
+        public CustomerAddress Delivery_Address { get; set; }
+        public CommonSetting CommonSetting { get; set; }
+        public string OurContactInitial { get; set; }
+        public string OurContactName { get; set; }
     }
 
     public class OrderRentalEquipmentView : OrderRentalEquipment

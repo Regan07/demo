@@ -38,8 +38,48 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             //product pagination handling
             //DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
+            DoProductStockHistoryHandling(dbName, connectionStringId, obj, dbOperationType);
+
             //equipment pagination handling
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
+        }
+
+        public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
+        {
+            if(oldObject != null && newObject != null)
+            {
+                int recordId = GetIntPropertyValue(oldObject, "Id");
+                if (recordId > 0)
+                {
+                    IDBAuditLogServices dBAuditLogServices = new DBAuditLogServices(_configuration, _connectionStringProvider);
+                    Hangfire.BackgroundJob.Enqueue(() => dBAuditLogServices.InsertDBAuditLogs<T>(dbName, connectionStringId, userId, recordId, oldObject, newObject));
+                }
+            }
+        }
+
+        private void DoProductStockHistoryHandling<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            if (dbOperationType == DBOperationTypeEnum.INSERT)
+            {
+                IStockTransactionDBActionsServices stockDBActionsServices = new StockTransactionDBActionsServices(_configuration, _connectionStringProvider);
+
+                switch (typeof(T).Name)
+                {
+                    case nameof(ProductStockHistory):
+                        {
+                            int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
+                            int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
+                            DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.ReceivedDate));
+                            if (historyId != 0 && productId != 0)
+                            {
+                                Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
+                            }
+                        }
+                        break;
+                    default:
+                        break;
+                }
+            }
         }
 
         private async Task DoEquipmentDatesUpdate<T>(string dbName, string connectionStringId, T obj)
@@ -82,17 +122,6 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             {
                                 Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));//update project status!
                             }
-                        }
-                    }
-                    break;
-                case nameof(ProductStockHistory):
-                    {
-                        int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
-                        int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
-                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
-                        if (historyId != 0 && productId != 0)
-                        {
-                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
                         }
                     }
                     break;

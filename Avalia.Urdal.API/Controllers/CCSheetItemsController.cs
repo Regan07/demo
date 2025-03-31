@@ -24,9 +24,11 @@ namespace Avalia.Urdal.API.Controllers
     public class CCSheetItemsController : ControllerBase
     {
         private readonly IDBRepository<CCSheetItem> _dBRepository;
-        public CCSheetItemsController(IDBRepository<CCSheetItem> dBRepository)
+        private readonly ICCSheetServices _ccSheetServices;
+        public CCSheetItemsController(IDBRepository<CCSheetItem> dBRepository, ICCSheetServices ccSheetServices)
         {
             _dBRepository = dBRepository;
+            _ccSheetServices = ccSheetServices;
         }
 
         [HttpGet]
@@ -167,6 +169,8 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_By = authServices.GetUserId();
             var newObj = await _dBRepository.Add(obj);
 
+            await _ccSheetServices.AddCCSheetCountHistory(newObj);
+
             return newObj;
         }
 
@@ -184,6 +188,9 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.Updated_On = DateTime.Now;
 
                 newObj = await _dBRepository.Update(newObj);
+
+                await _ccSheetServices.AddCCSheetCountHistory(newObj);
+
                 return newObj;
             }
             else

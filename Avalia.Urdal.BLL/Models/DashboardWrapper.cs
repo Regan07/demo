@@ -10,6 +10,22 @@ namespace Avalia.Urdal.BLL.Models
         public List<DashboardChartResult> TurnOverThisMonth { get; set; }
     }
 
+    public class DashboardTopCustomer
+    {
+        public List<DashboardChartResult> TopCustomers { get; set; }
+    }
+    public class DashboardStoreVsWeb
+    {
+        public List<DashboardOrderStoreResult> Orders { get; set; }
+    }
+
+    public class DashboardOrderStoreResult
+    {
+        public string Name { get; set; }
+        public decimal Store { get; set; }
+        public decimal Web { get; set; }
+    }
+
     public class DashboardChartResult
     {
         public string Name { get; set; }
@@ -121,5 +137,4 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? Sale_By_Product_Startdate { get; set; }
         public DateTime? Sale_By_Product_Enddate { get; set; }
     }
-
 }

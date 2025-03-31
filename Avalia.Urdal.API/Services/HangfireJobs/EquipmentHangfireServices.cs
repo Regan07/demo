@@ -23,6 +23,8 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
+using Spire.Xls;
+using System.Threading;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -34,12 +36,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IMapper _mapper;
+        private readonly IDigiQuipAppSettings _digiQuipAppSettings;
+        private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
+
         public EquipmentHangfireServices(ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration,
             IConnectionStringProvider connectionStringProvider,
             IDBBackgroundActionsManager backgroundActionsManager,
-            IMapper mapper)
+            IMapper mapper,
+            IDigiQuipAppSettings digiQuipAppSettings,
+            ISecondarySharePointGraphServices secondarySharePointGraphServices)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -47,6 +54,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
             _mapper = mapper;
+            _digiQuipAppSettings = digiQuipAppSettings;
+            _secondarySharePointGraphServices = secondarySharePointGraphServices;
         }
 
         private async Task<Tenant> getTenantByDbName(string dbName)
@@ -221,11 +230,15 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<EquipmentDetailType> _equipmentDetailTypeRepository = new DBRepository<EquipmentDetailType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<EquipmentInspectionDetail> _equipmentInspectionTypesRepository = new DBRepository<EquipmentInspectionDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<InspectionControlType> _inspectionTypesRepository = new DBRepository<InspectionControlType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<FieldCustomization> _fieldCustomizationRepository = new DBRepository<FieldCustomization>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            
+            var equipmentFields = await _fieldCustomizationRepository.GetMultiple(x => x.Module == nameof(Equipment).ToLower() && x.Type == "field");
+            var activeFieldNames = equipmentFields.Select(x => x.FieldName.ToLower());
 
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
             bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true;
             bool hasFacilityAddress = systemConfig != null && systemConfig.ShowFaciltiesAddress == true;
-
+            
             bool isDefaultInspection = systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION;
 
             var translations = await _translationRepository.GetAll();
@@ -287,10 +300,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     columnIndex++;
                 }
 
-                // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.checklist", lang, translations); // checklist_id
-                // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                //columnIndex++;
-
                 // F
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.number", lang, translations); // number
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -324,77 +333,164 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
-                // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastInspected", lang, translations); // last_visit
-                // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                // columnIndex++;
-
-                // N
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentStatus", lang, translations); // equipment status
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // O
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations); // isactive
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // P
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.availableForRental", lang, translations); // availableforrental
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // Q
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentInfo", lang, translations); // info
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // R
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.comments", lang, translations); // comment
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                // S
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.followUp", lang, translations); // followup
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex++;
-                //// T
-                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.lastVisit", lang, translations); // next_visit
-                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                //columnIndex++;
-                //// U
-                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.nextInspecition", lang, translations); // next_visit
-                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                //columnIndex++;
-
-                if (equipmenntAsMachine)
+                if (activeFieldNames.Contains(nameof(Equipment.Status_Id).ToLower()))
                 {
-                    // V
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.pnr", lang, translations); // pnr
+                    // N
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.settings.equipmentStatus", lang, translations); // equipment status
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // W
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentCategory", lang, translations); // categoryid
+                }
+
+
+                if (activeFieldNames.Contains(nameof(Equipment.IsActive).ToLower()))
+                {
+                    // O
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isActive", lang, translations); // isactive
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+                }
+
+
+                if (activeFieldNames.Contains(nameof(Equipment.AvailableForRental).ToLower()))
+                {
+                    // P
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.availableForRental", lang, translations); // availableforrental
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.Info).ToLower()))
+                {
+                    // Q
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentInfo", lang, translations); // info
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.Comment).ToLower()))
+                {
+                    // R
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.comments", lang, translations); // comment
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+                
+
+                if (activeFieldNames.Contains(nameof(Equipment.FollowUp).ToLower()))
+                {
+                    // S
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.followUp", lang, translations); // followup
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.Pnr).ToLower()))
+                {
+                    // X
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.pnr", lang, translations); // model_details
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.CategoryId).ToLower()))
+                {
+                    // X
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentCategory", lang, translations); // model_details
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.Model_Details).ToLower()))
+                {
                     // X
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.modelDetail", lang, translations); // model_details
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // Y
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.location", lang, translations); // location
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.EquipmentAreaId).ToLower()))
+                {
+                    // X
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentarea", lang, translations); // model_details
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // Z
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.hourmeter", lang, translations); // hourmeter
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.Location).ToLower()))
+                {
+                    // X
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.location", lang, translations); // model_details
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // AA
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.year", lang, translations); // year
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.HourMeter).ToLower()))
+                {
+                    // X
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.hourmeter", lang, translations); // model_details
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // AB
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.swl", lang, translations); // swl
+                }
+
+
+                if (activeFieldNames.Contains(nameof(Equipment.Year).ToLower()))
+                {
+                    // X
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.year", lang, translations); // model_details
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
-                    // AC
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.deactivateNotification", lang, translations); // deactivatenotification
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.Swl).ToLower()))
+                {
+                    // X
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.swl", lang, translations); // model_details
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.DeactivateNotification).ToLower()))
+                {
+                    // X
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.deactivateNotification", lang, translations); // model_details
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    columnIndex++;
+                }
+
+                if (equipmenntAsMachine)
+                {
+                    //// V
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.pnr", lang, translations); // pnr
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// W
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentCategory", lang, translations); // categoryid
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// X
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.modelDetail", lang, translations); // model_details
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// Y
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.location", lang, translations); // location
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// Z
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.hourmeter", lang, translations); // hourmeter
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// AA
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.year", lang, translations); // year
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// AB
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.swl", lang, translations); // swl
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// AC
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.deactivateNotification", lang, translations); // deactivatenotification
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
                 }
                 else
                 {
@@ -430,30 +526,86 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.refrigerant.HLS", lang, translations); // co2
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+                    //// AD
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.warrantyUntil", lang, translations); // warrenty_due
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// AE
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.installed", lang, translations); // install_date
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// AF
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.leakInterval", lang, translations); // leakinterval
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// AG
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.placement", lang, translations); // unit_placement
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// AH
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serviceAgreement", lang, translations); // isserviceagreement
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// AH
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeSupply", lang, translations); // isserviceagreement
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                    //// AI
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeDeduction", lang, translations); // isserviceagreement
+                    //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                    //columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.Warrenty_Due).ToLower()))
+                {
                     // AD
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.warrantyUntil", lang, translations); // warrenty_due
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.Install_Date).ToLower()))
+                {
                     // AE
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.installed", lang, translations); // install_date
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.LeakInterval).ToLower()))
+                {
                     // AF
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.leakInterval", lang, translations); // leakinterval
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.Unit_Placement).ToLower()))
+                {
                     // AG
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.placement", lang, translations); // unit_placement
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.IsServiceAgreement).ToLower()))
+                {
                     // AH
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.serviceAgreement", lang, translations); // isserviceagreement
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Supply).ToLower()))
+                {
                     // AH
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeSupply", lang, translations); // isserviceagreement
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                     columnIndex++;
+                }
+
+                if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Deduction).ToLower()))
+                {
                     // AI
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.airVolumeDeduction", lang, translations); // isserviceagreement
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -469,6 +621,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         columnIndex++;
                     }
                 }
+
+                // Order rented
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.rentedOutOrder", lang, translations); // serviceinterval
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
                 if (inspectionTypes != null && inspectionTypes.Any())
                 {
@@ -544,11 +701,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 columnIndex++;
                             }
 
-                            //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Building_Id;
-                            // columnIndex++;
-                            // worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.checklist_id;
-                            //columnIndex++;
-
                             // F
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Number ?? String.Empty;
                             columnIndex++;
@@ -573,72 +725,145 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             // M
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.ServiceInterval ?? 0;
                             columnIndex++;
-                            //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Last_Visit != null ? item.Last_Visit.Value.ToString("dd.MM.yyyy") : String.Empty;
-                            //columnIndex++;
-                            // N
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Status_Name ?? string.Empty;
-                            columnIndex++;
-                            // O
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.IsActive ?? false;
-                            columnIndex++;
-                            // P
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AvailableForRental;
-                            columnIndex++;
-                            // Q
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Info ?? String.Empty;
-                            columnIndex++;
-                            // R
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Comment ?? String.Empty;
-                            columnIndex++;
-                            // S
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.FollowUp != null ? item.FollowUp.Value.ToString("dd.MM.yyyy") : String.Empty;
-                            columnIndex++;
-                            //
-                            //item.CalculatedNextVisitDate = item.Next_Visit;
-                            //item.CalculatedLastVisitDate = item.Last_Visit;
 
-                            //item.CalculatedLastVisitDate = item.CalculatedLastVisitDate == null ? item.LastService : item.CalculatedLastVisitDate;
-                            //if (item.CalculatedNextVisitDate == null && item.CalculatedLastVisitDate != null)
-                            //{
-                            //    item.CalculatedNextVisitDate = item.CalculatedLastVisitDate.Value.AddMonths(item.ServiceInterval ?? 0);
-                            //}
+                            if (activeFieldNames.Contains(nameof(Equipment.Status_Id).ToLower()))
+                            {
+                                // N
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Status_Name ?? string.Empty;
+                                columnIndex++;
+                            }
 
-                            //// T
-                            //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedLastVisitDate != null ? item.CalculatedLastVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
-                            //columnIndex++;
-                            //// U
-                            //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CalculatedNextVisitDate != null ? item.CalculatedNextVisitDate.Value.ToString("dd.MM.yyyy") : String.Empty;
-                            //columnIndex++;
 
-                            if (equipmenntAsMachine)
+                            if (activeFieldNames.Contains(nameof(Equipment.IsActive).ToLower()))
+                            {
+                                // O
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.IsActive ?? false;
+                                columnIndex++;
+                            }
+
+
+                            if (activeFieldNames.Contains(nameof(Equipment.AvailableForRental).ToLower()))
+                            {
+                                // P
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AvailableForRental;
+                                columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Info).ToLower()))
+                            {
+                                // Q
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Info ?? String.Empty;
+                                columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Comment).ToLower()))
+                            {
+                                // R
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Comment ?? String.Empty;
+                                columnIndex++;
+                            }
+
+
+                            if (activeFieldNames.Contains(nameof(Equipment.FollowUp).ToLower()))
+                            {
+                                // S
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.FollowUp != null ? item.FollowUp.Value.ToString("dd.MM.yyyy") : String.Empty;
+                                columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Pnr).ToLower()))
                             {
                                 // V
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Pnr;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.CategoryId).ToLower()))
+                            {
                                 // W
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Category_Name ?? String.Empty;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Model_Details).ToLower()))
+                            {
                                 // X
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Model_Details ?? String.Empty;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.EquipmentAreaId).ToLower()))
+                            {
+                                // Y
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentAreaName ?? String.Empty;
+                                columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Location).ToLower()))
+                            {
                                 // Y
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Location ?? String.Empty;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.HourMeter).ToLower()))
+                            {
                                 // Z
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.HourMeter;
                                 columnIndex++;
-                                // AA
-                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Year;
-                                columnIndex++;
-                                // AB
-                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Swl ?? String.Empty;
-                                columnIndex++;
+                            }
 
-                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Responsible_Id;
-                                //columnIndex++;
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Year).ToLower()))
+                            {
+                                // AA
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Year;
+                            columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Swl).ToLower()))
+                            {
+                                // AB
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Swl ?? String.Empty;
+                            columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.DeactivateNotification).ToLower()))
+                            {
                                 // AC
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.DeactivateNotification ?? false;
                                 columnIndex++;
+                            }
+
+                            if (equipmenntAsMachine)
+                            {
+                                //// V
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Pnr;
+                                //columnIndex++;
+                                //// W
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Category_Name ?? String.Empty;
+                                //columnIndex++;
+                                //// X
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Model_Details ?? String.Empty;
+                                //columnIndex++;
+                                //// Y
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentAreaName ?? String.Empty;
+                                //columnIndex++;
+                                //// Y
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Location ?? String.Empty;
+                                //columnIndex++;
+                                //// Z
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.HourMeter;
+                                //columnIndex++;
+                                //// AA
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Year;
+                                //columnIndex++;
+                                //// AB
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Swl ?? String.Empty;
+                                //columnIndex++;
+                                //// AC
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.DeactivateNotification ?? false;
+                                //columnIndex++;
 
                             }
                             else
@@ -684,24 +909,73 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 // AC
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentRefrigerentDetailRow?.HLS;
                                 columnIndex++;
+                                //// AD
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Warrenty_Due != null ? equipmentObj.Warrenty_Due.Value.ToString("dd.MM.yyyy") : String.Empty;
+                                //columnIndex++;
+                                //// AE
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Install_Date != null ? equipmentObj.Install_Date.Value.ToString("dd.MM.yyyy") : String.Empty;
+                                //columnIndex++;
+                                //// AF
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.LeakInterval;
+                                //columnIndex++;
+                                //// AG
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Unit_Placement ?? String.Empty;
+                                //columnIndex++;
+                                //// AH
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.IsServiceAgreement ?? false;
+                                //columnIndex++;
+                                //// AH
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AirVolume_Supply;
+                                //columnIndex++;
+                                //// AI
+                                //worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AirVolume_Deduction;
+                                //columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Warrenty_Due).ToLower()))
+                            {
                                 // AD
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Warrenty_Due != null ? equipmentObj.Warrenty_Due.Value.ToString("dd.MM.yyyy") : String.Empty;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Install_Date).ToLower()))
+                            {
                                 // AE
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Install_Date != null ? equipmentObj.Install_Date.Value.ToString("dd.MM.yyyy") : String.Empty;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.LeakInterval).ToLower()))
+                            {
                                 // AF
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.LeakInterval;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.Unit_Placement).ToLower()))
+                            {
                                 // AG
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.Unit_Placement ?? String.Empty;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.IsServiceAgreement).ToLower()))
+                            {
                                 // AH
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.IsServiceAgreement ?? false;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Supply).ToLower()))
+                            {
                                 // AH
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AirVolume_Supply;
                                 columnIndex++;
+                            }
+
+                            if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Deduction).ToLower()))
+                            {
                                 // AI
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentObj.AirVolume_Deduction;
                                 columnIndex++;
@@ -721,6 +995,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     columnIndex++;
                                 }
                             }
+
+                            // Order rented
+                            string[] orderRentedText = new string[] { item.RentedOrderNumber > 0 ? $"#{item.RentedOrderNumber}" : "", item.RentedOrderCustomerName, item.RentedOrderYourReference };
+                            orderRentedText = orderRentedText.Where(x => !string.IsNullOrEmpty(x)).ToArray();
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = string.Join(" - ", orderRentedText);
+                            columnIndex++;
 
                             if (inspectionTypes != null && inspectionTypes.Any())
                             {
@@ -1164,7 +1444,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var allEquipmentInspectionTypes = await _equipmentInspectionTypesRepository.GetAll();
                 var allInspectionTypes = await _inspectionTypesRepository.GetAll();
 
-                var equipments = await ExtractDataFromXlsx(tenant, filePath, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress, isDefaultInspection);
+                var equipments = await ExtractDataFromXlsx(tenant, filePath, allEquipmentDetails, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress, isDefaultInspection);
 
                 await importEquipments(tenant, equipments, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes, equipmenntAsMachine, hasFacilityAddress);
 
@@ -1200,6 +1480,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var equipmentsWithIds = equipments.Where(x => x.Id > 0);
             var equipmentsWithNoIds = equipments.Where(x => x.Id == 0);
 
+            List<int> addedOrUpdatedEquipmentIds = new List<int>();
             if (equipmentsWithIds != null && equipmentsWithIds.Any())
             {
                 var equipmentsGroupById = equipments.GroupBy(x => x.Id);
@@ -1210,7 +1491,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                     var item = items.FirstOrDefault();
 
-                    await constructEquipmentList(tenant, existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
+                    var newEquipmentObj = await constructEquipmentList(tenant, existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
+                    if(newEquipmentObj != null && newEquipmentObj.Id != 0)
+                    {
+                        addedOrUpdatedEquipmentIds.Add(newEquipmentObj.Id);
+                    }
                 }
             }
 
@@ -1219,12 +1504,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 foreach (var item in equipmentsWithNoIds)
                 {
                     var items = new List<EquipmentWithRefrigerentDetail>() { item };
-                    await constructEquipmentList(tenant, existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
+                    var newEquipmentObj = await constructEquipmentList(tenant, existingObjs, item, items, equipmenntAsMachine, allEquipmentDetails, allEquipmentDetailTypes, allEquipmentInspectionTypes, allInspectionTypes);
+                    if (newEquipmentObj != null && newEquipmentObj.Id != 0)
+                    {
+                        addedOrUpdatedEquipmentIds.Add(newEquipmentObj.Id);
+                    }
                 }
+            }
+
+            if(addedOrUpdatedEquipmentIds != null && addedOrUpdatedEquipmentIds.Count > 0)
+            {
+                await Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(tenant.DBName, addedOrUpdatedEquipmentIds);
+
+                //sync to erp
+                await SyncEquipmentsToErp(tenant.DBName, addedOrUpdatedEquipmentIds);
             }
         }
 
-        private async Task constructEquipmentList(
+        private async Task<Equipment> constructEquipmentList(
             Tenant tenant,
             IEnumerable<Equipment> existingObjs,
             EquipmentWithRefrigerentDetail item,
@@ -1267,37 +1564,40 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             existingObj.Comment = item.Comment;
             existingObj.FollowUp = item.FollowUp;
             existingObj.CalculatedNextVisitDate = item.CalculatedNextVisitDate;
-            if (equipmenntAsMachine)
-            {
-                existingObj.Pnr = item.Pnr;
-                existingObj.CategoryId = item.CategoryId;
-                existingObj.Model_Details = item.Model_Details;
-                existingObj.Location = item.Location;
-                existingObj.HourMeter = item.HourMeter;
-                existingObj.Year = item.Year;
-                existingObj.Swl = item.Swl;
-                existingObj.DeactivateNotification = item.DeactivateNotification;
-            }
-            else
-            {
-                existingObj.Warrenty_Due = item.Warrenty_Due;
-                existingObj.Install_Date = item.Install_Date;
-                existingObj.LeakInterval = item.LeakInterval;
-                existingObj.Unit_Placement = item.Unit_Placement;
-                existingObj.IsServiceAgreement = item.IsServiceAgreement;
-                existingObj.AirVolume_Supply = item.AirVolume_Supply;
-                existingObj.AirVolume_Deduction = item.AirVolume_Deduction;
-            }
+
+            existingObj.Pnr = item.Pnr;
+            existingObj.CategoryId = item.CategoryId;
+            existingObj.Model_Details = item.Model_Details;
+            existingObj.EquipmentAreaId = item.EquipmentAreaId;
+            existingObj.Location = item.Location;
+            existingObj.HourMeter = item.HourMeter;
+            existingObj.Year = item.Year;
+            existingObj.Swl = item.Swl;
+            existingObj.DeactivateNotification = item.DeactivateNotification;
+
+            existingObj.Warrenty_Due = item.Warrenty_Due;
+            existingObj.Install_Date = item.Install_Date;
+            existingObj.LeakInterval = item.LeakInterval;
+            existingObj.Unit_Placement = item.Unit_Placement;
+            existingObj.IsServiceAgreement = item.IsServiceAgreement;
+            existingObj.AirVolume_Supply = item.AirVolume_Supply;
+            existingObj.AirVolume_Deduction = item.AirVolume_Deduction;
+            //if (equipmenntAsMachine)
+            //{
+            //}
+            //else
+            //{
+            //}
 
 
             if (existingObj.Id == 0)
             {
                 existingObj.IsActive = true;
-                existingObj = await _equipmentRepository.Add(existingObj);
+                existingObj = await _equipmentRepository.Add(existingObj, true);
             }
             else
             {
-                existingObj = await _equipmentRepository.Update(existingObj);
+                existingObj = await _equipmentRepository.Update(existingObj, true);
             }
 
             if (item.DetailVales != null && item.DetailVales.Any())
@@ -1454,16 +1754,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     }
                 }
 
-                await _equipmentRefrigerentDetailRepository.DeleteMultiple(x => x.EquipmentId == existingObj.Id);
-                await _equipmentRefrigerentDetailRepository.AddMultiple(newRefrigerentDetails);
+                await _equipmentRefrigerentDetailRepository.DeleteMultiple(x => x.EquipmentId == existingObj.Id, true);
+                await _equipmentRefrigerentDetailRepository.AddMultiple(newRefrigerentDetails, true);
 
             }
+
+            return existingObj;
         }
 
         private async Task<List<EquipmentWithRefrigerentDetail>> ExtractDataFromXlsx(Tenant tenant, string filePath,
             IEnumerable<EquipmentDetail> allEquipmentDetails,
-            IEnumerable<EquipmentDetailType> allEquipmentDetailTypes,
-            IEnumerable<EquipmentInspectionDetail> allEquipmentInspectionTypes,
             IEnumerable<InspectionControlType> allInspectionTypes,
             bool equipmenntAsMachine,
             bool hasFacilityAddress,
@@ -1491,8 +1791,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<Refrigerant> _refrigerantRepository = new DBRepository<Refrigerant>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             IDBRepository<EquipmentCategory> _equipmentCategoriesRepository = new DBRepository<EquipmentCategory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<EquipmentArea> _equipmentAreaRepository = new DBRepository<EquipmentArea>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             IDBRepository<EquipmentOwnStatusList> _equipmentOwnStatusRepository = new DBRepository<EquipmentOwnStatusList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            IDBRepository<FieldCustomization> _fieldCustomizationRepository = new DBRepository<FieldCustomization>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var equipmentFields = await _fieldCustomizationRepository.GetMultiple(x => x.Module == nameof(Equipment).ToLower() && x.Type == "field");
+            var activeFieldNames = equipmentFields.Select(x => x.FieldName.ToLower());
 
 
             List<EquipmentWithRefrigerentDetail> models = new List<EquipmentWithRefrigerentDetail>();
@@ -1516,6 +1822,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 var allRefrigerants = await _refrigerantRepository.GetAll();
                 var allEquipmentCategories = await _equipmentCategoriesRepository.GetAll();
+                var allEquipmentAreas = await _equipmentAreaRepository.GetAll();
 
                 var allStatus = await _equipmentOwnStatusRepository.GetAll();
 
@@ -1618,7 +1925,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     IsActive = true
                                 };
 
-                                fabricateObj = await _equipmentFabricateRepository.Add(fabricateObj);
+                                fabricateObj = await _equipmentFabricateRepository.Add(fabricateObj, true);
 
                                 allEquipmentFabricatesList.Add(fabricateObj);
                             }
@@ -1648,7 +1955,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     modelObj.FabricateId = model.Fabricate_Id;
                                 }
 
-                                modelObj = await _equipmentModelRepository.Add(modelObj);
+                                modelObj = await _equipmentModelRepository.Add(modelObj, true);
 
                                 allEquipmentModelsList.Add(modelObj);
                             }
@@ -1673,7 +1980,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     model.ServiceInterval = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
 
-                    // N
+
+
+                    if (activeFieldNames.Contains(nameof(Equipment.Status_Id).ToLower()))
                     {
                         // Status
                         var statusName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
@@ -1685,76 +1994,121 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         columnIndex++;
                     }
 
-                    // O
-                    model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    columnIndex++;
 
-                    // P
-                    model.AvailableForRental = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    columnIndex++;
+                    if (activeFieldNames.Contains(nameof(Equipment.IsActive).ToLower()))
+                    {
+                        // O
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+                    }
 
-                    // Q
-                    model.Info = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                    columnIndex++;
 
-                    // R
-                    model.Comment = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                    columnIndex++;
+                    if (activeFieldNames.Contains(nameof(Equipment.AvailableForRental).ToLower()))
+                    {
+                        // P
+                        model.AvailableForRental = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+                    }
 
-                    // S
+                    if (activeFieldNames.Contains(nameof(Equipment.Info).ToLower()))
+                    {
+                        // Q
+                        model.Info = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+
+                    if (activeFieldNames.Contains(nameof(Equipment.Comment).ToLower()))
+                    {
+                        // R
+                        model.Comment = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+
+
+                    if (activeFieldNames.Contains(nameof(Equipment.FollowUp).ToLower()))
+                    {
+                         // S
                     model.FollowUp = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                     columnIndex++;
+                    }
 
-                    //// T
-                    //model.CalculatedLastVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    //columnIndex++;
-
-                    //// U
-                    //model.CalculatedNextVisitDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
-                    //columnIndex++;
-
-                    if (equipmenntAsMachine)
+                    if (activeFieldNames.Contains(nameof(Equipment.Pnr).ToLower()))
                     {
                         // V
                         model.Pnr = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
-                        // W
+                    if (activeFieldNames.Contains(nameof(Equipment.CategoryId).ToLower()))
+                    {
+                        // Category_Id
+                        var categoryName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(categoryName))
                         {
-                            // Category_Id
-                            var categoryName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            if (!string.IsNullOrEmpty(categoryName))
-                            {
-                                var categoryObj = allEquipmentCategories.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == categoryName.ToLower());
-                                model.CategoryId = categoryObj?.Id;
-                            }
-                            columnIndex++;
+                            var categoryObj = allEquipmentCategories.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == categoryName.ToLower());
+                            model.CategoryId = categoryObj?.Id;
                         }
+                        columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.Model_Details).ToLower()))
+                    {
                         // X
                         model.Model_Details = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.EquipmentAreaId).ToLower()))
+                    {
+                        // Category_Id
+                        var areaName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        if (!string.IsNullOrEmpty(areaName))
+                        {
+                            var areaObj = allEquipmentAreas.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == areaName.ToLower());
+                            model.EquipmentAreaId = areaObj?.Id;
+                        }
+                        columnIndex++;
+                    }
+
+                    if (activeFieldNames.Contains(nameof(Equipment.Location).ToLower()))
+                    {
                         // Y
                         model.Location = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.HourMeter).ToLower()))
+                    {
                         // Z
                         model.HourMeter = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
+
+                    if (activeFieldNames.Contains(nameof(Equipment.Year).ToLower()))
+                    {
                         // AA
                         model.Year = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.Swl).ToLower()))
+                    {
                         // AB
                         model.Swl = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.DeactivateNotification).ToLower()))
+                    {
                         // AC
                         model.DeactivateNotification = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
+                    if (equipmenntAsMachine)
+                    {
+                       //
                     }
                     else
                     {
@@ -1797,31 +2151,52 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         // AC
                         model.HLS = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.Warrenty_Due).ToLower()))
+                    {
                         // AD
                         model.Warrenty_Due = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.Install_Date).ToLower()))
+                    {
                         // AE
                         model.Install_Date = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.LeakInterval).ToLower()))
+                    {
                         // AF
                         model.LeakInterval = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.Unit_Placement).ToLower()))
+                    {
                         // AG
                         model.Unit_Placement = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.IsServiceAgreement).ToLower()))
+                    {
                         // AH
                         model.IsServiceAgreement = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Supply).ToLower()))
+                    {
                         // AH
                         model.AirVolume_Supply = CommonHelper.ParseStringToLong(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
+                    }
 
+                    if (activeFieldNames.Contains(nameof(Equipment.AirVolume_Deduction).ToLower()))
+                    {
                         // AI
                         model.AirVolume_Deduction = CommonHelper.ParseStringToLong(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
@@ -1883,428 +2258,310 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return models;
         }
 
-        private async Task<ProductSupplier> saveWithMainSupplierForProduct(
-            IDBRepository<Product> _productRepository,
-            IDBRepository<GrossMargin> _grossMarginRepository,
-            IDBRepository<ProductSupplier> _productSupplierRepository,
-            IProductPriceHistoryServices productPriceHistoryServices,
-            int userId,
-            List<ProductSupplier> allProductSuppliers,
-            ProductSupplier supplier, ProductSupplier existingSupplier, List<Currency> currencyHistories,
-            bool canDoThePricesUpdateNow,
-            DateTime? priceValidFrom,
-            bool fromProductExcel = false)
+        /// <summary>
+        /// Method to import all change log for all/passed equipments, and update equipment view table
+        /// </summary>
+        /// <param name="dbName">The recipient's email address.</param>
+        /// <param name="equipmentIds">Pass the list of equipment ids for which you want to update the view table, IF None passed, then ALL equipment will be considered</param>
+        public async Task Hangfire_InsertChangeLogAndRunProcedureToUpdateEquipmentPaginationView(string dbName, List<int> equipmentIds)
         {
-
-            ProductSupplier productSupplier = new ProductSupplier();
-            productSupplier.IsMain = supplier.IsMain;
-            productSupplier.ArticleNumber = !string.IsNullOrEmpty(supplier.ArticleNumber) ? supplier.ArticleNumber : existingSupplier.ArticleNumber;
-            productSupplier.ArticleName = !string.IsNullOrEmpty(supplier.ArticleName) ? supplier.ArticleName : existingSupplier.ArticleName;
-            productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount ?? 0;
-            productSupplier.ShipmentAddon = (supplier.ShipmentAddon != null && supplier.ShipmentAddon != 0) ? supplier.ShipmentAddon : existingSupplier.ShipmentAddon ?? 0;
-            productSupplier.Other = (supplier.Other != null && supplier.Other != 0) ? supplier.Other : existingSupplier.Other ?? 0;
-            productSupplier.AlternativeProductNumber_1 = supplier.AlternativeProductNumber_1;
-            productSupplier.AlternativeProductNumber_2 = supplier.AlternativeProductNumber_2;
-
-            if (priceValidFrom == null)
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
             {
-                priceValidFrom = DateTime.Now;
+                return;
             }
 
-            var getRealCurrency = currencyHistories.Where(x => x.CurrencyId == supplier.CurrencyId).OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= priceValidFrom.Value.Date);
+            IDBRepository<Equipment> _equipmentRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ChangeLog> _changeLogRepository = new DBRepository<ChangeLog>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBProcedureRepository _dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
 
-            productSupplier.CurrencyId = getRealCurrency != null ? getRealCurrency.CurrencyId : existingSupplier.CurrencyId;
-            // (supplier.CurrencyId != null && supplier.CurrencyId != 0) ? supplier.CurrencyId : existingSupplier.CurrencyId;
-
-            productSupplier.SupplierId = supplier.SupplierId != 0 ? supplier.SupplierId : existingSupplier.SupplierId;
-            productSupplier.ProductId = (supplier.ProductId != null && supplier.ProductId != 0) ? supplier.ProductId : existingSupplier.ProductId;
-            productSupplier.UnitId = (supplier.UnitId != null && supplier.UnitId != 0) ? supplier.UnitId : existingSupplier.UnitId;
-
-            if (fromProductExcel)
+            if(equipmentIds == null || equipmentIds.Count == 0)
             {
-                if (canDoThePricesUpdateNow)
+                var allEqs = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModel>();
+                if(allEqs != null)
                 {
-                    // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
-                    productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
-                    productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.Discounted != 0
-
-                    if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
-                    {
-                        decimal supplierPrice = productSupplier.SupplierPrice ?? 0;
-                        decimal supplierDiscount = productSupplier.SupplierDiscount ?? 0;
-                        var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                        productSupplier.Discounted = Math.Round(calculatedDiscount, 2, MidpointRounding.AwayFromZero);
-                    }
-
-                    if (supplier.RealCost != null && supplier.RealCost != 0)
-                    {
-                        productSupplier.RealCost = supplier.RealCost;
-                    }
-                    else
-                    {
-                        decimal discounted = productSupplier.Discounted ?? 0;
-                        decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                        decimal other = productSupplier.Other ?? 0;
-                        var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
-                        productSupplier.RealCost = total;
-                    }
-                    if (supplier.RealCostNOK != null && supplier.RealCostNOK != 0)
-                    {
-                        productSupplier.RealCostNOK = supplier.RealCostNOK;
-                    }
-                    else
-                    {
-                        decimal getExchangeRate = 0;
-                        //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
-                        //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
-                        if (getRealCurrency != null)
-                        {
-                            getExchangeRate = getRealCurrency.ExchangeRate;
-                        }
-                        decimal realCost = productSupplier.RealCost ?? 0;
-                        productSupplier.RealCostNOK = realCost * getExchangeRate;
-                    }
+                    equipmentIds = allEqs.Select(x =>x.Id).ToList();
                 }
             }
-            else
+
+            if(equipmentIds != null && equipmentIds.Count > 0)
             {
-                // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
-                productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
-                productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.Discounted != 0
-
-                decimal discounted = productSupplier.Discounted ?? 0;
-                decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                decimal other = productSupplier.Other ?? 0;
-                var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
-                productSupplier.RealCost = total;
-                // calculate exchange rate
-                decimal getExchangeRate = 0;
-                //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
-                //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
-                if (getRealCurrency != null)
+                foreach (var equipmentId in equipmentIds)
                 {
-                    getExchangeRate = getRealCurrency.ExchangeRate;
-                }
-                productSupplier.RealCostNOK = productSupplier.RealCost * getExchangeRate;
-            }
-            var existingObj = allProductSuppliers.FirstOrDefault(x => x.ProductId == productSupplier.ProductId && x.SupplierId == productSupplier.SupplierId);
-            if (existingObj == null)
-            {
-                productSupplier = await _productSupplierRepository.Add(productSupplier);
-                allProductSuppliers.Add(productSupplier);
-
-                if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId, allProductSuppliers, productSupplier);
-
-            }
-            else
-            {
-                productSupplier.Id = existingObj.Id;
-                productSupplier = await _productSupplierRepository.Update(productSupplier);
-
-                if (productSupplier.IsMain) await updateMainSupplierItem(_productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId, allProductSuppliers, productSupplier);
-
-            }
-
-            if (productSupplier != null && !canDoThePricesUpdateNow)//if the prices were not updated, then do the calculation and return it so it will be added in the history table
-            {
-                // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
-                productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
-                productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.SupplierPrice != 0
-
-                if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
-                {
-                    decimal supplierPrice = productSupplier.SupplierPrice ?? 0;
-                    decimal supplierDiscount = productSupplier.SupplierDiscount ?? 0;
-                    var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                    productSupplier.Discounted = Math.Round(calculatedDiscount, 2, MidpointRounding.AwayFromZero);
+                    ChangeLog changeLog = new ChangeLog();
+                    changeLog.PrimaryKeyValue = equipmentId;
+                    changeLog.TableName = "Equipment";
+                    changeLog.OperationType = 'U';
+                    changeLog.ChangeTimestamp = DateTime.Now;
+                    changeLog.Processed = false;
+                    changeLog.Purpose = "equipment_pagination";
+                    await _changeLogRepository.Add(changeLog);
                 }
 
-                if (supplier.RealCost != null && supplier.RealCost != 0)
-                {
-                    productSupplier.RealCost = supplier.RealCost;
-                }
-                else
-                {
-                    decimal discounted = productSupplier.Discounted ?? 0;
-                    decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                    decimal other = productSupplier.Other ?? 0;
-                    var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
-                    productSupplier.RealCost = total;
-                }
-                if (supplier.RealCostNOK != null && supplier.RealCostNOK != 0)
-                {
-                    productSupplier.RealCostNOK = supplier.RealCostNOK;
-                }
-                else
-                {
-                    decimal getExchangeRate = 0;
-                    //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
-                    //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
-                    if (getRealCurrency != null)
-                    {
-                        getExchangeRate = getRealCurrency.ExchangeRate;
-                    }
-                    decimal realCost = productSupplier.RealCost ?? 0;
-                    productSupplier.RealCostNOK = realCost * getExchangeRate;
-                }
-            }
-            return productSupplier;
-        }
-
-        private async Task updateMainSupplierItem(IDBRepository<Product> _productRepository,
-            IDBRepository<GrossMargin> _grossMarginRepository,
-            IDBRepository<ProductSupplier> _productSupplierRepository,
-            IProductPriceHistoryServices productPriceHistoryServices, int userId,
-            List<ProductSupplier> allProductSuppliers, ProductSupplier obj)
-        {
-            if (obj.IsMain)
-            {
-                var getProduct = await _productRepository.GetSingle(x => x.Id == obj.ProductId && !x.IsPackage);
-                if (getProduct != null && getProduct.Group_Id != null)
-                {
-                    var oldObject = CommonHelper.Clone<Product>(getProduct);
-
-                    var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id
-                                        && x.Supplier_Id == obj.SupplierId);
-                    if (grossMarginObj != null)
-                    {
-                        getProduct.GrosMargin = grossMarginObj.Gross_Margin;
-                    }
-                    else
-                    {
-                        getProduct.GrosMargin = getProduct.GrosMargin ?? null;
-                    }
-                    getProduct.CostPrice = obj.RealCostNOK;
-                    var salesPrice = obj.RealCostNOK;
-
-                    if (getProduct.GrosMargin != null)
-                    {
-                        getProduct.SalesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);
-                    }
-                    else getProduct.SalesPrice = salesPrice;
-                    getProduct = await _productRepository.Update(getProduct);
-
-                    //need to update the price history
-                    await productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT, userId);
-                }
-
-                var allRecords = allProductSuppliers.Where(x => x.IsMain && x.ProductId == obj.ProductId);
-                foreach (var item in allRecords)
-                {
-                    if (item.Id != obj.Id)
-                    {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(item.IsMain).ToLower(), false);
-                        await _productSupplierRepository.Update(item, param);
-                    }
-                }
+                await _dBProcedureRepository.UpdateEquipmentPaginationView();
             }
         }
 
-        private async Task<int> getDefaultUnit(IDBRepository<ProductUnit> _productUnitRepository)
-        {
-            int id = 0;
-            var defaultObj = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-            if (defaultObj == null)
-            {
-                defaultObj = await _productUnitRepository.GetSingle(x => x.Id != 0);
-            }
-            if (defaultObj != null)
-            {
-                id = defaultObj.Id;
-            }
-            return id;
-        }
 
-        private async Task importSuppliers(Tenant tenant, int userId, List<ProductSupplier> productSuppliers)
+        #region Equipment_ERP_Syncing
+        [AutomaticRetry(Attempts = 0)]
+        public async Task BulkSyncAllEquipmentToErp(string dbName)
         {
-            IDBRepository<Product> _productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<GrossMargin> _grossMarginRepository = new DBRepository<GrossMargin>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<ProductSupplier> _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<ProductUnit> _productUnitsRepository = new DBRepository<ProductUnit>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<ProductPriceHistory> _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IProductPriceHistoryServices productPriceHistoryServices = new ProductPriceHistoryServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-
-            var currencyHistories = await _currencyManipulations.GetAll();
-            var existingProductSuppliers = await _productSupplierRepository.GetAll();
-            foreach (var supplier in productSuppliers)
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
             {
-                var existingObj = existingProductSuppliers.FirstOrDefault(x => x.Id == supplier.Id);
-                if (existingObj == null)
-                {
-                    existingObj = new ProductSupplier();
-                }
-                await saveWithMainSupplierForProduct(
-                    _productRepository, _grossMarginRepository, _productSupplierRepository, productPriceHistoryServices, userId,
-                    existingProductSuppliers.ToList(), supplier, existingObj, currencyHistories.ToList(), true, DateTime.Now, fromProductExcel: false);
+                return;
+            }
+            IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var allEquipments = await _equipmentsRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => !string.IsNullOrEmpty(x.Barcode) 
+                                                                                                                            && (x.SensorId == null || !string.IsNullOrEmpty(x.IntegrationErrorMessage)));
+            var allEquipmentIds = allEquipments.Where(x => !string.IsNullOrEmpty(x.Barcode) && x.Barcode.Length == 7).Select(x => x.Id).ToList();
+            // Process 10 items at a time
+            int chunkSize = 10;
+            for (int i = 0; i < allEquipmentIds.Count; i += chunkSize)
+            {
+                // Get the current chunk
+                var currentIds = allEquipmentIds.GetRange(i, Math.Min(chunkSize, allEquipmentIds.Count - i));
+
+                await SyncEquipmentsToErp(dbName, currentIds);
+
+                Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
             }
         }
 
-        private async Task<List<ProductSupplier>> ExtractDataFromXlsxForSupplier(Tenant tenant, string filePath)
+        public async Task SyncEquipmentsToErp(string dbName, List<int> equipment_ids)
         {
-            IDBRepository<Currency> _currencyManipulations = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-            var allCurrencyNames = await _currencyNamesRepository.GetAll();
-            var allCurrencyList = await _currencyManipulations.GetAll();
-            List<ProductSupplier> suppliers = new List<ProductSupplier>();
-            FileInfo file = new FileInfo(filePath);
-            using (ExcelPackage package = new ExcelPackage(file))
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
             {
-                _logger.LogInfo("Sheets Count =" + package.Workbook.Worksheets.Count);
-                var workSheet = package.Workbook.Worksheets[0];
-                var cells = workSheet.Cells;
-                bool read = true;
-                int row = 1;//start from the 2nd row
-                while (read)
+                return;
+            }
+
+            IDBRepository<EnabledIntegration> _enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var _enabledIntegration = await _enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+            if(_enabledIntegration != null && !string.IsNullOrEmpty(_enabledIntegration.Integrations))
+            {
+                var integrations = JsonConvert.DeserializeObject<List<string>>(_enabledIntegration.Integrations);
+
+                //20-12-2024 - COMMENTING THIS OUT UNTIL KENT CONFIRMS
+
+
+                if (integrations.Contains(Integrations.VISMA_BUSINESS))
                 {
-                    row++;
-                    var productId = cells[$"B{row}"].Text;
-                    var product = productId;
-                    int supParsedValue = 0;
-                    int supProductId = 0;
-                    if (int.TryParse(product, out supParsedValue))
+                    if (equipment_ids != null && equipment_ids.Count == 0)
                     {
-                        supProductId = supParsedValue;
-                    }
-                    if (supProductId != 0)
-                    {
-                        ProductSupplier model = new ProductSupplier();
-                        //Id
-                        var recordId = cells[$"A{row}"].Text;
-                        var supValue = recordId;
-                        int paresedValue = 0;
-                        if (int.TryParse(supValue, out paresedValue))
+                        if (equipment_ids.Count == 1)
                         {
-                            model.Id = paresedValue;
-                        }
-                        {
-                            //ProductId
-                            model.ProductId = supProductId;
-                        }
-                        {
-                            //SupplierId
-                            var supplierId = cells[$"C{row}"].Text;
-                            var supplierIdValue = supplierId;
-                            int supParsedId = 0;
-                            if (int.TryParse(supplierIdValue, out supParsedId))
+                            //if it is just 1 record, do it directly
+                            IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            VismaBusinessServices vismaBusinessServices = new VismaBusinessServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+
+                            int equipmentId = equipment_ids.FirstOrDefault();
+                            var equipment = await _equipmentsRepository.GetById(equipmentId);
+                            if (equipment != null)
                             {
-                                model.SupplierId = supParsedId;
-                            }
-                        }
-                        {
-                            //ArticleNumber
-                            var value = cells[$"D{row}"].Text;
-                            model.ArticleNumber = value;
-                        }
-                        {
-                            //ArticleName
-                            var value = cells[$"E{row}"].Text;
-                            model.ArticleName = value;
-                        }
-                        {
-                            //SupplierPrice
-                            var value = cells[$"F{row}"].Text;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
-                            }
-                        }
-                        {
-                            //SupplierDiscount
-                            var value = cells[$"G{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.SupplierDiscount = parsedValue;
-                            }
-                        }
-                        {
-                            //Discounted
-                            var value = cells[$"H{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Discounted = parsedValue;
-                            }
-                        }
-                        {
-                            //ShipmentAddon
-                            var value = cells[$"I{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.ShipmentAddon = parsedValue;
-                            }
-                        }
-                        {
-                            //Other
-                            var value = cells[$"J{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (value.Contains(","))
-                            {
-                                value = value.Replace(",", ".");
-                            }
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Other = parsedValue;
-                            }
-                        }
-                        {
-                            //CurrencyId
-                            var value = cells[$"K{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
-                            {
-                                //get the currency Id from currency name
-                                var currencyObjs = allCurrencyNames.Where(x => x.Name != null && x.Name.ToLower() == value.ToLower());
-                                if (currencyObjs != null && currencyObjs.Count() > 0)
+                                string equipmentNameFromModel = string.Empty;
+                                if (equipment.Model_Id != null && equipment.Model_Id != 0)
                                 {
-                                    var currencyNameIds = currencyObjs.Select(x => x.Id);
-                                    model.CurrencyId = currencyNameIds.FirstOrDefault();
+                                    var equipmentModel = await _equipmentModelsRepository.GetSingle(x => x.Id == equipment.Model_Id);
+                                    if (equipmentModel != null)
+                                    {
+                                        equipmentNameFromModel = equipmentModel.Name;
+                                    }
+                                }
+
+                                if (string.IsNullOrEmpty(equipmentNameFromModel))
+                                {
+                                    equipmentNameFromModel = equipment.Model_Details;
+                                }
+                                try
+                                {
+                                    await vismaBusinessServices.Sync_EquipmentSerialNumberOn_Orgnum7(equipment.Serial_Number, equipmentNameFromModel, true);
+                                }
+                                catch (Exception ex)
+                                {
+                                    equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                                    await _equipmentsRepository.Update(equipment);
+                                    throw;
                                 }
                             }
                         }
+                        else
                         {
-                            var isMain = cells[$"L{row}"].Text;
-                            var mainValue = false;
-                            if (string.IsNullOrEmpty(isMain)) mainValue = false;
-                            else
-                            {
-                                if (isMain == "0") mainValue = false;
-                                else if (isMain == "1") mainValue = true;
-                                else if (isMain == "True") mainValue = true;
-                                else if (isMain == "False") mainValue = false;
-                            }
-                            model.IsMain = mainValue;
+                            //if multiple, then run it under hangfire
+                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToVismaBusiness(dbName, equipment_ids));
                         }
-                        suppliers.Add(model);
                     }
-                    else
+                }
+
+                //DigiQuip
+                if (integrations.Contains(Integrations.DIGIQUIP))
+                {
+                    if(equipment_ids != null && equipment_ids.Count > 0)
                     {
-                        read = false;
+                        if(equipment_ids.Count == 1)
+                        {
+                            DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices);
+                            IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                            IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                            int equipmentId = equipment_ids.FirstOrDefault();
+                            var equipment = await _equipmentsRepository.GetById(equipmentId);
+                            if (equipment != null)
+                            {
+                                EquipmentModel equipmentModel = null;
+                                if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                                {
+                                    equipmentModel = await _equipmentModelsRepository.GetById((int)equipment.Model_Id);
+                                }
+
+                                EquipmentFabricate fabricateModel = null;
+                                if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
+                                {
+                                    fabricateModel = await _equipmentFabricatesRepository.GetById((int)equipment.Fabricate_Id);
+                                }
+                                try
+                                {
+                                    await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                                }
+                                catch (Exception ex)
+                                {
+                                    equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                                    await _equipmentsRepository.Update(equipment);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            //if multiple, then run it under hangfire
+                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToDigiQuip(dbName, equipment_ids));
+                        }
                     }
                 }
             }
-            return suppliers;
         }
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task Hangfire_SyncEquipmentsToDigiQuip(string dbName, List<int> equipment_ids)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            if (equipment_ids != null && equipment_ids.Count > 0)
+            {
+                IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentFabricate> _equipmentFabricatesRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                var allEquipments = await _equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                var allModels = await _equipmentModelsRepository.GetAll();
+                var allFabricates = await _equipmentFabricatesRepository.GetAll();
+
+                if (allEquipments.Any())
+                {
+                    DigiQuipServices digiQuipServices = new DigiQuipServices(_configuration, _digiQuipAppSettings, _connectionStringProvider, _backgroundActionsManager, _logger, _mapper, tenant, _secondarySharePointGraphServices);
+
+                    int count = 0;
+                    foreach (var equipment in allEquipments)
+                    {
+                        try
+                        {
+                            EquipmentModel equipmentModel = null;
+                            if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                            {
+                                equipmentModel =  allModels.FirstOrDefault(x => x.Id == (int)equipment.Model_Id);
+                            }
+                            EquipmentFabricate fabricateModel = null;
+                            if (equipment.Fabricate_Id != null && equipment.Fabricate_Id != 0)
+                            {
+                                fabricateModel = allFabricates.FirstOrDefault(x => x.Id == (int)equipment.Fabricate_Id);
+                            }
+
+                            await digiQuipServices.SyncEquipment(tenant.Domain, equipment, equipmentModel, fabricateModel);
+                            count++;
+                        }
+                        catch (Exception ex)
+                        {
+                            equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                            await _equipmentsRepository.Update(equipment);
+                        }
+                        if (count % 3 == 0)
+                        {
+                            Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
+                        }
+                    }
+                }
+            }
+        }
+
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task Hangfire_SyncEquipmentsToVismaBusiness(string dbName, List<int> equipment_ids)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            if(equipment_ids != null && equipment_ids.Count > 0)
+            {
+                IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<EquipmentModel> _equipmentModelsRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                var allEquipments = await _equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+                var allModels = await _equipmentModelsRepository.GetAll();
+
+                if(allEquipments.Any())
+                {
+                    VismaBusinessServices vismaBusinessServices = new VismaBusinessServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+                    var existingVismaEqList = await vismaBusinessServices.GetAllOrgUnit7Values();
+
+                    foreach (var equipment in allEquipments)
+                    {
+                        try
+                        {
+                            string equipmentNameFromModel = string.Empty;
+                            if (equipment.Model_Id != null && equipment.Model_Id != 0)
+                            {
+                                var equipmentModel = allModels.FirstOrDefault(x => x.Id == equipment.Model_Id);
+                                if (equipmentModel != null)
+                                {
+                                    equipmentNameFromModel = equipmentModel.Name;
+                                }
+                            }
+
+                            if (string.IsNullOrEmpty(equipmentNameFromModel))
+                            {
+                                equipmentNameFromModel = equipment.Model_Details;
+                            }
+
+                            if (!string.IsNullOrEmpty(equipment.Serial_Number) && !string.IsNullOrEmpty(equipmentNameFromModel))
+                            {
+                                if (existingVismaEqList.Any(x => x.id == equipment.Serial_Number))
+                                {
+                                    continue;
+                                }
+
+                                await vismaBusinessServices.Sync_EquipmentSerialNumberOn_Orgnum7(equipment.Serial_Number, equipmentNameFromModel, false);
+                            }
+                        }
+                        catch(Exception ex)
+                        {
+                            equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                            await _equipmentsRepository.Update(equipment);
+                        }
+                    }
+                }
+            }
+        }
+
+
+        #endregion
     }
 }

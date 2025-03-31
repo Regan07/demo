@@ -14,6 +14,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -51,6 +52,8 @@ namespace Avalia.Urdal.API.Services
         public OrderFromMailParserServices(IConfiguration configuration, 
                                         IConnectionStringProvider connectionStringProvider,
                                         IDBBackgroundActionsManager backgroundActionsManager, 
+                                        ILoggerManager logger, 
+                                        IShopifyHelperServices shopifyHelperServices, 
                                         Tenant tenant, 
                                         string tenantDomain,
                                         IOrderOverviewServices orderOverViewService)
@@ -80,7 +83,7 @@ namespace Avalia.Urdal.API.Services
             _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _currencyListRepository = new DBRepository<CurrencyList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+            _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, _connectionStringProvider, _backgroundActionsManager, logger, shopifyHelperServices, tenant);
             _currencyServices = new CurrencyServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
             _orderOverViewService = orderOverViewService;
         }
@@ -212,7 +215,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<bool> AddOrUpdateBulkProducts(List<ProductsOnBulkSave> products)
+        public async Task<bool> AddOrUpdateBulkProducts(Tenant tenant, List<ProductsOnBulkSave> products)
         {
 
             IEnumerable<int?> productPcKasseIds = products.Where(x => x.Product != null).Select(x => x.Product.PcKasse_Id);
@@ -293,7 +296,7 @@ namespace Avalia.Urdal.API.Services
                         productObj.Group_Id = pcKasseProduct.Group_Id;
                         var updatedObj = await _productRepository.Update(productObj);
                         // update price history as well
-                        await _productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldProduct, updatedObj, "by_pckasse", 0);
+                        await _productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, oldProduct, updatedObj, "by_pckasse", 0);
                     }
                     else
                     {
@@ -472,7 +475,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         var newOrder = new Order();
                         // add new order!
-                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers);
+                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _tenantDomain);
                         newOrder.CustomerId = pcKasseOrder.Order.CustomerId;
                         newOrder.StartDate = pcKasseOrder.Order.StartDate;
                         newOrder.EndDate = pcKasseOrder.Order.EndDate;
@@ -598,7 +601,7 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        await _orderOverViewService.AddOrUpdateFromProduct(orderProducts);
+                        await _orderOverViewService.AddOrUpdateFromProduct(orderProducts, null);
                     }
                 }
             }
@@ -639,7 +642,7 @@ namespace Avalia.Urdal.API.Services
 
             var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
-            obj.Number = OrderHelper.GetNextOrderNumber(orders);
+            obj.Number = OrderHelper.GetNextOrderNumber(orders, _tenantDomain);
 
             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
             if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
@@ -689,7 +692,7 @@ namespace Avalia.Urdal.API.Services
 
                     orderProductsList.Add(orderProduct);
                 }
-                return await _orderOverViewService.AddOrUpdateFromProduct(orderProductsList);
+                return await _orderOverViewService.AddOrUpdateFromProduct(orderProductsList, null);
             } else
             {
                 return new List<OrderOverview>();

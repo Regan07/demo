@@ -197,9 +197,13 @@ namespace Avalia.Urdal.API.Services
                         if (supplierInvoices != null && supplierInvoices.Count() > 0)
                         {
                             var supplierInvoice = supplierInvoices.FirstOrDefault(x => x.SupplierInvoiceId == list[i].Supplier_InvoiceId);
-                            if (supplierInvoice != null && !string.IsNullOrEmpty(supplierInvoice.InvoiceDate))
+                            if (supplierInvoice != null )
                             {
-                                list[i].DateUsed = CommonHelper.ParseStringToDate(supplierInvoice.InvoiceDate, "yyyy-MM-dd");
+                                list[i].FieldOfExpertiseId = supplierInvoice.FieldOfExpertiseId;
+                                if(!string.IsNullOrEmpty(supplierInvoice.InvoiceDate))
+                                {
+                                    list[i].DateUsed = CommonHelper.ParseStringToDate(supplierInvoice.InvoiceDate, "yyyy-MM-dd");
+                                }
                             }
                         }
                     }
@@ -275,7 +279,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                var orderOverviews = await _overviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
+                var orderOverviews = await _overviewServices.AddOrUpdateFromProduct(list, null, fromVismaLakksSync);
                 // check if autopick is enabled!
                 if (allowAutoPick)
                 {
@@ -290,6 +294,15 @@ namespace Avalia.Urdal.API.Services
                             if (autoPickAllowedProducts.Any())
                             {
                                 await constructProductToBePicked(orderObj.Id, autoPickAllowedProducts.ToList());
+                            }
+                        }
+                        
+                        if (orderObj.StoreSales == true)
+                        {
+                            // the other way is only from Storesales!
+                            if (orderOverviews.Any())
+                            {
+                                await constructProductToBePicked(orderObj.Id, orderOverviews);
                             }
                         }
                     }
@@ -319,7 +332,8 @@ namespace Avalia.Urdal.API.Services
         private async Task constructProductToBePicked(int orderId, List<OrderOverview> products)
         {
             var dbName = _authServices.GetDbName();
-            string keyName = $"{dbName}_PackedId";
+            var userId = _authServices.GetUserId();
+            string keyName = $"{dbName}_order_{orderId}_user_{userId}_PackedId";
             List<PackingListSaveModel> packingListSaveModels = new List<PackingListSaveModel>();
             if (products.Any())
             {
@@ -399,7 +413,7 @@ namespace Avalia.Urdal.API.Services
             return item;
         }
 
-        public async Task<bool> CreateFixedPriceRow(int orderId, int userId, List<OrderOverview> orderOverviews)
+        public async Task<bool> CreateFixedPriceRow(int orderId, int userId, List<OrderOverview> orderOverviews, bool useOrderTypeInName = false)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             var lang = _authServices.GetSystemLang();
@@ -410,7 +424,7 @@ namespace Avalia.Urdal.API.Services
             // generate fixed price row description
             if (orderOverviews.Count > 0)
             {
-                if (orderOverviews.Count > 1)
+                if (orderOverviews.Count > 1 || useOrderTypeInName)
                 {
                     OrderType orderTypeObj = await _orderTypeRepository.GetById((int)orderObj.Type_Id);
                     if (orderTypeObj != null)

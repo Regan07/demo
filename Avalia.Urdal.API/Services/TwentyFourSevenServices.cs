@@ -227,7 +227,7 @@ namespace Avalia.Urdal.API.Services
 
             var result = await invoiceClient.GetInvoicesAsync(invoiceSearchParameters, new string[] { "InvoiceId" }, null);
 
-            if (result != null && result.Length > 0)
+            if (result != null && result.Any())
             {
                 var maxInvNumber = result.Max(x => x.InvoiceId);
                 return maxInvNumber;
@@ -330,6 +330,15 @@ namespace Avalia.Urdal.API.Services
                                 else if (company.Type == CompanyType.Consumer)
                                 {
                                     customer.IsPrivateCustomer = true;
+                                }
+
+                                if(customer.IsPrivateCustomer == true)
+                                {
+                                    customer.CustomerType = Constants.CUSTOMER_PRIVATE;
+                                }
+                                else
+                                {
+                                    customer.CustomerType = Constants.CUSTOMER_BUSINESS;
                                 }
 
                                 List<CustomerAddress> customerAddresses = new List<CustomerAddress>();
@@ -521,6 +530,7 @@ namespace Avalia.Urdal.API.Services
                             productObj.Group_Id = groupObj.Id;
                         }
                         productObj.IsActive = true;
+                        productObj.StockItem = true;
                        // _loggerManager.LogInfo("Product trying to insert: " + JsonConvert.SerializeObject(productObj));
                         await _productsRepository.Add(productObj);
                     }
@@ -908,6 +918,12 @@ namespace Avalia.Urdal.API.Services
                 invoiceOrder.Distributor = Distributor.Manual;
                 invoiceOrder.DistributionMethod = _24SevenIntegration.InvoiceReference.DistributionMethod.Print;
 
+                var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
+                if (_twenty4SevenConfiguration != null && _twenty4SevenConfiguration.DepartmentId != null && _twenty4SevenConfiguration.DepartmentId != 0)
+                {
+                    invoiceOrder.DepartmentId = (int)_twenty4SevenConfiguration.DepartmentId;
+                }
+
                 List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
 
                 IEnumerable<int?> allInvoiceableIds = invoiceItems.Select(x => x.Product_Id);
@@ -985,7 +1001,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 //is creditnote
-                if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
+                if ((invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoice.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE) && invoice.Invoice_Ref != null)
                 {
                     var refInvoiceObj = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
                     if (refInvoiceObj != null && refInvoiceObj.TwentyFour7Id != null && refInvoiceObj.TwentyFour7Id != 0)
@@ -1018,9 +1034,7 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception("Something went wrong!");
                 }
 
-
                 //update the last invoice date in config
-                var _twenty4SevenConfiguration = await _twenty4SevenConfigRepository.GetSingle(x => x.Id != 0);
                 if (_twenty4SevenConfiguration != null)
                 {
                     _twenty4SevenConfiguration.LastInvoiceDateOnTwentyFourSeven = DateTime.Now.Date;

@@ -80,6 +80,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IWarehouseServices _warehouseServices;
         private readonly IConfiguration _configuration;
         private readonly IOrderServices _orderServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IDBRepository<TextTemplate> _textTemplateRepository;
+        private readonly IModuleFolderServices _sharePointFolderServices;
 
         private int userId = 0;
 
@@ -114,6 +117,7 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
+            IOrderOverviewServices orderOverviewServices,
             IModuleFolderServices moduleFolderServices,
             IDocumentManagementServices documentManagementServices,
             IDBRepository<WarehouseLocation> warehouseLocationRepository,
@@ -131,7 +135,9 @@ namespace Avalia.Urdal.API.Services
             IChecklistServices checklistServices,
             IWarehouseServices warehouseServices,
             IOrderServices orderServices,
-            IDBRepository<OfferHistory> offerHistoryRepo)
+            IDBRepository<OfferHistory> offerHistoryRepo,
+            IDBRepository<TextTemplate> textTemplateRepository,
+            IModuleFolderServices sharePointFolderServices)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -187,6 +193,7 @@ namespace Avalia.Urdal.API.Services
 
             _authServices = authServices;
             _warehouseServices = warehouseServices;
+            _orderOverviewServices = orderOverviewServices;
 
             _configuration = configuration;
             _azureBlobServices = azureBlobServices;
@@ -194,6 +201,8 @@ namespace Avalia.Urdal.API.Services
             _orderServices = orderServices;
             _offerHistoryRepo = offerHistoryRepo;
             userId = _authServices.GetUserId();
+            _textTemplateRepository = textTemplateRepository;
+            _sharePointFolderServices = sharePointFolderServices;
         }
 
         public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect)
@@ -223,6 +232,7 @@ namespace Avalia.Urdal.API.Services
 
             order.DeliveryAddress = offerObj.DeliveryAddress ?? 0;
             order.ProjectAddressId = offerObj.ProjectAddressId ?? 0;
+            order.InvoiceTo = offerObj.InvoiceTo ?? 0;
 
             if (order.CustomerId > 0)
             {
@@ -327,6 +337,7 @@ namespace Avalia.Urdal.API.Services
 
             order.Created_On = DateTime.Now;
             order.Created_By = userId;
+
             order.Your_Reference = offerObj.Your_Reference;
             order.Internal_Comments = offerObj.Description;//in offer description is the order internal comments
             order.Description = offerObj.Comments;//in offer comments is the order description
@@ -336,9 +347,15 @@ namespace Avalia.Urdal.API.Services
             order.StartDate = DateTime.Now;
             order.OrderDate = DateTime.Now;
 
+            order.DeliveryTerms_Id = offerObj.DeliveryTerms_Id ?? 0;
+            order.PaymentMethod1 = offerObj.PaymentMethod1;
+            order.DeliveryDate = offerObj.DeliveryDate;
             order.DeliveryTerm = offerObj.DeliveryTerm;
             order.DeliveryTime = offerObj.DeliveryTime;
+
             order.ShipmentId = offerObj.ShipmentId;
+            order.ServiceContractId = offerObj.ServiceContractId;
+            order.FieldOfExpertiseId = offerObj.FieldOfExpertiseId;
 
             order.HasFixedPrice = offerObj.HasFixedPrice;
             order.IsHourlyBased = offerObj.IsHourlyBased;
@@ -367,6 +384,7 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("Related customer is blacklisted. Can't create order.");
             }
+
             order = await _ordersRepository.Add(order);
 
             await _orderServices.SendOrderNotificationFromSmsSetting(order, Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION);
@@ -479,6 +497,8 @@ namespace Avalia.Urdal.API.Services
 
                     if (copySubModuleRecordsSelect.set_cost_as_zero) orderOverview.Net_Price = 0;
 
+                    
+
                     //set the saleaccountId
                     var productObj = await _productsRepository.GetById(orderOverview.Product_Id ?? 0);
                     if (productObj != null)
@@ -504,6 +524,7 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.SaleAccountId = customerSaleTypeObj.SalesAccountId;
                     }
 
+
                     if (orderOverview.IsPackage == true)
                     {
                         // copy it's nested as well!
@@ -511,6 +532,8 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
+                        orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview);
+                        
                         orderOverview = await _orderOverviewRepository.Add(orderOverview);
                     }
                 }
@@ -686,6 +709,8 @@ namespace Avalia.Urdal.API.Services
                         childItemObj.Net_Price = 0;
                     }
 
+                    childItemObj = _orderOverviewServices.DoAllSummingForOrderOverview(childItemObj);
+
                     await _orderOverviewRepository.Add(childItemObj);
                 }
             }
@@ -804,8 +829,17 @@ namespace Avalia.Urdal.API.Services
             offer.ShipmentId = orderObj.ShipmentId;
 
             offer.Payment_Term = orderObj.Payment_Term;
-            offer.Our_Reference = userId;
+            offer.Our_Reference = orderObj.Our_Reference;
+            offer.InvoiceTo = orderObj.InvoiceTo;
+            offer.ServiceContractId = orderObj.ServiceContractId;
 
+            offer.ShipmentId = orderObj.ShipmentId;
+            offer.PaymentMethod1 = orderObj.PaymentMethod1;
+            // offer.IsFixedPriceOffer = orderObj.IsFixedPriceOrder;
+
+            offer.DepartmentId = orderObj.DepartmentId;
+            offer.FieldOfExpertiseId = orderObj.FieldOfExpertiseId;
+            offer.DeliveryDate = orderObj.DeliveryDate;
             offer.StartDate = orderObj.StartDate;
             offer.EndDate = orderObj.EndDate;
 
@@ -839,6 +873,9 @@ namespace Avalia.Urdal.API.Services
             {
                 offer.InvoiceCurrencyId = nokCurrency.Id;
             }
+
+            offer.Created_By = userId;
+            offer.Created_On = DateTime.Now;
 
             offer = await _offersRepository.Add(offer);
 
@@ -1123,6 +1160,12 @@ namespace Avalia.Urdal.API.Services
                 item.ParentOrderId = null;
                 item.ChildOrderId = null;
                 item.Id = 0;
+
+                var userId = _authServices.GetUserId();
+                item.Updated_By = userId;
+                item.Updated_On = DateTime.Now;
+                item.Created_By = userId;
+                item.Created_On = DateTime.Now;
 
                 // sync to sharepoint
                 if (string.IsNullOrEmpty(item.SharePoint_Id))
@@ -1773,6 +1816,45 @@ namespace Avalia.Urdal.API.Services
                 offerHistory.Type = offerHistoryType;
             }
             await _offerHistoryRepo.Add(offerHistory);
+        }
+
+        public async Task<string> GetOfferEquipmentDescriptionContent(int offer_id, int equipmentId)
+        {
+            var description = string.Empty;
+            var templateContent = await _textTemplateRepository.GetSingle(x => x.Action == "equipment_order_description");
+            if (templateContent != null)
+            {
+                description = templateContent.Content ?? string.Empty;
+            }
+
+            if (equipmentId == 0 && offer_id > 0)
+            {
+                var firstOrderEquipment = await _offerEquipmentRepository.GetSingle(x => x.Offer_Id == offer_id);
+                if (firstOrderEquipment != null)
+                {
+                    equipmentId = firstOrderEquipment.Equipment_Id;
+                }
+            }
+
+            var moduleFields = _sharePointFolderServices.GetModuleFieldsByModule((int)ModuleIdConstants.EQUIPMENT);
+            if (moduleFields != null && moduleFields.Any())
+            {
+                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.EQUIPMENT, equipmentId, new Dictionary<string, string>());
+
+                foreach (var moduleField in moduleFields)
+                {
+                    string placeholder = "{" + moduleField.Name + "}";
+                    if (description.Contains(placeholder))
+                    {
+                        var keyValuePair = moduleFieldValues.FirstOrDefault(x => x.Key == moduleField.Name);
+                        var valueToSet = keyValuePair.Value != null ? keyValuePair.Value.ToString() : "";
+                        valueToSet = valueToSet.Replace(System.Environment.NewLine, "<br/>");
+                        description = description.Replace(placeholder, valueToSet);
+                    }
+                }
+            }
+
+            return description;
         }
     }
 }
