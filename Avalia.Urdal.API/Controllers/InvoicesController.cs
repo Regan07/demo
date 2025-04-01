@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _salesAccountRepository = salesAccountRepository;
+            _translationRepository = translationRepository;
             _configuration = configuration;
             _authServices = authServices;
             _hostingEnvironment = hostingEnvironment;
@@ -1119,6 +1122,35 @@ namespace Avalia.Urdal.API.Controllers
                 return Path.GetFileName(await _invoiceServices.ExportInvoicesAsExcel(ids));
             }
             return NotFound();
+        }
+
+        [HttpPost]
+        [Route("validate_stralfors/{order_id}")]
+        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            List<string> result = new List<string>();
+            Order order = await _orderRepository.GetById(order_id);
+
+            if (order != null)
+            {
+                Customer customer = await _customerRepository.GetById(order.CustomerId);
+                if (customer != null)
+                {
+                    bool eInvoice = (bool)customer.IsPrivateCustomer;
+
+                    if (eInvoice)
+                    {
+                        if (string.IsNullOrEmpty(customer.Address)) result.Add(TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerAddress", lang, translations));
+                        if (string.IsNullOrEmpty(customer.City)) result.Add(TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerCity", lang, translations));
+                        if (string.IsNullOrEmpty(customer.PostCode)) result.Add(TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerZip", lang, translations));
+                    }
+                }
+            }
+
+            return result;
         }
 
         [HttpPost]
