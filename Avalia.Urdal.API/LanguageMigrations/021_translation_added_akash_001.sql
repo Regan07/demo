@@ -76,3 +76,15 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'custo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'createAsFacilityAddress', N'Create as facility address', N'Opprett som anleggsadresse', N'Create as facility address', N'Create as facility address')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'showMore')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'showMore', N'Show more', N'Show more', N'Show more', N'Show more')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'showLess')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'showLess', N'Show less', N'Show less', N'Show less', N'Show less')
+END;
