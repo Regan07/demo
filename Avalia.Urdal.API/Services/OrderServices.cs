@@ -2855,6 +2855,10 @@ namespace Avalia.Urdal.API.Services
                             orderEquipment.Order_Id = newObj.Id;
                             orderEquipment.Equipment_Id = equipment.Id;
                             orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+
+                            //include the equipment products to orderoverview
+                            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                            await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
                         }
                     }
                 }

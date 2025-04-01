@@ -85,7 +85,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [PublicEndpoint]
         [HttpPost]
-        public async Task<ActionResult<LeadAddress>> Post(LeadAddress obj)
+        public async Task<ActionResult<LeadAddress>> Post(
+            [FromBody] LeadAddress obj, bool createBuilding)
         {
             var newObj = await _dBRepository.Add(obj);
 
@@ -101,6 +102,11 @@ namespace Avalia.Urdal.API.Controllers
 
                     await _leadsRepository.Update(customerObj);
                 }
+            }
+
+            if (createBuilding)
+            {
+               //
             }
 
             await UpdateDefaultListItem(newObj);
