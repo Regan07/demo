@@ -714,6 +714,9 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var item in equipmentPaginateResponse.items)
             {
+                Equipment equipment = await _dBRepository.GetById(item.Id);
+                if (equipment != null) item.Unit_Placement = equipment.Unit_Placement;
+
                 EquipmentViewWithChecklists equipmentViewWithChecklists = new EquipmentViewWithChecklists();
 
                 equipmentViewWithChecklists.Equipment = item;
