@@ -2153,6 +2153,7 @@ namespace Avalia.Urdal.API.Services
             var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            var domain = _authServices.GetDomain();
 
             foreach (var order in orders)
             {
@@ -2187,7 +2188,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Number = order.Number;
                     if (existingObj.Number == null || existingObj.Number == 0)
                     {
-                        existingObj.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _authServices.GetDomain());
+                        existingObj.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, domain);
                     }
                 }
 
@@ -2206,6 +2207,7 @@ namespace Avalia.Urdal.API.Services
                 existingObj.Responsible_Id = order.Responsible_Id;
                 existingObj.ProjectLead_Id = order.ProjectLead_Id;
                 existingObj.Payment_Term = order.Payment_Term;
+                existingObj.Status = order.Status;
 
                 if (existingObj.Status == null || existingObj.Status == 0)
                 {
