@@ -544,10 +544,17 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Email = item.Email;
                     existingObj.Phone_Dialcode = item.Phone_Dialcode;
                     
-                    var mobilePhone = item.MobilePhone;
-                    if (!string.IsNullOrEmpty(mobilePhone) && CommonHelper.IsValidMobileNumber(mobilePhone))
+                    var phone = item.MobilePhone;
+                    if (string.IsNullOrEmpty(phone))
                     {
-                        existingObj.MobilePhone = item.MobilePhone;
+                        existingObj.MobilePhone = string.Empty;
+                    }
+                    else
+                    {
+                        if (CommonHelper.IsValidMobileNumber(phone))
+                        {
+                            existingObj.MobilePhone = item.MobilePhone;
+                        }
                     }
 
                     existingObj.Note = item.Note;
