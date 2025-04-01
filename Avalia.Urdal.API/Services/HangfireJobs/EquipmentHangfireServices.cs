@@ -1183,7 +1183,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@availableForRental", paginationRequest.AvailableForRental);
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
-
+            parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
 
 
             // InspectionStatuses filter
