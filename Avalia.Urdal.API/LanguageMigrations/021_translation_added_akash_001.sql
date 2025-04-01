@@ -8,11 +8,6 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'bestiller', N'Bestiller', N'Bestiller', N'Bestiller', N'Bestiller')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'createAsFacilityAddress')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'createAsFacilityAddress', N'Create as facility address', N'Opprett som anleggsadresse', N'Create as facility address', N'Create as facility address')
-END;
-
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'notFound')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'notFound', N'Not found', N'Not found', N'Not found', N'Not found')
@@ -94,4 +89,21 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'setEquipmentSerialNumberForDimSetting')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'setEquipmentSerialNumberForDimSetting', N'Set equipment serial number for dimension setting', N'Set equipment serial number for dimension setting', N'Set equipment serial number for dimension setting', N'Set equipment serial number for dimension setting')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'createAsFacilityAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'createAsFacilityAddress', N'Create as facility address', N'Opprett som anleggsadresse', N'Create as facility address', N'Create as facility address')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'showMore')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'showMore', N'Show more', N'Show more', N'Show more', N'Show more')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'showLess')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'showLess', N'Show less', N'Show less', N'Show less', N'Show less')
 END;

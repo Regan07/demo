@@ -2813,6 +2813,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            obj.Description = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Description);
+            obj.Tasks_Performed = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Tasks_Performed);
+            obj.Internal_Comments = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Internal_Comments);
+
             var newObj = await _ordersRepository.Add(obj);
 
             bool pricesWereCopiedFromBuilding = false;
