@@ -2155,97 +2155,111 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var order in orders)
             {
-                var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
-
-                //TODO: This logic has been fixed on quick request, so we need to update this logic soon
-                if (order.Number > 0)
+                var existingObj = allOrders.FirstOrDefault(x => x.Id == order.Id);
+                
+                if (existingObj == null)
                 {
-                    var orderObjOnOrderNumber = allOrders.FirstOrDefault(x => x.Number == order.Number);
-                    if (orderObjOnOrderNumber != null && orderObjOnOrderNumber.Id > 0)
+
+                    //TODO: This logic has been fixed on quick request, so we need to update this logic soon
+                    var orderIdFoundByNumber = 0;
+                    if (order.Number > 0)
                     {
-                        order.Id = orderObjOnOrderNumber.Id;
+                        var orderObjOnOrderNumber = allOrders.FirstOrDefault(x => x.Number == order.Number);
+                        if (orderObjOnOrderNumber != null && orderObjOnOrderNumber.Id > 0)
+                        {
+                            orderIdFoundByNumber = orderObjOnOrderNumber.Id;
+                        }
+                    }
+
+                    existingObj = allOrders.FirstOrDefault(x => x.Id == orderIdFoundByNumber);
+
+                    if (existingObj == null)
+                    {
+                        existingObj = order;
+                        existingObj.Id = 0;
+                    }
+
+                }
+
+                if (existingObj.Id == 0)
+                {
+                    if (existingObj.Number == null || existingObj.Number == 0)
+                    {
+                        existingObj.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _authServices.GetDomain());
                     }
                 }
 
-                if (order.Id == 0)
+                if (existingObj.Status == null || existingObj.Status == 0)
                 {
-                    if (order.Number == null || order.Number == 0)
-                    {
-                        order.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _authServices.GetDomain());
-                    }
-                }
-                else
-                {
-                    var orderObj = allOrders.FirstOrDefault(x => x.Id == order.Id);
-                    if (orderObj != null)
-                    {
-                        order.Number = orderObj.Number;
-                    }
+                    existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                 }
 
-                if (order.Status == null || order.Status == 0)
+                if (defaultCategory != null && (existingObj.Category_Id == null || existingObj.Category_Id == 0))
                 {
-                    order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                    existingObj.Category_Id = defaultCategory.Id;
                 }
 
-                if (defaultCategory != null && (order.Category_Id == null || order.Category_Id == 0))
+                if (defaultType != null && (existingObj.Type_Id == null || existingObj.Type_Id == 0))
                 {
-                    order.Category_Id = defaultCategory.Id;
+                    existingObj.Type_Id = defaultType.Id;
                 }
 
-                if (defaultType != null && (order.Type_Id == null || order.Type_Id == 0))
+                if (existingObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                 {
-                    order.Type_Id = defaultType.Id;
-                }
-
-                if (order.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
-                {
-                    if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
+                    if ((existingObj.Responsible_Id != null && existingObj.Responsible_Id != 0) || !string.IsNullOrEmpty(existingObj.Participant))
                     {
-                        order.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
-                else if (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                else if (existingObj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                 {
-                    if ((order.Responsible_Id != null && order.Responsible_Id != 0) || !string.IsNullOrEmpty(order.Participant))
+                    if ((existingObj.Responsible_Id != null && existingObj.Responsible_Id != 0) || !string.IsNullOrEmpty(existingObj.Participant))
                     {
-                        order.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                     }
                 }
-                else if (order.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || order.Status == null)
+                else if (existingObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || existingObj.Status == null)
                 {
-                    if ((order.Responsible_Id == null || order.Responsible_Id == 0) && string.IsNullOrEmpty(order.Participant))
+                    if ((existingObj.Responsible_Id == null || existingObj.Responsible_Id == 0) && string.IsNullOrEmpty(existingObj.Participant))
                     {
-                        order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                        existingObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                     }
                 }
 
-                else if (order.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING && order.Responsible_Id != null && order.Responsible_Id != 0)
+                else if (existingObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING && existingObj.Responsible_Id != null && existingObj.Responsible_Id != 0)
                 {
                     OrderStateModel orderStateModel = new OrderStateModel();
                     orderStateModel.userid = order.Responsible_Id ?? 0;
                     orderStateModel.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                    order.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
+                    existingObj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
                 }
 
-                if (order.Id == 0)
+                var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
+
+                //
+                existingObj.CustomerEmail = order.CustomerEmail;
+                existingObj.CustomerPhone = order.CustomerPhone;
+                existingObj.CustomerPhone_Dialcode = order.CustomerPhone_Dialcode;
+                existingObj.CustomerId = order.CustomerId;
+
+                if (existingObj.Id == 0)
                 {
                     if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                     {
-                        order.InvoiceCurrencyId = customerObj.CurrencyId;
+                        existingObj.InvoiceCurrencyId = customerObj.CurrencyId;
                     }
                     else
                     {
                         var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                         var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                         if (nokCurrency == null) nokCurrency = new CurrencyList();
-                        order.InvoiceCurrencyId = nokCurrency.Id;
+                        existingObj.InvoiceCurrencyId = nokCurrency.Id;
                     }
-                    order.Created_By = userId;
-                    order.Created_On = DateTime.Now;
-                    order.Updated_By = userId;
-                    order.Updated_On = DateTime.Now;
-                    var newOrder = await _ordersRepository.Add(order);
+                    existingObj.Created_By = userId;
+                    existingObj.Created_On = DateTime.Now;
+                    existingObj.Updated_By = userId;
+                    existingObj.Updated_On = DateTime.Now;
+                    var newOrder = await _ordersRepository.Add(existingObj);
 
                     //must add it to allorders list
                     allOrders.Add(newOrder);
@@ -2254,9 +2268,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    order.Updated_By = userId;
-                    order.Updated_On = DateTime.Now;
-                    await _ordersRepository.Update(order);
+                    existingObj.Updated_By = userId;
+                    existingObj.Updated_On = DateTime.Now;
+                    await _ordersRepository.Update(existingObj);
                 }
             }
         }
@@ -2298,10 +2312,25 @@ namespace Avalia.Urdal.API.Services
                     var customerName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
-                    var customerEmail = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    order.CustomerEmail = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
-                    var customerPhone = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    var customerPhoneWithDialCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    if (!string.IsNullOrEmpty(customerPhoneWithDialCode))
+                    {
+                        var phoneNumberModel = CommonHelper.SplitPhoneNumber(customerPhoneWithDialCode);
+
+                        if (phoneNumberModel != null)
+                        {
+                            order.CustomerPhone_Dialcode = phoneNumberModel.DialCode;
+                            order.CustomerPhone = phoneNumberModel.PhoneNumber;
+
+                        }
+                        else
+                        {
+                            order.CustomerPhone = customerPhoneWithDialCode;
+                        }
+                    }
                     columnIndex++;
 
                     order.Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
