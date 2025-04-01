@@ -2208,6 +2208,7 @@ namespace Avalia.Urdal.API.Services
                 existingObj.ProjectLead_Id = order.ProjectLead_Id;
                 existingObj.Payment_Term = order.Payment_Term;
                 existingObj.Status = order.Status;
+                existingObj.Contact_Id = order.Contact_Id;
 
                 if (existingObj.Status == null || existingObj.Status == 0)
                 {
