@@ -413,9 +413,9 @@ namespace Avalia.Urdal.API.Services
                     StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name.Trim() } : null;
 
                     StralforsPostalAddress acppa = new StralforsPostalAddress();
-                    acppa.StreetName = !string.IsNullOrEmpty(customerAddress.Address1) ? customerAddress.Address1.Trim() : (!string.IsNullOrEmpty(customer.Address) ? customer.Address.Trim() : null);
-                    acppa.CityName = !string.IsNullOrEmpty(customerAddress.City) ? customerAddress.City.Trim() : (!string.IsNullOrEmpty(customer.City) ? customer.City.Trim() : null);
-                    acppa.PostalZone = !string.IsNullOrEmpty(customerAddress.PostCode) ? customerAddress.PostCode.Trim() : (!string.IsNullOrEmpty(customer.PostCode) ? customer.PostCode.Trim() : null);
+                    acppa.StreetName = !string.IsNullOrEmpty(customerAddress.Address1) ? customerAddress.Address1.Trim() : null;
+                    acppa.CityName = !string.IsNullOrEmpty(customerAddress.City) ? customerAddress.City.Trim() : null;
+                    acppa.PostalZone = !string.IsNullOrEmpty(customerAddress.PostCode) ? customerAddress.PostCode.Trim() : null;
                     acppa.Country = new StralforsCountry() { IdentificationCode = "NO" };
 
                     StralforsContact acppc = new StralforsContact();
