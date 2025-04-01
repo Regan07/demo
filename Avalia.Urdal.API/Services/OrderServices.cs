@@ -22,7 +22,9 @@ using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
-using Spire.Doc;
+using Avalia.Urdal.DAL.ViewModels;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
+using System.Diagnostics.Eventing.Reader;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -578,7 +580,7 @@ namespace Avalia.Urdal.API.Services
                 var getAllHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
                 var workTypes = await _workTypesRepository.GetAll();
                 var allInvoices = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus>();
-                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithPhone>();
                 var orderOverviewItems = await _orderOverviewRepository.GetAllWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>();
                 var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
                 var allOrderBalances = await _orderBalanceRepository.GetAll();
@@ -668,6 +670,11 @@ namespace Avalia.Urdal.API.Services
                     if (customerObj != null)
                     {
                         reportItem.Customer_Name = customerObj.Name;
+                        reportItem.Customer_Email = customerObj.Email;
+                        if (!string.IsNullOrEmpty(customerObj.Phone))
+                        {
+                            reportItem.Customer_Phone = $"{(string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customerObj.Phone_Dialcode)} {customerObj.Phone}";
+                        }
                     }
 
                     reportItem = calculateReportForOrder(reportItem, order, exchangeRate, orderOverviewItems, getAllHours,
@@ -1127,6 +1134,12 @@ namespace Avalia.Urdal.API.Services
                             case "customer_name":
                                 title = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
                                 break;
+                            case "customer_email":
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.customerEmail", lang, translations);
+                                break;
+                            case "customer_phone":
+                                title = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
+                                break;
                             case "departmentname":
                                 title = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
                                 break;
@@ -1235,6 +1248,12 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case "customer_name":
                                     value = item.Customer_Name;
+                                    break;
+                                case "customer_email":
+                                    value = item.Customer_Email;
+                                    break;
+                                case "customer_phone":
+                                    value = item.Customer_Phone;
                                     break;
                                 case "department_name":
                                     value = item.Department_Name;
@@ -1936,61 +1955,18 @@ namespace Avalia.Urdal.API.Services
             return stateText;
         }
 
-        public async Task<string> ExportOrdersAsXlsx(OrderExportFilter filter)
+        public async Task<string> ExportOrdersAsXlsx(IEnumerable<OrderPaginationModel> orders, string lang)
         {
-            var orderIds = filter.OrderIds;
-            var orders = await _ordersRepository.GetAll();
-            var allOrderStaus = await _orderStatusRepo.GetAll();
-            var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
-            if (filter.CustomerId != 0)
-            {
-                orders = orders.Where(x => x.CustomerId == filter.CustomerId);
-            }
-
-            if (filter.ProjectLeadId != 0)
-            {
-                orders = orders.Where(x => x.ProjectLead_Id == filter.ProjectLeadId);
-            }
-
-            if (filter.ResponsibleId != null && filter.ResponsibleId.Any())
-            {
-                orders = orders.Where(x => filter.ResponsibleId.Contains(x.Responsible_Id ?? 0));
-            }
-
-            if (filter.Status != null && filter.Status.Any())
-            {
-                orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0));
-            }
-
-            if (filter.TypeId != null && filter.TypeId.Any())
-            {
-                orders = orders.Where(x => filter.TypeId.Contains(x.Type_Id ?? 0));
-            }
-
-            if (orderIds != null && orderIds.Any())
-            {
-                orders = orders.Where(x => orderIds.Contains(x.Id));
-            }
-            var _allUsers = await _contactRepository.GetAll();
-
-            //defered Query Execution  
-            var _allOrders1 = from order in orders
-                              join user in _allUsers on order.Contact_Id equals user.Id
-                              into developer_skill_joined
-                              from dev_skill in developer_skill_joined.DefaultIfEmpty()
-                              from skill in _allUsers.Where(var_skill => dev_skill == null ? false : var_skill.Id == dev_skill.Id).DefaultIfEmpty()
-                              select new
-                              {
-                                  Order = order,
-                                  ContactPerson = skill == null ? String.Empty : skill.FirstName + " " + skill.LastName
-                              };
-
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Orders_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             if (File.Exists(filePath))
             {
                 File.Delete(filePath);
             }
+
+            var translations = await _translationRepo.GetAll();
+            var orderStatusList = await GetOrderStatusWithTranslationText();
+
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -1998,119 +1974,155 @@ namespace Avalia.Urdal.API.Services
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Orders");
 
                 int row = 0;
-
+                int columnIndex = 0;
+                
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = nameof(Order.Id);
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = nameof(Order.CustomerId);
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = nameof(Order.Number);
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Project Name";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = nameof(Order.Description);
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = nameof(Order.Tasks_Performed);
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = nameof(Order.StartDate);
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = nameof(Order.EndDate);
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = nameof(Order.Status);
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = nameof(Order.Category_Id);
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = nameof(Order.Type_Id);
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = nameof(Order.Responsible_Id);
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = nameof(Order.ProjectLead_Id);
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"N{row}"].Value = nameof(Order.Payment_Term);
-                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
+                
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                worksheet.Cells[$"O{row}"].Value = "Contact Person";
-                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.CustomerId);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                foreach (var order in _allOrders1)
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.customerEmail", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.phone", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Project Name";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Description);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Tasks_Performed);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.StartDate);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.EndDate);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Status);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Category_Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Type_Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Responsible_Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.ProjectLead_Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Order.Payment_Term);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Contact Person";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+
+                foreach (var order in orders)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = order.Order.Id;
-                    worksheet.Cells[$"B{row}"].Value = order.Order.CustomerId;
-                    worksheet.Cells[$"C{row}"].Value = order.Order.Number;
-                    worksheet.Cells[$"D{row}"].Value = order.Order.Name;
-                    worksheet.Cells[$"E{row}"].Value = order.Order.Description;
-                    worksheet.Cells[$"F{row}"].Value = order.Order.Tasks_Performed;
-                    if (order.Order.StartDate != null)
-                    {
-                        worksheet.Cells[$"G{row}"].Value = order.Order.StartDate.Value.ToString("dd.MM.yyyy");
-                    }
-                    else
-                    {
-                        worksheet.Cells[$"G{row}"].Value = "";
-                    }
-                    if (order.Order.EndDate != null)
-                    {
-                        worksheet.Cells[$"H{row}"].Value = order.Order.EndDate.Value.ToString("dd.MM.yyyy");
-                    }
-                    else
-                    {
-                        worksheet.Cells[$"H{row}"].Value = "";
-                    }
+                    columnIndex = 0;
 
-                    var status = string.Empty;
-                    if (order.Order.Status != null && order.Order.Status > 0)
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.CustomerId;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.CustomerName;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.CustomerEmail;
+                    columnIndex++;
+
+                    var customerPhone = string.Empty;
+                    if (!string.IsNullOrEmpty(order.CustomerPhone))
                     {
-                        if (order.Order.Status > 7)
+                        customerPhone = $"{(!string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? order.CustomerPhone_Dialcode : Constants.DEFAULT_PHONE_DIAL_CODE)} {order.CustomerPhone}";
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = customerPhone;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Number;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Name;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Description;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Tasks_Performed;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.StartDate != null ? order.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.EndDate != null ? order.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    columnIndex++;
+
+                    var statusName = string.Empty;
+                    if (order.Status != null && order.Status > 0)
+                    {
+                        var statusObj = orderStatusList.FirstOrDefault(x => x.Status == order.Status);
+                        if (statusObj != null)
                         {
-                            var statusObj = allOrderStaus.FirstOrDefault(x => x.Status == order.Order.Status);
-                            if (statusObj != null)
-                            {
-                                status = statusObj.Name;
-                            }
-                        }
-                        else
-                        {
-                            switch (order.Order.Status)
-                            {
-                                case 1: // toBeAssigned
-                                    status = "toBeAssigned";
-                                    break;
-                                case 2: // onGoing
-                                    status = "onGoing";
-                                    break;
-                                case 3: // completed
-                                    status = "completed";
-                                    break;
-                                case 4: // controlled
-                                    status = "controlled";
-                                    break;
-                                case 5: // invoiced
-                                    status = "invoiced";
-                                    break;
-                                case 6: // onService
-                                    status = "onService";
-                                    break;
-                                case 7: // paused
-                                    status = "paused";
-                                    break;
-                            }
-                            var translationObj = statusTranslations.FirstOrDefault(x => x.Key == status);
-                            if (translationObj != null)
-                            {
-                                status = translationObj.No_Value;
-                            }
+                            statusName = statusObj.Name;
                         }
                     }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusName;
+                    columnIndex++;
 
-                    worksheet.Cells[$"I{row}"].Value = status;
-                    worksheet.Cells[$"J{row}"].Value = order.Order.Category_Id;
-                    worksheet.Cells[$"K{row}"].Value = order.Order.Type_Id;
-                    worksheet.Cells[$"L{row}"].Value = order.Order.Responsible_Id;
-                    worksheet.Cells[$"M{row}"].Value = order.Order.ProjectLead_Id;
-                    worksheet.Cells[$"N{row}"].Value = order.Order.Payment_Term;
-                    worksheet.Cells[$"O{row}"].Value = order.ContactPerson;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Category_Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Type_Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Responsible_Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.ProjectLead_Id;
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = order.Payment_Term;
+                    columnIndex++;
+
+                    var contactNameProps = new List<string>() { order.Contact_FirstName, order.Contact_LastName }.Where(x => !string.IsNullOrEmpty(x));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = string.Join(" ", contactNameProps);
+                    columnIndex++;
+
                 }
 
                 package.Save(); //Save the workbook.
@@ -2121,9 +2133,8 @@ namespace Avalia.Urdal.API.Services
         public async Task ImportOrders(string filePath, int userId)
         {
             var orders = await extractValuesFromXlsx(filePath);
-            if (orders != null && orders.Count > 0)
+            if (orders != null && orders.Any())
             {
-                // Task.Run(() => importOrders(orders));
                 await importOrders(orders, userId);
             }
         }
@@ -2279,95 +2290,88 @@ namespace Avalia.Urdal.API.Services
                 while (read)
                 {
                     row++;
-                    var number = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
+                    int columnIndex = 0;
+                  Order order = new Order();
 
-                    if (number > 0)
+                    order.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+
+                    order.CustomerId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    var customerName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    var customerEmail = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    var customerPhone = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    order.Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+
+                    order.Name = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    order.Description = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    order.Tasks_Performed = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+
+                    order.StartDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    order.EndDate = CommonHelper.ParseStringToDate(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    //Status
+                    var statusText = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
                     {
-                        Order order = new Order();
 
-                        order.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
-                        order.Number = number;
-
-                        order.CustomerId = CommonHelper.ParseStringToInt(cells[$"B{row}"].Text);
-
-                        order.Name = cells[$"D{row}"].Text;
-
-                        order.Description = cells[$"E{row}"].Text;
-
-                        order.Tasks_Performed = cells[$"F{row}"].Text;
-
-                        order.StartDate = CommonHelper.ParseStringToDate(cells[$"G{row}"].Text);
-
-                        order.EndDate = CommonHelper.ParseStringToDate(cells[$"H{row}"].Text);
-
-                        //Status
+                        order.Status = 0;
+                        if (!string.IsNullOrEmpty(statusText))
                         {
-
-                            var statusText = cells[$"I{row}"].Text;
-                            order.Status = 0;
-                            if (!string.IsNullOrEmpty(statusText))
+                            var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
+                            if (statusObj != null)
                             {
-                                var translationObj = statusTranslations.FirstOrDefault(x => x.No_Value.ToLower() == statusText.ToLower());
-                                if (translationObj != null)
-                                {
-                                    switch (translationObj.Key)
-                                    {
-                                        case "tobeassigned":  // toBeAssigned
-                                            order.Status = 1;
-                                            break;
-                                        case "ongoing": // onGoing
-                                            order.Status = 2;
-                                            break;
-                                        case "completed": // completed
-                                            order.Status = 3;
-                                            break;
-                                        case "controlled": // controlled
-                                            order.Status = 4;
-                                            break;
-                                        case "invoiced": // invoiced
-                                            order.Status = 5;
-                                            break;
-                                        case "onService": // onService
-                                            order.Status = 6;
-                                            break;
-                                        case "paused": // paused
-                                            order.Status = 7;
-                                            break;
-                                    }
-                                }
-
-                                if (order.Status == 0)
-                                {
-                                    var statusObj = allOrderStatuses.FirstOrDefault(x => x.Name.ToLower() == statusText.ToLower());
-                                    if (statusObj != null)
-                                    {
-                                        order.Status = statusObj.Status;
-                                    }
-                                }
-                            }
-
-                        }
-
-                        order.Category_Id = CommonHelper.ParseStringToInt(cells[$"J{row}"].Text);
-
-                        order.Type_Id = CommonHelper.ParseStringToInt(cells[$"K{row}"].Text);
-
-                        order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
-
-                        order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
-
-                        order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"N{row}"].Text);
-
-                        var contactName = cells[$"O{row}"].Text;
-                        if(order.CustomerId != 0 && !string.IsNullOrEmpty(contactName) && !string.IsNullOrWhiteSpace(contactName))
-                        {
-                            var contactObj = allContacts.FirstOrDefault(x => x.Customer_Id == order.CustomerId && string.Concat(x.FirstName ?? string.Empty, " ", x.LastName ?? string.Empty).Equals(contactName));
-                            if(contactObj != null)
-                            {
-                                order.Contact_Id = contactObj.Id;
+                                order.Status = statusObj.Status;
                             }
                         }
+                    }
 
+                    order.Category_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    order.Type_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                    columnIndex++;
+
+                    var contactName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    columnIndex++;
+                    if (order.CustomerId != 0 && !string.IsNullOrEmpty(contactName) && !string.IsNullOrWhiteSpace(contactName))
+                    {
+                        var contactObj = allContacts.FirstOrDefault(x => x.Customer_Id == order.CustomerId && string.Concat(x.FirstName ?? string.Empty, " ", x.LastName ?? string.Empty).Equals(contactName));
+                        if (contactObj != null)
+                        {
+                            order.Contact_Id = contactObj.Id;
+                        }
+                    }
+
+                    if (order.Number > 0)
+                    {
                         orders.Add(order);
                     }
                     else
