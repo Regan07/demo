@@ -2100,10 +2100,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<string> Export([FromServices] IOrderServices orderServices,
-            OrderExportFilter model)
+        public async Task<string> Export(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IOrderServices orderServices,
+            OrderPaginationRequest paginationRequest)
         {
-            var filePath = await orderServices.ExportOrdersAsXlsx(model);
+
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
+
+            var parameters = constructOrderPaginationParams(paginationRequest);
+
+            var orders = await dBProcedureRepository.PaginateOrders(parameters, false);
+
+            var filePath = await orderServices.ExportOrdersAsXlsx(orders, _authServices.GetSystemLang());
             return Path.GetFileName(filePath);
         }
 

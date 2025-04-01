@@ -99,6 +99,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
+            var ids = string.Empty;
+            if (paginationRequest != null && paginationRequest.Ids != null && paginationRequest.Ids.Any())
+            {
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
+            }
+            parameters.Add("@ids", ids);
+
             var secondaryResponsibleIds = string.Empty;
             if (paginationRequest.SecondaryResponsibleIds != null && paginationRequest.SecondaryResponsibleIds.Count > 0)
             {
