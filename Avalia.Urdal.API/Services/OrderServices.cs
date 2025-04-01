@@ -2233,6 +2233,12 @@ namespace Avalia.Urdal.API.Services
 
                 var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
 
+                //
+                existingObj.CustomerEmail = order.CustomerEmail;
+                existingObj.CustomerPhone = order.CustomerPhone;
+                existingObj.CustomerPhone_Dialcode = order.CustomerPhone_Dialcode;
+                existingObj.CustomerId = order.CustomerId;
+
                 if (existingObj.Id == 0)
                 {
                     if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
@@ -2303,10 +2309,25 @@ namespace Avalia.Urdal.API.Services
                     var customerName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
-                    var customerEmail = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    order.CustomerEmail = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     columnIndex++;
 
-                    var customerPhone = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    var customerPhoneWithDialCode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                    if (!string.IsNullOrEmpty(customerPhoneWithDialCode))
+                    {
+                        var phoneNumberModel = CommonHelper.SplitPhoneNumber(customerPhoneWithDialCode);
+
+                        if (phoneNumberModel != null)
+                        {
+                            order.CustomerPhone_Dialcode = phoneNumberModel.DialCode;
+                            order.CustomerPhone = phoneNumberModel.PhoneNumber;
+
+                        }
+                        else
+                        {
+                            order.CustomerPhone = customerPhoneWithDialCode;
+                        }
+                    }
                     columnIndex++;
 
                     order.Number = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
