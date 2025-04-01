@@ -2000,7 +2000,11 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Project Name";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.orderName", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex++;
 
@@ -2158,17 +2162,15 @@ namespace Avalia.Urdal.API.Services
                 {
 
                     //TODO: This logic has been fixed on quick request, so we need to update this logic soon
-                    var orderIdFoundByNumber = 0;
                     if (order.Number > 0)
                     {
                         var orderObjOnOrderNumber = allOrders.FirstOrDefault(x => x.Number == order.Number);
                         if (orderObjOnOrderNumber != null && orderObjOnOrderNumber.Id > 0)
                         {
-                            orderIdFoundByNumber = orderObjOnOrderNumber.Id;
+                            existingObj = allOrders.FirstOrDefault(x => x.Id == orderObjOnOrderNumber.Id);
                         }
                     }
 
-                    existingObj = allOrders.FirstOrDefault(x => x.Id == orderIdFoundByNumber);
 
                     if (existingObj == null)
                     {
@@ -2178,13 +2180,32 @@ namespace Avalia.Urdal.API.Services
 
                 }
 
+                var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
+
                 if (existingObj.Id == 0)
                 {
+                    existingObj.Number = order.Number;
                     if (existingObj.Number == null || existingObj.Number == 0)
                     {
                         existingObj.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers, _authServices.GetDomain());
                     }
                 }
+
+                //
+                existingObj.Name = order.Name;
+                existingObj.CustomerEmail = order.CustomerEmail;
+                existingObj.CustomerPhone = order.CustomerPhone;
+                existingObj.CustomerPhone_Dialcode = order.CustomerPhone_Dialcode;
+                existingObj.CustomerId = order.CustomerId;
+                existingObj.Description = order.Description;
+                existingObj.Tasks_Performed = order.Tasks_Performed;
+                existingObj.StartDate = order.StartDate;
+                existingObj.EndDate = order.EndDate;
+                existingObj.Category_Id = order.Category_Id;
+                existingObj.Type_Id = order.Type_Id;
+                existingObj.Responsible_Id = order.Responsible_Id;
+                existingObj.ProjectLead_Id = order.ProjectLead_Id;
+                existingObj.Payment_Term = order.Payment_Term;
 
                 if (existingObj.Status == null || existingObj.Status == 0)
                 {
@@ -2231,13 +2252,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Responsible_Status = JsonConvert.SerializeObject(orderStateModel);
                 }
 
-                var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
-
-                //
-                existingObj.CustomerEmail = order.CustomerEmail;
-                existingObj.CustomerPhone = order.CustomerPhone;
-                existingObj.CustomerPhone_Dialcode = order.CustomerPhone_Dialcode;
-                existingObj.CustomerId = order.CustomerId;
+                
 
                 if (existingObj.Id == 0)
                 {

@@ -40,6 +40,17 @@ namespace Avalia.Urdal.API.Helpers
             return null;
         }
 
+        public static bool IsValidMobileNumber(string mobileNumber)
+        {
+            if (string.IsNullOrWhiteSpace(mobileNumber))
+            {
+                return true; // Allow empty values (optional field)
+            }
+
+            string pattern = @"^([+]?)(?:[0-9] ?){4,14}[0-9]$";
+            return Regex.IsMatch(mobileNumber, pattern);
+        }
+
         public static string RgbaToHex(string rgba)
         {
             // Remove "rgba(" and ")" from the input string
