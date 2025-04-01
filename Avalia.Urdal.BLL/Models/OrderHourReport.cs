@@ -149,6 +149,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? Status { get; set; }
 
         public string Customer_Name { get; set; }
+        public string Customer_Email { get; set; }
+        public string Customer_Phone { get; set; }
         public string Department_Name { get; set; }
         public string FieldofExpertise_Name { get; set; }
         public string DepartmentName { get; set; }

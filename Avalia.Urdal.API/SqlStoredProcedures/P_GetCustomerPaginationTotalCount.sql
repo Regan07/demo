@@ -18,6 +18,7 @@
 	@lastNoteAddedAtTill datetime,
 	@zipfrom int,
 	@zipto int,
+	@ids varchar(MAX),
 	@havingWithPastIncompleteAppointment int,
 	@showRecordsByResponsibleFor int, -- 1-Primary or Secondary; 2-Primary; 3-Secondary
 	@showAvailable bit, -- Show available - consider primary responsible alone
@@ -132,6 +133,7 @@ BEGIN
 									)
 								)
 							)
+							AND (@ids = '' OR (Customer.Id IN (SELECT value FROM OPENJSON(@ids)))) -- primary responsible filter
 							AND (@responsibleIds = '' OR (Customer.ResponsibleId IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- primary responsible filter
 							AND (@secondaryResponsibleIds = '' OR (Customer.SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@secondaryResponsibleIds)))) -- secondary responsible filter
 							AND ((@customerpriority = 0) OR (@customerpriority = Customer.Priority))
