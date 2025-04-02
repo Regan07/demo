@@ -915,7 +915,12 @@ namespace Avalia.Urdal.API.Services
             switch (name)
             {
                 case "eBrevWeMail": return new StralforsEBrevWeMail();
-                case "WeMailNO": return new StralforsWeMailNO();
+                case "WeMailNO":
+                    {
+                        StralforsWeMailNO channel = new StralforsWeMailNO();
+                        channel.Color = true;
+                        return channel;
+                    }
                 case "eMail": return new StralforsEMail();
                 case "eInvoice":
                     {
