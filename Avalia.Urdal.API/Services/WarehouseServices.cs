@@ -1098,6 +1098,9 @@ namespace Avalia.Urdal.API.Services
                         orderItemsModel.ProductNumber = product.Number;
                         orderItemsModel.ProductName = product.Name;
                     }
+
+                    orderItemsModel.ProductNumber = product.Number; // #25384
+
                     orderItemsModel.Barcode = product.Barcode;
                     var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == item.UnitId);
                     if (unitMatrixObj != null && unitMatrixObj.UnitId != null)
