@@ -2216,6 +2216,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
 
+                    {
+                        var rentedOrderText = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+
                     model.InspectionTypes = new Dictionary<string, EquipmentInspectionDetail>();
                     if (allInspectionTypes != null && allInspectionTypes.Any())
                     {
