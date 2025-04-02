@@ -1128,29 +1128,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("validate_stralfors/{order_id}")]
         public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
         {
-            var lang = _authServices.GetSystemLang();
-            var translations = await _translationRepository.GetAll();
-
-            List<string> result = new List<string>();
-            Order order = await _orderRepository.GetById(order_id);
-
-            if (order != null)
-            {
-                Customer customer = await _customerRepository.GetById(order.CustomerId);
-                if (customer != null)
-                {
-                    bool eInvoice = (bool)customer.IsPrivateCustomer;
-
-                    if (eInvoice)
-                    {
-                        if (string.IsNullOrEmpty(customer.Address)) result.Add(TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerAddress", lang, translations));
-                        if (string.IsNullOrEmpty(customer.City)) result.Add(TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerCity", lang, translations));
-                        if (string.IsNullOrEmpty(customer.PostCode)) result.Add(TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerZip", lang, translations));
-                    }
-                }
-            }
-
-            return result;
+            return await _invoiceServices.ValidateStralfors(order_id);
         }
 
         [HttpPost]
