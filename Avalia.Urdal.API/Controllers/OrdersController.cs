@@ -29,6 +29,7 @@ using Avalia.Urdal.API.Interfaces;
 using System.Text;
 using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.AspNetCore.Hosting;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -69,9 +70,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
-
+        
+        private readonly IAzureBlobServices _azureBlobServices;
         private readonly ICurrencyServices _currencyServices;
-
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -106,6 +107,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Project> projectsRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
+            IAzureBlobServices azureBlobServices,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices moduleFolderServices,
@@ -155,6 +157,7 @@ namespace Avalia.Urdal.API.Controllers
             _hoursRepository = hoursRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
+            _azureBlobServices = azureBlobServices;
             _outlookServices = outlookServices;
             _notificationHangfireServices = notificationHangfireServices;
             _mapper = mapper;
@@ -1459,6 +1462,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     newObj.IsMainOrder = false;
                 }
+
+                newObj.Description = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(newObj.Description);
+                newObj.Tasks_Performed = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(newObj.Tasks_Performed);
+                newObj.Internal_Comments = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(newObj.Internal_Comments);
 
                 var updatedObj = await _dBRepository.Update(newObj);
 

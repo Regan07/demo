@@ -141,9 +141,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<ClitaChartData>>> GetClitaSheetChartData(int equipmentId)
         {
             var equipmentChecklist = await _equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
-            if (equipmentChecklist != null)
+            if (equipmentChecklist != null && equipmentChecklist.Any())
             {
-                var getLastEquipment = equipmentChecklist.OrderByDescending(x => x.Id).FirstOrDefault(x => x.Id != 0);
+                var getLastEquipment = equipmentChecklist.OrderByDescending(x => x.Id).FirstOrDefault();
                 if (getLastEquipment != null)
                 {
                     var formData = await getChecklistFormData(getLastEquipment.Form_Id);
@@ -192,12 +192,19 @@ namespace Avalia.Urdal.API.Controllers
                     var checklistFormData = JsonConvert.DeserializeObject<List<ClitaChecklisFormModel>>(resultContent);
                     if (checklistFormData != null && checklistFormData.Any())
                     {
-                        var formModel = checklistFormData[0];
+                        var formModel = checklistFormData.FirstOrDefault(x => x.type == 33); // tata clita
 
-                        if (!string.IsNullOrEmpty(formModel.default_value))
+                        if (formModel != null && !string.IsNullOrEmpty(formModel.default_value))
                         {
-                            var defaultValueObj = JsonConvert.DeserializeObject<ClitaDefaultValue>(formModel.default_value);
-                            return defaultValueObj;
+                            try
+                            {
+                                var defaultValueObj = JsonConvert.DeserializeObject<ClitaDefaultValue>(formModel.default_value);
+                                return defaultValueObj;
+                            }
+                            catch
+                            {
+
+                            }
                         }
                     }
                 }
