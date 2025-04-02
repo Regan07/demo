@@ -1,0 +1,52 @@
+﻿IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stralfors' AND [Key] = 'errCustomerAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stralfors', N'errCustomerAddress',
+        N'EHF: Customer {customer_name} address must not be empty',
+        N'EHF: Customer {customer_name} address must not be empty',
+        N'EHF: Customer {customer_name} address must not be empty',
+        N'EHF: Customer {customer_name} address must not be empty'
+    )
+END
+ELSE
+    UPDATE [dbo].[Translation] set 
+        [En_value] = 'EHF: Customer {customer_name} address must not be empty', 
+        [No_Value] = 'EHF: Customer {customer_name} address must not be empty', 
+        [Po_Value] = 'EHF: Customer {customer_name} address must not be empty', 
+        [Sw_Value] = 'EHF: Customer {customer_name} address must not be empty'
+        WHERE [SectionKey] = 'stralfors' AND [Key] = 'errCustomerAddress';   
+GO
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stralfors' AND [Key] = 'errCustomerCity')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stralfors', N'errCustomerCity',
+        N'EHF: Customer {customer_name} city must not be empty',
+        N'EHF: Customer {customer_name} city must not be empty',
+        N'EHF: Customer {customer_name} city must not be empty',
+        N'EHF: Customer {customer_name} city must not be empty'
+    )
+END
+ELSE
+    UPDATE [dbo].[Translation] set 
+        [En_value] = 'EHF: Customer {customer_name} city must not be empty', 
+        [No_Value] = 'EHF: Customer {customer_name} city must not be empty', 
+        [Po_Value] = 'EHF: Customer {customer_name} city must not be empty', 
+        [Sw_Value] = 'EHF: Customer {customer_name} city must not be empty'
+        WHERE [SectionKey] = 'stralfors' AND [Key] = 'errCustomerCity';  
+GO
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stralfors' AND [Key] = 'errCustomerZip')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stralfors', N'errCustomerZip',
+        N'EHF: Customer {customer_name} zip must not be empty',
+        N'EHF: Customer {customer_name} zip must not be empty',
+        N'EHF: Customer {customer_name} zip must not be empty',
+        N'EHF: Customer {customer_name} zip must not be empty'
+    )
+END
+ELSE
+    UPDATE [dbo].[Translation] set 
+        [En_value] = 'EHF: Customer {customer_name} zip must not be empty', 
+        [No_Value] = 'EHF: Customer {customer_name} zip must not be empty', 
+        [Po_Value] = 'EHF: Customer {customer_name} zip must not be empty', 
+        [Sw_Value] = 'EHF: Customer {customer_name} zip must not be empty'
+        WHERE [SectionKey] = 'stralfors' AND [Key] = 'errCustomerZip';  

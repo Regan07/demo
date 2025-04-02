@@ -26,6 +26,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -66,6 +67,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PackingList> _packingListsRepository;
         private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -110,6 +112,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<PackingListItem> packingListItemsRepository,
             IDBRepository<PackingList> packingListsRepository,
+            IDBRepository<Customer> customerRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -172,6 +175,7 @@ namespace Avalia.Urdal.API.Services
             _ehfServices = ehfServices;
             _paymentMethodRepository = paymentMethodRepository;
             _productWorkflowRepository = productWorkflowRepository;
+            _customerRepository = customerRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -525,6 +529,49 @@ namespace Avalia.Urdal.API.Services
             }
 
             return invoice;
+        }
+
+        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            List<string> result = new List<string>();
+            Order order = await _orderRepository.GetById(order_id);
+
+            if (order != null)
+            {
+                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                Customer customerData = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                CustomerAddress customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
+
+                string t_errCustomerAddress = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerAddress", lang, translations);
+                t_errCustomerAddress = t_errCustomerAddress.Replace("{customer_name}", "(" + customerData.Name + ")");
+                string t_errCustomerCity = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerCity", lang, translations);
+                t_errCustomerCity = t_errCustomerCity.Replace("{customer_name}", "(" + customerData.Name + ")");
+                string t_errCustomerZip = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerZip", lang, translations);
+                t_errCustomerZip = t_errCustomerZip.Replace("{customer_name}", "(" + customerData.Name + ")");
+
+                if (customerData != null)
+                {
+                    bool eInvoice = (bool)customerData.IsPrivateCustomer;
+
+                    if (eInvoice)
+                    {
+                        if (string.IsNullOrEmpty(customerAddressData.Address1)) result.Add(t_errCustomerAddress);
+                        if (string.IsNullOrEmpty(customerAddressData.City)) result.Add(t_errCustomerCity);
+                        if (string.IsNullOrEmpty(customerAddressData.PostCode)) result.Add(t_errCustomerZip);
+                    }
+                    else
+                    {
+                        if (string.IsNullOrEmpty(customerData.Address)) result.Add(t_errCustomerAddress);
+                        if (string.IsNullOrEmpty(customerData.City)) result.Add(t_errCustomerCity);
+                        if (string.IsNullOrEmpty(customerData.PostCode)) result.Add(t_errCustomerZip);
+                    }
+                }
+            }
+
+            return result;
         }
 
         private async Task splitNewRowFromUnPacked(Order order, OrderOverview orderLine, decimal restQty, decimal exchangeRate)
