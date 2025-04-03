@@ -48,7 +48,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrdersRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
-        private readonly ICustomerService _customerServiceRepository;
+        private readonly ICustomerService _customerServices;
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             ISyncForIntegrations syncForIntegrations,
             ILoggerManager loggerManager,
             IModuleFolderServices moduleFolderServices,
-            ICustomerService customerServiceRepository,
+            ICustomerService customerServices,
             IAuthServices authServices,
             IDBRepository<DBAuditLog> dbAuditLogRepo,
             IBookingServices bookingServices)
@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             _productSupplierRepository = productSupplierRepository;
             _warehouseOrdersRepository = warehouseOrdersRepository;
             _syncForIntegrations = syncForIntegrations;
-            _customerServiceRepository = customerServiceRepository;
+            _customerServices = customerServices;
             _customerHistoryRepository = customerHistoryRepository; 
             _warehouseOrdersRepository = warehouseOrdersRepository;
             _moduleFolderServices = moduleFolderServices;
@@ -380,7 +380,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_next_customer_number")]
         public async Task<ActionResult<int>> GetNextNumber()
         {
-            return await _customerServiceRepository.GetNextCustomerNumber();
+            return await _customerServices.GetNextCustomerNumber();
         }
 
         [HttpGet]
@@ -394,7 +394,6 @@ namespace Avalia.Urdal.API.Controllers
         [PublicEndpoint]
         [HttpPost]
         public async Task<ActionResult<Customer>> Post(
-            [FromServices] ICustomerService customerServices,
             [FromBody] Customer obj, bool createBuiliding = false)
         {
 
@@ -414,14 +413,14 @@ namespace Avalia.Urdal.API.Controllers
                 sObj.IsSupplier = true;
                 sObj.IsCustomer = false;
 
-                var supplierObj = await customerServices.CreateAsync(sObj, false, createBuiliding);
+                var supplierObj = await _customerServices.CreateAsync(sObj, false, createBuiliding);
                 await AddCustomerHistory(supplierObj.Id, Constants.CUSTOMER_CREATED);
 
                 obj.IsSupplier = false;
                 obj.IsCustomer = true;
             }
 
-            var customerObj = await customerServices.CreateAsync(obj, false, createBuiliding);
+            var customerObj = await _customerServices.CreateAsync(obj, false, createBuiliding);
             await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
             return customerObj;
         }
@@ -430,7 +429,6 @@ namespace Avalia.Urdal.API.Controllers
         [PublicEndpoint]
         [HttpPut("{id}")]
         public async Task<ActionResult<Customer>> Put(
-            [FromServices] ICustomerService customerServices,
             [FromServices] IDBRepository<Contact> contactRepo,
             [FromServices] IDBRepository<Equipment> equipmentRepo,
             [FromBody] Dictionary<string, object> parameters, int id, bool deacitvateEqupments)
@@ -474,9 +472,11 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                bool isCustomNumberUpdated = false;
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
                 {
-                    newObj.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
+                    newObj.Custom_Number = await _customerServices.GetNextCustomerNumber();
+                    isCustomNumberUpdated = true;
                 }
 
                 newObj.UpdatedAt = DateTime.Now;
@@ -492,6 +492,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 newObj = await _dBRepository.Update(newObj);
+                if (isCustomNumberUpdated)
+                {
+                    await _customerServices.UpdateLastCustomerNumberOnAutoGenerateNumberTable(newObj.Custom_Number ?? 0);
+                }
 
                 if (deacitvateEqupments)
                 {
@@ -516,14 +520,14 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (customerAddresses == null || !customerAddresses.Any())
                 {
-                    await customerServices.CreateMainAddressAndFacilityAddress(newObj);
+                    await _customerServices.CreateMainAddressAndFacilityAddress(newObj);
                 }
 
 
                 if (newObj.GlobalSettingForMarginAndDiscount == true && oldGlobalSettingForMarginAndDiscount == false)
                 {
                     //if the setting is changed then copy the discount and margin from setting and update
-                    await customerServices.ClearCustomerEarningAndMarginAndCopyFromGlobal(newObj);
+                    await _customerServices.ClearCustomerEarningAndMarginAndCopyFromGlobal(newObj);
                 }
 
                 await findCustomerAddressAndMakeItAsDefault(newObj);
@@ -756,8 +760,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<bool>> ImportExcel(bool importOnlyNew,
-            [FromServices] ICustomerService customerServices)
+        public async Task<ActionResult<bool>> ImportExcel(bool importOnlyNew)
         {
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
@@ -780,7 +783,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        await customerServices.ImportCustomers(fullPath, importOnlyNew);
+                        await _customerServices.ImportCustomers(fullPath, importOnlyNew);
                     }
                 }
             }

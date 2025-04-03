@@ -30,21 +30,12 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Contact> _contactsRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<AutoGenerateNumber> _autoGenerateNumberRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
-        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
-        private readonly IDBRepository<ProductUnit> _productUnitRepository;
-        private readonly IDBRepository<User> _userRepository;
-        private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
-        private readonly IDBRepository<Product> _productRepository;
-        private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBRepository<Warehouse> _warehouseRepository;
         private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
-        private readonly IDBRepository<ProductWarehouseLocation> _productDefaultWarehouseRepository;
-        private readonly IDBRepository<ProductGroup> _productGroupRepository;
-        private readonly IDBRepository<CustomerSaleType> _customerSalesTypeRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
-        private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
@@ -68,24 +59,15 @@ namespace Avalia.Urdal.API.Services
 
             _orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _autoGenerateNumberRepository = new DBRepository<AutoGenerateNumber>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _contactsRepository = new DBRepository<Contact>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); 
             _customerAddressRepository = new DBRepository<CustomerAddress>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderHistoryRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderProductRepository = new DBRepository<OrderProduct>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _orderOverviewRepository = new DBRepository<OrderOverview>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _productUnitRepository = new DBRepository<ProductUnit>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehouseRepository = new DBRepository<Warehouse>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehouseLocationRepository = new DBRepository<WarehouseLocation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _productDefaultWarehouseRepository = new DBRepository<ProductWarehouseLocation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _unitMatrixRepository = new DBRepository<UnitMatrix>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _productRepository = new DBRepository<Product>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _productGroupRepository = new DBRepository<ProductGroup>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _customerSalesTypeRepository = new DBRepository<CustomerSaleType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _orderCategoryRepository = new DBRepository<OrderCategory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderTypeRepository = new DBRepository<OrderType>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _salesAccountRepository = new DBRepository<SalesAccount>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _userRepository = new DBRepository<User>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _currencyListRepository = new DBRepository<CurrencyList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
@@ -165,22 +147,15 @@ namespace Avalia.Urdal.API.Services
                 }
 
 
-                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
 
                 var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
-                List<string> _enabledIntegrations = new List<string>();
-                if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
-                {
-                    _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
-                }
-
-                if (_enabledIntegrations == null)
-                {
-                    _enabledIntegrations = new List<string>();
-                }
-                customerObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(tenantDomain, _enabledIntegrations, allCustomers);
-
+                var _enabledIntegrations = CustomerHelper.GetParsedEnabledIntegrations(integrationsObj);
+                var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
+                customerObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(tenantDomain, _enabledIntegrations, allCustomers, autoGenerateNumberObj);
                 customerObj = await _customerRepository.Add(customerObj);
+                autoGenerateNumberObj = await UpdateLastCustomerNumberOnAutoGenerateNumberTable(customerObj.Custom_Number ?? 0);
+
                 customerMainAddress = await createMainAddressAndFacilityAddress(customerObj);
             } 
             else
@@ -337,6 +312,25 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<AutoGenerateNumber> UpdateLastCustomerNumberOnAutoGenerateNumberTable(int customerNumber)
+        {
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+
+            if (autoGenerateNumberObj == null) autoGenerateNumberObj = new AutoGenerateNumber() { LastUsedCustomerNumber = 0 };
+
+            autoGenerateNumberObj.LastUsedCustomerNumber = customerNumber;
+
+            if (autoGenerateNumberObj.Id == 0)
+            {
+                autoGenerateNumberObj = await _autoGenerateNumberRepository.Add(autoGenerateNumberObj);
+            }
+            else
+            {
+                autoGenerateNumberObj = await _autoGenerateNumberRepository.Update(autoGenerateNumberObj);
+            }
+
+            return autoGenerateNumberObj;
+        }
 
         private async Task<CustomerAddress> createMainAddressAndFacilityAddress(Customer customer)
         {
