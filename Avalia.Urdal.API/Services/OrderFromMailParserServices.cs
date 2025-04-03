@@ -23,6 +23,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<AutoGenerateNumber> _autoGenerateNumberRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
@@ -61,6 +62,7 @@ namespace Avalia.Urdal.API.Services
             _tenantDomain = tenantDomain;
             _connectionStringProvider = connectionStringProvider;
             _backgroundActionsManager = backgroundActionsManager;
+            _autoGenerateNumberRepository = new DBRepository<AutoGenerateNumber>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customerAddressRepository = new DBRepository<CustomerAddress>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -121,22 +123,16 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
 
                 var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
-                List<string> _enabledIntegrations = new List<string>();
-                if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
-                {
-                    _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
-                }
-
-                if (_enabledIntegrations == null)
-                {
-                    _enabledIntegrations = new List<string>();
-                }
-                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(_tenantDomain, _enabledIntegrations, allCustomers);
-
+                //
+                List<string> _enabledIntegrations = CustomerHelper.GetParsedEnabledIntegrations(integrationsObj);
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
+                var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(_tenantDomain, _enabledIntegrations, allCustomers, autoGenerateNumberObj);
                 var createdCustomer = await _customerRepository.Add(customer);
+                autoGenerateNumberObj = await UpdateLastCustomerNumberOnAutoGenerateNumberTable(createdCustomer.Custom_Number ?? 0);
+
                 await createMainAddressAndFacilityAddress(createdCustomer);
                 if (createdCustomer != null)
                 {
@@ -213,6 +209,26 @@ namespace Avalia.Urdal.API.Services
             {
                 return false;
             }
+        }
+
+        public async Task<AutoGenerateNumber> UpdateLastCustomerNumberOnAutoGenerateNumberTable(int customerNumber)
+        {
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+
+            if (autoGenerateNumberObj == null) autoGenerateNumberObj = new AutoGenerateNumber() { LastUsedCustomerNumber = 0 };
+
+            autoGenerateNumberObj.LastUsedCustomerNumber = customerNumber;
+
+            if (autoGenerateNumberObj.Id == 0)
+            {
+                autoGenerateNumberObj = await _autoGenerateNumberRepository.Add(autoGenerateNumberObj);
+            }
+            else
+            {
+                autoGenerateNumberObj = await _autoGenerateNumberRepository.Update(autoGenerateNumberObj);
+            }
+
+            return autoGenerateNumberObj;
         }
 
         public async Task<bool> AddOrUpdateBulkProducts(Tenant tenant, List<ProductsOnBulkSave> products)

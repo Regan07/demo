@@ -271,6 +271,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int? MachineChecklistControlNumber { get; set; }
+        public virtual int? LastUsedCustomerNumber { get; set; }
     }
 
     /// <summary>

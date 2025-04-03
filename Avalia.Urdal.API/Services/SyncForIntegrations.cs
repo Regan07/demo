@@ -152,17 +152,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<string>> GetEnabledIntegrations()
         {
             var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
-
-            List<string> _enabledIntegrations = new List<string>();
-            if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
-            {
-                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
-            }
-
-            if (_enabledIntegrations == null)
-            {
-                _enabledIntegrations = new List<string>();
-            }
+            List<string> _enabledIntegrations = CustomerHelper.GetParsedEnabledIntegrations(integrationsObj);
             return _enabledIntegrations;
         }
 
