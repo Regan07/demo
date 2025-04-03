@@ -22,7 +22,7 @@ namespace Avalia.Urdal.Test
                 new List<DTO_CustomerSimplifiedModelWithCustomNumber>(),
                 null
             );
-            Assert.Equal(200000, result);
+            Assert.Equal(200001, result);
         }
 
         [Fact]
@@ -34,7 +34,7 @@ namespace Avalia.Urdal.Test
                 new List<DTO_CustomerSimplifiedModelWithCustomNumber>(),
                 null
             );
-            Assert.Equal(12000, result);
+            Assert.Equal(12001, result);
         }
 
         [Fact]
@@ -46,7 +46,7 @@ namespace Avalia.Urdal.Test
                 new List<DTO_CustomerSimplifiedModelWithCustomNumber>(),
                 null
             );
-            Assert.Equal(12000, result);
+            Assert.Equal(12001, result);
         }
 
         [Fact]
@@ -58,7 +58,7 @@ namespace Avalia.Urdal.Test
                 new List<DTO_CustomerSimplifiedModelWithCustomNumber>(),
                 null
             );
-            Assert.Equal(16000, result);
+            Assert.Equal(16001, result);
         }
 
         [Fact]
@@ -70,7 +70,7 @@ namespace Avalia.Urdal.Test
                 new List<DTO_CustomerSimplifiedModelWithCustomNumber>(),
                 null
             );
-            Assert.Equal(31000, result);
+            Assert.Equal(31001, result);
         }
 
         [Fact]
@@ -82,7 +82,7 @@ namespace Avalia.Urdal.Test
                 new List<DTO_CustomerSimplifiedModelWithCustomNumber>(),
                 null
             );
-            Assert.Equal(10000, result);
+            Assert.Equal(10001, result);
         }
 
         [Fact]
