@@ -256,6 +256,8 @@ namespace Avalia.Urdal.BLL.Models
         public int CreatedBy { get; set; }
         public int? ProjectId { get; set; }
         public int? OrderId { get; set; }
+        public List<int> PaymentTypeIds { get; set; }
+        public int? BookedStatus { get; set; }
     }
 
     public class ToDoSearchPaginationRequest : PaginationRequest
