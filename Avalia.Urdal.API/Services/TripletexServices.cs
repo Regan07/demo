@@ -59,6 +59,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Department> _departmentRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
        // private readonly IOrderServices _orderServices;
 
         // private readonly IAdminDBRepository<Tenant> _adminTenantRepository;
@@ -103,8 +104,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Department> departmentRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<Hour> hoursRepository,
        //     IOrderServices orderServices,
-            //  IAdminDBRepository<Tenant> adminTenantRepository,
+       //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -135,6 +137,7 @@ namespace Avalia.Urdal.API.Services
             _departmentRepository = departmentRepository;
             _currencyListRepository = currencyListRepository;
             _currencyRepository = currencyRepository;
+            _hoursRepository = hoursRepository;
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
@@ -182,6 +185,8 @@ namespace Avalia.Urdal.API.Services
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _currencyListRepository = new DBRepository<CurrencyList>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _currencyRepository = new DBRepository<Currency>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _worktypeRepository = new DBRepository<WorkType>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _hoursRepository = new DBRepository<Hour>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<TripletexSetting> getTripletexConfiguration()
@@ -3029,9 +3034,25 @@ namespace Avalia.Urdal.API.Services
                 var orderLines = new List<TripletexOrderLine>();
                 var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnitAndTripletex>();
 
+                var allWorkTypes = await _worktypeRepository.GetAll();
+                var allHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
+
                 foreach (var orderProduct in invoiceItems)
                 {
-                    var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                    int? productId = orderProduct.Product_Id;
+                    if (orderProduct.Hour_Ref_Id != null)
+                    {
+                        var hourObj = allHours.FirstOrDefault(x => x.Id == orderProduct.Hour_Ref_Id);
+                        if (hourObj != null && hourObj.Work_Id != null)
+                        {
+                            var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
+                            if (workTypeObj != null && workTypeObj.ProductId != null && workTypeObj.ProductId != 0)
+                            {
+                                productId = workTypeObj.ProductId;
+                            }
+                        }
+                    }
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == productId);
                     var tripletexOrderLine = await mapOrderProductToOrderLine(invoice, orderProduct, productObj, vatIdAndPercentageMappings);
                     orderLines.Add(tripletexOrderLine);
                 }
