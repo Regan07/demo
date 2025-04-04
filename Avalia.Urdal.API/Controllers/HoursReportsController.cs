@@ -292,6 +292,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<HourReportsByEmployee> report = new List<HourReportsByEmployee>();
 
+            var projects = await _projectRepository.GetAll();
             var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             var includeNonWorking = true;
             if (filter.Orders == null || filter.Orders.Count == 0)
@@ -325,6 +326,7 @@ namespace Avalia.Urdal.API.Controllers
                             var orderObj = item.FirstOrDefault();
                             if (orderObj != null)
                             {
+                                var projectObj = projects.FirstOrDefault(x => x.Id == orderObj.ProjectId);
                                 //hourRecord.WorkTypeId = orderObj.Work_Id;
                                 hourRecord.WorkTypeName = orderObj.WorkTypeName;
                                 hourRecord.WorkType_Ext_Salary_Code = orderObj.WorkType_Ext_Salary_Code;
@@ -333,6 +335,8 @@ namespace Avalia.Urdal.API.Controllers
                                     hourRecord.OrderId = orderObj.Order_Id ?? 0;
                                     hourRecord.OrderNumber = orderObj.OrderNumber;
                                     hourRecord.CustomerName = orderObj.CustomerName;
+                                    hourRecord.ProjectNumber = orderObj.ProjectNumber;
+                                    hourRecord.ProjectName = projectObj != null ? projectObj.Name : string.Empty;
 
                                     hourRecord.SharePoint_Id = orderObj.SharePoint_Id;
                                     hourRecord.Responsible_Id = orderObj.Responsible_Id;
@@ -364,6 +368,8 @@ namespace Avalia.Urdal.API.Controllers
                             var orderObj = item.FirstOrDefault();
                             if (orderObj != null)
                             {
+                                var projectObj = projects.FirstOrDefault(x => x.Id == orderObj.ProjectId);
+
                                 hourRecord.WorkTypeName = orderObj.AbsenceTypeName;
                                 hourRecord.WorkType_Ext_Salary_Code = orderObj.AbsenceType_Ext_Salary_Code;
                                 if (orderObj.Order_Id != null)
@@ -371,6 +377,8 @@ namespace Avalia.Urdal.API.Controllers
                                     hourRecord.OrderId = orderObj.Order_Id ?? 0;
                                     hourRecord.OrderNumber = orderObj.OrderNumber;
                                     hourRecord.CustomerName = orderObj.CustomerName;
+                                    hourRecord.ProjectNumber = orderObj.ProjectNumber;
+                                    hourRecord.ProjectName = projectObj != null ? projectObj.Name : string.Empty;
 
                                     hourRecord.SharePoint_Id = orderObj.SharePoint_Id;
                                     hourRecord.Responsible_Id = orderObj.Responsible_Id;
@@ -662,6 +670,20 @@ namespace Avalia.Urdal.API.Controllers
                                     hourReportsByEmployeeForTripletexExport.Year = groupedByMOnthAndYear.Key.Year;
                                     hourReportsByEmployeeForTripletexExport.Month = groupedByMOnthAndYear.Key.Month;
                                     hourReportsByEmployeeForTripletexExport.Amount = groupedByMOnthAndYear.Sum(x => x.Amount ?? 0);
+
+                                    List<string> projects = new List<string>();
+                                    foreach (var order in hourRecordsPerEmplyee.Orders)
+                                    {
+                                        if (!string.IsNullOrEmpty(order.ProjectNumber))
+                                        {
+                                            if (!projects.Any(x => x == order.ProjectNumber))
+                                            {
+                                                projects.Add(order.ProjectNumber + (!string.IsNullOrEmpty(order.ProjectName) ? " - " + order.ProjectName : ""));
+                                            }
+                                        }
+                                    }
+                                    hourReportsByEmployeeForTripletexExport.Projects = projects.Distinct().ToList();
+
                                     result.Add(hourReportsByEmployeeForTripletexExport);
                                 }
                             }
@@ -933,7 +955,7 @@ namespace Avalia.Urdal.API.Controllers
             if (filter.ExportForTripletex)
             {
                 var records = await getHourReportsByEmployeeForTripletexExport(filter);
-                reportFile = await generator.GenerateWithOnlySumForTripletex(records, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithOnlySumForTripletex(records, fileName, reportLogoUrl, filter);
             }
             else
             {
@@ -1651,6 +1673,12 @@ namespace Avalia.Urdal.API.Controllers
                 workTypes = JsonConvert.SerializeObject(filter.WorkTypes);
             }
 
+            string absenceTypes = string.Empty;
+            if (filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
+            {
+                absenceTypes = JsonConvert.SerializeObject(filter.AbsenceTypes);
+            }
+
             string departmentIds = string.Empty;
             if (filter.DepartmentIds != null && filter.DepartmentIds.Count > 0)
             {
@@ -1667,6 +1695,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@type", type);
             parameters.Add("@state", status);
             parameters.Add("@workTypes", workTypes);
+            parameters.Add("@absenceTypes", absenceTypes);
             parameters.Add("@fromdate", paramStart);
             parameters.Add("@tilldate", paramEnd);
 
@@ -1676,10 +1705,21 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@departmentIds", departmentIds);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
-            if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Count > 0)
+
+            if (filter.IncludeProjectNumberWithOrderNumber == true)
             {
-                hours = hours.Where(x => filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+                foreach (var hour in hours)
+                {
+                    if (!string.IsNullOrEmpty(hour.OrderNumber) && !string.IsNullOrEmpty(hour.ProjectNumber))
+                    {
+                        hour.OrderNumber = $"{hour.ProjectNumber}.{hour.OrderNumber}";
+                    }
+                }
             }
+            // if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
+            // {
+            //     hours = hours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING || filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+            // }
 
             hours = hours.OrderByDescending(x => x.Start_Date).ToList();
 
@@ -1702,7 +1742,9 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             //exlcude the entries of system users #24516
-            var systemUsers = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => x.IsSystemUser != null && x.IsSystemUser == true);
+            //and customer users #25257
+            var systemUsers = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => (x.IsSystemUser != null && x.IsSystemUser == true) 
+                                                                                                            || (x.IsCustomerUser != null && x.IsCustomerUser == true));
             if(systemUsers != null && systemUsers.Count() > 0)
             {
                 var systemUserIds = systemUsers.Select(x => x.Id).ToList();

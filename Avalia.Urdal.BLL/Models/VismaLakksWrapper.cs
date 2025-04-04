@@ -24,6 +24,7 @@ namespace Avalia.Urdal.BLL.Models
         public int Total { get; set; }
         public int Offset { get; set; }
         public string StatusCode { get; set; }
+        public List<string> Message { get; set; }
     }
 
     public class VismaLakksPaginationResponse<T>
@@ -74,6 +75,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? SellerOrBuyer { get; set; }
         public string OurReference { get; set; }
         public string YourReference { get; set; }
+        public string FactoringNo { get; set; }
         public int? Group1 { get; set; }
         public string RequisitionNo { get; set; }
         public string Information1 { get; set; }
@@ -102,16 +104,16 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? PriceInCurrency { get; set; }
 
         public decimal? DiscountPercent1 { get; set; }
-        public decimal? DiscountPercent2 { get; set; }
+     //   public decimal? DiscountPercent2 { get; set; }
 
-        public DateTime RequiredDeliveryDate { get; set; }
-        public string TransactionInformation1 { get; set; }
-        public string TransactionInformation2 { get; set; }
-        public int? Finished { get; set; }
-        public int? WarehouseNo { get; set; }
-        public int? ProcessingMethod1 { get; set; }
-        public int? UnitNo { get; set; }
-        public int? OrgUnit2No { get; set; }
+     //   public DateTime RequiredDeliveryDate { get; set; }
+     //   public string TransactionInformation1 { get; set; }
+     //   public string TransactionInformation2 { get; set; }
+       // public int? Finished { get; set; }
+       // public int? WarehouseNo { get; set; }
+      //  public int? ProcessingMethod1 { get; set; }
+      //  public int? UnitNo { get; set; }
+      //  public int? OrgUnit2No { get; set; }
     }
 
     public class VismaLakksContact

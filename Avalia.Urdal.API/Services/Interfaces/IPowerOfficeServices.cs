@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IPowerOfficeServices
     {
         //bool IsPowerOffice_Active();
-        Task<bool> TestPO();
+        //Task<bool> TestPO();
         Task<PowerOfficeCustomerSaveResponse> CreateCustomer(DAL.Models.Customer customer);
         Task<PowerOfficeCustomerSaveResponse> UpdateCustomer(DAL.Models.Customer customer);
         Task<bool> DeleteCustomer(DAL.Models.Customer customer);
@@ -19,7 +19,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> CreateOrUpdateContactPerson(Contact contact);
         Task<bool> DeleteContactPerson(Contact contact);
 
-        Task<bool> ReadProducts();
+        //Task<bool> ReadProducts();
         Task<bool> checkProductNumberExist(string productnumber);
         Task<GoApi.Products.Product> CreateProduct(Product product);
         Task<GoApi.Products.Product> UpdateProduct(Product product);
@@ -41,5 +41,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath);
         Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours);
+
+        Task<Invoice> BulkSync_CreateOutgoingInvoiceAndReverse(Invoice invoiceObj);
     }
 }

@@ -199,6 +199,25 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<ProductPaginationModel>> PaginateProductsSimplified(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProductsSimplified", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<int> GetPaginateProductsCountSimplified(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetProductPaginationTotalCountSimplified", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
         public async Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersInDetails(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -419,6 +438,18 @@ namespace Avalia.Urdal.DAL
                await _con.OpenAsync();
                 var orderCountResult = await _con.QueryAsync<int>("P_GetEquipmentPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
+            }
+        }
+
+
+        public async Task UpdateEquipmentLastVisitFromInspection(int equipmentId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@EquipmentId", equipmentId);
+                await _con.QueryAsync($"P_UpdateEquipmentLastVisit_FromInspection", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -718,16 +749,23 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<string> GetNextInspectionNumber()
+        public async Task<string> GetNextInspectionNumber(DateTime? inspectionDate = null)
         {
             using (var _con = new SqlConnection(_connString))
             {
+
                 string currentDate = DateTime.Now.ToString("yyyyMMdd");
+
+                if (inspectionDate != null)
+                {
+                    currentDate = inspectionDate.Value.ToString("yyyyMMdd");
+                }
+
                 int nextNumber = 1;
                await _con.OpenAsync();
                 try
                 {
-                    string query = $"SELECT MAX(CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
+                    string query = $"SELECT COALESCE(MAX(TRY_CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))), 0) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
 
                     using (SqlCommand command = new SqlCommand(query, _con))
                     {
@@ -779,7 +817,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(int productId = 0, List<int> warehouseIds = null, List<int> locationIds = null)
+        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(List<int> productIds = null, List<int> warehouseIds = null, List<int> locationIds = null)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -787,9 +825,10 @@ namespace Avalia.Urdal.DAL
 
                 string warehouses = warehouseIds != null && warehouseIds.Count > 0 ? JsonConvert.SerializeObject(warehouseIds) : string.Empty;
                 string locations = locationIds != null && locationIds.Count > 0 ? JsonConvert.SerializeObject(locationIds) : string.Empty;
+                string products = productIds != null && productIds.Count > 0 ? JsonConvert.SerializeObject(productIds) : string.Empty;
 
                 DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@productId", productId);
+                parameters.Add("@productIds", products);
                 parameters.Add("@warehouseIds", warehouses);
                 parameters.Add("@locationIds", locations);
                 return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
@@ -1895,8 +1934,8 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
                 string _query = string.Empty;
                 _query = @"SELECT
                 (SELECT COUNT(*) FROM Invoice WHERE Order_Id = @orderId) AS InvoicesCount,
-				(SELECT COUNT(*) FROM OrderEquipment WHERE Order_Id = @orderId) AS EquipmentsCount,
-				(SELECT COUNT(*) FROM OrderBuilding WHERE Order_Id = @orderId) AS BuildingsCount,
+				(SELECT COUNT(*) from (select DISTINCT Order_Id, Equipment_Id FROM OrderEquipment WHERE Order_Id = @orderId) as DT) AS EquipmentsCount,
+				(SELECT COUNT(*) from (select DISTINCT Order_Id, Building_Id FROM OrderBuilding WHERE Order_Id = @orderId) as OB) AS BuildingsCount,
 				(SELECT COUNT(*) FROM OrderImage WHERE Order_Id = @orderId) AS OrderImagesCount,
 				(Select COUNT(*) from OrderRentalEquipment WHERE OrderId = @orderId) AS RentalCount,
 				(Select COUNT(*) from Todo WHERE Todo.ProjectId = @orderId) AS TasksCount;";

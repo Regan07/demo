@@ -4,6 +4,7 @@ using HtmlAgilityPack;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Shark.PdfConvert;
+using Spire.Doc;
 using System;
 using System.Collections.Generic;
 using System.Dynamic;
@@ -16,12 +17,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-
+        
         public static GlobalPhoneNumberModel SplitPhoneNumber(string phoneNumber)
         {
             var match = Regex.Match(phoneNumber, @"^\+(\d{1,3})[-\s]?(.+)$");
@@ -36,6 +38,17 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             return null;
+        }
+
+        public static bool IsValidMobileNumber(string mobileNumber)
+        {
+            if (string.IsNullOrWhiteSpace(mobileNumber))
+            {
+                return true; // Allow empty values (optional field)
+            }
+
+            string pattern = @"^([+]?)(?:[0-9] ?){4,14}[0-9]$";
+            return Regex.IsMatch(mobileNumber, pattern);
         }
 
         public static string RgbaToHex(string rgba)
@@ -155,13 +168,25 @@ namespace Avalia.Urdal.API.Helpers
             // If the endDate is the last day of the month, count it as a full month.
             bool isEndDateLastDayOfMonth = endDate == lastDayOfEndMonth;
 
-            // If the endDate is not the last day and endDate's day is less than startDate's day, subtract one month.
-            if (!isEndDateLastDayOfMonth && endDate.Day < startDate.Day)
+            //calculate the months in between
+            if (startDate.Day == 1 && endDate.Day == DateTime.DaysInMonth(endDate.Year, endDate.Month))
             {
-                monthsBetween--;
+                monthsBetween++;
             }
 
             return monthsBetween;
+        }
+
+        public static decimal GetNOKPriceWithExchangeRate(decimal exchangeRate, decimal price)
+        {
+            if (exchangeRate != 1 && exchangeRate != 0)
+            {
+                price = price * exchangeRate;
+
+                price = Math.Round(price, 2, MidpointRounding.AwayFromZero);
+            }
+
+            return price;
         }
 
         public static decimal CalculateAmountInclVat(decimal amount, decimal vatPercentage)
@@ -173,16 +198,8 @@ namespace Avalia.Urdal.API.Helpers
 
         public static int GetNumberOfWeeks(DateTime startDate, DateTime endDate)
         {
-            var startWeekNumber = GetWeekNumber(startDate);
-            var endWeekNumber = GetWeekNumber(endDate);
-
-            // Calculate the number of weeks between the dates
-            var numberOfWeeks = endWeekNumber - startWeekNumber + 1;
-
-            //TimeSpan timeSpan = endDate - startDate;
-            //int numberOfWeeks = timeSpan.Days / 7;
-
-            return numberOfWeeks;
+            var days = (endDate.Date - startDate.Date).TotalDays;
+            return (int)Math.Ceiling(days / 7);
         }
 
         public static decimal GetQtyForRental(DateTime startDate, DateTime endDate, string rentalPeriodType)
@@ -1283,6 +1300,66 @@ namespace Avalia.Urdal.API.Helpers
             PdfConvert.Convert(settings);
 
             return filePath;
+        }
+
+        public static string StripHtmlTags(string body)
+        {
+            string textBody = body;
+            if (!string.IsNullOrEmpty(body))
+            {
+                try
+                {
+                    HtmlDocument htmlDoc = new HtmlDocument();
+                    htmlDoc.LoadHtml(body);
+                    var root = htmlDoc.DocumentNode;
+                    string textContent = string.Empty;
+                    if (htmlDoc.DocumentNode == null || !htmlDoc.DocumentNode.HasChildNodes)
+                    {
+                        textContent = string.Empty;
+                    }
+                    textContent = ProcessNode(root).Trim();
+                    textBody = textContent;
+                }
+                catch 
+                {
+                    textBody = body;
+                }
+            }
+
+            return textBody;
+        }
+
+        private static string ProcessNode(HtmlNode node)
+        {
+            if (node == null) return string.Empty;
+
+            // If the node is a Document, process its children
+            if (node.NodeType == HtmlNodeType.Document)
+            {
+                return ProcessChildren(node);
+            }
+
+            switch (node.NodeType)
+            {
+                case HtmlNodeType.Text:
+                    var text = HttpUtility.HtmlDecode(node.InnerText);
+                    return string.IsNullOrWhiteSpace(text) ? string.Empty : text.Trim();
+
+                case HtmlNodeType.Element:
+                    if (node.Name == "br") return "\n";
+                    if (node.Name == "p") return ProcessChildren(node) + "\n\n";
+                    return ProcessChildren(node);
+
+                default:
+                    return string.Empty;
+            }
+        }
+
+        private static string ProcessChildren(HtmlNode node)
+        {
+            if (!node.HasChildNodes) return string.Empty;
+
+            return string.Join("", node.ChildNodes.Select(ProcessNode));
         }
 
         public static bool IsContentContainsHtmlStructure(string htmlContent) // for now checking only DOCTYPE

@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IMapper _mapper;
+        private readonly IAuthServices _authServices;
 
         public MailShareHangfireServices(IConfiguration configuration,
                                         IDBBackgroundActionsManager backgroundActionsManager,
@@ -44,7 +45,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         ILoggerManager loggerManager,
                                         IMapper mapper,
                                         IPdfMergerServices pdfMergerServices,
-                                        ISecondarySharePointGraphServices secondarySharePointGraphServices)
+                                        ISecondarySharePointGraphServices secondarySharePointGraphServices,
+                                        IAuthServices authServices)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _mapper = mapper;
             _pdfMergerServices = pdfMergerServices;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
+            _authServices = authServices;
         }
 
 
@@ -250,6 +253,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 PageHeaderHtml = headerString
             });
 
+            var orderOverviewPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OrderOverviewPreview/{_authServices.GetDomain()}/";
+
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(orderOverviewPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+            if (!Directory.Exists(orderOverviewPdfpreviewFilePath))
+            {
+                Directory.CreateDirectory(orderOverviewPdfpreviewFilePath);
+            }
+            orderOverviewPdfpreviewFilePath = orderOverviewPdfpreviewFilePath + Path.GetFileName(pdfPath);
+
+            if (System.IO.File.Exists(orderOverviewPdfpreviewFilePath))
+            {
+                System.IO.File.Delete(orderOverviewPdfpreviewFilePath);
+            }
+            System.IO.File.Copy(pdfPath, orderOverviewPdfpreviewFilePath, true);
+
             //need to upload the file to sharepoint/azure
             string sharePointOrAzurePath = orderObj.SharePoint_Id;
             var dmsType = getDMSType(tenant);
@@ -292,20 +312,30 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 resultModel.Action = 1;//download
                 resultModel.FileName = Path.GetFileName(pdfPath);
+                resultModel.Domain = _authServices.GetDomain();
 
                 if (share != null)
                 {
                     await sharePdf(share, orderObj, tenant, userId, pdfPath);
                 }
 
-                try
+                if (model.IsforPdfShare ?? false)
                 {
-                    await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
-                }
-                catch
+                    //
+                } 
+                else
                 {
-                    // fails
+                    try
+                    {
+                        await uploadedGeneretedPdfToDMS(sharePointOrAzurePath, tenant, pdfPath);
+                    }
+                    catch
+                    {
+                        // fails
+                    }
+
                 }
+
             }
 
             return resultModel;
@@ -917,6 +947,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             IDBRepository<InspectionHistory> _inspectionHistoryRepository = new DBRepository<InspectionHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<InspectionChecklist> _inspectionChecklistRepository = new DBRepository<InspectionChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Inspection> _inspectionRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<DefaultMailContent> _defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -929,126 +960,155 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 //add notification
                 await notificationSaverServices.AddNotification("Multiple Inspections mail sending initialized", userId, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
 
-                var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
-
-                var tempPath = CommonHelper.GetTempFolderPath();
-                string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
-                var dmsType = getDMSType(tenant);
-
-                var sharepointAccessToken = "";
-                ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-
-                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                try
                 {
-                    if (sharePointSetting == null)
+                    var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
+                    var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
+
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
+                    var dmsType = getDMSType(tenant);
+
+                    var sharepointAccessToken = "";
+                    ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
                     {
-                        throw new Exception("No sharepoint setting found!");
-                    }
-
-                    sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
-
-                    if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
-                    {
-                        throw new Exception("No super admin sharepoint token found! Please contact the administrator");
-                    }
-                }
-                else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
-                {
-
-                }
-
-                foreach (var inspection_id in model.Inspection_Ids)
-                {
-                    var inspectionHistory = inspectionHistories
-                                                        .Where(x => x.Inspection_Id == inspection_id)
-                                                        .OrderByDescending(x => x.Id)
-                                                        .FirstOrDefault();
-                    if (inspectionHistory != null)
-                    {
-                        string docSharePointId = inspectionHistory.SharePointId;
-                        string azureFilePath = inspectionHistory.AzurePath;
-
-                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                        if (sharePointSetting == null)
                         {
-                            try
-                            {
-                                var filePath = await downloadFile(dmsType, tenant, docSharePointId, azureFilePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                            throw new Exception("No sharepoint setting found!");
+                        }
 
-                                if (!string.IsNullOrEmpty(filePath) && System.IO.File.Exists(filePath))
-                                {
-                                    string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                                    if (System.IO.File.Exists(destFilePath))
-                                    {
-                                        System.IO.File.Delete(destFilePath);
-                                    }
-                                    string destDirectory = Path.GetDirectoryName(destFilePath);
-                                    if (!Directory.Exists(destDirectory))
-                                    {
-                                        Directory.CreateDirectory(destDirectory);
-                                    }
-                                    System.IO.File.Copy(filePath, destFilePath);
-                                    
-                                    pdfFilePaths.Add(filePath);
-                                }
-                            }
-                            catch (Exception ex)
+                        sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
+                        if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
+                        {
+                            throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+                        }
+                    }
+                    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                    {
+
+                    }
+
+                    foreach (var inspection_id in model.Inspection_Ids)
+                    {
+                        var inspectionHistory = inspectionHistories
+                                                            .Where(x => x.Inspection_Id == inspection_id)
+                                                            .OrderByDescending(x => x.Id)
+                                                            .FirstOrDefault();
+                        var currentInspectionChecklists = inspectionChecklists.Where(x => x.Inspection_Id == inspection_id);
+
+                        var singleInspectionChecklistName = string.Empty;
+                        if (currentInspectionChecklists != null && currentInspectionChecklists.Count() == 1)
+                        {
+                            var firstInspctionChecklist = currentInspectionChecklists.First();
+                            if (firstInspctionChecklist != null && !string.IsNullOrEmpty(firstInspctionChecklist.Name))
                             {
-                                //
+                                singleInspectionChecklistName = firstInspctionChecklist.Name + ".pdf";
+                            }
+                        }
+
+                        if (inspectionHistory != null)
+                        {
+                            string docSharePointId = inspectionHistory.SharePointId;
+                            string azureFilePath = inspectionHistory.AzurePath;
+
+                            if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                            {
+                                try
+                                {
+                                    var filePath = await downloadFile(dmsType, tenant, docSharePointId, azureFilePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+
+                                    if (!string.IsNullOrEmpty(filePath) && System.IO.File.Exists(filePath))
+                                    {
+                                        string destFileName = !string.IsNullOrEmpty(singleInspectionChecklistName) ? singleInspectionChecklistName : Path.GetFileName(filePath);
+                                        string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(filePath);
+
+                                        string destFilePath = Path.Combine(filesLocation, destFileName);
+                                        if (System.IO.File.Exists(destFilePath))
+                                        {
+                                            System.IO.File.Delete(destFilePath);
+                                        }
+                                        string destDirectory = Path.GetDirectoryName(destFilePath);
+                                        if (!Directory.Exists(destDirectory))
+                                        {
+                                            Directory.CreateDirectory(destDirectory);
+                                        }
+                                        System.IO.File.Copy(filePath, destFilePath);
+
+                                        if (System.IO.File.Exists(destFilePath))
+                                        {
+                                            filePath = destFilePath;
+                                        }
+
+                                        pdfFilePaths.Add(filePath);
+                                    }
+                                }
+                                catch (Exception ex)
+                                {
+                                    //
+                                }
                             }
                         }
                     }
+
+                    string fileUrl = createZipAndGetDownloadUrl(pdfFilePaths, tenant.Domain);
+                    string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
+
+                    var fromUser = model.FromMailAddress;
+                    if (string.IsNullOrEmpty(fromUser))
+                    {
+                        fromUser = _smtpConfiguration.From;
+                    }
+
+                    string body = string.Empty;
+                    if (!string.IsNullOrEmpty(model.Body))
+                    {
+                        body = model.Body;
+                    }
+
+                    var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
+                    var standardFooter = "";
+                    if (standardFooterObj != null)
+                    {
+                        standardFooter = standardFooterObj.Content;
+                    }
+
+                    var recordId = model.Inspection_Ids != null && model.Inspection_Ids.Count == 1 ? model.Inspection_Ids[0] : 0;
+                    var attachments = new List<AttachmentModel>();
+                    if (recordId > 0)
+                    {
+                        attachments.AddRange(await GetModuleRecordAttachments(tenant, (int)ModuleIdConstants.INSPECTION, recordId));
+                    }
+
+
+                    body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
+                    body = body.Replace("{standard_footer}", standardFooter);
+
+                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, null);
+
+                    //add notification
+                    await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
+
+                    var inspections = await _inspectionRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Id));
+                    if (inspections != null && inspections.Any())
+                    {
+                        IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+                        foreach (var inspection in inspections)
+                        {
+                            inspection.LastMailSent = DateTime.Now;
+                            await _inspectionRepository.Update(inspection);
+
+                            //log the mail sent history
+                            await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INSPECTION, inspection.Id, fromUser, model.To, model.Cc, model.Bcc, model.Subject, body, mailId, 0, null, 0);
+                        }
+                    }
                 }
-            }
-
-            string fileUrl = createZipAndGetDownloadUrl(pdfFilePaths, tenant.Domain);
-            string downloadUrl = $"{_configuration["WebAPIUrl"]}api/{fileUrl}";
-
-            var fromUser = model.FromMailAddress;
-            if (string.IsNullOrEmpty(fromUser))
-            {
-                fromUser = _smtpConfiguration.From;
-            }
-
-            string body = string.Empty;
-            if (!string.IsNullOrEmpty(model.Body))
-            {
-                body = model.Body;
-            }
-
-            var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
-            var standardFooter = "";
-            if (standardFooterObj != null)
-            {
-                standardFooter = standardFooterObj.Content;
-            }
-
-            var recordId = model.Inspection_Ids != null && model.Inspection_Ids.Count == 1 ? model.Inspection_Ids[0] : 0;
-            var attachments = new List<AttachmentModel>();
-            if (recordId > 0)
-            {
-                attachments.AddRange(await GetModuleRecordAttachments(tenant, (int)ModuleIdConstants.INSPECTION, recordId));
-            }
-
-
-            body = body.Replace("{LinkOrButtonToDownloadFile}", downloadUrl);
-            body = body.Replace("{standard_footer}", standardFooter);
-
-            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, null);
-
-            //add notification
-            await notificationSaverServices.AddNotification("Multiple Inspections mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
-
-            var inspections = await _inspectionRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Id));
-            if (inspections != null && inspections.Any())
-            {
-                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-                foreach (var inspection in inspections)
+                catch (Exception ex)
                 {
-                    inspection.LastMailSent = DateTime.Now;
-                    await _inspectionRepository.Update(inspection);
-
-                    //log the mail sent history
-                    await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.INSPECTION, inspection.Id, _smtpConfiguration.From, model.To, model.Cc, model.Bcc, model.Subject, body, mailId, 0, null, 0);
+                    //add notification
+                    await notificationSaverServices.AddNotification("Multiple Inspections mail sending failed", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, ex.Message);
                 }
             }
         }
@@ -1069,11 +1129,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                 foreach (var item in _attachmentFiles)
                 {
-                    var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
-                    if (System.IO.File.Exists(filePathAttachment))
+                    try
                     {
-                        AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
-                        attachments.Add(spAttachment);
+                        var filePathAttachment = await downloadFile(dmsType, tenant, item.FileId, item.FileId, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+                        if (System.IO.File.Exists(filePathAttachment))
+                        {
+                            AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(filePathAttachment), PhysicalPath = filePathAttachment };
+                            attachments.Add(spAttachment);
+                        }
+                    } 
+                    catch (Exception ex)
+                    {
+                        // file might be deleted on dms or it uploaded on different dms
                     }
                 }
             }

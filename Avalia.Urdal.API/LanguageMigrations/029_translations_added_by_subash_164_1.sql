@@ -1985,3 +1985,58 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'produ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'by_gross_margin', N'By gross margin', N'By gross margin', N'By gross margin', N'By gross margin')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'printWithSalePrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'printWithSalePrice', N'With sales price', N'Med salgspris', N'With sales price', N'With sales price')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'excludeFromPackage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'excludeFromPackage', N'Exclude from Package', N'Exclude from Package', N'Exclude from Package', N'Exclude from Package')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'configComments')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'configComments', N'Comments configuration', N'Comments configuration', N'Comments configuration', N'Comments configuration')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'checkpoints')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'checkpoints', N'Checkpoints', N'Checkpoints', N'Checkpoints', N'Checkpoints')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'noCheckpointsFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'noCheckpointsFound', N'No checkpoints found', N'No checkpoints found', N'No checkpoints found', N'No checkpoints found')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'stopPriceCalculationForPackage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'stopPriceCalculationForPackage', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten', N'Stop price calculation for open structure when overwritten')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'workType' AND [Key] = 'excludeFromTimeBank')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'workType', N'excludeFromTimeBank', N'Exclude from timebank', N'Ekskludert fra Timebank', N'Exclude from timebank', N'Exclude from timebank')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'productUnit' AND [Key] = 'addAtleastOneUnit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'productUnit', N'addAtleastOneUnit', N'Add atleast one unit and one supplier/sale unit', N'Legg til minst én enhet og én leverandør/sale enhet', N'Add atleast one unit and one supplier/sale unit', N'Add atleast one unit and one supplier/sale unit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'supplierOrder' AND [Key] = 'recipientContact')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrder', N'recipientContact', N'Recipient contact', N'Mottakerskontakt', N'Recipient contact', N'Recipient contact')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'supplierOrder' AND [Key] = 'setCustomerContact')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrder', N'setCustomerContact', N'Supplier order. Set customer and contact from Sales order.', N'Innkjøp. Set kunde og kontakt fra salgsordre.', N'Supplier order. Set customer and contact from Sales order.', N'Supplier order. Set customer and contact from Sales order.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'supplierOrderContact' AND [Key] = 'customerContactHint')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrderContact', N'customerContactHint', N'Enable this to set delivery to customer, address contact on purchase order when this order is created from sales order.', N'Aktiver denne for å sette levering til kunde, adresse kontakt på innkjøpsordre når denne ordren opprettes fra salgsordre.', N'Enable this to set delivery to customer, address contact on purchase order when this order is created from sales order.', N'Enable this to set delivery to customer, address contact on purchase order when this order is created from sales order.')
+END;

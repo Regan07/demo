@@ -214,6 +214,7 @@ namespace Avalia.Urdal.BLL.Models
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
+                                                            "sumaiya@processdrive.com",
                                                             "moses@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
@@ -349,6 +350,8 @@ namespace Avalia.Urdal.BLL.Models
         public const int KID_10DIGIT_8DIGITINVOICENUMBER_CONSTANT1_CONTROLNR = 8;
         public const int KID_16DIGIT_7CUSTOMERNR_8INVOICEDIGITS_CHECKDIGIT = 9;
         public const int KID_TEMPLATE_NOSO = 10;
+        public const int KID_9DIGIT = 11;
+        public const int KID_14DIGIT_6CUSTOMERNR_7INVOICENUMBER_1CHECKDIGIT = 12;
 
         // background jobs
         public const string BG_JOB_STATUS_NEW = "new";
@@ -438,6 +441,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_GODT_VARMT_AS = 15;
         public const int INVOICE_PDF_TEMPLATE_NOSO = 16;
         public const int INVOICE_PDF_TEMPLATE_URD_KLIMA = 17;
+        public const int INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE = 18;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
@@ -451,6 +455,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string INSPECTION_STATUS_REPAIRED_APPROVED = "repaired_approved";
         public const string INSPECTION_STATUS_OVERDUE = "overdue";
         public const string INSPECTION_STATUS_REPAIRED_APPROVED_WITH_REMARKS = "repaired_approved_with_remarks";
+        public const string INSPECTION_STATUS_APPROVED_WITH_REMARKS = "approved_with_remarks";
 
         // Inspection history type
         public const string INSPECTION_HISTORY_TYPE_ARCHIVE = "archive";
@@ -470,7 +475,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
 
         //MS consents
-        public const string MS_CONSENTS = "all_basics,outlook_sync";
+        public const string MS_CONSENTS = "all_basics,outlook_sync,mail";
 
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";
@@ -545,6 +550,8 @@ namespace Avalia.Urdal.BLL.Models
         // ENABLE/DISABLE MODULE
         public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
         public static string PRINT_ONLY_PACKAGE_FOR_PACKING = "PrintOnlyPackageForPacking";
+        public static string SHOULD_STOP_COSTANDSALEPRICE_CALCULATION_FOR_OPENSTRUCTURE_PACKAGE = "ShouldStopCostAndSalePriceCalculationForOpenStructure";
+        public static string SENDNOTIFICATION_ABOUT_SALEORDER = "SendNotificationAboutSaleOrderPicking";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
 
         //Customer paymentmethod

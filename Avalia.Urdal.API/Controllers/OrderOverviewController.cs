@@ -398,6 +398,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.ShopifyFulFillmentOrderId = null;
             orderOverViewClone.ShopifyFulfillmentOrderLineItemId = null;
             orderOverViewClone.CommercialInvoiceId = null;
+            orderOverViewClone.NotifiedUserForPicking = null;
             return orderOverViewClone;
         }
 
@@ -643,7 +644,6 @@ namespace Avalia.Urdal.API.Controllers
                                 await _dBRepository.Add(newOrderlineObj);
 
                                 orderOverview.CopiedToOrderId = targetOrderObj.Id;
-                                orderOverview.Is_Excluded_From_Invoice = true;
                                 await _dBRepository.Update(orderOverview);
                             }
                         }
@@ -754,6 +754,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.ShopifyFulFillmentOrderId = null;
             newOrderlineObj.ShopifyFulfillmentOrderLineItemId = null;
             newOrderlineObj.CommercialInvoiceId = null;
+            newOrderlineObj.NotifiedUserForPicking = null;
             return newOrderlineObj;
         }
 
@@ -859,14 +860,15 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (item.IsPackage == true)
                         {
-                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-                            if(allOverviewRecords == null)
+                            var allOverviewRecords = existingItems;
+                            if (allOverviewRecords == null)
                             {
                                 allOverviewRecords = new List<OrderOverview>();
                             }
                             // update order index for rest of the rows!
                             await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
                         }
+
 
                         await _dBRepository.Update(item);
 

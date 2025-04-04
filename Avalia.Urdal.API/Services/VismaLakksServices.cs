@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<CurrencyList> _currencyRepository;
+        private readonly ILakksVismaSyncOrderlinesConfig _lakksVismaSyncOrderlinesConfig;
         private readonly ILoggerManager _logger;
         public VismaLakksServices(
            IDBRepository<VismaLakksApiConfiguration> vismaLakksConfigRepo,
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Services
            IDBRepository<Product> productRepository,
            IDBRepository<Order> orderRepository,
            IDBRepository<OrderOverview> orderOverviewRepository,
+           ILakksVismaSyncOrderlinesConfig lakksVismaSyncOrderlinesConfig,
            ILoggerManager logger)
         {
             _vismaLakksConfigRepo = vismaLakksConfigRepo;
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _productRepository = productRepository;
             _orderRepository = orderRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _lakksVismaSyncOrderlinesConfig = lakksVismaSyncOrderlinesConfig;
             _logger = logger;
         }
 
@@ -82,7 +85,7 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     vismaConfig = await getVismaLakksConfiguration();
-                } 
+                }
                 catch
                 {
                     vismaConfig = null;
@@ -184,10 +187,15 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<VismaLakksOrder> SyncOrder(Order order)
+        public async Task<VismaLakksOrder> SyncOrder(Order order, bool createManually)
         {
             _logger.LogInfo("Order :" + JsonConvert.SerializeObject(order));
-            if(order.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING || !string.IsNullOrEmpty(order.VismaBusiness_Id))//sync only when state is ongoing or is in sync already #24916
+            if (
+                createManually ||
+                (
+                    (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED || order.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED) && string.IsNullOrEmpty(order.VismaBusiness_Id)
+                ))
+            //as mentioned in case #25388, we will sync only when status is completed/invoiced, or manually triggered by clicking on "Create" btn
             {
                 var vismaConfig = await getVismaLakksConfiguration();
                 VismaLakksOrder lakksOrder = new VismaLakksOrder();
@@ -258,8 +266,10 @@ namespace Avalia.Urdal.API.Services
                     lakksOrder.OrderDate = (DateTime)order.StartDate;
                 }
 
-                lakksOrder.YourReference = "12966";
+                lakksOrder.FactoringNo = "12966";
+                lakksOrder.YourReference = order.Your_Reference;
                 lakksOrder.RequisitionNo = order.Number?.ToString();
+                lakksOrder.OurReference = order.Name;
 
                 if (!string.IsNullOrEmpty(order.Main_Order_Id))
                 {
@@ -295,8 +305,9 @@ namespace Avalia.Urdal.API.Services
                     url = $"{url}?orderNo=${vismaOrderNumber}";
                     method = "PUT";
                 }
-
+                _logger.LogInfo("Order payload: " + JsonConvert.SerializeObject(lakksOrder));
                 var responseString = await MakeAPIRequest(vismaConfig, method, url, lakksOrder);
+                _logger.LogInfo("order response:" + responseString);
                 var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrder>>(responseString);
 
                 if (response.Item != null && response.Item.Any())
@@ -305,7 +316,7 @@ namespace Avalia.Urdal.API.Services
                     return vismaOrder;
                 }
             }
-            
+
             return null;
         }
 
@@ -321,62 +332,122 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order.Id);
                 if (orderOverviews != null && orderOverviews.Any())
                 {
+                    bool errorDuringOrderLinesSync = false;
+                    string errorMessageDuringOrderLineSync = string.Empty;
+
                     var productIds = orderOverviews.Select(x => x.Product_Id ?? 0).Where(x => x > 0).ToList();
-                    var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+
+                    if(productIds == null)
+                    {
+                        productIds = new List<int>();
+                    }
+                    productIds.Add(_lakksVismaSyncOrderlinesConfig.ExpesnseProductId);
+                    productIds.AddRange(_lakksVismaSyncOrderlinesConfig.HoursProductsMapping.Select(x => x.ProductId));
+
+                    _logger.LogInfo("prod list :" + JsonConvert.SerializeObject(productIds));
+
+                    var products = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithVismaBusinessId>(x => productIds.Contains(x.Id));
                     Dictionary<int, OrderOverview> orderOverviewWithOrderLineRef = new Dictionary<int, OrderOverview>();
                     int increment = 0;
                     foreach (var orderOverview in orderOverviews)
                     {
-                        increment++;
-
-                        var vismaLineNumber = CommonHelper.ParseStringToInt(orderOverview.VismaBusiness_Id);
-                        if(vismaLineNumber > 0)
+                        try
                         {
-                            //this means the product is already in sync, and don't sync it again
-                            orderOverviewWithOrderLineRef.Add(vismaLineNumber, orderOverview);
-                        }
-                        else
-                        {
-                            VismaLakksOrderLine lakksOrderLine = new VismaLakksOrderLine();
-                            lakksOrderLine.OrderNo = vismaOrderNumber;
-                            lakksOrderLine.LineNo = vismaLineNumber;
+                            increment++;
 
-                            if (orderOverview.Product_Id != null && orderOverview.Product_Id > 0)
+                            var vismaLineNumber = CommonHelper.ParseStringToInt(orderOverview.VismaBusiness_Id);
+                            if (vismaLineNumber > 0)
                             {
-                                var productObj = products.FirstOrDefault(x => x.Id == orderOverview.Product_Id);
+                                //this means the product is already in sync, and don't sync it again
+                                orderOverviewWithOrderLineRef.Add(vismaLineNumber, orderOverview);
+                            }
+                            else
+                            {
+                                VismaLakksOrderLine lakksOrderLine = new VismaLakksOrderLine();
+                                lakksOrderLine.OrderNo = vismaOrderNumber;
+                                lakksOrderLine.LineNo = vismaLineNumber;
+
+                                int productId = 0;
+                                if (orderOverview.Product_Id != null && orderOverview.Product_Id > 0)
+                                {
+                                    productId = (int)orderOverview.Product_Id;
+                                    if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
+                                    {
+                                        var hourproductMappedObj = _lakksVismaSyncOrderlinesConfig.HoursProductsMapping.FirstOrDefault(x => x.WorkTypeId == productId);
+                                        if(hourproductMappedObj != null)
+                                        {
+                                            productId = hourproductMappedObj.ProductId;
+                                        }
+                                        else
+                                        {
+                                            throw new Exception("Related Hour-Product mapping not found!");
+                                        }
+                                    }
+                                }
+                                else if (orderOverview.ExpenseId != null && orderOverview.ExpenseId > 0)
+                                {
+                                    //then this line must be an expense
+                                    productId = _lakksVismaSyncOrderlinesConfig.ExpesnseProductId;
+                                }
+
+                                if(productId == 0)
+                                {
+                                    throw new Exception($"Line '{orderOverview.Description}' is not a valid product!");
+                                }
+
+                                var productObj = products.FirstOrDefault(x => x.Id == productId);
                                 if (productObj != null && !string.IsNullOrEmpty(productObj.VismaBusiness_Id))
                                 {
                                     lakksOrderLine.ProductNo = productObj.VismaBusiness_Id;
                                 }
-                            }
 
-                            lakksOrderLine.Quantity = orderOverview.To_Invoice ?? 0;
-                            lakksOrderLine.PriceInCurrency = orderOverview.Sum_Ex_Vat ?? 0;
-                            lakksOrderLine.DiscountPercent1 = orderOverview.Discount ?? 0;
-                            lakksOrderLine.VatRate = orderOverview.Vat;
+                                lakksOrderLine.Quantity = orderOverview.To_Invoice ?? 0;
+                                lakksOrderLine.PriceInCurrency = orderOverview.Sum_Ex_Vat ?? 0;
+                                lakksOrderLine.DiscountPercent1 = orderOverview.Discount ?? 0;
+                                lakksOrderLine.VatRate = orderOverview.Vat;
 
-                            var url = $"api/OrderLine?orderNo={vismaOrderNumber}";
-                            var method = "POST";
+                                var url = $"api/OrderLine?orderNo={vismaOrderNumber}";
+                                var method = "POST";
 
-                            _logger.LogInfo("Orderlines payload: " + JsonConvert.SerializeObject(lakksOrderLine));
-                            var responseString = await MakeAPIRequest(vismaConfig, method, url, lakksOrderLine);
-                            _logger.LogInfo("orderlines response:" + responseString);
+                                _logger.LogInfo("Orderlines payload: " + JsonConvert.SerializeObject(lakksOrderLine));
+                                var responseString = await MakeAPIRequest(vismaConfig, method, url, lakksOrderLine);
+                                _logger.LogInfo("orderlines response:" + responseString);
 
-                            var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponseWithMetaValue<VismaLakksOrderLine>>(responseString);
+                                var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponseWithMetaValue<VismaLakksOrderLine>>(responseString);
 
-                            if (response != null && response.Meta != null && !string.IsNullOrEmpty(response.Meta.StatusCode) && response.Meta.StatusCode.ToLower() == "ok")
-                            {
-                                int vismaOrderLineOrIncrement = vismaLineNumber;
-                                if (vismaOrderLineOrIncrement == 0)
+                                if (response != null && response.Meta != null && !string.IsNullOrEmpty(response.Meta.StatusCode) && response.Meta.StatusCode.ToLower() == "ok")
                                 {
-                                    vismaOrderLineOrIncrement = increment;
+                                    int vismaOrderLineOrIncrement = vismaLineNumber;
+                                    if (vismaOrderLineOrIncrement == 0)
+                                    {
+                                        vismaOrderLineOrIncrement = increment;
+                                    }
+                                    orderOverviewWithOrderLineRef.Add(vismaOrderLineOrIncrement, orderOverview);
                                 }
-                                orderOverviewWithOrderLineRef.Add(vismaOrderLineOrIncrement, orderOverview);
+                                else
+                                {
+                                    string errorMessage = responseString;
+                                    try
+                                    {
+                                        var errorResponse = JsonConvert.DeserializeObject<VismaLakksPaginationResponseWithMetaValue<VismaLakksOrderLine>>(responseString);
+                                        if (errorResponse != null && errorResponse.Meta != null && errorResponse.Meta.Message != null && errorResponse.Meta.Message.Count > 0)
+                                        {
+                                            errorMessage = string.Empty;
+                                            foreach (var item in errorResponse.Meta.Message)
+                                            {
+                                                errorMessage = errorMessage + $"{item} \n";
+                                            }
+                                        }
+                                    }
+                                    catch { }
+                                    throw new Exception($"Error on creating orderline: Product no: {orderOverview.Number} failed with error: {errorMessage}");
+                                }
                             }
-                            else
-                            {
-                                throw new Exception($"Error on creating orderline: {responseString}");
-                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            errorDuringOrderLinesSync = true;
+                            errorMessageDuringOrderLineSync = errorMessageDuringOrderLineSync + ex.Message + "\n ";
                         }
                     }
 
@@ -385,19 +456,22 @@ namespace Avalia.Urdal.API.Services
                     var saleOrderResponseStr = await MakeAPIRequest(vismaConfig, "GET", saleOrderUrl, null);
                     _logger.LogInfo("saleOrderResponse() :" + saleOrderResponseStr);
                     var saleOrderResponse = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrderWithOrderLines>>(saleOrderResponseStr);
-                    if(saleOrderResponse != null && saleOrderResponse.Item != null && saleOrderResponse.Item.Any(x => x.OrderNo == vismaOrderNumber))
+                    if (saleOrderResponse != null && saleOrderResponse.Item != null && saleOrderResponse.Item.Any(x => x.OrderNo == vismaOrderNumber))
                     {
                         var vismaSaleOrder = saleOrderResponse.Item.FirstOrDefault(x => x.OrderNo == vismaOrderNumber);
-                        if(vismaSaleOrder != null && vismaSaleOrder.Orderlines != null)
+                        if (vismaSaleOrder != null && vismaSaleOrder.Orderlines != null)
                         {
                             foreach (var item in vismaSaleOrder.Orderlines)
                             {
-                                var orderOverview = orderOverviewWithOrderLineRef[item.LineNo];
-                                if(orderOverview != null && string.IsNullOrEmpty(orderOverview.VismaBusiness_Id))
+                                if (orderOverviewWithOrderLineRef.ContainsKey(item.LineNo))
                                 {
-                                    orderOverview.Is_Locked = true;
-                                    orderOverview.VismaBusiness_Id = item.LineNo.ToString();
-                                    await _orderOverviewRepository.Update(orderOverview);
+                                    var orderOverview = orderOverviewWithOrderLineRef[item.LineNo];
+                                    if (orderOverview != null && string.IsNullOrEmpty(orderOverview.VismaBusiness_Id))
+                                    {
+                                        orderOverview.Is_Locked = true;
+                                        orderOverview.VismaBusiness_Id = item.LineNo.ToString();
+                                        await _orderOverviewRepository.Update(orderOverview);
+                                    }
                                 }
                             }
                         }
@@ -405,6 +479,11 @@ namespace Avalia.Urdal.API.Services
                     else
                     {
                         throw new Exception("Something went wrong while reading sale order. Response returned from Visma: " + saleOrderResponseStr);
+                    }
+
+                    if (errorDuringOrderLinesSync)
+                    {
+                        throw new Exception(errorMessageDuringOrderLineSync);
                     }
                 }
             }

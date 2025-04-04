@@ -20,6 +20,12 @@ namespace Avalia.Urdal.BLL.Models
         public HtmlContentModel PdfContent { get; set; }
     }
 
+    public class WarehouseOrderReportResponseModel
+    {
+        public string Filename { get; set; }
+        public string Domain { get; set; }
+    }
+
     public class WarehouseOrderItemViewModel : WarehouseOrderItem
     {
         public int? LocationId { get; set; }
@@ -52,6 +58,7 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? ProductSupplierDiscountedPrice { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? ProductSupplierCostNOKPrice { get; set; }
+        public string? ProductSupplierNumber { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
         
@@ -283,6 +290,13 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<int> SaleOrderIds { get; set; }
         public List<int> CustomerIds { get; set; }
+        public List<int> WarehouseIds { get; set; }
+    }
+
+    public class SupplierOrderCustomerAndContact
+    {
+        public int CustomerId { get; set; }
+        public List<Contact> Contacts { get; set; }
     }
 
     public class StockPickReport
@@ -290,6 +304,11 @@ namespace Avalia.Urdal.BLL.Models
         public int SaleOrderId { get; set; }
         public int SaleOrderNumber { get; set; }
         public string SaleOrderCustomerName { get; set; }
+        public string SaleOrderSharepointId { get; set; }
+        public string SaleOrderParticipant { get; set; }
+        public int SaleOrderLeadId { get; set; }
+        public int SaleOrderResponsible { get; set; }
+        public int SaleOrderStatus { get; set; }
         public List<StockPickReportProduct> Products { get; set; }
     }
 
@@ -300,6 +319,22 @@ namespace Avalia.Urdal.BLL.Models
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public decimal? Qty { get; set; }
+        public int? WarehouseId { get; set; }
+        public string WarehouseName { get; set; }
+    }
+
+    public class StockPickReportForMail : StockPickReportProduct
+    {
+        public int SaleOrderId { get; set; }
+        public int SaleOrderNumber { get; set; }
+        public string SaleOrderCustomerName { get; set; }
+        public string SaleOrderSharepointId { get; set; }
+        public string SaleOrderParticipant { get; set; }
+        public int SaleOrderLeadId { get; set; }
+        public int SaleOrderResponsible { get; set; }
+        public int SaleOrderStatus { get; set; }
+        public string WarehouseResponsibleMail { get; set; }
+        public string WarehouseNotificationMail { get; set; }
     }
 
     public class BatchExistsWrapper

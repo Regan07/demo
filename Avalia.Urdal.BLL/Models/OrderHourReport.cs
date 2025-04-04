@@ -26,6 +26,8 @@ namespace Avalia.Urdal.BLL.Models
         public string WorkTypeName { get; set; }
         public string WorkType_Ext_Salary_Code { get; set; }
         public List<HoursInDetail> Hours { get; set; }
+        public string ProjectNumber { get; set; }
+        public string ProjectName{ get; set; }
     }
 
     public class HourReportsByOrder : OrderHourReport
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.BLL.Models
         public string WorkType_Ext_Salary_Code { get; set; }
         public string Comments { get; set; }
         public decimal Amount { get; set; }
+        public List<string> Projects { get; set; }
     }
 
     public class HourReportsByEmployeeDepartment : HourReportsByEmployeeForTripletexExport
@@ -104,6 +107,13 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> DepartmentIds { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
+
+        public DateTime? StartDateFrom { get; set; }
+        public DateTime? StartDateTo { get; set; }
+
+        public DateTime? CreatedDateFrom { get; set; }
+        public DateTime? CreatedDateTo { get; set; }
+
         public DateTime? OrderItemCreatedFrom { get; set; }
         public DateTime? OrderItemCreatedTo { get; set; }
         public DateTime? OrderItemInvoicedFrom { get; set; }
@@ -121,6 +131,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? ProjectLeadId { get; set; }
         public int? Responsible_Id { get; set; }
         public int? Standard_Id { get; set; }
+
+        public bool ShowOnlyRowsWithVat0 { get; set; }
     }
 
     public class OrderReportResult
@@ -137,6 +149,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? Status { get; set; }
 
         public string Customer_Name { get; set; }
+        public string Customer_Email { get; set; }
+        public string Customer_Phone { get; set; }
         public string Department_Name { get; set; }
         public string FieldofExpertise_Name { get; set; }
         public string DepartmentName { get; set; }

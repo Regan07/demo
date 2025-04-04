@@ -24,6 +24,9 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? Qty { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Vat { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Sum_Ex_Vat { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
@@ -35,6 +38,8 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? EquipmentRentalId { get; set; }
         public virtual int? EquipmentRentalProductId { get; set; }
         public virtual DateTime? Created_On { get; set; }
+        public virtual bool? Is_Excluded { get; set; }
+        public virtual bool? Is_Excluded_From_Invoice { get; set; }
     }
 
     public class DTO_OrderOverviewSimplifiedModelWithModifiedOn : DTO_IdEntity

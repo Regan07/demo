@@ -12,5 +12,10 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string TypeName { get; set; }
         public int? Total { get; set; }
         public virtual DateTime? LastOrderStartDate { get; set; }
+        public virtual int? LastOrderResponsible { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? FixedPriceAgreementCurrentPriceTotal { get; set; }
+
     }
 }

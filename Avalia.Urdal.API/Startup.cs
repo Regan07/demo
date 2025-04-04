@@ -74,7 +74,8 @@ namespace Avalia.Urdal.API
             //CORS
             services.AddCors(options =>
             {
-                options.AddPolicy("CORS", corsPolicyBuilder => corsPolicyBuilder
+                options.AddPolicy("CORS",
+                     builder => builder.WithOrigins(Configuration["WebUrl"], Configuration["PwaUrl"], "digitool.no", "novapdigital.no")
                     .AllowAnyMethod()
                     .AllowCredentials()
                     .SetIsOriginAllowed((host) => true)
@@ -102,6 +103,7 @@ namespace Avalia.Urdal.API
                         ValidateActor = true,
                         ValidateAudience = true,
                         ValidateLifetime = true,
+                        ClockSkew = TimeSpan.Zero, // Remove any default time skew (prevents early expiration)
                         ValidateIssuerSigningKey = true,
                         ValidIssuer = Configuration["Issuer"],
                         ValidAudience = Configuration["Audience"],
@@ -112,10 +114,21 @@ namespace Avalia.Urdal.API
                     {
                         OnMessageReceived = context =>
                         {
-                            var accessToken = context.Request.Query["access_token"];
-                            if (string.IsNullOrEmpty(accessToken) == false)
+                            // check HttpOnly Cookie
+                            var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
+                            if (context.Request.Cookies.ContainsKey("access_token"))
                             {
-                                context.Token = accessToken;
+                                context.Token = context.Request.Cookies["access_token"];
+                            }
+                            //check for Authorization header
+                            else if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+                            {
+                                context.Token = authHeader.Substring("Bearer ".Length).Trim();
+                            } 
+                            // If no cookie, check Query String (WebSockets, SignalR, Legacy)
+                            else if (context.Request.Query.ContainsKey("access_token"))
+                            {
+                                context.Token = context.Request.Query["access_token"];
                             }
                             return Task.CompletedTask;
                         }
@@ -173,7 +186,7 @@ namespace Avalia.Urdal.API
             services.AddHangfireServer();
 
             //signalR
-            services.AddSignalR();
+           // services.AddSignalR();
 
             //auto mapper
             services.AddAutoMapper(typeof(AutoMapping));
@@ -195,12 +208,15 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IUniMicroAPIConfiguration>(Configuration.GetSection("UniMicroAPIConfiguration").Get<UniMicroAPIConfiguration>());
             services.AddSingleton<IFikenAPIConfiguration>(Configuration.GetSection("FikenAPIConfiguration").Get<FikenAPIConfiguration>());
             services.AddSingleton<IBoligmappaAPIConfiguration>(Configuration.GetSection("BoligmappaAPIConfiguration").Get<BoligmappaAPIConfiguration>());
+            services.AddSingleton<IStralforsAPIConfiguration>(Configuration.GetSection("StralforsAPIConfiguration").Get<StralforsAPIConfiguration>());
             services.AddSingleton<IVismaEAccountingAPIConfiguration>(Configuration.GetSection("VismaEAccountingAPIConfiguration").Get<VismaEAccountingAPIConfiguration>());
             services.AddSingleton<IAzureReceiptProcessConfiguration>(Configuration.GetSection("AzureReceiptProcessConfiguration").Get<AzureReceiptProcessConfiguration>());
             services.AddSingleton<ICompelloEInvoiceConfiguration>(Configuration.GetSection("CompelloEInvoiceConfiguration").Get<CompelloEInvoiceConfiguration>());
             services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
             services.AddSingleton<IDBServerOptions>(Configuration.GetSection("DBServerOptions").Get<DBServerOptions>());
             services.AddSingleton<IDigiQuipAppSettings>(Configuration.GetSection("DigiQuipAppSettings").Get<DigiQuipAppSettings>());
+            services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
+            services.AddSingleton<ICookieConfiguration>(Configuration.GetSection("CookieConfiguration").Get<CookieConfiguration>());
 
             services.AddScoped<IConnectionStringProvider, ConnectionStringProvider>();
 
@@ -281,8 +297,8 @@ namespace Avalia.Urdal.API
             app.UseRouting();
             app.UseCors("CORS");
             app.UseMiddleware<QueryTokenMiddleware>();
-            app.UseAuthorization();
             app.UseAuthentication();
+            app.UseAuthorization();
 
             // For hangfiredashboard
             app.UseHangfireDashboard("/hangfire", new DashboardOptions()
@@ -296,10 +312,11 @@ namespace Avalia.Urdal.API
             RecurringJob.AddOrUpdate<RecurringJobServices>("CloseAllExpiredBookingUsingHangfire", x => x.CloseAllExpiredBookingUsingHangfire(), "*/1 * * * *"); // it will run for every minute
             RecurringJob.AddOrUpdate<RecurringJobServices>("UpdateEquipmentOwnStatusWhenPastDueDate", x => x.UpdateEquipmentOwnStatusWhenPastDueDate(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
             RecurringJob.AddOrUpdate<RecurringJobServices>("Send_Equipment_Inspection_Summary_On_Every_Month", x => x.SendEquipmentInspecitonSummary(), "0 0 * * *"); // run a job at midnight (12:00 AM) every day
+            RecurringJob.AddOrUpdate<RecurringJobServices>("SendProductsForPicking", x => x.SendProductsToBePicked(), "0 */1 * * *"); // it runs for every 1 hour!
 
             app.UseEndpoints(endpoints =>
             {
-                endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation
+               // endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation
                 endpoints.MapControllers();
                 endpoints.MapHangfireDashboard();
             });

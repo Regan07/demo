@@ -24,6 +24,7 @@ using HtmlAgilityPack;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DTO;
 using AutoMapper;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -62,6 +63,45 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<DAL.Models.Translation> translationsRepo = new DBRepository<DAL.Models.Translation>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var result = await translationsRepo.GetAll();
             return result.OrderBy(x => x.SectionKey).ToList();
+        }
+
+
+        [HttpPost]
+        [Route("schedule_job")]
+        public async Task<ActionResult> ScheduleJob(
+            [FromServices] IConfiguration configuration,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices,
+            [FromBody] ChecklistBackgroundJobScheduleModel model)
+        {
+            //if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            await checklistBackgroundJobHangfireServices.EnqueueBackgroundJob(model, model.UserId ?? 0, tenant.DBName);
+
+            return Ok();
+        }
+
+        [HttpPost]
+        [Route("cancel_scheduled_job")]
+        public async Task<ActionResult> CancelScheduledJob(
+             [FromServices] IConfiguration configuration,
+             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IChecklistBackgroundJobHangfireServices checklistBackgroundJobHangfireServices,
+            [FromBody] ChecklistBackgroundJobScheduleCanelModel model)//, Query query
+        {
+            //if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            if (model.Action != null && model.Action.Any())
+            {
+                await checklistBackgroundJobHangfireServices.DeleteExistingBackgroundJobs(tenant.DBName, model.ChecklistId, model.FieldUniqueId, model.Action);
+            }
+
+            return Ok();
         }
 
         [HttpPost]
@@ -219,6 +259,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             result.InspectionCompanyName = commonSetting?.CaseBusiness;
+            result.CommonSetting_CertificationBody = commonSetting?.CertificationBody;
             result.InspectionCompanyLogo = systemConfig?.Certification_Logo;
 
             return result;
@@ -275,7 +316,7 @@ namespace Avalia.Urdal.API.Controllers
             //    InvoiceItems = invoiceItems
             //};
 
-            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
+            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, adminDBRepository, tenant);
 
             //var htmlContent = await invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, inoviceAndItems, locale);
 
@@ -358,7 +399,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
-            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, tenant);
+            IInvoicePdfServices invoicePdfServices = new InvoicePdfServices(_hostingEnvironment, configuration, _connectionStringProvider, _backgroundActionsManager, logger, adminDBRepository, tenant);
             var fileWithPath = await invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
             string pdfPath = string.Empty;
             if (fileWithPath != null) pdfPath = fileWithPath.FilePath;
@@ -417,7 +458,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IConfiguration configuration,
             [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
-            string id, OpenApiAuthorizationModel model)
+            string id, SharePointParentIdsWithOpenApiAuthorizationModel model)
         {
             if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
 
@@ -444,11 +485,23 @@ namespace Avalia.Urdal.API.Controllers
             if (items != null && items.Any())
             {
                 var sharepointIds = items.Select(x => x.Id).ToList();
+
+                if (model.ParentIds != null && model.ParentIds.Any())
+                {
+                    model.ParentIds.Add(id);
+
+                    sharepointIds.AddRange(model.ParentIds);
+                }
+
                 IDBRepository<OpenDocument> openDocumentsRepository = new DBRepository<OpenDocument>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 var openDocuments = await openDocumentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInPublic == true);
                 var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
 
-                items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
+                var accessToParent = model.ParentIds != null && model.ParentIds.Any(id => openDocumentSharepointIds.Contains(id));
+                if (!accessToParent)
+                {
+                    items = items.Where(x => openDocumentSharepointIds.Contains(x.Id)).ToList();
+                }
             }
 
             return items;
@@ -627,6 +680,58 @@ namespace Avalia.Urdal.API.Controllers
             logger.LogInfo("gps data : " + JsonConvert.SerializeObject(Request.Form.AsList()));
 
             return true;
-        } 
+        }
+
+        [HttpGet]
+        [Route("get_all_shift/{domain}/{secret}")]
+        public async Task<ActionResult<List<ShiftSetting>>> Get(
+            [FromServices] IConfiguration configuration,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            string domain, string secret
+        )
+        {
+            if (secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<DAL.Models.ShiftSetting> shiftSettingRepo = new DBRepository<DAL.Models.ShiftSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var results = await shiftSettingRepo.GetAll();
+            return results.OrderBy(x => x.Name).ToList();
+        }
+
+        [HttpPost]
+        [Route("saverecord/{domain}/{secret}")]
+        public async Task<ActionResult<DAL.Models.ChecklistReading>> Get(
+        [FromServices] IConfiguration configuration,
+        [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+        string domain, string secret, ChecklistReading payload
+        )
+        {
+            if (secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<DAL.Models.ChecklistReading> checklistReadingRepo = new DBRepository<DAL.Models.ChecklistReading>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var results = await checklistReadingRepo.Add(payload);
+            return results;
+        }
+
+
+        [HttpPost]
+        [Route("get_previous_entry/{shiftid}/{checkpointid}")]
+        public async Task<ActionResult<ChecklistReading>> GetLastMonthReadingRecord(
+            [FromServices] IConfiguration configuration,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+            OpenApiAuthorizationModel model, int shiftid, string checkpointid
+        )
+        {
+            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+            var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
+            if (tenant == null) return Unauthorized();
+
+            IDBRepository<DAL.Models.ChecklistReading> checklistReadingRepo = new DBRepository<DAL.Models.ChecklistReading>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var results = await checklistReadingRepo.GetMultiple(x => x.ShiftId == shiftid && x.CheckpointId == checkpointid);
+            return results.OrderByDescending(x => x.CreatedAt).ToList().FirstOrDefault();
+        }
     }
 }

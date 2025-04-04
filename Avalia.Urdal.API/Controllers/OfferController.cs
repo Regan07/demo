@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IOrderServices _orderServices;
 
         private readonly IAuthServices _authServices;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -59,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
@@ -76,6 +78,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBProcedureRepository dBProcedureRepository,
             IDocumentManagementServices documentManagementServices,
             ICurrencyServices currencyServices,
+            IOrderServices orderServices,
 
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -91,6 +94,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Customer> customerRepository,
             IDBRepository<Lead> leadRepository,
             IDBRepository<DAL.Models.Translation> translationRepository,
+            IDBRepository<Currency> currencyRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
@@ -108,6 +112,7 @@ namespace Avalia.Urdal.API.Controllers
             _offerOrderOverviewService = offerOrderOverviewService;
             _sharePointFolderServices = sharePointFolderServices;
             _documentManagementServices = documentManagementServices;
+            _orderServices = orderServices;
 
             _configuration = configuration;
             _authServices = authServices;
@@ -124,6 +129,7 @@ namespace Avalia.Urdal.API.Controllers
             _leadRepository = leadRepository;
             _translationRepository = translationRepository;
             _offerAttachmentFileRepository = offerAttachmentFileRepository;
+            _currencyRepository = currencyRepository;
             _currencyListRepository = currencyListRepository;
             _commonSettingRepository = commonSettingRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
@@ -315,6 +321,18 @@ namespace Avalia.Urdal.API.Controllers
             orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
             orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
 
+            var orderList = orderPaginationResult.items.ToList();
+            var currencies = await _currencyRepository.GetAll();
+            foreach (var item in orderList)
+            {
+                var currency = await _currencyListRepository.GetSingle(x => x.Id == item.InvoiceCurrencyId);
+                item.Currency = currency != null ? currency.Name : "";
+
+                var exchangeRate = item.InvoiceCurrencyId != null ? _orderServices.GetExchangeRate((int)item.InvoiceCurrencyId, currencies) : 1;
+                item.Total_ExVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, (decimal)item.Total_Ex_Vat);
+                item.Total_InclVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, (decimal)item.Total_Incl_Vat);
+            }
+
             var paginateItemsCount = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? orderPaginationResult.items.Count() : 0;
             if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
             {
@@ -397,6 +415,15 @@ namespace Avalia.Urdal.API.Controllers
             await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(offerId, offerchecklist_id, models);
         }
 
+        [HttpGet]
+        [Route("get_offer_equipment_description")]
+        public async Task<string> GetOfferEquipmentDescriptionContent(int offer_id, int equipmentId)
+        {
+            var description = await _offerServices.GetOfferEquipmentDescriptionContent(offer_id, equipmentId);
+
+            return description;
+        }
+
         private async Task<DynamicParameters> constructOrderPaginationParams(OfferPaginationRequest paginationRequest)
         {
 
@@ -451,6 +478,13 @@ namespace Avalia.Urdal.API.Controllers
                 projectLeadIds = JsonConvert.SerializeObject(paginationRequest.ProjectLeadIds);
             }
             parameters.Add("@projectLeadIds", projectLeadIds);
+
+            string ourReferenceIds = string.Empty;
+            if (paginationRequest.OurReferenceIds != null && paginationRequest.OurReferenceIds.Any())
+            {
+                ourReferenceIds = JsonConvert.SerializeObject(paginationRequest.OurReferenceIds);
+            }
+            parameters.Add("@ourreferenceids", ourReferenceIds);
 
             if (length <= 0) length = Int32.MaxValue;
 
@@ -1469,10 +1503,9 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(string content, string offerNumber, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
+        private string GeneratePdfReport(string content, string fileName, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string fileName = $"Tilbud_{offerNumber}.pdf";
             string filePath = tempDir + fileName;
 
             string htmlContent = CommonHelper.Base64Decode(content);
@@ -1829,9 +1862,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
             {
-               
-                footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-                footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
+               footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
             }
 
             //
@@ -1850,13 +1881,11 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     footerText = string.Empty;
                 }
-                //else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 10) // DF wiig template
-                //{
-                //    footerText = string.Empty;
-                //}
             }
 
-            return GeneratePdfReport(htmlContent, offerNumber, headerString, footerText);
+            string fileName = $"{TranslationHelper.GetTextByTranslationKey("message.file.offer", lang, translations)}_{offerNumber}.pdf";
+
+            return GeneratePdfReport(htmlContent, fileName, headerString, footerText);
         }
     }
 }

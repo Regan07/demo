@@ -9,6 +9,7 @@ using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.API.Services.HangfireJobs.RecurringJobs;
 using Avalia.Urdal.API.Services.Hours;
 using Avalia.Urdal.API.Services.Integration.Shopify;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
@@ -75,6 +76,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
             services.AddScoped<IBoligmappaServices, BoligmappaServices>();
+            services.AddScoped<IStralforsServices, StralforsServices>();
             services.AddScoped<IUserAccessService, UserAccessService>();
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
             services.AddScoped<ISharePointTokenServices, SharePointTokenServices>();
@@ -206,6 +208,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ITurnOverReportServices, TurnOverReportServices>();
             services.AddScoped<IFactoringServices, FactoringServices>();
             services.AddScoped<IXledgerServices, XledgerServices>();
+            services.AddScoped <IChecklistBackgroundJobHangfireServices, ChecklistBackgroundJobHangfireServices>();
+            services.AddScoped<IProductsToBePickedHangfireServices, ProductsToBePickedHangfireServices>();
 
             services.AddScoped<IShopifyHelperServices, ShopifyHelperServices>();
             services.AddScoped<IShopifyIncomingCustomerServices, ShopifyIncomingCustomerServices>();
@@ -215,6 +219,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IShopifyPickingServices, ShopifyPickingServices>();
             services.AddScoped<IShopifyProductServices, ShopifyProductServices>();
             services.AddScoped<IFIFOCostCalculationServices, FIFOCostCalculationServices>();
+            services.AddScoped<IShopifyFixedPriceFromDiscountMatrixHangfireServices, ShopifyFixedPriceFromDiscountMatrixHangfireServices>();
         }
     }
 }

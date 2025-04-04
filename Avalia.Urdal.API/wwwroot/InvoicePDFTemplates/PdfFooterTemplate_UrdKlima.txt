@@ -16,130 +16,77 @@
         </script>
         <style>
         	html {
+              margin-top: 50px !important;
+              margin-top: 50px !important;
               font-family: 'Roboto', sans-serif;
     		  font-size: 13px;
     		}
             p {
+                margin-bottom: 2px;
+                margin-top: 0px;
                 word-break: break-word;
+                color: #bdb9b9;
             }
             .borderbottom {
               border-bottom: 1px solid !important;
             }
-            .bordertop {
-              border-top: 1px solid !important;
-            }
-            .bottom_border {
-              border-bottom: 0.5px solid black;
+            body {
+              margin-bottom: 0px;
             }
             .hide-element { display: none !important; }
-            .fw-light {
-                font-weight: 300 !important;
-            }
-            .fw-lighter {
-                font-weight: lighter !important;
-            }
-            .fw-normal {
-                font-weight: 400 !important;
-            }
-            .fw-bold {
-                font-weight: 700 !important;
-            }
-            .fw-semibold {
-                font-weight: 600 !important;
-            }
-            .fw-bolder {
-                font-weight: bolder !important;
-            }
-            .mb-0 {
-                margin: 0;
-            }
-            .mb-1 {
-                margin-bottom: 4px;
-            }
             .row {
                 width: 100%;
-            }
-            .col-3 {
-                width: 30%;
-                float: left;
-            }
-            .col-9 {
-                width: 70%;
-                float: left;
-            }
-            .col-6 {
-                width: 49.75%;
-                float: left;
             }
             .text-right {
                 text-align: right;
             }
-            .align-top-vertically {
-                vertical-align: top;
-            }
-            .footer-sections {
-              font-size: 12px;
-            }
-            .footer-section2 {
-              font-size: 12px;
-            }
-            .footer-section3 {
-              font-size: 12px;
-            }
             .footer_logo1 {
+                border: 0 !important;
             	max-width: 100%;
-			    max-height: 20mm;
+			    max-height: 14mm;
             }
             .footer_logo3 {
+                border: 0 !important;
 			    max-width: 100%;
-			    max-height: 15mm;
+			    max-height: 9mm;
 		    }
             .footer_logo4 {
+                border: 0 !important;
 			    max-width: 100%;
-			    max-height: 35mm;
+			    max-height: 30mm;
+                display: block;
+                margin-top: -50px !important;
 		    }
+            .footer-sections {
+            	color: #bdb9b9;
+            }
         </style>
     </head>
     <body onload="setFooter()">
+        <hr style="margin: 1px;">
         <form id="firstPage">
-            <table align="center" border="0" cellpadding="4" cellspacing="0" class="{{bordertop}} table table-hover custom-table rep-style border-none" height="10px" width="100%">
-                <tr class="border-none">
-                    <td align="left" class="border-none" valign="top" width="100%">
-                        <span>{{standard_invoice_text}}</span>
-                    </td>
-                </tr>
-            </table>
-            <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style footer-sections" width="100%">
+            <table align="center" border="0" cellpadding="1" cellspacing="0" width="100%" style="margin-top: 52px;">
                 <tbody class="align-top-vertically">
                     <tr width="100%" >
-                      <td width="15%" style="align-content: center;">
-                        <div class="row" style="margin-top: 30px;">
-                        	<img class="footer_logo1" src="https://api.novapdigital.no//system_logos/90e0a163-9052-4a46-8781-4afb631d8ce3.png">
-                        </div>         
+                      <td width="12%" style="vertical-align: middle;">
+                        <img class="footer_logo1" src="https://api.novapdigital.no//system_logos/e243b91d-89f1-4bdc-ba40-92280687728e.png">
                       </td>
-                      <td width="30%"  style="align-content: center;">
-                        <div style="margin-top: 30px;">
-                            <p class="mb-0">{{company_name}}</p>
-                            <p class="mb-0">{{company_information}}</p>
-                            <p class="mb-0">NO {{organization_number}}{{organization_number_postfix}}</p>
-                        </div>            
+                      <td width="25%" style="vertical-align: middle;">
+                        <p>{{company_name}}</p>
+                        <p>{{company_information}}</p>
+                        <p>NO {{organization_number}} {{organization_number_postfix}}</p>
                       </td>
-                      <td width="25%" style="align-content: center;">
-                        <div style="margin-top: 30px;">
-                            <p class="mb-0">{{lang_telePhone}} {{phone}}</p>
-                            <p class="mb-0">{{email}}</p>
-                            <p class="mb-0">{{website}}</p>
-                        </div> 
+                      <td width="22%" style="vertical-align: middle;">
+                        <p>&nbsp;</p>
+                        <p>{{lang_telePhone}} {{phone}}</p>
+                        <p>{{email}}</p>
+                        <p>{{website}}</p>
                       </td>
-                      <td width="15%" style="align-content: center;">
-                        <div class="row"  style="margin-top: 30px;">
-                        	<img class="footer_logo3" src="https://app.novapdigital.no/img/novap.d6ea4e11.jpg">
-                        </div>
+                      <td width="28%" style="vertical-align: middle;">
+                        <img class="footer_logo3" src="https://api.novapdigital.no//system_logos/80b58ca5-1755-4d59-8c94-a31468f95906.png">
                       </td>
-                      <td width="15%" style="align-content: center;text-align: end;">
-                        <div class="row">
-                        	<img class="footer_logo4" src="https://i.postimg.cc/SK785SLK/urdklima.png">
-                        </div>
+                      <td width="12%" style="text-align: end;">
+                         <img class="footer_logo4" src="https://api.novapdigital.no//system_logos/0aa65302-2415-4003-acb1-4e80f831ee33.jpg">
                       </td>
                     </tr>
                 </tbody>

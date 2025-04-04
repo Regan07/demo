@@ -129,6 +129,9 @@ BEGIN
 	OrderOverview.ShopifyFulfillmentOrderLineItemId,
 	OrderOverview.ShopifyId,
 	OrderOverview.CommercialInvoiceId,
+	OrderOverview.UserEditedCostPrice,
+	OrderOverview.UserEditedSalePrice,
+	OrderOverview.NotifiedUserForPicking,
     Invoice.Number AS Invoiced,
     Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
@@ -176,22 +179,8 @@ BEGIN
 	Product.CostPrice as ProductCostPrice,
 	FieldOfExpertise.Name as FieldOfExpertise_Name,
 	CurrencyList.Name as CurrencyName,
-    IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)), 
-                    (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview Where 
-                                ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0) 
-                                    OR (SubQueryOrderOverview.Invoice_Id is not null AND SubQueryOrderOverview.Invoice_Id IN (SELECT [Id] FROM Invoice where Invoice.Type = 1 and Invoice.Status = 'draft'))
-								)
-								AND (StockNotAdjustedDuringCredit is null AND SubQueryOrderOverview.IsPackedAndStockAdjusted is null)
-                                AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0) AS Product_Reserved,
-
-	-- To calculate actual availableqty
-	(IIF(Stock.OnStock is not null, Stock.OnStock, Product.Available) - IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)), 
-                    (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview Where 
-                                ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0) 
-                                    OR (SubQueryOrderOverview.Invoice_Id is not null AND SubQueryOrderOverview.Invoice_Id IN (SELECT [Id] FROM Invoice where Invoice.Type = 1 and Invoice.Status = 'draft'))
-								)
-								AND (StockNotAdjustedDuringCredit is null AND SubQueryOrderOverview.IsPackedAndStockAdjusted is null)
-                                AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0)) As Product_Available
+    0 AS Product_Reserved,
+	0 As Product_Available
 
     FROM OrderOverview 
     LEFT JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id
@@ -201,11 +190,10 @@ BEGIN
     LEFT JOIN Customer ON Customer.Id = OrderOverview.SupplierId
     LEFT JOIN Product ON Product.Id = OrderOverview.Product_Id
 	OUTER APPLY (
-		SELECT TOP 1 *
+		SELECT SUM(Stock.OnStock) as OnStock
 		FROM Stock
 		WHERE Stock.ProductId = OrderOverview.Product_Id 
 			AND (OrderOverview.WarehouseId IS NULL OR OrderOverview.WarehouseId = Stock.WarehouseId) 
-			AND (OrderOverview.LocationId IS NULL OR OrderOverview.LocationId = Stock.LocationId)
 	) AS Stock
     -- LEFT JOIN Stock ON Stock.ProductId = OrderOverview.Product_Id AND (OrderOverview.WarehouseId is not null AND OrderOverview.WarehouseId = Stock.WarehouseId) AND (OrderOverview.LocationId is not null AND OrderOverview.LocationId = Stock.LocationId)
     LEFT JOIN Warehouse ON Warehouse.Id = OrderOverview.WarehouseId

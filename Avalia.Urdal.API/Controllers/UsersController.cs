@@ -222,17 +222,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
 
-                if (!string.IsNullOrEmpty(employeeView.DepartmentIds))
+                if (employee.Employee_DepartmentId != null && employee.Employee_DepartmentId != 0)
                 {
-                    
-                    if (employee.Employee_DepartmentId != null && employee.Employee_DepartmentId != 0)
-                    {
-                        var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employee.Employee_DepartmentId);
+                    var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employee.Employee_DepartmentId);
 
-                        if (userDepartment != null)
-                        {
-                            employeeView.Department_Name = userDepartment.Name;
-                        }
+                    if (userDepartment != null)
+                    {
+                        employeeView.Department_Name = userDepartment.Name;
                     }
                 }
 
@@ -481,6 +477,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var otp = CommonHelper.GenerateCode();
                 obj.Password = otp;
+
+                if (obj != null && !string.IsNullOrEmpty(obj.UserName) && Constants.SuperAdmins.Contains(obj.UserName))
+                {
+                    obj.IsSystemUser = true;//if the user is a superadmin, then set him as system user by default to reduce we having go inside each tenant and set it always
+                }
 
                 var userObj = await _userServices.Add(obj);
 

@@ -14,6 +14,8 @@ using System.Threading.Tasks;
 using ProcessDrive.Libs.PDOData.Models;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Linq.Expressions;
+using Avalia.Urdal.DAL;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -41,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
+
         public OrderRentalEquipmentServices(
             IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
             IDBRepository<OrderRentalEquipmentProduct> rentalProductsRepository,
@@ -540,8 +543,25 @@ namespace Avalia.Urdal.API.Services
 
             var allRentalPauseAndResumes = await _rentalResumeAndPauseRepository.GetAll();
 
-            var allOrderLines = await _orderOverviewsRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(x => x.EquipmentRentalId != null && x.EquipmentRentalId != 0
-                                                                                                 && x.Created_On != null && x.Created_On.Value.Date >= filter.RentFrom && x.Created_On.Value.Date <= filter.RentTill);
+            string sqlQueryToReadAllOrderLines = @"SELECT oo.Id, oo.Entry_Type, oo.Entry_Id, oo.Net_Price, oo.Qty, oo.Vat, oo.Sum_Ex_Vat, oo.Cost, oo.EquipmentRentalId, oo.EquipmentRentalProductId, oo.Created_On, oo.Is_Excluded, oo.Is_Excluded_From_Invoice
+                                                    FROM OrderOverview oo
+                                                    JOIN [Order] o ON oo.Order_Id = o.Id
+                                                    JOIN OrderType ot ON o.Type_Id = ot.Id
+                                                    WHERE (ot.IsRental = 1 OR oo.EquipmentRentalId is not null)
+                                                    AND oo.Created_On IS NOT NULL
+                                                    AND CAST(oo.Created_On AS DATE) >= @RentFrom
+                                                    AND CAST(oo.Created_On AS DATE) <= @RentTill"
+                                                ;
+
+            DynamicParameters dynamicParameters = new DynamicParameters();
+            dynamicParameters.Add("@RentFrom", CommonHelper.GetSQLDateTime(filter.RentFrom));
+            dynamicParameters.Add("@RentTill", CommonHelper.GetSQLDateTime(filter.RentTill));
+
+            var allOrderLines = await _dBProcedureRepository.ExecuteCustomScript<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(sqlQueryToReadAllOrderLines, dynamicParameters);
+
+            //var allOrderLines = await _orderOverviewsRepository.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>(x => 
+            //                                                                                        ( (x.EquipmentRentalId != null && x.EquipmentRentalId != 0) || x.or
+            //                                                                                     && x.Created_On != null && x.Created_On.Value.Date >= filter.RentFrom && x.Created_On.Value.Date <= filter.RentTill);
 
             IEnumerable<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId> oneTimeRentalOrderLines = new List<DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatWithRentalId>();
 
@@ -594,7 +614,9 @@ namespace Avalia.Urdal.API.Services
                         if (oneTimeRentalProductsInCurrentOrder != null && oneTimeRentalProductsInCurrentOrder.Any())
                         {
                             var oneTimeRentalProductsInCurrentOrderIds = oneTimeRentalProductsInCurrentOrder.Select(x => x.Id).ToList();
-                            var oneTimeProductOrderLines = currentRentalOrderLines.Where(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
+                            var oneTimeProductOrderLines = currentRentalOrderLines.Where(x => (x.Is_Excluded == null || x.Is_Excluded == false)
+                                                                                            && (x.Is_Excluded_From_Invoice == null || x.Is_Excluded_From_Invoice == false)
+                                                                                            && x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
                                                                                             && oneTimeRentalProductsInCurrentOrderIds.Contains((int)x.EquipmentRentalProductId)).ToList();
                             if (oneTimeProductOrderLines != null && oneTimeProductOrderLines.Any())
                             {
@@ -608,7 +630,9 @@ namespace Avalia.Urdal.API.Services
                         if (recurringRentalProductsInCurrentOrder != null && recurringRentalProductsInCurrentOrder.Any())
                         {
                             var recurringRentalProductsInCurrentOrderIds = recurringRentalProductsInCurrentOrder.Select(x => x.Id).ToList();
-                            var recurringProductOrderLines = currentRentalOrderLines.Where(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
+                            var recurringProductOrderLines = currentRentalOrderLines.Where(x => (x.Is_Excluded == null || x.Is_Excluded == false)
+                                                                                            && (x.Is_Excluded_From_Invoice == null || x.Is_Excluded_From_Invoice == false)
+                                                                                            && x.EquipmentRentalProductId != null && x.EquipmentRentalProductId != 0
                                                                                             && recurringRentalProductsInCurrentOrderIds.Contains((int)x.EquipmentRentalProductId));
                             if (recurringProductOrderLines != null && recurringProductOrderLines.Any())
                             {
@@ -621,23 +645,38 @@ namespace Avalia.Urdal.API.Services
                                 totalRecurringQtyFromOrderLines = calculateRentalQty(rentalEquipment, rentalStartDate.Date, orderlinesAddedTill.Value.Date, allRentalPauseAndResumes, allHolidays);
                             }
                         }
+
                     }
                 }
 
+                decimal calcualtedTotalDaysOfRental = 0;
                 if (orderlinesAddedTill != null && orderlinesAddedTill.Value.Date <= rentalEndDate.Date)
                 {
                     //if some orderlines were added, then set the rentalstartdate to next day of the orderline's date, so the next calculation will start from there.
                     rentalStartDate = orderlinesAddedTill.Value.AddDays(1);
+
+                    calcualtedTotalDaysOfRental = calculateRentalQty(rentalEquipment, rentalStartDate, rentalEndDate, allRentalPauseAndResumes, allHolidays);
                 }
-
-
-                decimal calcualtedTotalDaysOfRental = calculateRentalQty(rentalEquipment, rentalStartDate, rentalEndDate, allRentalPauseAndResumes, allHolidays);
+                else if(orderlinesAddedTill != null && orderlinesAddedTill != DateTime.MinValue)
+                {
+                    //this means already the orderlines have covered all summing and qty calculation, so no need of calculating any more qties with start and end dates
+                    calcualtedTotalDaysOfRental = 0;
+                }
+                else if(orderlinesAddedTill == null)
+                {
+                    //this means, no orderlines were read for this rental, then calculate the days with current rental start and end date
+                    calcualtedTotalDaysOfRental = calculateRentalQty(rentalEquipment, rentalStartDate.Date, rentalEndDate, allRentalPauseAndResumes, allHolidays);
+                }
 
                 rentalEquipment.RentalDays = totalRecurringQtyFromOrderLines + calcualtedTotalDaysOfRental;
 
                 rentalEquipment.Total = totalRecurringSumFromOrderLines + ((rentalEquipment.PricePerRental ?? 0) * calcualtedTotalDaysOfRental); // + (rentalEquipment.PriceOneTime ?? 0); // Don't include one time price on rental #22525
 
-                rentalEquipment.PricePerRental = Math.Round((rentalEquipment.Total ?? 0)/ (rentalEquipment.RentalDays ?? 1), 2);
+                if(rentalEquipment.RentalDays == null || rentalEquipment.RentalDays == 0)
+                {
+                    rentalEquipment.RentalDays = 1;
+                }
+                rentalEquipment.PricePerRental = Math.Round((rentalEquipment.Total ?? 0) / (decimal)rentalEquipment.RentalDays, 2);
             }
 
             return rentalEquipments;

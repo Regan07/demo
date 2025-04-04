@@ -89,6 +89,8 @@ namespace Avalia.Urdal.DTO
         public List<InvoiceAttachments> InvoiceAttachments { get; set; }
         public string Locale { get; set; }
         public bool IsEinvoice { get; set; }
+        public bool Print { get; set; }
+        public bool UseStralforsApi { get; set; }
     }
     public class InvoiceAttachmentsRequest
     {
@@ -113,7 +115,9 @@ namespace Avalia.Urdal.DTO
         public string FileName { get; set; }
         public string FileUrl { get; set; }
         public string FileId { get; set; }
+        public string Source { get; set; }
         public int Position { get; set; }
+        public int? StorageType { get; set; }
 
     }
 

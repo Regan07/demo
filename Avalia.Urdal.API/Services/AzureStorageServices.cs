@@ -22,8 +22,13 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
         private readonly IDBRepository<OpenDocument> _openDocumentRepository;
+
         private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentRepository;
+        private readonly IDBRepository<OfferAttachmentFile> _offerAttachmentFileRepository;
+        private readonly IDBRepository<ModuleAttachmentFile> _moduleAttachmentFileRepository;
+        private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
+
         private readonly IAuthServices _authServices;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
@@ -34,6 +39,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OpenDocument> openDocumentRepository,
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
             IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
+            IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
+            IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
+            IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IAuthServices authServices,
             IMapper mapper,
             ILoggerManager logger,
@@ -43,6 +51,9 @@ namespace Avalia.Urdal.API.Services
             _openDocumentRepository = openDocumentRepository;
             _productOfferAttachmentRepository = productOfferAttachmentRepository;
             _productInvoiceAttachmentRepository = productInvoiceAttachmentRepository;
+            _offerAttachmentFileRepository = offerAttachmentFileRepository;
+            _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
+            _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _authServices = authServices;
             _mapper = mapper;
             _logger = logger;
@@ -87,220 +98,290 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<AzureStorageFolder> GetFolder(string path)
         {
-            var setting = await getSetting();
-
-            if (string.IsNullOrEmpty(path))
+            try
             {
-                path = string.Empty;
+                var setting = await getSetting();
+
+                if (string.IsNullOrEmpty(path))
+                {
+                    path = string.Empty;
+                }
+
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+
+                AzureStorageFolder azureStorageFolder = new AzureStorageFolder();
+                azureStorageFolder.Name = shareDirectoryClient.Name;
+                azureStorageFolder.Path = shareDirectoryClient.Path;
+                azureStorageFolder.ChildCount = shareDirectoryClient.GetFilesAndDirectories().Count();
+                return azureStorageFolder;
             }
-
-            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-
-            AzureStorageFolder azureStorageFolder = new AzureStorageFolder();
-            azureStorageFolder.Name = shareDirectoryClient.Name;
-            azureStorageFolder.Path = shareDirectoryClient.Path;
-            azureStorageFolder.ChildCount = shareDirectoryClient.GetFilesAndDirectories().Count();
-            return azureStorageFolder;
+            catch
+            {
+                return null;
+            }
         }
 
         private void CreateDirectoriesIfNotExist(AzureStorageSettingViewModel setting, string destPath)
         {
-            string[] directories = destPath.Split('/');
-
-            // Iterate through each directory and create it if it doesn't exist
-            var path = "";
-            foreach (string directory in directories)
+            try
             {
-                path = path + directory;
-                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-                var parentFolderObj = shareDirectoryClient.CreateIfNotExistsAsync().Result;
+                string[] directories = destPath.Split('/');
 
-                path = path + "/";
+                // Iterate through each directory and create it if it doesn't exist
+                var path = "";
+                foreach (string directory in directories)
+                {
+                    path = path + directory;
+                    ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+                    var parentFolderObj = shareDirectoryClient.CreateIfNotExistsAsync().Result;
+
+                    path = path + "/";
+                }
+            }
+            catch
+            {
             }
         }
 
         public async Task<List<AzureStorageShareFileItem>> GetItems(string path)
         {
 
-            var setting = await getSetting();
-
-            if (string.IsNullOrEmpty(path))
+            try
             {
-                path = string.Empty;
-            }
+                var setting = await getSetting();
 
-            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-            var items = shareDirectoryClient.GetFilesAndDirectories();
-            var folderItems = new List<AzureStorageShareFileItem>();
-            if (items != null && items.Any())
-            {
-                var parentFolderPAth = path;
-                if (!parentFolderPAth.StartsWith("/"))
+                if (string.IsNullOrEmpty(path))
                 {
-                    parentFolderPAth = $"/{parentFolderPAth}";
+                    path = string.Empty;
                 }
 
-                var parentFolderPAthWithOutStartSlash = parentFolderPAth;
-                if (parentFolderPAthWithOutStartSlash.StartsWith("/"))
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+                var items = shareDirectoryClient.GetFilesAndDirectories();
+                var folderItems = new List<AzureStorageShareFileItem>();
+                if (items != null && items.Any())
                 {
-                    parentFolderPAthWithOutStartSlash = parentFolderPAthWithOutStartSlash.Substring(1);
-                }
-                var azurePathsWithoutSlash = items.Select(x => $"{parentFolderPAthWithOutStartSlash}/{x.Name}").ToList();
+                    var parentFolderPAth = path;
+                    if (!parentFolderPAth.StartsWith("/"))
+                    {
+                        parentFolderPAth = $"/{parentFolderPAth}";
+                    }
 
-                var azurePaths = items.Select(x => $"{parentFolderPAth}/{x.Name}").ToList();
-                var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && azurePaths.Contains(x.AzurePath));
+                    var parentFolderPAthWithOutStartSlash = parentFolderPAth;
+                    if (parentFolderPAthWithOutStartSlash.StartsWith("/"))
+                    {
+                        parentFolderPAthWithOutStartSlash = parentFolderPAthWithOutStartSlash.Substring(1);
+                    }
+                    var azurePathsWithoutSlash = items.Select(x => $"{parentFolderPAthWithOutStartSlash}/{x.Name}").ToList();
 
-                // offer documents saved w/o starting slashes
-                var autoAddToOfferDocuments = await _productOfferAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference) 
-                                                                                                        && (azurePaths.Contains(x.FileStorageReference)
-                                                                                                            || azurePathsWithoutSlash.Contains(x.FileStorageReference)));
+                    var azurePaths = items.Select(x => $"{parentFolderPAth}/{x.Name}").ToList();
+                    var parentPaths = GetPathSegments(path);
+                    if (parentPaths != null && parentPaths.Any())
+                    {
+                        azurePaths.AddRange(parentPaths);
+                    }
 
-                var autoAddToInvoiceDocuments = await _productInvoiceAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference)
+                    var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && azurePaths.Contains(x.AzurePath));
+                    var openDocumentPaths = openDocuments.Select(x => x.AzurePath);
+
+                    // offer documents saved w/o starting slashes
+                    var autoAddToOfferDocuments = await _productOfferAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference)
                                                                                                             && (azurePaths.Contains(x.FileStorageReference)
-                                                                                                            || azurePathsWithoutSlash.Contains(x.FileStorageReference)));
+                                                                                                                || azurePathsWithoutSlash.Contains(x.FileStorageReference)));
 
-                foreach (var item in items)
-                {
-                    var fullPath = $"{path}/{item.Name}";
-                    if (!fullPath.StartsWith("/"))
+                    var autoAddToInvoiceDocuments = await _productInvoiceAttachmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference)
+                                                                                                                && (azurePaths.Contains(x.FileStorageReference)
+                                                                                                                || azurePathsWithoutSlash.Contains(x.FileStorageReference)));
+
+                    foreach (var item in items)
                     {
-                        fullPath =  $"/{fullPath}";
-                    }
-
-                    var fullPathWithOutStartSlash = fullPath;
-                    if (fullPathWithOutStartSlash.StartsWith("/"))
-                    {
-                        fullPathWithOutStartSlash = fullPathWithOutStartSlash.Substring(1);
-                    }
-
-                    var folderItem = new AzureStorageShareFileItem() 
-                    {
-                        IsDirectory = item.IsDirectory,
-                        Name = item.Name,
-                        Id = item.Id,
-                        Properties = item.Properties,
-                        FileAttributes = item.FileAttributes,
-                        PermissionKey = item.PermissionKey
-                    };
-                    
-                    var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
-                    if (openDocumentObj != null)
-                    {
-                        folderItem.ShowInPublic = openDocumentObj.ShowInPublic;
-                        folderItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
-                    }
-
-                    var autoAddToOfferDocumentObj = autoAddToOfferDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) 
-                                                                                                    && (x.FileStorageReference == fullPathWithOutStartSlash || x.FileStorageReference == fullPath));
-                    var autoAddToInvoiceDocumentObj = autoAddToInvoiceDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference) 
-                                                                                                    && (x.FileStorageReference == fullPathWithOutStartSlash || x.FileStorageReference == fullPath));
-
-                    folderItem.IsAutoAddToInvoice = autoAddToInvoiceDocumentObj != null;
-                    folderItem.IsAutoAddToOffer = autoAddToOfferDocumentObj != null;
-
-                    folderItems.Add(folderItem);
-                }
-
-
-                if (_authServices.IsCustomerUser())
-                {
-                    folderItems = folderItems.Where(x => x.ShowInCustomerPortal == true).ToList();
-                }
-
-                var documentIds = folderItems.Select(x => x.Id).ToList();
-
-                if (documentIds != null && documentIds.Any())
-                {
-                    List<ShopifyProductImage> shopifyProductImageList = null;
-                    using (var scope = _serviceScopeFactory.CreateScope())
-                    {
-                        IDBRepository<ShopifyProductImage> shoppifyProductImageRep = scope.ServiceProvider.GetRequiredService<IDBRepository<ShopifyProductImage>>();
-                        var shopifyProductImages = await shoppifyProductImageRep.GetMultiple(x => documentIds.Contains(x.SharePointId));
-                        shopifyProductImageList = shopifyProductImages.ToList();
-
-                        if (shopifyProductImageList != null && shopifyProductImageList.Any())
+                        var fullPath = $"{path}/{item.Name}";
+                        if (!fullPath.StartsWith("/"))
                         {
-                            foreach (var item in folderItems)
+                            fullPath = $"/{fullPath}";
+                        }
+
+                        var fullPathWithOutStartSlash = fullPath;
+                        if (fullPathWithOutStartSlash.StartsWith("/"))
+                        {
+                            fullPathWithOutStartSlash = fullPathWithOutStartSlash.Substring(1);
+                        }
+
+                        var folderItem = new AzureStorageShareFileItem()
+                        {
+                            IsDirectory = item.IsDirectory,
+                            Name = item.Name,
+                            Id = item.Id,
+                            Properties = item.Properties,
+                            FileAttributes = item.FileAttributes,
+                            PermissionKey = item.PermissionKey
+                        };
+
+
+                        
+
+                        var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
+                        if (openDocumentObj != null)
+                        {
+                            folderItem.ShowInPublic = openDocumentObj.ShowInPublic;
+                            folderItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                        }
+
+                        var autoAddToOfferDocumentObj = autoAddToOfferDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference)
+                                                                                                        && (x.FileStorageReference == fullPathWithOutStartSlash || x.FileStorageReference == fullPath));
+                        var autoAddToInvoiceDocumentObj = autoAddToInvoiceDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.FileStorageReference)
+                                                                                                        && (x.FileStorageReference == fullPathWithOutStartSlash || x.FileStorageReference == fullPath));
+
+                        folderItem.IsAutoAddToInvoice = autoAddToInvoiceDocumentObj != null;
+                        folderItem.IsAutoAddToOffer = autoAddToOfferDocumentObj != null;
+
+                        folderItems.Add(folderItem);
+                    }
+
+                    var accessToParent = parentPaths != null && parentPaths.Any(path => openDocumentPaths.Contains(path));
+
+                    if (!accessToParent)
+                    {
+                        if (_authServices.IsCustomerUser())
+                        {
+                            folderItems = folderItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                        }
+                    }
+
+
+                    var documentIds = folderItems.Select(x => x.Id).ToList();
+
+                    if (documentIds != null && documentIds.Any())
+                    {
+                        List<ShopifyProductImage> shopifyProductImageList = null;
+                        using (var scope = _serviceScopeFactory.CreateScope())
+                        {
+                            IDBRepository<ShopifyProductImage> shoppifyProductImageRep = scope.ServiceProvider.GetRequiredService<IDBRepository<ShopifyProductImage>>();
+                            var shopifyProductImages = await shoppifyProductImageRep.GetMultiple(x => documentIds.Contains(x.SharePointId));
+                            shopifyProductImageList = shopifyProductImages.ToList();
+
+                            if (shopifyProductImageList != null && shopifyProductImageList.Any())
                             {
-                                var shoppifyProductImage = shopifyProductImageList.FirstOrDefault(x => x.SharePointId == item.Id);
-                                if (shoppifyProductImage != null)
+                                foreach (var item in folderItems)
                                 {
-                                    item.ShopifyProductImage_SyncToShopify = shoppifyProductImage.SyncToShopify;
-                                    item.ShopifyProductImage_IsMainThumbnail = shoppifyProductImage.IsMainThumbnail;
+                                    var shoppifyProductImage = shopifyProductImageList.FirstOrDefault(x => x.SharePointId == item.Id);
+                                    if (shoppifyProductImage != null)
+                                    {
+                                        item.ShopifyProductImage_SyncToShopify = shoppifyProductImage.SyncToShopify;
+                                        item.ShopifyProductImage_IsMainThumbnail = shoppifyProductImage.IsMainThumbnail;
+                                    }
                                 }
                             }
                         }
                     }
                 }
+
+
+                return folderItems;
             }
-
-
-            return folderItems;
+            catch(Exception ex)
+            {
+                return null;
+            }
         }
 
-        public async Task<List<ShareFileItem>> GetChildrenDocuments(string path)
+        public List<string> GetPathSegments(string path)
         {
-            var setting = await getSetting();
+            var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            List<string> result = new List<string>();
 
-            if (string.IsNullOrEmpty(path))
+            string currentPath = "";
+            foreach (var part in parts)
             {
-                path = string.Empty;
-            }
-
-            List<ShareFileItem> result = new List<ShareFileItem>();
-            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-            var items = shareDirectoryClient.GetFilesAndDirectories();
-
-            foreach (var item in items)
-            {
-                if (!item.IsDirectory)
-                {
-                    result.Add(item);
-                }
+                currentPath += "/" + part;
+                result.Add(currentPath);
             }
 
             return result;
         }
 
-        public async Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName, string oldNameInCaseToRename)
+        public async Task<List<ShareFileItem>> GetChildrenDocuments(string path)
         {
-            var setting = await getSetting();
-
-            if (string.IsNullOrEmpty(path))
+            try
             {
-                path = string.Empty;
-            }
+                var setting = await getSetting();
 
-            if (!string.IsNullOrEmpty(folderName))
-            {
-                folderName = getSafeName(folderName);
-            }
-
-            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-            await shareDirectoryClient.CreateIfNotExistsAsync();
-
-            if (string.IsNullOrEmpty(folderName)) return shareDirectoryClient;
-
-            if (!string.IsNullOrEmpty(oldNameInCaseToRename))
-            {
-                //need to rename
-                var existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
-                var isFolderExists = await existingFolder.ExistsAsync();
-                if (isFolderExists.Value)
+                if (string.IsNullOrEmpty(path))
                 {
-                    // If there another folder exist with name of "folderName", it will throw the following issue
-                    // "The specified resource already exists."
-                    existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
-                    return existingFolder;
+                    path = string.Empty;
                 }
-            }
 
-            var newSubFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
-            await newSubFolder.CreateIfNotExistsAsync();
-            return newSubFolder;
+                List<ShareFileItem> result = new List<ShareFileItem>();
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+                var items = shareDirectoryClient.GetFilesAndDirectories();
+
+                foreach (var item in items)
+                {
+                    if (!item.IsDirectory)
+                    {
+                        result.Add(item);
+                    }
+                }
+
+                return result;
+            }
+            catch(Exception ex)
+            {
+                return null;
+            }
         }
 
-        
+        public async Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName, string oldNameInCaseToRename)
+        {
+            try
+            {
+                var setting = await getSetting();
+
+                if (string.IsNullOrEmpty(path))
+                {
+                    path = string.Empty;
+                }
+
+                if (!string.IsNullOrEmpty(folderName))
+                {
+                    folderName = getSafeName(folderName);
+                }
+
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+                await shareDirectoryClient.CreateIfNotExistsAsync();
+
+                if (string.IsNullOrEmpty(folderName)) return shareDirectoryClient;
+
+                if (!string.IsNullOrEmpty(oldNameInCaseToRename))
+                {
+                    //need to rename
+                    var existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
+                    var isFolderExists = await existingFolder.ExistsAsync();
+                    if (isFolderExists.Value)
+                    {
+
+                        //check if there exists already a folder with name that we are trying to rename to now
+                        var existingFolderWithTargetName = shareDirectoryClient.GetSubdirectoryClient(folderName);
+                        var isTargetFolderExists = await existingFolderWithTargetName.ExistsAsync();
+
+                        if (!isTargetFolderExists.Value)
+                        {
+                            // If there another folder exist with name of "folderName", it will throw the following issue
+                            // "The specified resource already exists."
+                            existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
+                            return existingFolder;
+                        }
+                    }
+                }
+
+                var newSubFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
+                await newSubFolder.CreateIfNotExistsAsync();
+                return newSubFolder;
+            }
+            catch(Exception ex)
+            {
+                return null;
+            }
+        }
 
         public async Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName)
         {
@@ -322,90 +403,108 @@ namespace Avalia.Urdal.API.Services
             var isFolderExists = await existingFolder.ExistsAsync();
             if (isFolderExists.Value)
             {
-                await existingFolder.RenameAsync(Path.Combine(path, newFolderName));
-                return existingFolder;
+                //check if there exists already a folder with name that we are trying to rename to now
+                var existingFolderWithTargetName = shareDirectoryClient.GetSubdirectoryClient(newFolderName);
+                var isTargetFolderExists = await existingFolderWithTargetName.ExistsAsync();
+
+                if (!isTargetFolderExists.Value)
+                {
+                    await existingFolder.RenameAsync(Path.Combine(path, newFolderName));
+                    return existingFolder;
+                }
             }
-            else
-            {
-                //if the older folder is not found , just create the new folder
-                var newFolderObj = shareDirectoryClient.GetSubdirectoryClient(newFolderName);
-                await newFolderObj.CreateIfNotExistsAsync();
-                return newFolderObj;
-            }
+            //if the older folder is not found , just create the new folder
+            var newFolderObj = shareDirectoryClient.GetSubdirectoryClient(newFolderName);
+            await newFolderObj.CreateIfNotExistsAsync();
+            return newFolderObj;
         }
 
         public async Task<ShareFileClient> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
         {
-            var setting = await getSetting();
-
-            if (string.IsNullOrEmpty(destPath))
+            try
             {
-                throw new Exception("Azure folder not found");
-            }
+                var setting = await getSetting();
 
-            long length = new System.IO.FileInfo(filePath).Length;
-            if (length < 4 * 1024)
-            {
-
-                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
-                // shareDirectoryClient.CreateIfNotExists();
-                CreateDirectoriesIfNotExist(setting, destPath);
-
-                // Get a reference to a file and upload it
-                string fileName = Path.GetFileName(filePath);
-                ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
-                using (FileStream stream = System.IO.File.OpenRead(filePath))
+                if (string.IsNullOrEmpty(destPath))
                 {
-                    file.Create(stream.Length);
-                    file.UploadRange(
-                        new HttpRange(0, stream.Length),
-                        stream);
+                    throw new Exception("Azure folder not found");
                 }
-                file.SetMetadata(properties);
-                return file;
+
+                long length = new System.IO.FileInfo(filePath).Length;
+                if (length < 4 * 1024)
+                {
+
+                    ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+                    // shareDirectoryClient.CreateIfNotExists();
+                    CreateDirectoriesIfNotExist(setting, destPath);
+
+                    // Get a reference to a file and upload it
+                    string fileName = Path.GetFileName(filePath);
+                    ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
+                    using (FileStream stream = System.IO.File.OpenRead(filePath))
+                    {
+                        file.Create(stream.Length);
+                        file.UploadRange(
+                            new HttpRange(0, stream.Length),
+                            stream);
+                    }
+                    file.SetMetadata(properties);
+                    return file;
+                }
+                else
+                {
+                    return await UploadFileAsChunks(destPath, filePath, properties);
+                }
             }
-            else
+            catch (Exception ex)
             {
-                return await UploadFileAsChunks(destPath, filePath, properties);
+                return null;
             }
         }
 
         public async Task<ShareFileClient> UploadFileAsChunks(string destPath, string filePath, Dictionary<string, string> properties)
         {
-            var setting = await getSetting();
-
-            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
-            // shareDirectoryClient.CreateIfNotExists();
-            CreateDirectoriesIfNotExist(setting, destPath);
-
-            string fileName = Path.GetFileName(filePath);
-            var file = shareDirectoryClient.GetFileClient(fileName);
-
-            using (FileStream stream = System.IO.File.OpenRead(filePath))
+            try
             {
-                file.Create(stream.Length);
-                int blockSize = 1 * 1024;
-                long offset = 0;//Define http range offset
-                BinaryReader reader = new BinaryReader(stream);
-                while (true)
+                var setting = await getSetting();
+
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+                // shareDirectoryClient.CreateIfNotExists();
+                CreateDirectoriesIfNotExist(setting, destPath);
+
+                string fileName = Path.GetFileName(filePath);
+                var file = shareDirectoryClient.GetFileClient(fileName);
+
+                using (FileStream stream = System.IO.File.OpenRead(filePath))
                 {
-                    byte[] buffer = reader.ReadBytes(blockSize);
-                    if (buffer.Length == 0)
-                        break;
+                    file.Create(stream.Length);
+                    int blockSize = 1 * 1024;
+                    long offset = 0;//Define http range offset
+                    BinaryReader reader = new BinaryReader(stream);
+                    while (true)
+                    {
+                        byte[] buffer = reader.ReadBytes(blockSize);
+                        if (buffer.Length == 0)
+                            break;
 
-                    MemoryStream uploadChunk = new MemoryStream();
-                    uploadChunk.Write(buffer, 0, buffer.Length);
-                    uploadChunk.Position = 0;
+                        MemoryStream uploadChunk = new MemoryStream();
+                        uploadChunk.Write(buffer, 0, buffer.Length);
+                        uploadChunk.Position = 0;
 
-                    HttpRange httpRange = new HttpRange(offset, buffer.Length);
-                    var resp = file.UploadRange(httpRange, uploadChunk);
-                    offset += buffer.Length;//Shift the offset by number of bytes already written
+                        HttpRange httpRange = new HttpRange(offset, buffer.Length);
+                        var resp = file.UploadRange(httpRange, uploadChunk);
+                        offset += buffer.Length;//Shift the offset by number of bytes already written
+                    }
+
+                    reader.Close();
                 }
 
-                reader.Close();
+                return file;
             }
-
-            return file;
+            catch(Exception ex)
+            {
+                return null;
+            }
         }
 
         public async Task CopyFolder(string sourcePath, string destPath)
@@ -431,7 +530,8 @@ namespace Avalia.Urdal.API.Services
 
                     await destinationSubdirectory.CreateIfNotExistsAsync();
                     await CopyDirectoryAsync(sourceSubdirectory, destinationSubdirectory);
-                } else
+                }
+                else
                 {
                     var sourceFileClient = source.GetFileClient(item.Name);
                     var destinationFileClient = destination.GetFileClient(item.Name);
@@ -541,7 +641,13 @@ namespace Avalia.Urdal.API.Services
             //
             var autoAddToInvoiceDocumnetObj = await _productInvoiceAttachmentRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FileStorageReference)
                                                                                                          && (x.FileStorageReference == path || x.FileStorageReference == pathWithOutStartSlash));
-            
+
+            var offerAttachmentObj = await _offerAttachmentFileRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FilePath) && x.FilePath == pathWithOutStartSlash);
+
+            var moduleAttachmentObj = await _moduleAttachmentFileRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FilePath) && x.FilePath == pathWithOutStartSlash);
+
+            var invoiceAttachmentObj = await _invoiceAttachmentFileRepository.DeleteMultiple(x => !string.IsNullOrEmpty(x.FilePath) && x.FilePath == pathWithOutStartSlash);
+
             return isDeleted;
         }
 

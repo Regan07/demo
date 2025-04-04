@@ -462,7 +462,7 @@ namespace Avalia.Urdal.API.Controllers
                 
                 //if this has orderoverview and update it
                 var orderProducts = await _orderProductRepository.GetMultiple(x => x.EquipmentRentalProductId != null
-                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId != null && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
                 if (orderProducts != null)
                 {
                     foreach (var item in orderProducts)
@@ -486,7 +486,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null
-                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId != null && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
                 if (orderOverviews != null)
                 {
                     OrderRentalApproval rentalApproval = await _orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
@@ -554,7 +554,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var tenantDomain = _authServices.GetDomain();
                 List<string> tenantsDontWantAllEquipmentData = new List<string>() { "dfbergen_no", "scanlift", "scanliftmaskin_no" };
-                List<string> tenantsDontWantEquipmentDataAtAll = new List<string>() { "dfgroup_as" };//as asked here #24667
+                List<string> tenantsWantOnlyEquipmentSerialNumber = new List<string>() { "dfgroup_as" };//as asked here #25341
                 if (!tenantsDontWantAllEquipmentData.Contains(tenantDomain))//DONT INCLUDEANY EQUIPMENT INFO EXCEPT NUMBER FOR DFRENTAL AS ASKED BY VITALI HERE #19760, on 4.1.2024 Kent also wants the same for scanlift tenant
                 {
                     equipmentInfos.Add(rentalEquipment.SerialNumber);
@@ -605,10 +605,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (tenantsDontWantEquipmentDataAtAll.Contains(tenantDomain))
+                if (tenantsWantOnlyEquipmentSerialNumber.Contains(tenantDomain))
                 {
-                    //AS PER #24667, make the equipmentinfo empty
-                    equipmentInfo = null;
+                    //AS PER #25341, make the equipmentinfo set with only serial number
+                    equipmentInfo = rentalEquipment.SerialNumber;
                 }
             }
 

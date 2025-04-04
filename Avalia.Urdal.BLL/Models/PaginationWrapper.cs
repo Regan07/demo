@@ -28,6 +28,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ContactPaginationRequest : PaginationRequest
     {
         public string SyncStatus { get; set; }
+        public List<int> Ids { get; set; }
     }
 
     public class BuildingPaginationRequest : PaginationRequest
@@ -50,6 +51,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? SentOnFrom { get; set; }
         public DateTime? SentOnTo { get; set; }
         public List<int> ModuleIds { get; set; }
+        public List<string> Status { get; set; }
     }
 
     public class ProjectPaginationRequest : PaginationRequest
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.BLL.Models
         public int? EquipmentId { get; set; }
         public List<int> ResponsibleId { get; set; }
         public List<int> ProjectLeadIds { get; set; }
+        public List<int> OurReferenceIds { get; set; }
         public int? ZipFrom { get; set; }
         public int? ZipTo { get; set; }
         public int? ProjectAddress_Id { get; set; }
@@ -88,6 +91,7 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderListType { get; set; }
         public bool? UserCanSeeUnAssigned { get; set; }
         public bool? UserCanSeeOthersOrder { get; set; }
+        public int? UserId { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
@@ -202,6 +206,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<EquipmentDetailFilter> DetailFilters { get; set; }
         public List<int> LatestBookingStatus { get; set; }
         public List<InspectionSettingFilter> InspectionFilters { get; set; }
+        public string Number { get; set; }
     }
 
     public class EquipmentDetailFilter
@@ -241,6 +246,7 @@ namespace Avalia.Urdal.BLL.Models
         public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
         public List<int> ProjectLeadIds { get; set; }
+        public List<int> OurReferenceIds { get; set; }
     }
 
     public class ExpensePaginationRequest : PaginationRequest
@@ -283,6 +289,12 @@ namespace Avalia.Urdal.BLL.Models
         public bool ShowOnlyAvailable { get; set; }
         public int? CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
         public bool GlobalSearchCustomerName { get; set; }
+
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
+
+        public DateTime? LastNoteAddedAt_From { get; set; }
+        public DateTime? LastNoteAddedAt_To { get; set; }
 
     }
 
