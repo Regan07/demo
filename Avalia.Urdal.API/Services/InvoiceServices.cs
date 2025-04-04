@@ -531,6 +531,19 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
+        private async Task<Invoice> updateInvoiceStaticData (Invoice obj)
+        {
+            Order order = await _orderRepository.GetById(obj.Order_Id);
+            if (order != null)
+            {
+                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                obj.CustomerData = invoice.CustomerData;
+                obj.CustomerAddressData = invoice.CustomerAddressData;
+            }
+
+            return obj;
+        }
+
         public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
         {
             var lang = _authServices.GetSystemLang();
@@ -545,12 +558,11 @@ namespace Avalia.Urdal.API.Services
                 Customer customerData = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
                 CustomerAddress customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
 
-                string t_errCustomerAddress = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerAddress", lang, translations);
-                t_errCustomerAddress = t_errCustomerAddress.Replace("{customer_name}", "(" + customerData.Name + ")");
-                string t_errCustomerCity = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerCity", lang, translations);
-                t_errCustomerCity = t_errCustomerCity.Replace("{customer_name}", "(" + customerData.Name + ")");
-                string t_errCustomerZip = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerZip", lang, translations);
-                t_errCustomerZip = t_errCustomerZip.Replace("{customer_name}", "(" + customerData.Name + ")");
+                List<string> customerDetailfields = new List<string>();
+                string t_custAddress = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
+                string t_custZip = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
+                string t_custCity= TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+                string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
 
                 if (customerData != null)
                 {
@@ -558,15 +570,22 @@ namespace Avalia.Urdal.API.Services
 
                     if (eInvoice)
                     {
-                        if (string.IsNullOrEmpty(customerAddressData.Address1)) result.Add(t_errCustomerAddress);
-                        if (string.IsNullOrEmpty(customerAddressData.City)) result.Add(t_errCustomerCity);
-                        if (string.IsNullOrEmpty(customerAddressData.PostCode)) result.Add(t_errCustomerZip);
+                        if (string.IsNullOrEmpty(customerAddressData.Address1)) customerDetailfields.Add(t_custAddress);
+                        if (string.IsNullOrEmpty(customerAddressData.City)) customerDetailfields.Add(t_custCity);
+                        if (string.IsNullOrEmpty(customerAddressData.PostCode)) customerDetailfields.Add(t_custZip);
                     }
                     else
                     {
-                        if (string.IsNullOrEmpty(customerData.Address)) result.Add(t_errCustomerAddress);
-                        if (string.IsNullOrEmpty(customerData.City)) result.Add(t_errCustomerCity);
-                        if (string.IsNullOrEmpty(customerData.PostCode)) result.Add(t_errCustomerZip);
+                        if (string.IsNullOrEmpty(customerData.Address)) customerDetailfields.Add(t_custAddress);
+                        if (string.IsNullOrEmpty(customerData.City)) customerDetailfields.Add(t_custCity);
+                        if (string.IsNullOrEmpty(customerData.PostCode)) customerDetailfields.Add(t_custZip);
+                    }
+
+                    if (customerDetailfields.Count() > 0)
+                    {
+                        t_errCustomerDetails = t_errCustomerDetails.Replace("{customer_name}", customerData.Name );
+                        t_errCustomerDetails = t_errCustomerDetails.Replace("{fields}", string.Join(", ", customerDetailfields));
+                        result.Add(t_errCustomerDetails);
                     }
                 }
             }
@@ -1403,6 +1422,7 @@ namespace Avalia.Urdal.API.Services
             obj.VismaBusiness_Id = null;
             obj.ExportedForNordea = false;
             obj.ExportedForXledger = false;
+            obj = await updateInvoiceStaticData(obj);
 
             var newObj = await _invoiceRepository.Add(obj);
 
@@ -1587,6 +1607,7 @@ namespace Avalia.Urdal.API.Services
                 newObj.ModifiedByInitial = userObj.Initial;
             }
             newObj.Modified_On = DateTime.Now;
+            newObj = await updateInvoiceStaticData(newObj);
             newObj = await _invoiceRepository.Update(newObj);
 
             var orderObj = await _orderRepository.GetById(newObj.Order_Id);

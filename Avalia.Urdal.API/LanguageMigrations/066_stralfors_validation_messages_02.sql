@@ -1,4 +1,15 @@
-﻿IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stralfors' AND [Key] = 'errCustomerAddress')
+﻿IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stralfors' AND [Key] = 'errCustomerDetails')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stralfors', N'errCustomerDetails',
+        N'eFaktura kan ikke sendes til kunde {customer_name}. {fields} er obligatorisk.',
+        N'eFaktura kan ikke sendes til kunde {customer_name}. {fields} er obligatorisk.',
+        N'eFaktura kan ikke sendes til kunde {customer_name}. {fields} er obligatorisk.',
+        N'eFaktura kan ikke sendes til kunde {customer_name}. {fields} er obligatorisk.'
+    )
+END
+GO
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'stralfors' AND [Key] = 'errCustomerAddress')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'stralfors', N'errCustomerAddress',
         N'EHF: Customer {customer_name} address must not be empty',
