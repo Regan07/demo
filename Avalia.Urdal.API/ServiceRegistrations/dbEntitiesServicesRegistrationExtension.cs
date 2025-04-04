@@ -1127,6 +1127,15 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ChecklistComment>, DBRepository<ChecklistComment>>();
 
             services.AddScoped<IDBRepository<StockSnapshotPrice>, DBRepository<StockSnapshotPrice>>();
+
+            services.AddScoped<IDBRepository<HubspotConfiguration>, DBRepository<HubspotConfiguration>>();
+            services.AddScoped<IPDOData<HubspotConfiguration>, PDOData<HubspotConfiguration>>();
+
+            services.AddScoped<IDBRepository<CustomerIntegrationReference>, DBRepository<CustomerIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<ContactIntegrationReference>, DBRepository<ContactIntegrationReference>>();
+
+            services.AddScoped<IDBRepository<ProductIntegrationReference>, DBRepository<ProductIntegrationReference>>();
         }
     }
 }

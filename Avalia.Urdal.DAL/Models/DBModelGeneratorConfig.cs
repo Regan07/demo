@@ -8986,4 +8986,66 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the HubspotConfiguration table.
+    /// </summary>
+    [Table("HubspotConfiguration", Schema = "dbo")]
+    public partial class HubspotConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string SecretToken { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerIntegrationReference table.
+    /// </summary>
+    [Table("CustomerIntegrationReference", Schema = "dbo")]
+    public class CustomerIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int CustomerId { get; set; }
+
+        public virtual string HubspotId { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ContactIntegrationReference table.
+    /// </summary>
+    [Table("ContactIntegrationReference", Schema = "dbo")]
+    public class ContactIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int ContactId { get; set; }
+        public virtual string HubspotId { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductIntegrationReference table.
+    /// </summary>
+
+    [Table("ProductIntegrationReference", Schema = "dbo")]
+    public class ProductIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string HubspotId { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+    }
 }
