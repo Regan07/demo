@@ -34,6 +34,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string StatusColor { get; set; }
         public bool? Status_RestrictInvoiceCreation { get; set; }
         public bool? Status_IsClosed { get; set; }
+        public bool? Status_IsLocked { get; set; }
         public bool? Status_RestrictEditing { get; set; }
 
         public string StandardName { get; set; }
