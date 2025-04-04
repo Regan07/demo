@@ -1595,11 +1595,6 @@ namespace Avalia.Urdal.API.Controllers
                     // move the order folder to new customer
                     await _moduleFolderServices.MoveFolderToCustomerFolder(newObj.CustomerId, newObj.SharePoint_Id, (int)ModuleIdConstants.ORDER);
 
-                    if (updateSettingIfCustomerChanged)
-                    {
-                        await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
-                    }
-
                     //then need to change customer in all tasks of this order
                     var tasks = await tasksRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == newObj.Id);
                     if (tasks != null)
@@ -1618,6 +1613,14 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         await updatePriceSettingForSelectedCustomer(newObj, newObj.InvoiceTo);
                     }
+                    else if (oldCustomerId != newObj.CustomerId && updateSettingIfCustomerChanged)
+                    {
+                        await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
+                    }
+                }
+                else if (oldCustomerId != newObj.CustomerId && updateSettingIfCustomerChanged)
+                {
+                    await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
                 }
 
                 if (oldObjClone.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
