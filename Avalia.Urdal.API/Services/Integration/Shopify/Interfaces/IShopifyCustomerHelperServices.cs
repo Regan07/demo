@@ -10,5 +10,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify.Interfaces
         Task<bool> AssignCustomerAsCompanyContact(long customerId, long companyId);
         Task<ShopifyCustomer> ReadCustomerByIdFromShopify(long customerId);
         Task<ShopifyCompany> ReadCompanyFromShopify(long companyId);
+        Task<bool> RemoveCustomerContactFromCompanyOnShopify(Contact contactObj);
     }
 }
