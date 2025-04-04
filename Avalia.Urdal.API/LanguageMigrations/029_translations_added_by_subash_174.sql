@@ -2060,3 +2060,28 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'showdownloadalloptiononpackinglist', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip', N'Enable option to download all products on packing slip')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'emailDuplicateInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'emailDuplicateInfo', N'This email is already linked to another company {companyName} on Shopify.', N'This email is already linked to another company {companyName} on Shopify.', N'This email is already linked to another company {companyName} on Shopify.', N'This email is already linked to another company {companyName} on Shopify.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'transferContact')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'transferContact', N'Would you like to reassign this contact to the current company instead?', N'Would you like to reassign this contact to the current company instead?.', N'Would you like to reassign this contact to the current company instead?', N'Would you like to reassign this contact to the current company instead?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'transferContactAdditionalInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'transferContactAdditionalInfo', N'This will remove the existing association from the previous company in Shopify and link it to this one.', N'This will remove the existing association from the previous company in Shopify and link it to this one.', N'This will remove the existing association from the previous company in Shopify and link it to this one.', N'This will remove the existing association from the previous company in Shopify and link it to this one.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'transfer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'transfer', N'Transfer', N'Transfer', N'Transfer', N'Transfer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'shopifyCompany')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'shopifyCompany', N'Shopify company', N'Shopify company', N'Shopify company', N'Shopify company')
+END;
