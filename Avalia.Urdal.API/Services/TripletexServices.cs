@@ -547,6 +547,12 @@ namespace Avalia.Urdal.API.Services
                 int id = 0;
                 if (int.TryParse(customer.Tripletex_Id, out id))
                 {
+                    string url = tripletexConfiguration.Api_Url + $"/customer/{id}";
+                    var existingTripletexObj = await getExistTripletexCustomer(token, url);//get and set the object once, so to handle the supplier number reading/setting from tripletex
+                    if (existingTripletexObj != null)
+                    {
+                        tripletexCustomer = existingTripletexObj;
+                    }
                     tripletexCustomer.id = id;
                 }
             }
@@ -2150,7 +2156,6 @@ namespace Avalia.Urdal.API.Services
                 productObj.CostPrice = tripletexObj.costExcludingVatCurrency;
                 //productObj.GrosMargin = tripletexObj.profitInPercent;
                 productObj.SalesPrice = tripletexObj.priceExcludingVatCurrency;
-                //productObj.StockItem = tripletexObj.isStockItem;
 
                 // set default values
                 productObj.Tax = 25;
