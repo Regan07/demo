@@ -1846,6 +1846,10 @@ namespace Avalia.Urdal.API.Services
                     .word-wrapper div {
                       width: auto !important;
                     }
+                    .keep-content-together {
+                      page-break-inside: avoid;
+                      break-inside: avoid;
+                    }
                     </style>
                   </head>
                   <body>
@@ -1989,7 +1993,7 @@ namespace Avalia.Urdal.API.Services
                         </table>
                       </div>
                       <div class='col-xs-6'></div>
-                      <div class='col-xs-6'>
+                      <div class='col-xs-6 keep-content-together'>
                       <table style='width: 75%' class='pull-right'>
                       <tbody class='bordertop bottom_border'>
                         <tr>
@@ -2199,6 +2203,10 @@ namespace Avalia.Urdal.API.Services
                     .word-wrapper div {
                       width: auto !important;
                     }
+                    .keep-content-together {
+                      page-break-inside: avoid;
+                      break-inside: avoid;
+                    }
                     </style>
                   </head>
                   <body>
@@ -2348,7 +2356,7 @@ namespace Avalia.Urdal.API.Services
                         </table>
                       </div>
                       <div class='col-xs-6'></div>
-                      <div class='col-xs-6'>
+                      <div class='col-xs-6 keep-content-together'>
                       <table style='width: 75%' class='pull-right'>
                       <tbody class='bordertop bottom_border'>
                         <tr>
@@ -2601,6 +2609,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2732,7 +2744,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -2995,6 +3007,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3151,7 +3167,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -3423,6 +3439,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3534,7 +3554,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -3806,6 +3826,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3922,7 +3946,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -4186,6 +4210,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -4310,7 +4338,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -4573,6 +4601,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -4700,7 +4732,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -4950,6 +4982,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -5066,7 +5102,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -5310,6 +5346,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                         </head>
                         <body>
@@ -5458,7 +5498,7 @@ namespace Avalia.Urdal.API.Services
                                     " + getContent + @"
                                 </tbody>
                             </table>
-                            <div class='row m-0 custom_margin_top'>
+                            <div class='row m-0 custom_margin_top keep-content-together'>
                                 <div class='col-xs-6' id='bottom_left_sum_section'>
                                 <table style='width: 100%'>
                                     <tbody class='bordertop'>
@@ -5718,6 +5758,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                         </head>
                         <body>
@@ -5866,7 +5910,7 @@ namespace Avalia.Urdal.API.Services
                                     " + getContent + @"
                                 </tbody>
                             </table>
-                            <div class='row m-0 custom_margin_top'>
+                            <div class='row m-0 custom_margin_top keep-content-together'>
                                 <div class='col-xs-6' id='bottom_left_sum_section'>
                                 <table style='width: 100%'>
                                     <tbody class='bordertop'>
@@ -6145,6 +6189,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -6276,7 +6324,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -6541,6 +6589,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -6701,7 +6753,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -6966,6 +7018,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -7108,7 +7164,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -7349,6 +7405,10 @@ namespace Avalia.Urdal.API.Services
                             .table-invoice-items tr td, .table-invoice-items tr th {{ font-size: 14px; }}
                             tbody tr td {{ text-align: justify;word-break: break-word;padding: 2px !important;}}
                             .table-invoice-items tbody tr td, .table-invoice-items tbody tr th, .table-invoice-items thead tr th {{ border: none; }}
+                            .keep-content-together {{
+                              page-break-inside: avoid;
+                              break-inside: avoid;
+                            }}
                           </style>
                         </head>
                         <body>
@@ -7525,7 +7585,7 @@ namespace Avalia.Urdal.API.Services
                               {getContent}
                             </tbody>
                           </table>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-8'>
                               {(string.IsNullOrEmpty(defaultText) ? "&nbsp;" : defaultText)}
                             </div>
@@ -7560,7 +7620,7 @@ namespace Avalia.Urdal.API.Services
                           <br />
                           <div class='col-xs-4'>
                           </div>
-                          <div class='col-xs-8 total-info'>
+                          <div class='col-xs-8 total-info keep-content-together'>
                             <div class='row'>
                               <div class='col-xs-6'>
                                 <b>{translation.kid}:</b>
@@ -7847,6 +7907,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -7930,7 +7994,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                             </div>
                             <div class='col-xs-6'>

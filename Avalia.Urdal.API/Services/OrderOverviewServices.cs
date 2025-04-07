@@ -4534,7 +4534,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (packingList != null && packingList.Id != 0)
                         {
-                            // await _shopifyPickingServices.CreateOrUpdatePackingAsFulfillmentHandler(packingList.Id);
+                            await _shopifyPickingServices.CreateOrUpdatePackingAsFulfillmentHandler(packingList.Id);
                         }
                     }
 
