@@ -13,9 +13,6 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
-using ProcessDrive.Libs.PDOData;
-using Avalia.Urdal.DAL.DBBackgroundActions;
-using System.Runtime.CompilerServices;
 
 namespace Avalia.Urdal.API.Services.Integration.Shopify
 {
@@ -199,6 +196,58 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 }
             }
 
+            return false;
+        }
+
+        public async Task<bool> RemoveCustomerContactFromCompanyOnShopify(Contact contactObj)
+        {
+            if (contactObj != null && contactObj.ShopifyCompanyContactId > 0)
+            {
+                string globalCompanyId = $"gid://shopify/CompanyContact/{contactObj.ShopifyCompanyContactId}";
+                List<string> errors = new List<string>();
+
+                var mutation = @"
+                           mutation companyContactRemoveFromCompany($companyContactId: ID!) {
+                              companyContactRemoveFromCompany(companyContactId: $companyContactId) {
+                                removedCompanyContactId
+                                userErrors {
+                                  field
+                                  message
+                                }
+                              }
+                            }";
+
+                var variables = new
+                {
+                    companyContactId = globalCompanyId,
+                };
+
+                var payload = new
+                {
+                    query = mutation,
+                    variables = variables
+                };
+
+                // Create the JSON payload for the POST request
+                var jsonPayload = JsonConvert.SerializeObject(payload);
+
+                // Send the request
+                var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
+
+                if (response.errors != null)
+                {
+                    foreach (var error in response.errors)
+                    {
+                        var errorMessage = $"{error.message}";
+                        errors.Add(errorMessage);
+                    }
+
+                    return false;
+                } else
+                {
+                    return true;
+                }
+            }
             return false;
         }
 
