@@ -2085,3 +2085,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'conta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'shopifyCompany', N'Shopify company', N'Shopify company', N'Shopify company', N'Shopify company')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderStatus' AND [Key] = 'likeToChangeOrderStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'likeToChangeOrderStatus', N'Would you like to change the order status from {currentOrderStatus} to {newOrderStatus}', N'Vil du endre ordre status fra {currentOrderStatus} til {newOrderStatus}', N'Would you like to change the order status from {currentOrderStatus} to {newOrderStatus}', N'Would you like to change the order status from {currentOrderStatus} to {newOrderStatus}')
+END;
