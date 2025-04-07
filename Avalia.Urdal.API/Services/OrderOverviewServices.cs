@@ -1366,6 +1366,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.Qty = orderProduct.Qty;
             orderOverview.Entered_Qty = orderOverview.Qty;
             orderOverview.To_Invoice = orderProduct.Qty;
+            orderOverview.OriginalQty = orderOverview.Qty;
             orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
             orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
 
