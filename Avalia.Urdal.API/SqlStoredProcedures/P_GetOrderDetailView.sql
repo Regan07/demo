@@ -42,6 +42,7 @@ BEGIN
 		OrderType.Name as TypeName,
 		OrderType.DefaultHours as TypeDefaultHours,
 		OrderType.IsRental as TypeIsRental,
+		OrderType.SetEndDateAsEmpty as Type_SetEndDateAsEmpty,
 		OrderType.AvailableOrderTabs as TypeAvailableOrderTabs,
 		OrderType.AvailableOrderPanels as TypeAvailableOrderPanels,
 	

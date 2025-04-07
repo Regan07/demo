@@ -24,6 +24,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         
         public string TypeName { get; set; }
         public bool TypeIsRental { get; set; }
+        public bool? Type_SetEndDateAsEmpty { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? TypeDefaultHours { get; set; }
