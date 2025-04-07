@@ -1182,7 +1182,7 @@ namespace Avalia.Urdal.API.Controllers
                             var productModel = products.FirstOrDefault(x => x.Id == item.ProductId);
                             if (productModel != null)
                             {
-                                productsToPrint.Add(new ProductPrintWithMeta() { Number = item.ProductNumber, Name = item.ProductText, SalesPrice = productModel.SalesPrice });
+                                productsToPrint.Add(new ProductPrintWithMeta() { Number = productModel.Number, Name = item.ProductText, SalesPrice = productModel.SalesPrice });
                             }
                         }
                     }

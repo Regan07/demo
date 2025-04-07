@@ -246,6 +246,7 @@ BEGIN
 			[Department].Name AS DepartmentName,
 			[Order].Description,
 			[Order].Tasks_Performed,
+			[Order].Internal_Comments,
 			[Order].Participant,
 			OrdersWithSupplierInoviceCount.TotalCount as NewSupplierInvoicesCount,
 			(Select TOP(1) [User].Initial FROM [User] WHERE [User].Id IN (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '','')) FOR JSON AUTO) AS Participant_Name,
