@@ -6402,6 +6402,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
         public virtual int? OrderBudgetType { get; set; }
+        public virtual string OrderEarningAndDiscountAndSaleTypeFrom { get; set; }
     }
 
     /// <summary>
