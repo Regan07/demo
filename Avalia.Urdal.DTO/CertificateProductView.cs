@@ -76,5 +76,6 @@ namespace Avalia.Urdal.DTO
         public virtual string Barcode { get; set; }
         public int Product_Id { get; set; }
         public string BatchNumber { get; set; }
+        public int RecordId { get; set; }
     }
 }

@@ -131,6 +131,9 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.Checklist_Template_Id = checklistTemplate.Id;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklist.HeaderId = checklistTemplate.HeaderId;
+                    checklist.FooterId = checklistTemplate.FooterId;
                 }
 
                 checklists.Add(checklist);

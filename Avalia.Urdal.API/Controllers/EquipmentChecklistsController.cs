@@ -224,6 +224,9 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
                     checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
                     checklist.Checklist_Template_Id = checklistTemplate.Id;
+                    checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                    checklist.HeaderId = checklistTemplate.HeaderId;
+                    checklist.FooterId = checklistTemplate.FooterId;
                 }
 
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
