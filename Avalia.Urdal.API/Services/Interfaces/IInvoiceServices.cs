@@ -2,6 +2,7 @@
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -38,5 +39,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds);
         bool TestFunc(string num);
         Task<InvoiceAndInvoiceItems> BulkSaveForCreditNote(int id, InvoiceItemBulkSave items);
+        Task<ActionResult<List<string>>> ValidateStralfors(int order_id);
     }
 }

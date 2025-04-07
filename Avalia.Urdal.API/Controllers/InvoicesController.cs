@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _salesAccountRepository = salesAccountRepository;
+            _translationRepository = translationRepository;
             _configuration = configuration;
             _authServices = authServices;
             _hostingEnvironment = hostingEnvironment;
@@ -1119,6 +1122,13 @@ namespace Avalia.Urdal.API.Controllers
                 return Path.GetFileName(await _invoiceServices.ExportInvoicesAsExcel(ids));
             }
             return NotFound();
+        }
+
+        [HttpPost]
+        [Route("validate_stralfors/{order_id}")]
+        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        {
+            return await _invoiceServices.ValidateStralfors(order_id);
         }
 
         [HttpPost]
