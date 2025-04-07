@@ -1736,6 +1736,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? InvoiceUseStralforsAPI { get; set; }
         public virtual bool? ShowPrefixForOrderComments { get; set; }
         public virtual bool SetCustomerContactOnSupplierOrder { get; set; }
+        public virtual bool ShowPlacementInOrdersEquipment { get; set; }
     }
 
     /// <summary>
