@@ -630,9 +630,9 @@ namespace Avalia.Urdal.API.Services
                     line.InvoicedQuantity = new StralforsInvoicedQuantity()
                     {
                         UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK",
-                        Value = Math.Abs((decimal)invoiceItem.Qty)
+                        Value = (decimal)invoiceItem.Qty
                     };
-                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = Math.Abs((decimal)invoiceItem.Sum_Ex_Vat) };
+                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = (decimal)invoiceItem.Sum_Ex_Vat };
                     line.Item = new StralforsItem()
                     {
                         Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments.Trim() : null,
@@ -654,8 +654,8 @@ namespace Avalia.Urdal.API.Services
                         PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(lineSumExVat) },
                         BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(lineQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
                     };
-                    line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(lineSumExVat) };
-                    line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(lineIncVat) };
+                    line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = lineSumExVat };
+                    line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = lineIncVat };
                     lineItems.Add(line);
                     count++;
                 }
