@@ -190,9 +190,9 @@ namespace Avalia.Urdal.API.Controllers
         //}
 
         [HttpPost]
-        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true)
+        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true, bool updateOrderStatus = true)
         {
-            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock);
+            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock, updateOrderStatus);
         }
 
         [HttpGet]
@@ -278,12 +278,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Invoice>> Put(
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] Dictionary<string, object> parameters, bool updateOrderStatus = true)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters);
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters, updateOrderStatus);
             }
             else
             {
@@ -319,7 +319,7 @@ namespace Avalia.Urdal.API.Controllers
                 updateProperty.Add("completion_type", 5);
                 updateProperty.Add("status", Constants.INVOICE_STATUS_COMPLETED);
 
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty);
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty, true);
             }
             else
             {
@@ -854,7 +854,7 @@ namespace Avalia.Urdal.API.Controllers
                         creditNote.IsVipps = true;
                         creditNote.Invoice_Ref = id;
 
-                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false);
+                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false, true);
 
                         InvoiceItemBulkSave invoiceItems = new InvoiceItemBulkSave();
                         List<InvoiceItem> creditnoteItems = new List<InvoiceItem>();
@@ -963,7 +963,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add(nameof(Invoice.Rounding_Value).ToLower(), totalValues.Rounding_Value);
                 parameters.Add(nameof(Invoice.DG_Percentage).ToLower(), totalValues.DG_Percentage);
                 parameters.Add(nameof(Invoice.DG_Sum).ToLower(), totalValues.DB);
-                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters);
+                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters, true);
 
                 InvoiceItemBulkSave itemBulkSave = new InvoiceItemBulkSave();
                 itemBulkSave.Items = invoiceItems.ToList();
