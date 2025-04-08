@@ -2562,7 +2562,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(CreateOrderModel model, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "")
         {
             Order obj = JsonConvert.DeserializeObject<Order>(JsonConvert.SerializeObject(model));
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
@@ -2912,6 +2912,11 @@ namespace Avalia.Urdal.API.Services
                 if (serviceContractObj != null)
                 {
                     var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                    if (!string.IsNullOrEmpty(selectedequipments))
+                    {
+                        var equipmentIds = selectedequipments.Split(",").Select(x => int.Parse(x));
+                        equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id && equipmentIds.Contains(x.Id));
+                    }
 
                     if (equipments.Any())
                     {
