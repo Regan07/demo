@@ -6,6 +6,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public string Customer_Name { get; set; }
         public int? Custom_Number { get; set; }
+        public string ShopifyCustomerName { get; set; }
         public int Total { get; set; }
     }
 }

@@ -96,6 +96,9 @@ BEGIN
 				THEN 1
 				ELSE 0
 			END AS ResponsibleOrParticipantExists,
+			IIF((@user_id = [Order].Responsible_Id)
+							OR (@user_id = [Order].ProjectLead_Id)
+							OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
 			IIF(Booking.Id is not null and LastCustomerBooking.Id is not null, (
 				Case
 					When LastCustomerBooking.Accepted is null Then 1
@@ -214,6 +217,7 @@ BEGIN
 			WHERE 
 				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, ','))) OR  (ParticipantCount > 0))
 				-- 20233 my order should return only ongoing (stateId: 2) orders
+				AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
 				AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
 				AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND (Status = 1 OR ResponsibleOrParticipantExists = 0)))
 				AND (@latestbookingstatus = '' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)

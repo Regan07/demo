@@ -29,6 +29,7 @@ using Avalia.Urdal.API.Interfaces;
 using System.Text;
 using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.AspNetCore.Hosting;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -69,9 +70,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
-
+        
+        private readonly IAzureBlobServices _azureBlobServices;
         private readonly ICurrencyServices _currencyServices;
-
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -107,6 +108,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Project> projectsRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
+            IAzureBlobServices azureBlobServices,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices moduleFolderServices,
@@ -157,6 +159,7 @@ namespace Avalia.Urdal.API.Controllers
             _hoursRepository = hoursRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
+            _azureBlobServices = azureBlobServices;
             _outlookServices = outlookServices;
             _notificationHangfireServices = notificationHangfireServices;
             _mapper = mapper;
@@ -383,7 +386,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@ids", ids);
 
-            parameters.Add("@user_id", userId);
+            int user_id = userId; 
+            if (paginationRequest.UserId != null && paginationRequest.UserId > 0)
+            {
+                user_id = paginationRequest.UserId ?? 0;
+                paginationRequest.OrderListType = "user";
+            }
+            parameters.Add("@user_id", user_id);
+            
             if (!string.IsNullOrEmpty(paginationRequest.OrderListType))
             {
                 orderListType = paginationRequest.OrderListType;
@@ -703,9 +713,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Order>> Post(CreateOrderModel obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "")
         {
-            var newObj = await _orderServices.CreateOrder(obj, equipment_id, building_id, from_module, isfromequipmentrental, isfrompartialcredit, clonedorder);
+            var newObj = await _orderServices.CreateOrder(obj, equipment_id, building_id, from_module, isfromequipmentrental, isfrompartialcredit, clonedorder, selectedequipments);
 
             return newObj;
         }
@@ -1324,6 +1334,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var oldOrder = CommonHelper.Clone(obj);
 
+                var orderObjForValidation = JsonConvert.SerializeObject(order);
+                DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo modelObj = JsonConvert.DeserializeObject<DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo>(orderObjForValidation);
+                // check if Order customer and Invoice customer are different!
+                bool areDifferent = await isCustomerAndInvoiceToDifferent(modelObj);
+
                 var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
                 var oldProjectId = obj.Project_Id;
                 int oldCustomerId = obj.CustomerId;
@@ -1457,6 +1472,10 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.IsMainOrder = false;
                 }
 
+                newObj.Description = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(newObj.Description);
+                newObj.Tasks_Performed = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(newObj.Tasks_Performed);
+                newObj.Internal_Comments = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(newObj.Internal_Comments);
+
                 var updatedObj = await _dBRepository.Update(newObj);
 
                 var newObjClone = CommonHelper.Clone(updatedObj);
@@ -1489,20 +1508,6 @@ namespace Avalia.Urdal.API.Controllers
                     // move the order folder to new customer
                     await _moduleFolderServices.MoveFolderToCustomerFolder(newObj.CustomerId, newObj.SharePoint_Id, (int)ModuleIdConstants.ORDER);
 
-                    if (updateSettingIfCustomerChanged)
-                    {
-                        // var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == newObj.Id);
-                        var customerObj = await _customerRepository.GetById(newObj.CustomerId);
-                        if (customerObj != null)
-                        {
-                            newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                            newObj.IsHourlyBased = customerObj.IsHourlyBased;
-                            newObj = await _dBRepository.Update(newObj);
-                        }
-                        await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                        await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
-                    }
-
                     //then need to change customer in all tasks of this order
                     var tasks = await tasksRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == newObj.Id);
                     if (tasks != null)
@@ -1513,6 +1518,22 @@ namespace Avalia.Urdal.API.Controllers
                             await tasksRepository.Update(item);
                         }
                     }
+                }
+                
+                if (areDifferent)
+                {
+                    if (newObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    {
+                        await updatePriceSettingForSelectedCustomer(newObj, newObj.InvoiceTo);
+                    }
+                    else if (oldCustomerId != newObj.CustomerId && updateSettingIfCustomerChanged)
+                    {
+                        await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
+                    }
+                }
+                else if (oldCustomerId != newObj.CustomerId && updateSettingIfCustomerChanged)
+                {
+                    await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
                 }
 
                 if (oldOrder.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
@@ -1533,8 +1554,6 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
-        
 
         private async Task<Order> udpateMainStatusByParticipantOrResponsible(Order oldOrder, Order newObj, bool orderStatusFollowsResponsibleStatus)
         {
@@ -1613,6 +1632,45 @@ namespace Avalia.Urdal.API.Controllers
             newObj = await _dBRepository.Update(newObj);
 
             return newObj;
+        }
+        private async Task updatePriceSettingForSelectedCustomer(Order newObj, int customerId)
+        {
+            var customerObj = await _customerRepository.GetById(customerId);
+            if (customerObj != null)
+            {
+                newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                newObj = await _dBRepository.Update(newObj);
+            }
+            await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, customerId);
+            await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, customerId);
+        }
+
+        private async Task<bool> isCustomerAndInvoiceToDifferent(DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo toBeUpdatedObj)
+        {
+            var oldOrder = await _dBRepository.GetSingle(x => x.Id == toBeUpdatedObj.Id);
+            if (oldOrder == null)
+            {
+                return toBeUpdatedObj.InvoiceTo != 0 && toBeUpdatedObj.CustomerId != toBeUpdatedObj.InvoiceTo;
+            }
+            // Compare the new and old values
+            bool isInvoiceToChanged = oldOrder.InvoiceTo != toBeUpdatedObj.InvoiceTo;
+            bool isCustomerIdMismatch = toBeUpdatedObj.CustomerId != toBeUpdatedObj.InvoiceTo;
+
+            if (oldOrder.InvoiceTo != 0 && toBeUpdatedObj.InvoiceTo == 0)
+            {
+                if (toBeUpdatedObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER) return true;
+                else return false;
+            }
+            return isInvoiceToChanged && isCustomerIdMismatch;
+        }
+
+        [HttpPost]
+        [Route("is_customer_invoiceto_vary")]
+        public async Task<ActionResult<bool>> IsCustomerInvoiceToVary(DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo orderObj)
+        {
+            bool result = await isCustomerAndInvoiceToDifferent(orderObj);
+            return Ok(result);
         }
 
         [HttpPut]
@@ -2097,10 +2155,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("export")]
-        public async Task<string> Export([FromServices] IOrderServices orderServices,
-            OrderExportFilter model)
+        public async Task<string> Export(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IOrderServices orderServices,
+            OrderPaginationRequest paginationRequest)
         {
-            var filePath = await orderServices.ExportOrdersAsXlsx(model);
+
+            // to get all the records
+            paginationRequest.rowsPerPage = 0;
+            paginationRequest.page = 1;
+
+            var parameters = constructOrderPaginationParams(paginationRequest);
+
+            var orders = await dBProcedureRepository.PaginateOrders(parameters, false);
+
+            var filePath = await orderServices.ExportOrdersAsXlsx(orders, _authServices.GetSystemLang());
             return Path.GetFileName(filePath);
         }
 

@@ -30,8 +30,13 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GetBodyContent(MailContentGetModel obj)
         {
             var body = string.Empty;
-            var currentLang = _authServices.GetSystemLang();
-            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(currentLang));
+            var lang = _authServices.GetSystemLang();
+            if (!string.IsNullOrEmpty(obj.Lang))
+            {
+                lang = obj.Lang;
+            }
+
+            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(lang));
             var standardFooter = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
             var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
             if (defaultMailContent != null)
@@ -53,8 +58,12 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GetMailSubjectContent(MailContentGetModel obj)
         {
             var subject = string.Empty;
-            var currentLang = _authServices.GetSystemLang();
-            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(currentLang));
+            var lang = _authServices.GetSystemLang();
+            if (!string.IsNullOrEmpty(obj.Lang))
+            {
+                lang = obj.Lang;
+            }
+            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(lang));
             if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
             {
                 subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId);

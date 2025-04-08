@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -13,12 +14,12 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request);
         Task<string> GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
         Task<string> GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);
-        Task<string> ExportOrdersAsXlsx(OrderExportFilter filter);
+        Task<string> ExportOrdersAsXlsx(IEnumerable<OrderPaginationModel> orders, string lang);
         Task ImportOrders(string filePath, int userId);
         Task<ProductWrapper> GetProductDetails(string barCode);
         Task<CustomerNetPrice> GetCustomerNetPriceForSaleOrder(Order orderObj, int productid);
         Task SendOrderNotificationFromSmsSetting(Order order, string action, Order oldOrder = null);
-        Task<Order> CreateOrder(CreateOrderModel obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0);
+        Task<Order> CreateOrder(CreateOrderModel obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "");
         Task<Order> CreateOrderFromProject(Project project);
 
         Task CreateDefaultChecklistsForOrders(List<Order> orders);

@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _salesAccountRepository = salesAccountRepository;
+            _translationRepository = translationRepository;
             _configuration = configuration;
             _authServices = authServices;
             _hostingEnvironment = hostingEnvironment;
@@ -187,9 +190,9 @@ namespace Avalia.Urdal.API.Controllers
         //}
 
         [HttpPost]
-        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true)
+        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true, bool updateOrderStatus = true)
         {
-            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock);
+            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock, updateOrderStatus);
         }
 
         [HttpGet]
@@ -275,12 +278,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Invoice>> Put(
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] Dictionary<string, object> parameters, bool updateOrderStatus = true)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters);
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters, updateOrderStatus);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<Invoice>> UpdateSpecific(int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                return newObj;
             }
             else
             {
@@ -300,7 +319,7 @@ namespace Avalia.Urdal.API.Controllers
                 updateProperty.Add("completion_type", 5);
                 updateProperty.Add("status", Constants.INVOICE_STATUS_COMPLETED);
 
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty);
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty, true);
             }
             else
             {
@@ -835,7 +854,7 @@ namespace Avalia.Urdal.API.Controllers
                         creditNote.IsVipps = true;
                         creditNote.Invoice_Ref = id;
 
-                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false);
+                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false, true);
 
                         InvoiceItemBulkSave invoiceItems = new InvoiceItemBulkSave();
                         List<InvoiceItem> creditnoteItems = new List<InvoiceItem>();
@@ -944,7 +963,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add(nameof(Invoice.Rounding_Value).ToLower(), totalValues.Rounding_Value);
                 parameters.Add(nameof(Invoice.DG_Percentage).ToLower(), totalValues.DG_Percentage);
                 parameters.Add(nameof(Invoice.DG_Sum).ToLower(), totalValues.DB);
-                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters);
+                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters, true);
 
                 InvoiceItemBulkSave itemBulkSave = new InvoiceItemBulkSave();
                 itemBulkSave.Items = invoiceItems.ToList();
@@ -1103,6 +1122,13 @@ namespace Avalia.Urdal.API.Controllers
                 return Path.GetFileName(await _invoiceServices.ExportInvoicesAsExcel(ids));
             }
             return NotFound();
+        }
+
+        [HttpPost]
+        [Route("validate_stralfors/{order_id}")]
+        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        {
+            return await _invoiceServices.ValidateStralfors(order_id);
         }
 
         [HttpPost]

@@ -1965,3 +1965,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'sendNotificationAboutSaleOrder', N'Send notifications about sales orders with stock available', N'Send varslinger til lageransvarlig om ordre som kan plukkes.', N'Send notifications about sales orders with stock available', N'Send notifications about sales orders with stock available')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'confirmationAboutCustomerOrInvoiceTo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'confirmationAboutCustomerOrInvoiceTo', N'Customer and InvoiceTo are different, decide for Earning/Discount and CustomerSaleType', N'Customer and InvoiceTo are different, decide for Earning/Discount and CustomerSaleType', N'Customer and InvoiceTo are different, decide for Earning/Discount and CustomerSaleType', N'Customer and InvoiceTo are different, decide for Earning/Discount and CustomerSaleType')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'priceUsingType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'priceUsingType', N'Please note that the Customer and InvoiceTo are different. The Earning/Discount and CustomerSaleType by {type}.', N'Please note that the Customer and InvoiceTo are different. The Earning/Discount and CustomerSaleType by {type}.', N'Please note that the Customer and InvoiceTo are different. The Earning/Discount and CustomerSaleType by {type}.', N'Please note that the Customer and InvoiceTo are different. The Earning/Discount and CustomerSaleType by {type}.')
+END;

@@ -95,6 +95,7 @@ namespace Avalia.Urdal.DTO
         public bool? IsActive { get; set; }
         public int? VATId { get; set; }
         public int? SalesAccountId { get; set; }
+        public int? ProductGroupId { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? GrosMargin { get; set; }
@@ -119,6 +120,7 @@ namespace Avalia.Urdal.DTO
         public int? CostAccountId { get; set; }
         public string CostAccountNumber { get; set; }
         public string CostAccountName { get; set; }
+        public int? Total { get; set; }
     }
 
     public class ProductEarningAndDiscount

@@ -17,6 +17,11 @@ BEGIN
         [Contact].*,
 		[Customer].Name AS Customer_Name,
 		[Customer].Custom_Number AS Custom_Number,
+		CASE 
+			WHEN [Contact].ShopifyId IS NOT NULL AND [Contact].ShopifyCompanyContactId IS NOT NULL 
+			THEN [Customer].Name 
+			ELSE NULL 
+		END AS ShopifyCustomerName,
 		count([Contact].Id) over() as Total
         FROM [Contact]  
 		LEFT JOIN [Customer] On [Customer].Id = [Contact].Customer_Id)
@@ -30,6 +35,7 @@ BEGIN
 			OR MobilePhone LIKE '%'+@search+'%'  
 			OR Email LIKE '%'+@search+'%'  
 			OR Customer_Name LIKE '%'+@search+'%'
+			OR ShopifyCustomerName LIKE '%'+@search+'%'
 		)
 		AND (@ids = '' OR (Records.Id IN (SELECT value FROM OPENJSON(@ids))))
 		AND (@syncStatus = '' 
@@ -52,7 +58,9 @@ BEGIN
 		CASE WHEN @sortcolumn = 'email' AND @order = 0 THEN Email END ASC,  
 		CASE WHEN @sortcolumn = 'email' AND @order = 1 THEN Email END DESC,
 		CASE WHEN @sortcolumn = 'customer_name' AND @order = 0 THEN Customer_Name END ASC,  
-		CASE WHEN @sortcolumn = 'customer_name' AND @order = 1 THEN Customer_Name END DESC
+		CASE WHEN @sortcolumn = 'customer_name' AND @order = 1 THEN Customer_Name END DESC,
+		CASE WHEN @sortcolumn = 'shopifycustomername' AND @order = 0 THEN ShopifyCustomerName END ASC,  
+		CASE WHEN @sortcolumn = 'shopifycustomername' AND @order = 1 THEN ShopifyCustomerName END DESC
 		offset @offset rows  
 		FETCH NEXT @limit rows only
 

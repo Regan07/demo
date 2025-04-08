@@ -62,6 +62,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _configuration = configuration;
             _authServices = authServices;
+            _inspectionServices = inspectionServices;
             _checklistApiServices = checklistApiServices;
             _spireDocServices = spireDocServices;
             _moduleFolderServices = moduleFolderServices;

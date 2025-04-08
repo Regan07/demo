@@ -271,6 +271,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int? MachineChecklistControlNumber { get; set; }
+        public virtual int? LastUsedCustomerNumber { get; set; }
     }
 
     /// <summary>
@@ -1219,6 +1220,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the ShiftSetting table.
+    /// </summary>
+    [Table("ShiftSetting", Schema = "dbo")]
+    public partial class ShiftSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool IsLocked { get; set; }
+        public virtual bool IsPreviousDayLocked { get; set; }
+        public virtual string From { get; set; }
+        public virtual string To { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the OutlookEventReference table.
     /// </summary>
@@ -1294,6 +1314,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string CostAccountNumber { get; set; }
         public virtual bool? ExcludeFromTimeBank { get; set; }
+        public virtual int? ProductId { get; set; }
     }
 
     /// <summary>
@@ -1716,6 +1737,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? InvoiceUseStralforsAPI { get; set; }
         public virtual bool? ShowPrefixForOrderComments { get; set; }
         public virtual bool SetCustomerContactOnSupplierOrder { get; set; }
+        public virtual bool? ShowPlacementInOrdersEquipment { get; set; }
     }
 
     /// <summary>
@@ -6166,6 +6188,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DoSyncDimension { get; set; }
         public virtual int? DimensionOrdinal { get; set; }
         public virtual bool? SyncCostAccountOnInvoice { get; set; }
+        public virtual bool? SetEquipmentSerialNumberForDimSetting { get; set; }
     }
 
     /// <summary>
@@ -6381,6 +6404,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
         public virtual int? OrderBudgetType { get; set; }
+        public virtual string OrderEarningAndDiscountAndSaleTypeFrom { get; set; }
     }
 
     /// <summary>
@@ -6898,6 +6922,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DefaultDeliveryTermId { get; set; }
         public virtual int? InspectionControlTypeId { get; set; }
         public virtual bool? ShowPromptEquipmentSelectionWhenOrderCreate { get; set; }
+        public virtual bool? SetEndDateAsEmpty { get; set; }
 
     }
 
@@ -8971,5 +8996,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductStockHistoryId { get; set; }
         public virtual decimal Qty { get; set; }
         public virtual decimal CostPrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChecklistReading table.
+    /// </summary>
+    [Table("ChecklistReading", Schema = "dbo")]
+    public partial class ChecklistReading
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Module { get; set; }
+        public virtual int ShiftId { get; set; }
+        public virtual int ChecklistId  { get; set; }
+        public virtual string CheckpointId { get; set; }
+        public virtual DateTime CreatedAt { get; set; }
+        public virtual decimal ReadingValue { get; set; }
     }
 }

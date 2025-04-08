@@ -160,6 +160,12 @@ namespace Avalia.Urdal.API.Controllers
             return await dBProcedureRepository.GetNextInspectionNumber(inspectionDate);
         }
 
+        [HttpGet("is_controlnumber_exists/{id}")]
+        public async Task<ActionResult<bool>> IsSameNumberExists(int id, string controlNumber)
+        {
+            return await _inspectionServices.IsSameControlNumberExists(id, controlNumber);
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -818,11 +824,12 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
+                    await _inspectionServices.UpdateInspectionToFlexibleChecklist(existingObj);
+
                     var newObj = await updateInspectionStatusAsFinanlized(existingObj, inspectionStatus);
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", newObj.Id);
                     return await dBProcedureRepository.GetInspectionDetailView(parameters);
-
                 }
                 else
                 {

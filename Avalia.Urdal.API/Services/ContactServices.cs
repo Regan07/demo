@@ -1,6 +1,7 @@
 ﻿
 using AutoMapper;
 using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL;
@@ -32,6 +33,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IAdminDBRepository<SystemUser> _systemUserRepository;
         private readonly IPasswordResetServices _passwordResetServices;
+        private readonly IShopifyCustomerServices _shopifyCustomerServices;
         private readonly IMapper _mapper;
         // Customer portal
         private readonly ICustomerPortalDBRepository<PortalUserLogin> _customerPortalUserRepository;
@@ -44,6 +46,7 @@ namespace Avalia.Urdal.API.Services
                                 IAdminDBRepository<Tenant> tenantsRepository,
                                 IPasswordResetServices passwordResetServices,
                                 IAdminDBRepository<SystemUser> systemUserRepository,
+                                IShopifyCustomerServices shopifyCustomerServices,
                                 IMapper mapper,
                                 ICustomerPortalDBRepository<PortalUserLogin> customerPortalUserRepository
                                 )
@@ -56,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _passwordResetServices = passwordResetServices;
             _systemUserRepository = systemUserRepository;
+            _shopifyCustomerServices = shopifyCustomerServices;
             _mapper = mapper;
             _customerPortalUserRepository = customerPortalUserRepository;
         }
@@ -203,6 +207,53 @@ namespace Avalia.Urdal.API.Services
             }
 
             return systemUser;
+        }
+
+        public async Task<bool> ReassignContactToNewCompany(int contactId)
+        {
+            var contactObj = await _contactRepository.GetSingle(x => x.Id == contactId);
+            if (contactObj != null)
+            {
+                var existingShopifyContact = await _contactRepository.GetSingle(x => x.Id != contactId & x.Email == contactObj.Email && x.ShopifyId != null && x.ShopifyCompanyContactId != null);
+                if (existingShopifyContact != null)
+                {
+                    await _shopifyCustomerServices.ReassignContactToNewCompany(existingShopifyContact, contactObj);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public async Task<List<ContactDuplicateEmail>> GetCustomerContactEmailDuplicates(int customerId)
+        {
+            List<ContactDuplicateEmail> contactList = new List<ContactDuplicateEmail>();
+
+            var contacts = await _contactRepository.GetMultiple(x => x.Customer_Id == customerId);
+            if (contacts != null)
+            {
+                foreach (var contact in contacts)
+                {
+                    ContactDuplicateEmail contactDuplicateEmail = new ContactDuplicateEmail();
+                    contactDuplicateEmail.ContactId = contact.Id;
+                    var existingShopifyContact = await _contactRepository.GetSingle(x => x.Id != contact.Id && x.Email == contact.Email && x.ShopifyId != null && x.ShopifyCompanyContactId != null);
+                    if (existingShopifyContact != null)
+                    {
+                        var mappedModel = _mapper.Map<ContactSimplifiedModel>(existingShopifyContact);
+                        var existingCustomerModel = await _customerRepository.GetSingle(x => x.Id == existingShopifyContact.Customer_Id);
+                        if (existingCustomerModel != null)
+                        {
+                            mappedModel.CustomerName = existingCustomerModel.Name;
+                        }
+                        contactDuplicateEmail.ExistingContact = mappedModel;
+                    }
+                    if (!string.IsNullOrEmpty(contact.IntegrationErrorMessage))
+                    {
+                        contactDuplicateEmail.HasDuplicate = _shopifyCustomerServices.CheckForEmailConflictOnShopify(contact.IntegrationErrorMessage);
+                    }
+                    contactList.Add(contactDuplicateEmail);
+                }
+            }
+            return contactList;
         }
 
         private bool canSendPasswordResetMail(List<PortalUserAvailableTenant> availableTenants)
@@ -543,7 +594,20 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Title = item.Title;
                     existingObj.Email = item.Email;
                     existingObj.Phone_Dialcode = item.Phone_Dialcode;
-                    existingObj.MobilePhone = item.MobilePhone;
+                    
+                    var phone = item.MobilePhone;
+                    if (string.IsNullOrEmpty(phone))
+                    {
+                        existingObj.MobilePhone = string.Empty;
+                    }
+                    else
+                    {
+                        if (CommonHelper.IsValidMobileNumber(phone))
+                        {
+                            existingObj.MobilePhone = item.MobilePhone;
+                        }
+                    }
+
                     existingObj.Note = item.Note;
                     existingObj.IsActive = item.IsActive;
                     existingObj.GetInvoiceCopy = item.GetInvoiceCopy;

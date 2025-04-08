@@ -91,6 +91,7 @@ namespace Avalia.Urdal.BLL.Models
         public string OrderListType { get; set; }
         public bool? UserCanSeeUnAssigned { get; set; }
         public bool? UserCanSeeOthersOrder { get; set; }
+        public int? UserId { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
@@ -205,6 +206,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<EquipmentDetailFilter> DetailFilters { get; set; }
         public List<int> LatestBookingStatus { get; set; }
         public List<InspectionSettingFilter> InspectionFilters { get; set; }
+        public string Number { get; set; }
     }
 
     public class EquipmentDetailFilter
@@ -254,6 +256,8 @@ namespace Avalia.Urdal.BLL.Models
         public int CreatedBy { get; set; }
         public int? ProjectId { get; set; }
         public int? OrderId { get; set; }
+        public List<int> PaymentTypeIds { get; set; }
+        public int? BookedStatus { get; set; }
     }
 
     public class ToDoSearchPaginationRequest : PaginationRequest

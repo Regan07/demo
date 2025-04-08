@@ -26,6 +26,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -66,6 +67,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PackingList> _packingListsRepository;
         private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -110,6 +112,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<PackingListItem> packingListItemsRepository,
             IDBRepository<PackingList> packingListsRepository,
+            IDBRepository<Customer> customerRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -172,6 +175,7 @@ namespace Avalia.Urdal.API.Services
             _ehfServices = ehfServices;
             _paymentMethodRepository = paymentMethodRepository;
             _productWorkflowRepository = productWorkflowRepository;
+            _customerRepository = customerRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -525,6 +529,68 @@ namespace Avalia.Urdal.API.Services
             }
 
             return invoice;
+        }
+
+        private async Task<Invoice> updateInvoiceStaticData (Invoice obj)
+        {
+            Order order = await _orderRepository.GetById(obj.Order_Id);
+            if (order != null)
+            {
+                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                obj.CustomerData = invoice.CustomerData;
+                obj.CustomerAddressData = invoice.CustomerAddressData;
+            }
+
+            return obj;
+        }
+
+        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            List<string> result = new List<string>();
+            Order order = await _orderRepository.GetById(order_id);
+
+            if (order != null)
+            {
+                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                Customer customerData = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                CustomerAddress customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
+
+                List<string> customerDetailfields = new List<string>();
+                string t_custAddress = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
+                string t_custZip = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
+                string t_custCity= TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+                string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
+
+                if (customerData != null)
+                {
+                    bool eInvoice = (bool)customerData.IsPrivateCustomer;
+
+                    if (eInvoice)
+                    {
+                        if (string.IsNullOrEmpty(customerAddressData.Address1)) customerDetailfields.Add(t_custAddress);
+                        if (string.IsNullOrEmpty(customerAddressData.City)) customerDetailfields.Add(t_custCity);
+                        if (string.IsNullOrEmpty(customerAddressData.PostCode)) customerDetailfields.Add(t_custZip);
+                    }
+                    else
+                    {
+                        if (string.IsNullOrEmpty(customerData.Address)) customerDetailfields.Add(t_custAddress);
+                        if (string.IsNullOrEmpty(customerData.City)) customerDetailfields.Add(t_custCity);
+                        if (string.IsNullOrEmpty(customerData.PostCode)) customerDetailfields.Add(t_custZip);
+                    }
+
+                    if (customerDetailfields.Count() > 0)
+                    {
+                        t_errCustomerDetails = t_errCustomerDetails.Replace("{customer_name}", customerData.Name );
+                        t_errCustomerDetails = t_errCustomerDetails.Replace("{fields}", string.Join(", ", customerDetailfields));
+                        result.Add(t_errCustomerDetails);
+                    }
+                }
+            }
+
+            return result;
         }
 
         private async Task splitNewRowFromUnPacked(Order order, OrderOverview orderLine, decimal restQty, decimal exchangeRate)
@@ -1327,7 +1393,7 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice_POST_PUT_Methods
 
-        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true)
+        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true, bool updateOrderStatus = true)
         {
             var userId = _authServices.GetUserId();
             var userObj = await _usersRepository.GetById(userId);
@@ -1356,6 +1422,7 @@ namespace Avalia.Urdal.API.Services
             obj.VismaBusiness_Id = null;
             obj.ExportedForNordea = false;
             obj.ExportedForXledger = false;
+            obj = await updateInvoiceStaticData(obj);
 
             var newObj = await _invoiceRepository.Add(obj);
 
@@ -1464,11 +1531,14 @@ namespace Avalia.Urdal.API.Services
             {
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    orderObj.Updated_On = DateTime.Now;
-                    orderObj.Updated_By = _authServices.GetUserId();
+                    if (updateOrderStatus)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = _authServices.GetUserId();
 
-                    await _orderRepository.Update(orderObj);
+                        await _orderRepository.Update(orderObj);
+                    }
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");
                 }
@@ -1507,7 +1577,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters)
+        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, bool updateOrderStatus = true)
         {
             if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
@@ -1540,6 +1610,7 @@ namespace Avalia.Urdal.API.Services
                 newObj.ModifiedByInitial = userObj.Initial;
             }
             newObj.Modified_On = DateTime.Now;
+            newObj = await updateInvoiceStaticData(newObj);
             newObj = await _invoiceRepository.Update(newObj);
 
             var orderObj = await _orderRepository.GetById(newObj.Order_Id);
@@ -1649,11 +1720,15 @@ namespace Avalia.Urdal.API.Services
             {
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    orderObj.Updated_On = DateTime.Now;
-                    orderObj.Updated_By = _authServices.GetUserId();
+                    if (updateOrderStatus)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = _authServices.GetUserId();
 
-                    await _orderRepository.Update(orderObj);
+                        await _orderRepository.Update(orderObj);
+                    }
+
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");
                 }
@@ -2573,7 +2648,7 @@ namespace Avalia.Urdal.API.Services
             if (orderEquipmentObj != null)
             {
                 var equipmentObj = await _equipmentRepository.GetById(orderEquipmentObj.Equipment_Id);
-                if (equipmentObj != null && !string.IsNullOrEmpty(equipmentObj.Number) && !string.IsNullOrWhiteSpace(equipmentObj.Number))
+                if (equipmentObj != null)
                 {
                     await _syncForIntegrations.MakeSureEquipmentExtraDimension(equipmentObj);
                 }

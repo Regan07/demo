@@ -55,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ExpertiseType> _expertiseTypesRepository;
         private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerantRepository;
         private readonly IDBRepository<ChecklistLeakageOrRepair> _leakageOrDisposalRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
         public DrainFillsController(
             IDBRepository<User> userRepository,
             IDBRepository<DrainFill> dBRepository,
@@ -74,6 +75,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ExpertiseType> expertiseTypesRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerantRepository,
             IDBRepository<ChecklistLeakageOrRepair> leakageOrDisposalRepository,
+            IDBRepository<Contact> contactRepository,
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
@@ -99,6 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             _expertiseTypesRepository = expertiseTypesRepository;
             _equipmentRefrigerantRepository = equipmentRefrigerantRepository;
             _leakageOrDisposalRepository = leakageOrDisposalRepository;
+            _contactRepository = contactRepository;
             _mapper = mapper;
             _authServices = authServices;
             _configuration = configuration;
@@ -565,34 +568,60 @@ namespace Avalia.Urdal.API.Controllers
 
 
             List<FGasReportResultModel> fGasReportResults = new List<FGasReportResultModel>();
-            foreach (var grouping in groupedResults)
+            if (results != null && results.Count() > 0 && groupedResults != null && groupedResults.Count() > 0)
             {
-                var firstRecord = grouping.ToList().FirstOrDefault();
-                FGasReportResultModel fGasReport = new FGasReportResultModel();
+                foreach (var grouping in groupedResults)
+                {
+                    var firstRecord = grouping.ToList().FirstOrDefault();
+                    FGasReportResultModel fGasReport = new FGasReportResultModel();
+                    if (request.CustomerIds != null && request.CustomerIds.Any())
+                    {
+                        fGasReport.Customer_Id = grouping.Key.Customer_Id;
+                        fGasReport.Customer_Name = grouping.Key.CustomerName;
+                        fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.ContactFirstName, firstRecord.ContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                    }
+                    else
+                    {
+                        fGasReport.Building_Id = grouping.Key.Building_Id;
+                        fGasReport.BuildingFullAddress = grouping.Key.BuildingFullAddress;
+                        if (firstRecord != null)
+                        {
+                            fGasReport.Customer_Name = firstRecord.BuildingMainCustomerName;
+                            fGasReport.Customer_Id = firstRecord.BuildingMainCustomerId ?? 0;
+                            fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.BuildingMainContactFirstName, firstRecord.BuildingMainContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                        }
+                    }
+                    fGasReport.Results = new List<FGasReportModel>();
+                    foreach (var item in grouping)
+                    {
+                        fGasReport.Results.Add(item);
+                    }
+
+                    fGasReportResults.Add(fGasReport);
+                }
+            }
+
+            if (request.ShowDataForEmptyEquipment == true)
+            {
                 if (request.CustomerIds != null && request.CustomerIds.Any())
                 {
-                    fGasReport.Customer_Id = grouping.Key.Customer_Id;
-                    fGasReport.Customer_Name = grouping.Key.CustomerName;
-                    fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.ContactFirstName, firstRecord.ContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
-                }
-                else
-                {
-                    fGasReport.Building_Id = grouping.Key.Building_Id;
-                    fGasReport.BuildingFullAddress = grouping.Key.BuildingFullAddress;
-                    if (firstRecord != null)
+                    int[] customerIdsWithData = fGasReportResults.Select(x => x.Customer_Id).ToArray();
+
+                    List<Customer> customers = (List<Customer>)await _customersRepository.GetMultiple(x => request.CustomerIds.Contains(x.Id)); // Get all customers from request
+                    foreach (var customer in customers)
                     {
-                        fGasReport.Customer_Name = firstRecord.BuildingMainCustomerName;
-                        fGasReport.Customer_Id = firstRecord.BuildingMainCustomerId ?? 0;
-                        fGasReport.ContactName = string.Join(" ", new List<string>() { firstRecord.BuildingMainContactFirstName, firstRecord.BuildingMainContactLastName }.Where(x => !string.IsNullOrEmpty(x)).ToList());
+                        if (!customerIdsWithData.Contains(customer.Id)) // Check if the customer have data
+                        {
+                            Contact contact = await _contactRepository.GetSingle(x => x.Customer_Id == customer.Id && x.IsMain == true);
+                            FGasReportResultModel fGasReport = new FGasReportResultModel();
+                            fGasReport.Customer_Id = customer.Id;
+                            fGasReport.Customer_Name = customer.Name;
+                            fGasReport.ContactName = contact != null ? string.Join(" ", new List<string>() { contact.FirstName, contact.LastName }.Where(x => !string.IsNullOrEmpty(x)).ToList()) : null;
+                            fGasReport.Results = new List<FGasReportModel>();
+                            fGasReportResults.Add(fGasReport);
+                        }
                     }
                 }
-                fGasReport.Results = new List<FGasReportModel>();
-                foreach (var item in grouping)
-                {
-                    fGasReport.Results.Add(item);
-                }
-
-                fGasReportResults.Add(fGasReport);  
             }
 
             return fGasReportResults;
