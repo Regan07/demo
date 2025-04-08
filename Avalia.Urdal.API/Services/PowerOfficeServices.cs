@@ -654,7 +654,7 @@ namespace Avalia.Urdal.API.Services
             {
                 _customer = new GoApi.Party.Customer();
             }
-            _customer.Name = (customerFromDb.Name ?? "");
+            _customer.Name = customerFromDb.Name ?? "";
 
             var tenantDomain = _authServices.GetDomain();
             if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
@@ -726,6 +726,13 @@ namespace Avalia.Urdal.API.Services
 
                 _customer.FirstName = firstName;
                 _customer.LastName = lastName;
+            }
+            else
+            {
+                _customer.IsPerson = false;
+                _customer.FirstName = null;
+                _customer.LastName = null;
+                _customer.Name = customerFromDb.Name ?? "";
             }
             return _customer;
         }

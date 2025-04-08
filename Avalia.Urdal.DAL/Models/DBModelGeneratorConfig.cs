@@ -1309,6 +1309,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string CostAccountNumber { get; set; }
         public virtual bool? ExcludeFromTimeBank { get; set; }
+        public virtual int? ProductId { get; set; }
     }
 
     /// <summary>
