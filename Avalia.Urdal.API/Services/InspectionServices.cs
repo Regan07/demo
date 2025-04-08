@@ -456,7 +456,8 @@ namespace Avalia.Urdal.API.Services
                     yearForCalculation = lastDueDate.Year;
                 }
 
-                nextInspectionDate = new DateTime(yearForCalculation, lastDueDate.Month, lastDueDate.Day);
+                int day = Math.Min(DateTime.DaysInMonth(yearForCalculation, lastDueDate.Month), lastDueDate.Day);
+                nextInspectionDate = new DateTime(yearForCalculation, lastDueDate.Month, day);
 
                 var numberOfMonthsGap = CommonHelper.GetNumberOfMonths(inspectionDate, nextInspectionDate);
 

@@ -27,6 +27,7 @@ namespace Avalia.Urdal.DTO
         public int? EarningGroupId { get; set; }
         public string SupplierArticleNumber { get; set; }
         public string SupplierArticleName { get; set; }
+        public string SupplierName { get; set; }
         public string AlternativeProductNumber_1 { get; set; }
         public string AlternativeProductNumber_2 { get; set; }
 

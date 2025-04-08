@@ -51,14 +51,16 @@ BEGIN
     ;WITH RankedSuppliers AS (
         SELECT
             ProductId,
-            Id AS ProductSupplierId,
+            ProductSupplier.Id AS ProductSupplierId,
             AlternativeProductNumber_1,
             AlternativeProductNumber_2,
             ArticleNumber AS SupplierArticleNumber,
             ArticleName AS SupplierArticleName,
             IsMain,
+			Supplier.Name as SupplierName,
             ROW_NUMBER() OVER(PARTITION BY ProductId ORDER BY IsMain DESC) AS Rank
         FROM ProductSupplier
+		LEFT JOIN [Customer] Supplier ON Supplier.Id = ProductSupplier.SupplierId
     )
 	,CTE_UnitMatrix AS (
 		SELECT UN_M.UnitId, UN_M.ProductId,
@@ -95,7 +97,8 @@ BEGIN
         RS.AlternativeProductNumber_2,
         RS.SupplierArticleNumber,
         RS.SupplierArticleName,
-        RS.IsMain
+        RS.IsMain,
+		RS.SupplierName
     FROM Product
     LEFT JOIN ProductUnit AS P_Unit ON Product.UnitId = P_Unit.Id
 	LEFT JOIN CTE_UnitMatrix ON CTE_UnitMatrix.ProductId = Product.Id AND CTE_UnitMatrix.unit_rn = 1
@@ -116,6 +119,7 @@ BEGIN
             OR Product.Barcode LIKE '%' + @term + '%'
             OR RS.SupplierArticleNumber LIKE '%' + @term + '%'
             OR RS.SupplierArticleName LIKE '%' + @term + '%'
+			OR RS.SupplierName LIKE '%' + @term + '%'
             OR RS.AlternativeProductNumber_1 LIKE '%' + @term + '%'
             OR RS.AlternativeProductNumber_2 LIKE '%' + @term + '%')
     ORDER BY Product.Number, Product.Name;
