@@ -312,7 +312,7 @@ namespace Avalia.Urdal.API.Services
                     AddAccountingCustomerParty(invoiceParams.IsEinvoice, customer, customerAddress),
 
                     //Add delivery address
-                    AddDeliveryAddress(projectAddress),
+                    AddDeliveryAddress(customer, projectAddress),
 
                     new XElement(cacXmlns + "PaymentMeans",
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
@@ -774,13 +774,15 @@ namespace Avalia.Urdal.API.Services
             return data;
         }
 
-        private XElement AddDeliveryAddress(CustomerAddress customerAddress)
+        private XElement AddDeliveryAddress(Customer customer, CustomerAddress customerAddress)
         {
             XElement data = null;
             if (customerAddress != null && !string.IsNullOrEmpty(customerAddress.Address1))
             {
                 data = new XElement(cacXmlns + "Delivery",
                                 new XElement(cacXmlns + "DeliveryLocation",
+                                    !string.IsNullOrEmpty(customer.OrganizationNumber
+                                ) ? new XElement(cbcXmlns + "ID", new XAttribute("schemeID", "0192"), customer.OrganizationNumber.Trim()) : null,
                                     new XElement(cacXmlns + "Address",
                                         !string.IsNullOrEmpty(customerAddress.Address1) ? new XElement(cbcXmlns + "StreetName", customerAddress.Address1) : null,
                                         !string.IsNullOrEmpty(customerAddress.City) ? new XElement(cbcXmlns + "CityName", customerAddress.City) : null,
