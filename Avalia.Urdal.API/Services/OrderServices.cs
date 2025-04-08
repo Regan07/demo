@@ -2914,8 +2914,8 @@ namespace Avalia.Urdal.API.Services
                     var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
                     if (!string.IsNullOrEmpty(selectedequipments))
                     {
-                        var equipmentIds = selectedequipments.Split(",").Select(x => int.Parse(x));
-                        equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id && equipmentIds.Contains(x.Id));
+                        var equipmentIdsFromServiceContract = selectedequipments.Split(",").Select(x => int.Parse(x));
+                        equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id && equipmentIdsFromServiceContract.Contains(x.Id));
                     }
 
                     if (equipments.Any())
