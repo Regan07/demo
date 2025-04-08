@@ -32,12 +32,13 @@ namespace Avalia.Urdal.DTO
         public string CustomerAddressData { get; set; }
         public string CommonSettingData { get; set; }
 
+        public string ProjectAddressData { get; set; }
+
         public string Order_Number { get; set; }
         public int? InvoiceCurrencyId { get; set; }
         public bool? DontDoTotalRounding { get; set; }
         public string Ref_Invoice_Number { get; set; }
         public string ProjectData { get; set; }
-        public string ProjectAddressData { get; set; }
 
         public string Comments { get; set; }
         public string PaymentMethodBankDetailData { get; set; }
