@@ -123,3 +123,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'expen
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'expenses', N'book', N'Book', N'Bokfør', N'Book', N'Book')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'equipmentPnr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentPnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr')
+END;
