@@ -1309,6 +1309,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual string CostAccountNumber { get; set; }
         public virtual bool? ExcludeFromTimeBank { get; set; }
+        public virtual int? ProductId { get; set; }
     }
 
     /// <summary>
@@ -1731,6 +1732,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowPrefixForOrderComments { get; set; }
         public virtual bool? InvoiceUseStralforsAPI { get; set; }
         public virtual bool SetCustomerContactOnSupplierOrder { get; set; }
+        public virtual bool? ShowPlacementInOrdersEquipment { get; set; }
     }
 
     /// <summary>
