@@ -1495,8 +1495,8 @@ namespace Avalia.Urdal.API.Services
                         orderItemsModel.ProductName = product.Name;
                     }
 
+                    orderItemsModel.ProductNumber = product.Number; // #25920
                     orderItemsModel.ProductCostPrice = product.CostPrice;
-
                     //}
 
                     var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == product.Workflow_Id);
