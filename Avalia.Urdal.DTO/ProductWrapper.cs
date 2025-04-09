@@ -96,15 +96,12 @@ namespace Avalia.Urdal.DTO
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? SalesPrice { get; set; }
         public int? Group_Id { get; set; }
-        public int? UnitId { get; set; }
         public int? TypeId { get; set; }
         public int? Supplier_Id { get; set; }
         public string Barcode { get; set; }
 
-        public bool? IsActive { get; set; }
         public int? VATId { get; set; }
         public int? SalesAccountId { get; set; }
-        public int? ProductGroupId { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? GrosMargin { get; set; }
