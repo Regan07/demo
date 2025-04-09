@@ -129,3 +129,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentPnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'setEndDateAsEmpty')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'setEndDateAsEmpty', N'Set end date as empty', N'Sluttdato skal stå tom', N'Set end date as empty', N'Set end date as empty')
+END;

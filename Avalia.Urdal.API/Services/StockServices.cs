@@ -408,7 +408,7 @@ namespace Avalia.Urdal.API.Services
             // _logger.LogInfo("Before calculating on_order" + DateTime.Now.ToString());
 
             //calculate on_order with all ordered or partially received items
-            if (allOrderItems != null && allOrderItems.Count() > 0)
+            if (allOrderItems != null && allOrderItems.Any())
             {
                 var allProductSuppliers = await _productSupplierManipulations.GetAllWithProjection<DTO_ProductSupplierSimplifiedModel>();
                 var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
