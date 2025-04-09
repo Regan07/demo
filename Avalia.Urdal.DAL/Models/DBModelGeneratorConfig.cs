@@ -1277,6 +1277,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFollowup { get; set; }
         public string Type { get; set; }
         public int? TemplateId { get; set; }
+        public int? UpdatedByCustomerId { get; set; }
     }
 
     /// <summary>
