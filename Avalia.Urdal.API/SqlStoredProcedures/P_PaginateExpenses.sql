@@ -7,6 +7,8 @@
     @order int,  
     @fromdate varchar(50),
     @tilldate varchar(50),
+	@paymentTypeIds varchar(max),
+	@bookedStatus int,
 	@createdBy int,
 	@projectId int,
 	@orderId int
@@ -43,6 +45,10 @@ BEGIN
 		(@createdBy = 0 OR @createdBy = [Expense].CreatedBy)
 		AND (@projectId = 0 OR [Project].Id = @projectId)
 		AND (@orderId = 0 OR [Order].Id = @orderId)
+		AND ((@bookedStatus = -1) 
+				OR (@bookedStatus = 1 AND [Expense].Booked = 1) 
+				OR (@bookedStatus = 0 AND ([Expense].Booked is null Or [Expense].Booked = 0)))
+		AND (@paymentTypeIds = '' OR ([Expense].ExpensePaymentTypeId IN (SELECT value FROM OPENJSON(@paymentTypeIds))))
 		AND ((@fromdate = '1950-01-01 00:00:00' AND @tilldate = '9999-01-01 00:00:00')
 					 OR ([Expense].Date >= CONVERT(DATETIME, @fromdate, 102) AND [Expense].Date <= CONVERT(DATETIME, @tilldate, 102)))
     )  
@@ -79,7 +85,7 @@ BEGIN
     CASE WHEN @sortcolumn = 'title' AND @order = 1 THEN Title END DESC,  
     CASE WHEN @sortcolumn = 'order_number' AND @order = 0 THEN Order_Number END ASC,  
     CASE WHEN @sortcolumn = 'order_number' AND @order = 1 THEN Order_Number END DESC,  
-	CASE WHEN @sortcolumn = 'date' AND @order = 0 THEN Date END ASC,  
+	CASE WHEN @sortcolumn = 'date' AND @order = 0 THEN Date END ASC,	
     CASE WHEN @sortcolumn = 'date' AND @order = 1 THEN Date END DESC,  
     CASE WHEN @sortcolumn = 'totalprice' AND @order = 0 THEN TotalPrice END ASC,  
     CASE WHEN @sortcolumn = 'totalprice' AND @order = 1 THEN TotalPrice END DESC,
@@ -87,4 +93,6 @@ BEGIN
     CASE WHEN @sortcolumn = 'expensepaymenttype_name' AND @order = 1 THEN ExpensePaymentType_Name END DESC
     offset @offset rows  
     FETCH NEXT @limit rows only  
+
+    EXEC sp_recompile P_PaginateExpenses
 END
