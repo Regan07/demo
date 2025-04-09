@@ -94,7 +94,8 @@ BEGIN
       ,[BatchRequired],
       [Barcode],
 	  ProductGroup.Name as ProductGroupName,
-	  ProductGroup.Number as ProductGroupNumber,
+	  ProductGroup.Number as ProductGroupNumber,\
+	  ProductUnit.Name as SaleUnitName,
 	  AlternativeProductNumber_1,
 	  AlternativeProductNumber_2,
 	  Supplier.Name as SupplierName,
@@ -110,6 +111,7 @@ BEGIN
 	  LEFT JOIN SalesAccount on SalesAccount.Id = Product.SalesAccountId
 	  LEFT JOIN CostAccount on CostAccount.Id = Product.CostAccountId
 	  LEFT JOIN ProductGroup on ProductGroup.Id = Product.Group_Id AND ProductGroup.IsActive = 1
+	  LEFT JOIN ProductUnit ON ProductUnit.Id = ((Select TOP(1) UnitMatrix.UnitId FROM UnitMatrix WHERE UnitMatrix.ProductId = Product.Id AND UnitMatrix.IsSaleUnit = 1))
 	  LEFT JOIN ProductSupplier ON ProductSupplier.Id = ((Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc))
 	  LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
 			' + @CommonSearchQuery + '
