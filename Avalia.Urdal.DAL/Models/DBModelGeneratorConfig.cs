@@ -3187,6 +3187,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
+        public virtual string SupplierArticleNumber { get; set; }
     }
 
     /// <summary>
