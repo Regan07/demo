@@ -64,21 +64,32 @@ BEGIN
       ,[GrosMargin]
       ,[PriceValidFrom]
       ,[IsPackage]
-	  ,SalesPriceIncVat,
-	  ProductGroupName,
-	  ProductGroupNumber,
+      ,[Image]
+      ,[Product].[SharePoint_Link]
+      ,[Product].[SharePoint_Id]
+      ,[BatchRequired],
+      [Barcode],
+	  ProductGroup.Name as ProductGroupName,
+	  ProductGroup.Number as ProductGroupNumber,
+	  ProductUnit.Name as SaleUnitName,
 	  AlternativeProductNumber_1,
 	  AlternativeProductNumber_2,
-	  SupplierName,
-	  SupplierArticleNumber,
-	  SupplierPrice,
-	  ProductSupplierId,
-	  SalesAccountNumber,
-	  SalesAccountName,
-	  CostAccountId,
-	  CostAccountNumber,
-	  CostAccountName
-	  FROM ProductPaginationView
+	  Supplier.Name as SupplierName,
+	  ProductSupplier.ArticleNumber as SupplierArticleNumber,
+	  ProductSupplier.SupplierPrice,
+	  ProductSupplier.Id as ProductSupplierId,
+	  SalesAccount.AccountNumber as SalesAccountNumber,
+	  SalesAccount.Name as SalesAccountName,
+	  Product.CostAccountId,
+	  CostAccount.AccountNumber as CostAccountNumber,
+	  CostAccount.Name as CostAccountName
+	  FROM Product
+	  LEFT JOIN SalesAccount on SalesAccount.Id = Product.SalesAccountId
+	  LEFT JOIN CostAccount on CostAccount.Id = Product.CostAccountId
+	  LEFT JOIN ProductGroup on ProductGroup.Id = Product.Group_Id AND ProductGroup.IsActive = 1
+	  LEFT JOIN ProductUnit ON ProductUnit.Id = ((Select TOP(1) UnitMatrix.UnitId FROM UnitMatrix WHERE UnitMatrix.ProductId = Product.Id AND UnitMatrix.IsSaleUnit = 1))
+	  LEFT JOIN ProductSupplier ON ProductSupplier.Id = ((Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc))
+	  LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
 			' + @CommonSearchQuery + '
 			   -- Add additional fields as needed
 		) AS ProductsWithRowNumbers) AS ProductsWithRowNumbers_2

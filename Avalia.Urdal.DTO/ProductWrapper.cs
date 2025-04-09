@@ -80,6 +80,15 @@ namespace Avalia.Urdal.DTO
         public string Number { get; set; }
         public string Name { get; set; }
         public string Type { get; set; }
+        public int? ProductGroupId { get; set; }
+        public int? UnitId { get; set; }
+        public string SaleUnitName { get; set; }
+        public bool? IsActive { get; set; }
+        public bool? StockItem { get; set; }
+        public bool? InventoryItem { get; set; }
+        public bool? CertificateRequired { get; set; }
+        public string HS { get; set; }
+        public string COO { get; set; }
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? CostPrice { get; set; }

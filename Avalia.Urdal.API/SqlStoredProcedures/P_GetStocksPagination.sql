@@ -63,6 +63,7 @@ BEGIN
 									Product.Available,
 									ProductSupplier.ArticleNumber as SupplierArticleNumber,
 									Supplier.Name as SupplierName,
+									ProductUnit.Name as SaleUnitName,
 									0 as Reserved,
 									0 as OnOrder,
 									(Select 
@@ -81,6 +82,7 @@ BEGIN
 												Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc)
 									
 									LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
+									LEFT JOIN ProductUnit ON ProductUnit.Id = ((Select TOP(1) UnitMatrix.UnitId FROM UnitMatrix WHERE UnitMatrix.ProductId = Product.Id AND UnitMatrix.IsSaleUnit = 1))
 									Where StockItem = 1
 									AND (@productIds = '''' OR (Product.Id IN (SELECT value FROM OPENJSON(@productIds))))
 									AND (@groupId = 0 OR (@groupId = Product.Group_Id))
