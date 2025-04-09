@@ -934,7 +934,17 @@ namespace Avalia.Urdal.API.Services
                 case "Digipost": return new StralforsDigipost();
                 case "Custom": return new StralforsCustom();
                 case "SMS": return new StralforsSms();
-                case "EDI": return new StralforsEdi();
+                case "EDI":
+                    {
+                        return new StralforsEdi()
+                        {
+                            SenderEdiAddressId = new StralforsSenderEdiAddressId()
+                            {
+                                SchemeId = "0192",
+                                Value = "8926918281"
+                            }
+                        };
+                    }
             }
 
             return null;
