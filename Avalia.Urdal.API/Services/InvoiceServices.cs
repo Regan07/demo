@@ -3451,12 +3451,6 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"O{row}"].Value = records.Sum(x => x.DG_Sum_Nok ?? 0);
                 worksheet.Cells[$"O{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"R{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
-                worksheet.Cells[$"R{row}"].Style.Numberformat.Format = "# ###.00";
-
-                worksheet.Cells[$"S{row}"].Value = records.Sum(x => x.DG_Sum ?? 0);
-                worksheet.Cells[$"S{row}"].Style.Numberformat.Format = "# ###.00";
-
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
                     worksheet.Column(i).AutoFit();
@@ -3792,17 +3786,6 @@ namespace Avalia.Urdal.API.Services
 
                 worksheet.Cells[$"S{row}"].Value = records.Sum(x => x.DG_Sum_Nok ?? 0);
                 worksheet.Cells[$"S{row}"].Style.Numberformat.Format = "# ###.00";
-
-
-                worksheet.Cells[$"U{row}"].Value = records.Sum(x => x.Product_Sum_Ex_Vat ?? 0);
-                worksheet.Cells[$"U{row}"].Style.Numberformat.Format = "# ###.00";
-
-                worksheet.Cells[$"V{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat ?? 0);
-                worksheet.Cells[$"V{row}"].Style.Numberformat.Format = "# ###.00";
-
-                worksheet.Cells[$"Y{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat ?? 0);
-                worksheet.Cells[$"Y{row}"].Style.Numberformat.Format = "# ###.00";
-
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
                     worksheet.Column(i).AutoFit();
