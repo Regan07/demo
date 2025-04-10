@@ -312,7 +312,8 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            return await CreateOutgoingInvoiceAndReverse(invoice, invoiceItems);
+            return await CreateDraftInvoice(invoice, invoiceItems);
+            //return await CreateOutgoingInvoiceAndReverse(invoice, invoiceItems);
         }
 
         public async Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath)
@@ -1722,6 +1723,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 outgoingInvoice.Lines = lines;//outgoingInvoice.ExternalImportReference = 
+                
                 invoicenNew = api.Voucher.OutgoingInvoice.Save(outgoingInvoice);
 
                 invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
@@ -1751,6 +1753,433 @@ namespace Avalia.Urdal.API.Services
             if (invoicenNew != null && invoicenNew.Id != null)
             {
                 await uploadInvoicePdfAsVoucherDocument(invoiceObj, invoicenNew.Id.Value);
+            }
+
+            return invoiceObj;
+        }
+
+
+        private async Task<Invoice> CreateDraftInvoice(Invoice invoiceObj, IEnumerable<InvoiceItem> invoiceItemsNotNeeded)
+        {
+            OutgoingInvoice invoicenNew;
+            OutgoingInvoice outgoingInvoice = new OutgoingInvoice();
+            try
+            {
+                var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
+                var api = await Authenticate();
+
+                var allSaleAccounts = await _salesAccountRepository.GetAll();
+                var defaultSaleAccount = allSaleAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (defaultSaleAccount == null)
+                {
+                    defaultSaleAccount = allSaleAccounts.FirstOrDefault();
+                }
+
+                var allCostAccounts = await _costAccountsRepository.GetAll();
+
+                var allProductTaxes = await _productTaxRepository.GetAll();
+
+                //var section = _configuration.GetSection("PowerOfficeVatIdAndPercentageMapping");
+                //var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
+
+                DynamicParameters dynamicParameters = new DynamicParameters();
+                dynamicParameters.Add("@invoice_id", invoiceObj.Id);
+
+                var invoiceItems = await _dBProcedureRepository.GetInvoiceItemsForERPSync(dynamicParameters);
+                foreach (var item in invoiceItems)
+                {
+                    //make sure the saleaccount number is set
+                    if (item.SaleAccountNumber == null || item.SaleAccountNumber == 0)
+                    {
+                        if (defaultSaleAccount != null)
+                        {
+                            item.SaleAccountNumber = defaultSaleAccount.AccountNumber;
+                        }
+                        else
+                        {
+                            throw new Exception("Cannot proceed. No default Konto found to be set!");
+                        }
+                    }
+                }
+
+
+                var orderObj = await _ordersRepository.GetById(invoiceObj.Order_Id);
+
+                //Get the rounding value
+                var getInvoice = await _dBProcedureRepository.GetInvoiceEHFResult(dynamicParameters);
+
+                decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
+                sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+                decimal sumMva = getInvoice.GetInvoiceMVA.Value;
+                sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
+                var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+
+                //decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                //decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+                var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(invoiceObj.DontDoTotalRounding, getTotalAmount);
+                decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;
+
+                int customerNumber = 0;
+
+                //set equipment references
+                if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
+                {
+                    var orderEquipmentObj = await _orderEquipmentsRepository.GetSingle(x => x.Order_Id == invoiceObj.Order_Id);
+                    if (orderEquipmentObj != null)
+                    {
+                        var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
+                        if (equipment != null)
+                        {
+                            var dimensionCode = await MakSureCustomDimensionExists(equipment);
+                            if (!string.IsNullOrEmpty(dimensionCode))
+                            {
+                                var dimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                                if (dimensionOrdinal == 1)
+                                {
+                                    outgoingInvoice.Dim1Code = dimensionCode;
+                                }
+                                else if (dimensionOrdinal == 2)
+                                {
+                                    outgoingInvoice.Dim2Code = dimensionCode;
+                                }
+                                else if (dimensionOrdinal == 3)
+                                {
+                                    outgoingInvoice.Dim3Code = dimensionCode;
+                                }
+
+                            }
+                        }
+                    }
+                }
+
+                var contactObj = await _customerManipulations.GetSingle(x => x.Id == invoiceObj.Customer_Id); // contactId changed into customerId
+                if (contactObj != null)
+                {
+                    customerNumber = contactObj.Custom_Number ?? 0;
+
+                    long customerCode = 0;
+                    string phoneNumber = string.Empty;
+
+                    if (string.IsNullOrEmpty(contactObj.External_Id))
+                    {
+                        //sync to PO
+                        var poCustomerObj = await createOrUpdateCustomerOnPo(contactObj);
+                        if (poCustomerObj != null && !string.IsNullOrEmpty(poCustomerObj.Id))
+                        {
+                            contactObj.External_Id = poCustomerObj.Id;
+                            if (poCustomerObj.Code != null) contactObj.Custom_Number = (int)poCustomerObj.Code;
+                            contactObj = await _customerManipulations.Update(contactObj);
+                        }
+                    }
+
+                    long poId = CommonHelper.ParseStringToLong(contactObj.External_Id);
+                    if (poId != 0)
+                    {
+                        bool isCustomer = false;
+                        try
+                        {
+                            var customerObj = api.Customer.Get(poId);
+                            if (customerObj != null)
+                            {
+                                customerCode = customerObj.Code ?? 0;
+                                phoneNumber = customerObj.PhoneNumber;
+                                isCustomer = true;
+                            }
+                        }
+                        catch
+                        {
+
+                        }
+
+                        if (!isCustomer)
+                        {
+                            //check if this is a supplier
+                            var supplierObj = api.Supplier.Get(poId);
+                            if (supplierObj != null)
+                            {
+                                customerCode = supplierObj.Code ?? 0;
+                                phoneNumber = supplierObj.PhoneNumber;
+                            }
+                        }
+                    }
+                    if (customerCode != 0)
+                    {
+                        _logger.LogInfo("Code from PO = " + JsonConvert.SerializeObject(customerCode));
+                        outgoingInvoice.CustomerCode = customerCode;
+                        outgoingInvoice.ContractNo = phoneNumber;
+                    }
+                    else
+                    {
+                        throw new Exception($"The customer is not found on PO! External id = {invoiceObj.External_Id}");
+                    }
+                }
+                else
+                {
+                    throw new Exception("No Customer found!");
+                }
+                outgoingInvoice.CurrencyExchangeRate = 0;
+
+                string currencyCode = _powerOfficeConfiguration.CurrencyCode;
+
+                double currencyExchangeRate = 1;
+
+                if (orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId != 0)
+                {
+                    var currencyListObj = await _currencyListRepository.GetById((int)orderObj.InvoiceCurrencyId);
+                    if (currencyListObj != null)
+                    {
+                        currencyCode = currencyListObj.Name ?? currencyCode;
+
+                        //get currency exchange rate
+                        var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                        var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                        if (currencyExchangeRateObj != null)
+                        {
+                            currencyExchangeRate = (double)currencyExchangeRateObj.ExchangeRate;
+                        }
+                    }
+                }
+
+                outgoingInvoice.CurrencyCode = currencyCode;
+
+                outgoingInvoice.CurrencyExchangeRate = currencyExchangeRate;
+
+                outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
+               // outgoingInvoice.DeliveryTerm = invoiceObj.d;
+
+                string departmentCode = _powerOfficeConfiguration.DepartmentCode;
+                if (orderObj != null && orderObj.PowerOfficeDepartmentCodeId != null && orderObj.PowerOfficeDepartmentCodeId != 0)
+                {
+                    var powerOfficeDepartmentCodeObj = await _powerOfficeDepartmentCodeRepository.GetById((int)orderObj.PowerOfficeDepartmentCodeId);
+                    if (powerOfficeDepartmentCodeObj != null && !string.IsNullOrEmpty(powerOfficeDepartmentCodeObj.Code))
+                    {
+                        departmentCode = powerOfficeDepartmentCodeObj.Code;
+                    }
+                }
+                outgoingInvoice.DepartmentCode = departmentCode;
+
+                //outgoingInvoice.VoucherDate = invoiceObj.Invoice_Date != null ? invoiceObj.Invoice_Date.Value.Date : DateTime.Today;
+
+                //outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString(), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
+                outgoingInvoice.CustomerReference = invoiceObj.Your_Reference ?? String.Empty;
+
+                if (invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
+                {
+                    var userRefObj = await _userIntegrationReferenceRepository.GetSingle(x => x.UserId == (int)invoiceObj.Our_Reference);
+                    if (userRefObj != null && !string.IsNullOrEmpty(userRefObj.PowerOfficeId))
+                    {
+                        outgoingInvoice.OurReferenceEmployeeCode = CommonHelper.ParseStringToLong(userRefObj.PowerOfficeId);
+                    }
+                }
+
+                if (invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_INVOICE)
+                {
+                    outgoingInvoice.CustomMatchingReference = invoiceObj.Number.ToString();
+                }
+                else if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE || invoiceObj.Type == Constants.INVOICE_TYPE_VIPPS_CREDITNOTE)
+                {
+                    var referenceInvoiceObj = await _invoicesRepository.GetById(invoiceObj.Invoice_Ref ?? 0);
+                    if (referenceInvoiceObj != null)
+                    {
+                        outgoingInvoice.CustomMatchingReference = referenceInvoiceObj.Number.ToString();
+                    }
+                }
+
+                if (invoiceObj.Order_Id != 0)
+                {
+                    if (orderObj != null && !string.IsNullOrEmpty(orderObj.PowerOfficeId))
+                    {
+                        var poId = CommonHelper.ParseStringToLong(orderObj.PowerOfficeId);
+                        if (poId != 0)
+                        {
+                            try
+                            {
+                                var poProject = api.Project.Get(poId);
+                                if (poProject != null)
+                                {
+                                    outgoingInvoice.ProjectCode = poProject.Code;
+                                }
+                            }
+                            catch { }
+                        }
+                    }
+                }
+
+                var lines = new List<OutgoingInvoiceLine>();
+                if (invoiceItems != null && invoiceItems.Count() > 0 && outgoingInvoice != null)
+                {
+                    // var products = _productManipulations.GetAll();
+                    var powerOfficeProducts = api.Product.Get();
+
+                    foreach (var item in invoiceItems)
+                    {
+                        OutgoingInvoiceLine saleAccountLineInvoiceItem = new OutgoingInvoiceLine();
+
+                        //set sale account line
+                        {
+
+                            string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
+                            if (!string.IsNullOrEmpty(External_Id))
+                            {
+                                var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                if (poProductId != 0)
+                                {
+                                    var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
+                                    if (powerOfficeProductObj != null)
+                                    {
+                                        saleAccountLineInvoiceItem.ProductCode = powerOfficeProductObj.Code;
+                                        saleAccountLineInvoiceItem.Description = item.Description;
+                                    }
+                                    else
+                                    {
+                                        try
+                                        {
+                                            var poProduct = api.Product.Get(poProductId);
+                                            if (poProduct != null)
+                                            {
+                                                saleAccountLineInvoiceItem.ProductCode = poProduct.Code;
+                                                saleAccountLineInvoiceItem.Description = item.Description;
+                                            }
+                                        }
+                                        catch
+                                        {
+
+                                        }
+                                    }
+                                }
+
+                            }
+                            else if (!string.IsNullOrEmpty(item.Description))
+                            {
+                                saleAccountLineInvoiceItem.Description = item.Description;
+                            }
+
+                            saleAccountLineInvoiceItem.UnitCost = item.Net_Price ?? 0;
+                            saleAccountLineInvoiceItem.UnitPrice = item.Base_Price ?? 0;// Price Changed into Base_Price
+                            saleAccountLineInvoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+
+                            if(item.Discount != null && item.Discount != 0)
+                            {
+                                saleAccountLineInvoiceItem.DiscountPercent = Math.Round((decimal)item.Discount / 100, 2);
+                            }
+                            long accountCode = item.SaleAccountNumber ?? 0;
+                            //string vatCode = _powerOfficeConfiguration.VatCode;
+
+                            //if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                            //{
+                            //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
+                            //    vatCode = _powerOfficeConfiguration.CreditVatCode;
+                            //}
+                           // saleAccountLineInvoiceItem.SalesAccount = accountCode;//
+                            if (item.VatCode != null)
+                            {
+                                //saleAccountLineInvoiceItem.VatCode = item.VatCode.ToString();
+                            }
+                            else if (item.Vat != null)
+                            {
+                                var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
+                                if (saleAccountObj != null)
+                                {
+                                    List<int> vatIds = new List<int>();
+                                    if (saleAccountObj.VatId != null)
+                                    {
+                                        vatIds.Add((int)saleAccountObj.VatId);
+                                    }
+                                    if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
+                                    {
+                                        var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
+                                        if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                        {
+                                            vatIds.AddRange(relatedVatCodes);
+                                        }
+                                    }
+                                    if (vatIds.Count > 0)
+                                    {
+                                        var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
+                                        if (taxObj != null && taxObj.VatCode != null)
+                                        {
+                                            //saleAccountLineInvoiceItem.VatCode = taxObj.VatCode.ToString();
+                                        }
+                                    }
+                                }
+                            }
+
+                            lines.Add(saleAccountLineInvoiceItem);
+                        }
+
+                        //if (_powerOfficeConfiguration.SyncCostAccountOnInvoice != null && (bool)_powerOfficeConfiguration.SyncCostAccountOnInvoice)
+                        //{
+                        //    if (item.CostAccountId != null && item.CostAccountId != 0 && item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
+                        //    {
+                        //        //set cost account line 1
+                        //        {
+                        //            OutgoingInvoiceLine invoiceItem = new OutgoingInvoiceLine();
+
+                        //            invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                        //            invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+
+                        //            invoiceItem.UnitCost = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
+                        //            invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                        //            long accountCode = item.CostAccountNumber ?? 0;
+                        //           // invoiceItem.AccountCode = accountCode;//
+                        //          //  invoiceItem.VatCode = "0";
+
+                        //            lines.Add(invoiceItem);
+                        //        }
+
+                        //        //set cost account line 2
+                        //        {
+                        //            OutgoingInvoiceLine invoiceItem = new OutgoingInvoiceLine();
+
+                        //            invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                        //            invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+
+                        //            invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
+                        //            invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                        //            long accountCode = item.WarehouseCostAccountNumber ?? 0;
+                        //            invoiceItem.AccountCode = accountCode;//
+                        //            invoiceItem.VatCode = "0";
+
+                        //            lines.Add(invoiceItem);
+                        //        }
+                        //    }
+                        //}
+                    }
+                }
+
+                //Need to add the rounding line as well
+                //if (roundValue != 0)
+                //{
+                //    OutgoingInvoiceLine invoiceItem = new OutgoingInvoiceLine();
+                //    invoiceItem.UnitCostPrice = roundValue;
+                //    invoiceItem.Amount = roundValue;// Price Changed into Base_Price
+                //    invoiceItem.Quantity = 1;
+                //    invoiceItem.DiscountPercent = 0;
+                //    long standardRoundingAccountCode = 7740;
+
+                //    invoiceItem.AccountCode = _powerOfficeConfiguration.RoundingAccountCode ?? standardRoundingAccountCode;//
+                //    lines.Add(invoiceItem);
+                //}
+
+                outgoingInvoice.OutgoingInvoiceLines.AddRange(lines);//outgoingInvoice.ExternalImportReference = 
+
+                invoicenNew = api.OutgoingInvoice.Save(outgoingInvoice);
+
+                invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
+                invoiceObj = await _invoicesRepository.Update(invoiceObj);
+            }
+            catch
+            {
+                //if the invoice sync fails then reset the invoice to draft again.
+                invoiceObj.Number = null;
+                invoiceObj.Status = Constants.INVOICE_STATUS_DRAFT;
+                await _invoicesRepository.Update(invoiceObj);
+
+                _logger.LogInfo($"Invoice id: {invoiceObj.Id} , Model posted : {JsonConvert.SerializeObject(outgoingInvoice)}");
+
+                throw;
             }
 
             return invoiceObj;
