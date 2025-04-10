@@ -5,3 +5,7 @@ INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIn
 VALUES 
 	('order', 'progress', 'message.common.progress', 15, 0, 0, 'field');
 GO
+
+
+INSERT INTO [dbo].[ProcedureMigrations]
+           ([ProcedureName] ,[IsExecuted]) VALUES ('P_PaginateOrders.sql' ,0);
