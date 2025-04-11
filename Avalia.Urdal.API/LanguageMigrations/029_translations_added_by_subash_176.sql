@@ -2085,3 +2085,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'conta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'shopifyCompany', N'Shopify company', N'Shopify company', N'Shopify company', N'Shopify company')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderNotes')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderNotes', N'Order notes', N'Order notes', N'Order notes', N'Order notes')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'customerNotes')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'customerNotes', N'Customer notes', N'Customer notes', N'Customer notes', N'Customer notes')
+END;
