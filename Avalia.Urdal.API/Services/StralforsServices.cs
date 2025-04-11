@@ -943,7 +943,7 @@ namespace Avalia.Urdal.API.Services
                             SenderEdiAddressId = new StralforsSenderEdiAddressId()
                             {
                                 SchemeId = "0192",
-                                Value = "926918281" // Avalia Digital AS Org number
+                                Value = "926918281"// Avalia Digital AS Org number
                             }
                         };
                     }

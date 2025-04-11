@@ -229,6 +229,7 @@ BEGIN
 			Responsible.Initial AS ResponsibleName,
             [Order].SharePoint_Id,
 			[Order].Heading,
+			[Order].Progress,
             [Order].StartDate,
 			[Order].EndDate,
 			[Order].ProjectAddressId,
