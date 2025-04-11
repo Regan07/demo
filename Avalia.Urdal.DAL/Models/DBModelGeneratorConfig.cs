@@ -6398,6 +6398,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShopifyOrderName { get; set; }
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
         public virtual int? OrderBudgetType { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Progress { get; set; }
     }
 
     /// <summary>
@@ -7445,6 +7447,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual string Content { get; set; }
         public virtual int? MailSentId { get; set; }
+        public virtual int? NoteId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
@@ -7669,6 +7672,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual string Content { get; set; }
         public virtual int? MailSentId { get; set; }
+        public virtual int? NoteId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
