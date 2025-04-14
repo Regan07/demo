@@ -319,7 +319,13 @@ namespace Avalia.Urdal.API.Controllers
                 updateProperty.Add("completion_type", 5);
                 updateProperty.Add("status", Constants.INVOICE_STATUS_COMPLETED);
 
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty);
+                var updatedObj = await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty);
+
+                //save the invoiceitems
+                var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == updatedObj.Id);
+                await _invoiceServices.AddOrUpdateInvoiceItems(updatedObj.Id, new InvoiceItemBulkSave { Items = allInvoiceItems.ToList() });
+
+                return updatedObj;
             }
             else
             {
