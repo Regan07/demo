@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                await addHistory(offersHistoryRepository, offerObj);
+                await addHistory(offersHistoryRepository, offerObj, null, null);
 
                 //notify the offer creater on acceptance
                 if (offerObj.Created_By != null)
@@ -354,6 +354,8 @@ namespace Avalia.Urdal.API.Controllers
             offerHistory.OfferId = obj.Id;
             offerHistory.Status = obj.Status;
             offerHistory.UpdatedOn = DateTime.Now;
+            offerHistory.UpdatedBy = null;
+            offerHistory.UpdatedByCustomerId = obj.Customer_Id;
             if (!string.IsNullOrEmpty(receipents))
             {
                 offerHistory.Recipients = receipents;
