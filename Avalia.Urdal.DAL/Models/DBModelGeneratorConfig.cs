@@ -637,6 +637,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string TranslationKey { get; set; }
         public virtual string Name_PO { get; set; }
         public virtual string Name_SW { get; set; }
+        public virtual bool? Is_Custom { get; set; }
     }
 
     /// <summary>
