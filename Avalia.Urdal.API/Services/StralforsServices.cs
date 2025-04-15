@@ -286,6 +286,10 @@ namespace Avalia.Urdal.API.Services
                         br.InvoiceDocumentReference = idr;
                         invoice.BillingReference = new List<StralforsBillingReference>() { br };
                     }
+                    else
+                    {
+                        invoice.BillingReference = null;
+                    }
                 }
 
                 // AdditionalDocumentReference
