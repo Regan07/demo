@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class OrderOverviewViewModel : OrderOverview
     {
         public string Invoiced { get; set; }
+        public DateTime? InvoiceDate { get; set; }
         public string CreatedByInitial { get; set; }
         public string CreatedByName { get; set; }
         public string ModifiedByInitial { get; set; }
