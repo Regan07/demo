@@ -1768,6 +1768,8 @@ namespace Avalia.Urdal.API.Services
                 var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
                 var api = await Authenticate();
 
+                outgoingInvoice.PurchaseOrderNo = "";
+
                 var allSaleAccounts = await _salesAccountRepository.GetAll();
                 var defaultSaleAccount = allSaleAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
                 if (defaultSaleAccount == null)
@@ -1947,7 +1949,7 @@ namespace Avalia.Urdal.API.Services
                 outgoingInvoice.CurrencyExchangeRate = currencyExchangeRate;
 
                 outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
-               // outgoingInvoice.DeliveryTerm = invoiceObj.d;
+                outgoingInvoice.PaymentTerms = invoiceObj.Payment_Term ?? 0;
 
                 string departmentCode = _powerOfficeConfiguration.DepartmentCode;
                 if (orderObj != null && orderObj.PowerOfficeDepartmentCodeId != null && orderObj.PowerOfficeDepartmentCodeId != 0)
