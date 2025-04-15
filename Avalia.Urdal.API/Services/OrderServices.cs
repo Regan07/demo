@@ -2559,7 +2559,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "")
         {
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
             if (blacklistedCustomer)
@@ -2901,6 +2901,11 @@ namespace Avalia.Urdal.API.Services
                 if (serviceContractObj != null)
                 {
                     var equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id);
+                    if (!string.IsNullOrEmpty(selectedequipments))
+                    {
+                        var equipmentIdsFromServiceContract = selectedequipments.Split(",").Select(x => int.Parse(x));
+                        equipments = await _equipmentRepository.GetMultiple(x => x.ServiceContractId == serviceContractObj.Id && equipmentIdsFromServiceContract.Contains(x.Id));
+                    }
 
                     if (equipments.Any())
                     {
