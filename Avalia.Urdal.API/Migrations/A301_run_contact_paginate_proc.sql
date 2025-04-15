@@ -1,2 +1,2 @@
 ﻿INSERT INTO [dbo].[ProcedureMigrations]
-           ([ProcedureName] ,[IsExecuted]) VALUES ('P_GetOrderDetailView.sql' ,0);
+           ([ProcedureName] ,[IsExecuted]) VALUES ('P_PaginateContacts.sql' ,0);
