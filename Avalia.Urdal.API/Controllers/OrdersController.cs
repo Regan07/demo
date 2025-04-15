@@ -2737,7 +2737,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
 
-                obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
+                // obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
 
                 if (model.ForApproval)
                 {
