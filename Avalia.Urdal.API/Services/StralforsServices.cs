@@ -278,11 +278,14 @@ namespace Avalia.Urdal.API.Services
                 if (invoiceParams.Type == 2)
                 {
                     // InvoiceDocumentReference
-                    StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
-                    idr.Id = getInvoice.InvoiceEHF.Ref_Invoice_Number;
-                    StralforsBillingReference br = new StralforsBillingReference();
-                    br.InvoiceDocumentReference = idr;
-                    invoice.BillingReference = new List<StralforsBillingReference>() { br };
+                    if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number))
+                    {
+                        StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
+                        idr.Id = getInvoice.InvoiceEHF.Ref_Invoice_Number;
+                        StralforsBillingReference br = new StralforsBillingReference();
+                        br.InvoiceDocumentReference = idr;
+                        invoice.BillingReference = new List<StralforsBillingReference>() { br };
+                    }
                 }
 
                 // AdditionalDocumentReference
