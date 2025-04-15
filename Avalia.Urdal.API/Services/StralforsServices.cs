@@ -544,7 +544,7 @@ namespace Avalia.Urdal.API.Services
                     var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
                     StralforsTaxAmount ta = new StralforsTaxAmount();
                     ta.CurrencyId = currency;
-                    ta.Value = Math.Abs(getInvoice.GetInvoiceMVA.Value);
+                    ta.Value = sumMva;
 
                     List<StralforsTaxSubtotal> lts = new List<StralforsTaxSubtotal>();
                     foreach (var taxTag in getGroupedProducts)
@@ -561,8 +561,8 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         StralforsTaxSubtotal ts = new StralforsTaxSubtotal();
-                        ts.TaxableAmount = new StralforsTaxableAmount() { CurrencyId = currency, Value = Math.Abs(getPrice) };
-                        ts.TaxAmount = new StralforsTaxAmount() { CurrencyId = currency, Value = Math.Abs((decimal)getMVAAmount) };
+                        ts.TaxableAmount = new StralforsTaxableAmount() { CurrencyId = currency, Value = getPrice };
+                        ts.TaxAmount = new StralforsTaxAmount() { CurrencyId = currency, Value = (decimal)getMVAAmount };
                         ts.TaxCategory = new StralforsTaxCategory()
                         {
                             Id = taxCode,
@@ -580,14 +580,14 @@ namespace Avalia.Urdal.API.Services
 
                 // LegalMonetaryTotal
                 StralforsLegalMonetaryTotal lmt = new StralforsLegalMonetaryTotal();
-                lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
-                lmt.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
-                lmt.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(getTotalAmount) };
+                lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = sumExVat };
+                lmt.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = sumExVat };
+                lmt.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = getTotalAmount };
                 lmt.AllowanceTotalAmount = new StralforsAllowanceTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.ChargeTotalAmount = new StralforsChargeTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.PrepaidAmount = new StralforsPrepaidAmount() { CurrencyId = currency, Value = 0 };
                 lmt.PayableRoundingAmount = new StralforsPayableRoundingAmount() { CurrencyId = currency, Value = roundValue };
-                lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = Math.Abs(totalSumRoundedValue) };
+                lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = totalSumRoundedValue };
                 invoice.LegalMonetaryTotal = lmt;
 
                 // InvoiceLineItems
