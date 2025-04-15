@@ -234,6 +234,7 @@ BEGIN
 			[Order].EndDate,
 			[Order].ProjectAddressId,
 			[Order].ServiceContractId,
+			[Order].UnInvoicedRowsCount,
 			[Order].StartAt,
 			[Order].EndAt,
             [Order].Type_Id,
