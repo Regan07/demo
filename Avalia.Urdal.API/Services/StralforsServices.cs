@@ -735,7 +735,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     mailBody += "<br/><br/>";
-                    mailBody += "====================================================================================";
+                    mailBody += "=====================================================================================";
                     mailBody += "<br/><br/>Json Data:<br/><br/>";
                     mailBody += JsonConvert.SerializeObject(root);
 
