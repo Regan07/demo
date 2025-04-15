@@ -15,20 +15,25 @@ BEGIN
 	WITH Records AS
     (SELECT  
         [Contact].*,
+		CONCAT([Contact].FirstName, ' ', [Contact].LastName) As Contact_Full_Name,
 		[Customer].Name AS Customer_Name,
 		[Customer].Custom_Number AS Custom_Number,
 		CASE 
 			WHEN [Contact].ShopifyId IS NOT NULL AND [Contact].ShopifyCompanyContactId IS NOT NULL 
 			THEN [Customer].Name 
 			ELSE NULL 
-		END AS ShopifyCustomerName,
-		count([Contact].Id) over() as Total
+		END AS ShopifyCustomerName
         FROM [Contact]  
 		LEFT JOIN [Customer] On [Customer].Id = [Contact].Customer_Id)
 	
-	SELECT *  From Records WHERE
+	
+	SELECT 
+		*,
+		count(Records.Id) over() as Total
+		From Records WHERE
 		( 
-			FirstName LIKE '%'+@search+'%'  
+			Contact_Full_Name LIKE '%'+@search+'%'  
+			OR FirstName LIKE '%'+@search+'%'  
 			OR LastName LIKE '%'+@search+'%'  
 			OR Title LIKE '%'+@search+'%'  
 			OR Email LIKE '%'+@search+'%'  
