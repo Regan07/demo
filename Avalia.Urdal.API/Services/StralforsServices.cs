@@ -286,6 +286,10 @@ namespace Avalia.Urdal.API.Services
                         br.InvoiceDocumentReference = idr;
                         invoice.BillingReference = new List<StralforsBillingReference>() { br };
                     }
+                    else
+                    {
+                        invoice.BillingReference = null;
+                    }
                 }
 
                 // AdditionalDocumentReference
@@ -731,7 +735,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     mailBody += "<br/><br/>";
-                    mailBody += "====================================================================================";
+                    mailBody += "=====================================================================================";
                     mailBody += "<br/><br/>Json Data:<br/><br/>";
                     mailBody += JsonConvert.SerializeObject(root);
 

@@ -6411,6 +6411,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderEarningAndDiscountAndSaleTypeFrom { get; set; }
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Progress { get; set; }
+        public virtual int? UnInvoicedRowsCount { get; set; }
     }
 
     /// <summary>

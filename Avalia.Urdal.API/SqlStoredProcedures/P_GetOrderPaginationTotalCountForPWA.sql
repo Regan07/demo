@@ -31,6 +31,7 @@ CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
 	
 	@havingSupplierInvoicesOnly int,
 	@bookingsentconfirmation int,
+	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus NVARCHAR(MAX)
 AS
 BEGIN
@@ -146,6 +147,7 @@ BEGIN
 				AND ([Order].PcKasse_Id is null or [Order].PcKasse_Id = 0)
 				AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
 				AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- Project Address filter
+				AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (@showInvoicedStateWithUninvoicedLinesOnly = 1 AND [Order].Status = 5 AND [Order].[UnInvoicedRowsCount] > 0))
 				AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 				AND (@projectleadids = '' OR ([Order].ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectleadids)))) -- ProjectLead_Id filter
 				AND (@ourreferenceids = '' OR ([Order].Our_Reference IN (SELECT value FROM OPENJSON(@ourreferenceids))))
