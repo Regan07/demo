@@ -461,6 +461,10 @@ namespace Avalia.Urdal.BLL.Models
         public List<StralforsTaxTotal> TaxTotal { get; set; }
         public StralforsLegalMonetaryTotal LegalMonetaryTotal { get; set; }
         public List<StralforsInvoiceLine> InvoiceLine { get; set; }
+        public bool ShouldSerializeBillingReference()
+        {
+            return BillingReference != null;
+        }
     }
 
     public class StralforsInvoiceDocumentReference

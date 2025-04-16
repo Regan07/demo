@@ -411,7 +411,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
 
-                        Hangfire.BackgroundJob.Schedule(() => _mailShareHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, to, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
+                        Hangfire.BackgroundJob.Schedule(() => _mailShareHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, to, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id, share.TemplateId ?? 0), share.ScheduledAt.Value);
                     }
                 }
                 else
@@ -420,7 +420,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     mailSentHistory = await _mailSentHistoryRepo.Add(mailSentHistoryClone);
 
-                    Hangfire.BackgroundJob.Schedule(() => _mailShareHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id), share.ScheduledAt.Value);
+                    Hangfire.BackgroundJob.Schedule(() => _mailShareHangfireServices.SendMail(_smtpConfiguration, share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, tenant, mailSentHistory.Id, share.TemplateId ?? 0), share.ScheduledAt.Value);
                 }
             }
             else
@@ -436,7 +436,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (share.ModuleId > 0 && share.RecordId > 0)
                         {
                             //log the mail sent history
-                            mailSentHistory = await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, mailId, 0);
+                            mailSentHistory = await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, new List<string>() { address }, cc, bcc, share.Subject, getBody, mailId, share.TemplateId ?? 0);
                         }
                     }
                 }
@@ -447,7 +447,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (share.ModuleId > 0 && share.RecordId > 0)
                     {
                         //log the mail sent history
-                        mailSentHistory = await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, mailId, 0);
+                        mailSentHistory = await _mailHistoryTrackingServices.LogTracking(share.ModuleId, share.RecordId, fromAddress, toAddress, cc, bcc, share.Subject, getBody, mailId, share.TemplateId ?? 0);
                     }
                 }
             }
