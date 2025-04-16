@@ -624,6 +624,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (moduleChecklist != null)
                         {
                             checklistName = moduleChecklist.Name;
+                            formId = moduleChecklist.Form_Id;
+                            checklistId = moduleChecklist.Checklist_Id;
                             checklistTemplateId = moduleChecklist.Checklist_Template_Id ?? 0;
                             moduleId = (int)ModuleIdConstants.EQUIPMENT;
                             recordId = moduleChecklist.Equipment_Id;
@@ -636,6 +638,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (moduleChecklist != null)
                         {
                             checklistName = moduleChecklist.Name;
+                            formId = moduleChecklist.Form_Id;
+                            checklistId = moduleChecklist.Checklist_Id;
                             checklistTemplateId = moduleChecklist.Checklist_Template_Id ?? 0;
                             moduleId = (int)ModuleIdConstants.OFFER;
                             recordId = moduleChecklist.Offer_Id;
@@ -648,6 +652,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (moduleChecklist != null)
                         {
                             checklistName = moduleChecklist.Name;
+                            formId = moduleChecklist.Form_Id;
+                            checklistId = moduleChecklist.Checklist_Id;
                             checklistTemplateId = moduleChecklist.Checklist_Template_Id ?? 0;
                             moduleId = (int)ModuleIdConstants.HSE;
                         }
@@ -659,6 +665,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (moduleChecklist != null)
                         {
                             checklistName = moduleChecklist.Name;
+                            formId = moduleChecklist.Form_Id;
+                            checklistId = moduleChecklist.Checklist_Id;
                             checklistTemplateId = moduleChecklist.Checklist_Template_Id;
                             moduleId = (int)ModuleIdConstants.PRODUCTION_ORDER;
                         }
@@ -670,6 +678,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (moduleChecklist != null)
                         {
                             checklistName = moduleChecklist.Name;
+                            formId = moduleChecklist.Form_Id;
+                            checklistId = moduleChecklist.Checklist_Id;
                             checklistTemplateId = moduleChecklist.Checklist_Template_Id ?? 0;
                             moduleId = (int)ModuleIdConstants.INTERNAL_EQUIPMENT;
                         }
@@ -681,6 +691,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (moduleChecklist != null)
                         {
                             checklistName = moduleChecklist.Name;
+                            formId = moduleChecklist.Form_Id;
+                            checklistId = moduleChecklist.Checklist_Id;
                             checklistTemplateId = moduleChecklist.Checklist_Template_Id;
                             recordId = moduleChecklist.Inspection_Id;
                             moduleId = (int)ModuleIdConstants.INSPECTION;
@@ -693,6 +705,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (moduleChecklist != null)
                         {
                             checklistName = moduleChecklist.Name;
+                            formId = moduleChecklist.Form_Id;
+                            checklistId = moduleChecklist.Checklist_Id;
                             checklistTemplateId = moduleChecklist.Checklist_Template_Id ?? 0;
                             recordId = moduleChecklist.Customer_Id ?? 0;
                             moduleId = (int)ModuleIdConstants.CUSTOMER;
@@ -709,6 +723,8 @@ namespace Avalia.Urdal.API.Controllers
                 Module = module,
                 ModuleId = moduleId,
                 RecordId = recordId,
+                FormId = formId,
+                ChecklistId = checklistId
             };
 
         return result;

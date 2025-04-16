@@ -193,17 +193,14 @@ namespace Avalia.Urdal.API.Services
             var json = JsonConvert.SerializeObject(model);
             var data = new StringContent(json, Encoding.UTF8, "application/json");
 
-            var result = await httpClient.PostAsync(url, null);
+            var result = await httpClient.PostAsync(url, data);
             if (result.IsSuccessStatusCode)
             {
                 string resultContent = await result.Content.ReadAsStringAsync();
                 if (!string.IsNullOrEmpty(resultContent))
                 {
-                    var checklistPdfFileName = JsonConvert.DeserializeObject<string>(resultContent);
-                    if (checklistPdfFileName != null)
-                    {
-                        return checklistPdfFileName;
-                    }
+                    var checklistPdfFileName = resultContent;
+                    return checklistPdfFileName;
                 }
             }
             return null;
