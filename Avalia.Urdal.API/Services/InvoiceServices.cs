@@ -563,7 +563,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (customerData != null)
                 {
-                    bool eInvoice = (bool)customerData.IsPrivateCustomer;
+                    bool eInvoice = customerData.IsPrivateCustomer ?? false;
 
                     if (eInvoice)
                     {
