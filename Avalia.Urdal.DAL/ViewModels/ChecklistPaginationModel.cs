@@ -123,6 +123,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? AllowFlexibleHeaderAndFooter  { get; set; }
         public int? HeaderId { get; set; }
         public int? FooterId { get; set; }
+        public int? CertificateId { get; set; }
+        public string CertificateLogo { get; set; }
         public bool? IsPdfLandscape { get; set; }
 
 
