@@ -696,7 +696,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
             [FromServices] IDBRepository<User> usersRepository,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository)
         {
             var parameters = await getpaginateParameters(paginationRequest);
 
@@ -710,6 +711,7 @@ namespace Avalia.Urdal.API.Controllers
             /*Take all checklist template items*/
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var orderChecklists = await equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == paginationRequest.Order_Id);
+            var systemCertificates = await systemCertificateRepository.GetAll();
 
 
             foreach (var item in equipmentPaginateResponse.items)
@@ -771,6 +773,13 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                         checklist.HeaderId = checklistTemplate.HeaderId;
                         checklist.FooterId = checklistTemplate.FooterId;
+                        checklist.CertificateId = checklistTemplate.CertificateId;
+
+                        var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                        if (systemCertificateObj != null)
+                        {
+                            checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                        }
                     }
 
                     equipmentViewWithChecklists.Checklists.Add(checklist);

@@ -177,6 +177,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Equipment> equipmentsRepo,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository,
             [FromServices] IMapper mapper,
             int equipment_id, int order_id)
         {
@@ -185,6 +186,7 @@ namespace Avalia.Urdal.API.Controllers
             var equipments = await equipmentsRepo.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId>();
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
+            var systemCertificates = await systemCertificateRepository.GetAll();
 
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
             var equipmentChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
@@ -227,6 +229,13 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                     checklist.HeaderId = checklistTemplate.HeaderId;
                     checklist.FooterId = checklistTemplate.FooterId;
+                    checklist.CertificateId = checklistTemplate.CertificateId;
+
+                    var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                    if (systemCertificateObj != null)
+                    {
+                        checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                    }
                 }
 
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
