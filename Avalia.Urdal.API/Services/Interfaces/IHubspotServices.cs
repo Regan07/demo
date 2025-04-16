@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task CreateOrUpdateProduct(Product product);
 
         //2-way syncing
-        Task HandleCompanyCreated(string hubspotCompanyId);
+        Task HandleCompanyCreated(string hubspotCompanyId, string tenantDomain);
         Task HandleCompanyPropertyChanged(string hubspotCompanyId, string propertyName, string propertyValue);
 
         Task HandleContactCreated(string hubspotContactId);

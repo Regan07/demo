@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<EnabledIntegration> _enabledIntegrationRepository;
         private readonly IOrderOverviewServices _orderOverviewServices;
 
         public HubspotServices(IConfiguration config,
@@ -48,7 +49,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderProduct> orderProductRepository,
-            IDBRepository<OrderType> orderTypeRepository)
+            IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<EnabledIntegration> enabledIntegrationRepository)
         {
             _baseUrl = config["HubSpot:ApiUrl"].TrimEnd('/');
             _hubspotConfigurationRepository = hubspotConfigurationRepository;
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             _orderRepository = orderRepository;
             _orderProductRepository = orderProductRepository;
             _orderTypeRepository = orderTypeRepository;
+            _enabledIntegrationRepository = enabledIntegrationRepository;
         }
 
         public HubspotServices(Tenant tenant,
@@ -80,6 +83,8 @@ namespace Avalia.Urdal.API.Services
             _orderRepository = new DBRepository<Order>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _orderProductRepository = new DBRepository<OrderProduct>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _orderTypeRepository = new DBRepository<OrderType>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _enabledIntegrationRepository = new DBRepository<EnabledIntegration>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+
             _orderOverviewServices = new OrderOverviewServices(configuration, connectionStringProvider, backgroundActionsManager, loggerManager, tenant);
         }
 
@@ -177,7 +182,7 @@ namespace Avalia.Urdal.API.Services
             return JsonConvert.DeserializeObject<HubspotObjectWrapper<HubspotCompanyProperties>>(response);
         }
 
-        public async Task HandleCompanyCreated(string hubspotCompanyId)
+        public async Task HandleCompanyCreated(string hubspotCompanyId, string tenantDomain)
         {
             var response = await GetCompanyById(hubspotCompanyId); // from your HubSpot API
             var customer = MapHubSpotCompanyToCustomer(response.Properties);
@@ -186,10 +191,32 @@ namespace Avalia.Urdal.API.Services
             var existing = await _customerIntegrationReferenceRepository.GetSingle(x => x.HubspotId == hubspotCompanyId);
             if (existing == null)
             {
+                customer.CustomerType = "company";
+                customer.IsCustomer = true;
+                customer.IsPrivateCustomer = false;
+
                 customer.CreatedAt = DateTime.Now;
                 customer.CreatedBy = -1;
                 customer.UpdatedAt = DateTime.Now;
                 customer.UpdatedBy = -1;
+
+
+
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
+
+                var integrationsObj = await _enabledIntegrationRepository.GetSingle(x => x.Id != 0);
+                List<string> _enabledIntegrations = new List<string>();
+                if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
+                {
+                    _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
+                }
+
+                if (_enabledIntegrations == null)
+                {
+                    _enabledIntegrations = new List<string>();
+                }
+                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(tenantDomain, _enabledIntegrations, allCustomers);
+
                 await _customerRepository.Add(customer);
 
                 await _customerIntegrationReferenceRepository.Add(new CustomerIntegrationReference
