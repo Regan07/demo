@@ -427,8 +427,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
             // merge two pdfs
-            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
-            pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+            var pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, checklistName + ".pdf");
             if (System.IO.File.Exists(pdfPath))
             {
                 var fileName = Path.GetFileName(pdfPath);
