@@ -398,16 +398,46 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_generate_pdf_v2")]
         public async Task<ActionResult<string>> BulkGeneratePdfV2([FromBody] List<ChecklistPdfTemplateGeneratePdfModel> models)
         {
+            var pdfFileNames = new List<string>();
+            string checklistName = "checklist_export";
+
             foreach (var model in models)
             {
                 var checklistInfo = await getChecklistInfo(model.ModuleName, model.ModuleChecklistId);
                 if (checklistInfo != null && checklistInfo.Checklist_Template_Id > 0)
                 {
-                    await generateChecklistPdf(model, checklistInfo.Checklist_Template_Id, checklistInfo.Module);   
+                    if (models.Count == 1) checklistName = checklistInfo.ChecklistName;
+                    //
+                    var fileName = await generateChecklistPdf(model, checklistInfo.Checklist_Template_Id, checklistInfo.Module);
+                    pdfFileNames.Add(fileName);
                 }
             }
 
-            return null;
+            var tempPath = CommonHelper.GetTempFolderPath();
+            string filesLocation = tempPath + $"checklist_{Guid.NewGuid()}/";
+            if (!Directory.Exists(filesLocation))
+            {
+                Directory.CreateDirectory(filesLocation);
+            }
+
+            foreach(var fileName in pdfFileNames)
+            {
+                System.IO.File.Copy(Path.Combine(CommonHelper.GetTempFolderPath(), fileName), Path.Combine(filesLocation, fileName));
+            }
+
+
+            // merge two pdfs
+            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
+            pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+            if (System.IO.File.Exists(pdfPath))
+            {
+                var fileName = Path.GetFileName(pdfPath);
+                return fileName;
+            }
+            else
+            {
+                throw new Exception("No Pdf File found, something went wrong!");
+            }
         }
 
         [HttpPost]
@@ -431,7 +461,6 @@ namespace Avalia.Urdal.API.Controllers
                 if (checklistObj != null)
                 {
                     string fileName = string.Empty;
-                    string pdfPath = string.Empty;
                     if (!string.IsNullOrEmpty(checklistObj.PdfTemplatePath))
                     {
                         // method 1
@@ -486,6 +515,8 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             System.IO.File.Delete(cheklistPdfpreviewFilePath);
                         }
+
+                        var pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
 
                         System.IO.File.Copy(pdfPath, cheklistPdfpreviewFilePath, true);
                         var pdfFileName = Path.GetFileName(cheklistPdfpreviewFilePath);
