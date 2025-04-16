@@ -15,6 +15,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -146,5 +147,19 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("clone")]
+        public async Task<ActionResult<bool>> Clone(List<int> ids)
+        {
+            if (ids != null)
+            {
+                await _processDiagramApiServices.CloneDiagram(ids);
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
     }
 }
