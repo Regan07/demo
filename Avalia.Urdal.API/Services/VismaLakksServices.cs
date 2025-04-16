@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Services
                                     lakksContact.EmailAddress = contact.Email;
                                     lakksContact.Title = contact.Title;
 
-                                    lakksContact.MobilePhone = contact.Title;
+                                    lakksContact.MobilePhone = contact.MobilePhone;
                                     lakksContact.Phone = contact.Telephone;
 
                                     var url = "api/Contact";

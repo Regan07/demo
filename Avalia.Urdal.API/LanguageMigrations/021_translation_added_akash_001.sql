@@ -129,3 +129,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentPnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'setEndDateAsEmpty')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'setEndDateAsEmpty', N'Set end date as empty', N'Sluttdato skal stå tom', N'Set end date as empty', N'Set end date as empty')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'progress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'progress', N'Progress', N'Fremgang', N'Progress', N'Progress')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'leaveEmptyToGenerateNew')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'leaveEmptyToGenerateNew', N'Leave empty to generate new', N'La stå tomt for autonummer', N'Leave empty to generate new', N'Leave empty to generate new')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'showInvoicedStateWithUninvoicedLinesOnly')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'showInvoicedStateWithUninvoicedLinesOnly', N'Show invoiced orders with uninvoiced lines', N'Show invoiced orders with uninvoiced lines', N'Show invoiced orders with uninvoiced lines', N'Show invoiced orders with uninvoiced lines')
+END;

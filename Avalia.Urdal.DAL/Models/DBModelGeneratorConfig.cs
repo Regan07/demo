@@ -643,6 +643,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string TranslationKey { get; set; }
         public virtual string Name_PO { get; set; }
         public virtual string Name_SW { get; set; }
+        public virtual bool? Is_Custom { get; set; }
     }
 
     /// <summary>
@@ -1133,6 +1134,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recipients { get; set; }
         public virtual string MailId { get; set; }
         public virtual string MailStatus { get; set; }
+        public int? UpdatedByCustomerId { get; set; }
     }
 
     /// <summary>
@@ -1277,6 +1279,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsFollowup { get; set; }
         public string Type { get; set; }
         public int? TemplateId { get; set; }
+        public int? UpdatedByCustomerId { get; set; }
     }
 
     /// <summary>
@@ -3192,6 +3195,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
+        public virtual string SupplierArticleNumber { get; set; }
     }
 
     /// <summary>
@@ -6405,6 +6409,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ShopifyShippingMethod { get; set; } // "Shop location", "Standard", "Bring", "PostNord"
         public virtual int? OrderBudgetType { get; set; }
         public virtual string OrderEarningAndDiscountAndSaleTypeFrom { get; set; }
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Progress { get; set; }
+        public virtual int? UnInvoicedRowsCount { get; set; }
     }
 
     /// <summary>
@@ -7454,6 +7461,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual string Content { get; set; }
         public virtual int? MailSentId { get; set; }
+        public virtual int? NoteId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
@@ -7678,6 +7686,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual string Content { get; set; }
         public virtual int? MailSentId { get; set; }
+        public virtual int? NoteId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
@@ -9013,5 +9022,67 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CheckpointId { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HubspotConfiguration table.
+    /// </summary>
+    [Table("HubspotConfiguration", Schema = "dbo")]
+    public partial class HubspotConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string SecretToken { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerIntegrationReference table.
+    /// </summary>
+    [Table("CustomerIntegrationReference", Schema = "dbo")]
+    public class CustomerIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int CustomerId { get; set; }
+
+        public virtual string HubspotId { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ContactIntegrationReference table.
+    /// </summary>
+    [Table("ContactIntegrationReference", Schema = "dbo")]
+    public class ContactIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+
+        public virtual int ContactId { get; set; }
+        public virtual string HubspotId { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductIntegrationReference table.
+    /// </summary>
+
+    [Table("ProductIntegrationReference", Schema = "dbo")]
+    public class ProductIntegrationReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual string HubspotId { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? UpdatedAt { get; set; }
     }
 }

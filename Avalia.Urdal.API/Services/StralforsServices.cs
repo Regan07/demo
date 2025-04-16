@@ -279,7 +279,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     // InvoiceDocumentReference
                     StralforsInvoiceDocumentReference idr = new StralforsInvoiceDocumentReference();
-                    idr.Id = getInvoice.InvoiceEHF.Ref_Invoice_Number;
+                    idr.Id = !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? getInvoice.InvoiceEHF.Ref_Invoice_Number : "NA";
                     StralforsBillingReference br = new StralforsBillingReference();
                     br.InvoiceDocumentReference = idr;
                     invoice.BillingReference = new List<StralforsBillingReference>() { br };
@@ -537,7 +537,7 @@ namespace Avalia.Urdal.API.Services
                     var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
                     StralforsTaxAmount ta = new StralforsTaxAmount();
                     ta.CurrencyId = currency;
-                    ta.Value = Math.Abs(getInvoice.GetInvoiceMVA.Value);
+                    ta.Value = sumMva;
 
                     List<StralforsTaxSubtotal> lts = new List<StralforsTaxSubtotal>();
                     foreach (var taxTag in getGroupedProducts)
@@ -554,8 +554,8 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         StralforsTaxSubtotal ts = new StralforsTaxSubtotal();
-                        ts.TaxableAmount = new StralforsTaxableAmount() { CurrencyId = currency, Value = Math.Abs(getPrice) };
-                        ts.TaxAmount = new StralforsTaxAmount() { CurrencyId = currency, Value = Math.Abs((decimal)getMVAAmount) };
+                        ts.TaxableAmount = new StralforsTaxableAmount() { CurrencyId = currency, Value = getPrice };
+                        ts.TaxAmount = new StralforsTaxAmount() { CurrencyId = currency, Value = (decimal)getMVAAmount };
                         ts.TaxCategory = new StralforsTaxCategory()
                         {
                             Id = taxCode,
@@ -573,14 +573,14 @@ namespace Avalia.Urdal.API.Services
 
                 // LegalMonetaryTotal
                 StralforsLegalMonetaryTotal lmt = new StralforsLegalMonetaryTotal();
-                lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
-                lmt.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = Math.Abs(sumExVat) };
-                lmt.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = Math.Abs(getTotalAmount) };
+                lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = sumExVat };
+                lmt.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = sumExVat };
+                lmt.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = getTotalAmount };
                 lmt.AllowanceTotalAmount = new StralforsAllowanceTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.ChargeTotalAmount = new StralforsChargeTotalAmount() { CurrencyId = currency, Value = 0 };
                 lmt.PrepaidAmount = new StralforsPrepaidAmount() { CurrencyId = currency, Value = 0 };
                 lmt.PayableRoundingAmount = new StralforsPayableRoundingAmount() { CurrencyId = currency, Value = roundValue };
-                lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = Math.Abs(totalSumRoundedValue) };
+                lmt.PayableAmount = new StralforsPayableAmount() { CurrencyId = currency, Value = totalSumRoundedValue };
                 invoice.LegalMonetaryTotal = lmt;
 
                 // InvoiceLineItems
@@ -728,7 +728,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     mailBody += "<br/><br/>";
-                    mailBody += "====================================================================================";
+                    mailBody += "=====================================================================================";
                     mailBody += "<br/><br/>Json Data:<br/><br/>";
                     mailBody += JsonConvert.SerializeObject(root);
 
@@ -936,7 +936,17 @@ namespace Avalia.Urdal.API.Services
                 case "Digipost": return new StralforsDigipost();
                 case "Custom": return new StralforsCustom();
                 case "SMS": return new StralforsSms();
-                case "EDI": return new StralforsEdi();
+                case "EDI":
+                    {
+                        return new StralforsEdi()
+                        {
+                            SenderEdiAddressId = new StralforsSenderEdiAddressId()
+                            {
+                                SchemeId = "0192",
+                                Value = "926918281"// Avalia Digital AS Org number
+                            }
+                        };
+                    }
             }
 
             return null;

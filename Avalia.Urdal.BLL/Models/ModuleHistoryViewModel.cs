@@ -12,5 +12,6 @@ namespace Avalia.Urdal.BLL.Models
         public string PropertyName { get; set; }
         public string PropertyOldValue { get; set; }
         public string PropertyNewValue { get; set; }
+        public string UpdatedByCustomerName { get; set; }
     }
 }

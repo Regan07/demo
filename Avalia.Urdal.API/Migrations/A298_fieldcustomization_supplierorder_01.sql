@@ -1,0 +1,21 @@
+﻿INSERT INTO [dbo].[FieldCustomization] ([Module], [FieldName], [Label], [OrderIndex], [IsVisible], [IsRequired], [Type])
+VALUES 
+    ('supplierorder', 'supplierid', 'message.product.supplier', 1, 1, 1, 'field'),
+    ('supplierorder', 'suppliercontactid', 'message.customer.contact', 2, 1, 0, 'field'),
+    ('supplierorder', 'warehouseid', 'message.layout.warehouse', 3, 1, 0, 'field'),
+    ('supplierorder', 'orderdate', 'message.whOrder.orderDate', 4, 1, 0, 'field'),
+    ('supplierorder', 'estimated_date', 'message.order.requested', 5, 1, 0, 'field'),
+    ('supplierorder', 'status', 'message.customer.status', 6, 1, 0, 'field'),
+    ('supplierorder', 'responsible', 'message.whOrder.ourContact', 7, 1, 0, 'field'),
+    ('supplierorder', 'confirmed_date', 'message.order.confirmed', 8, 1, 0, 'field'),
+    ('supplierorder', 'priority', 'message.layout.priority', 9, 1, 0, 'field'),
+    ('supplierorder', 'salesreference', 'message.whOrder.salesReference', 10, 1, 0, 'field'),
+    ('supplierorder', 'labeled', 'message.whOrder.labeled', 11, 1, 0, 'field'),
+    ('supplierorder', 'deliverto', 'message.whOrder.deliverTo', 11, 1, 0, 'field'),
+    ('supplierorder', 'deliveryaddress', 'message.order.deliveryAddress', 11, 1, 0, 'field'),
+    ('supplierorder', 'comments', 'message.common.comments', 11, 1, 0, 'field'),
+    ('supplierorder', 'internal_comments', 'message.order.internalComments', 11, 1, 0, 'field'),
+    ('supplierorder', 'customercontactid', 'message.customer.contact', 11, 1, 0, 'field'),
+    ('supplierorder', 'currencyid', 'message.product.currency', 11, 1, 0, 'field'),
+    ('supplierorder', 'segmentid', 'message.warehouse.segment', 11, 1, 0, 'field'),
+    ('supplierorder', 'deliveryterm', 'message.order.deliveryTerm', 11, 1, 0, 'field')

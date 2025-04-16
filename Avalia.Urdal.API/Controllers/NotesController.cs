@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -29,11 +30,20 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Note> _commonManipulations;
         private readonly IAzureBlobServices _azureBlobServices;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
+        private readonly IDBRepository<CustomerHistory> _customerHistoryRepo;
         public NotesController(IDBRepository<Note> commonManipulations,
-            IAzureBlobServices azureBlobServices)
+            IAzureBlobServices azureBlobServices,
+            IAuthServices authServices,
+            IDBRepository<LeadHistory> leadHistoryRepo,
+            IDBRepository<CustomerHistory> customerHistoryRepo)
         {
             _commonManipulations = commonManipulations;
             _azureBlobServices = azureBlobServices;
+            _authServices = authServices;
+            _leadHistoryRepo = leadHistoryRepo;
+            _customerHistoryRepo = customerHistoryRepo;
         }
 
         [HttpGet]
@@ -185,8 +195,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Note>> Post(Note obj,
-            [FromServices] IAuthServices _authServices)
+        public async Task<ActionResult<Note>> Post(Note obj)
         {
             if (obj != null)
             {
@@ -199,7 +208,41 @@ namespace Avalia.Urdal.API.Controllers
             obj.Content = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Content);
             
             var newObj = await _commonManipulations.Add(obj);
+
+            await addHistoryWithCommnets(newObj);
+
             return newObj;
+        }
+
+        private async Task addHistoryWithCommnets(Note note)
+        {
+            var noteCrearteComment = "Note added!";
+            if (note.CustomerId != null && note.CustomerId > 0)
+            {
+                CustomerHistory customerHistory = new CustomerHistory()
+                {
+                    CustomerId = note.CustomerId ?? 0,
+                    CreatedOn = DateTime.Now,
+                    CreatedBy = _authServices.GetUserId(),
+                    Type = "NOTE_CREATION",
+                    Comments = noteCrearteComment,
+                    NoteId = note.Id
+                };
+                await _customerHistoryRepo.Add(customerHistory);
+            } 
+            else if (note.LeadId != null && note.LeadId > 0)
+            {
+                LeadHistory leadHistory = new LeadHistory()
+                {
+                    LeadId = note.LeadId ?? 0,
+                    CreatedOn = DateTime.Now,
+                    CreatedBy = _authServices.GetUserId(),
+                    Type = "NOTE_CREATION",
+                    Comments = noteCrearteComment,
+                    NoteId = note.Id
+                };
+                await _leadHistoryRepo.Add(leadHistory);
+            }
         }
 
         [HttpPut("{id}")]

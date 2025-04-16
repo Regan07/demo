@@ -661,7 +661,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Inspection>> Put(int id, Inspection obj)
         {
-            if (obj != null)
+            var oldObj = await _dbRepository.GetById(id);
+            if (oldObj != null && obj != null)
             {
                 var userId = _authServices.GetUserId();
                 var newObj = await _moduleFolderServices.SyncInspectionFolder(obj);
