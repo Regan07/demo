@@ -42,7 +42,7 @@ namespace Avalia.Urdal.API.Controllers
                 switch (item.SubscriptionType)
                 {
                     case "company.creation":
-                        await _hubspotWebhookService.HandleCompanyCreated(item.ObjectId);
+                        await _hubspotWebhookService.HandleCompanyCreated(item.ObjectId, domain);
                         break;
                     case "company.propertyChange":
                         await _hubspotWebhookService.HandleCompanyPropertyChanged(item.ObjectId, item.PropertyName, item.PropertyValue);
