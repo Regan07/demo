@@ -312,8 +312,15 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            return await CreateDraftInvoice(invoice, invoiceItems);
-            //return await CreateOutgoingInvoiceAndReverse(invoice, invoiceItems);
+            var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
+            if (_powerOfficeConfiguration.CreateOnlyDraftInvoiceOnPO != null && (bool)_powerOfficeConfiguration.CreateOnlyDraftInvoiceOnPO)
+            {
+                return await CreateDraftInvoice(invoice, invoiceItems);
+            }
+            else
+            {
+                return await CreateOutgoingInvoiceAndReverse(invoice, invoiceItems);
+            }
         }
 
         public async Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath)
@@ -1768,7 +1775,6 @@ namespace Avalia.Urdal.API.Services
                 var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
                 var api = await Authenticate();
 
-                outgoingInvoice.PurchaseOrderNo = "";
 
                 var allSaleAccounts = await _salesAccountRepository.GetAll();
                 var defaultSaleAccount = allSaleAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -1806,6 +1812,9 @@ namespace Avalia.Urdal.API.Services
 
 
                 var orderObj = await _ordersRepository.GetById(invoiceObj.Order_Id);
+
+
+                outgoingInvoice.PurchaseOrderNo = orderObj.InvoiceReference;
 
                 //Get the rounding value
                 var getInvoice = await _dBProcedureRepository.GetInvoiceEHFResult(dynamicParameters);
@@ -1962,9 +1971,6 @@ namespace Avalia.Urdal.API.Services
                 }
                 outgoingInvoice.DepartmentCode = departmentCode;
 
-                //outgoingInvoice.VoucherDate = invoiceObj.Invoice_Date != null ? invoiceObj.Invoice_Date.Value.Date : DateTime.Today;
-
-                //outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString(), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
                 outgoingInvoice.CustomerReference = invoiceObj.Your_Reference ?? String.Empty;
 
                 if (invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
@@ -2066,47 +2072,47 @@ namespace Avalia.Urdal.API.Services
                             {
                                 saleAccountLineInvoiceItem.DiscountPercent = Math.Round((decimal)item.Discount / 100, 2);
                             }
-                            long accountCode = item.SaleAccountNumber ?? 0;
-                            //string vatCode = _powerOfficeConfiguration.VatCode;
+                           // long accountCode = item.SaleAccountNumber ?? 0;
+                           // //string vatCode = _powerOfficeConfiguration.VatCode;
 
-                            //if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-                            //{
-                            //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
-                            //    vatCode = _powerOfficeConfiguration.CreditVatCode;
-                            //}
-                           // saleAccountLineInvoiceItem.SalesAccount = accountCode;//
-                            if (item.VatCode != null)
-                            {
-                                //saleAccountLineInvoiceItem.VatCode = item.VatCode.ToString();
-                            }
-                            else if (item.Vat != null)
-                            {
-                                var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
-                                if (saleAccountObj != null)
-                                {
-                                    List<int> vatIds = new List<int>();
-                                    if (saleAccountObj.VatId != null)
-                                    {
-                                        vatIds.Add((int)saleAccountObj.VatId);
-                                    }
-                                    if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
-                                    {
-                                        var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
-                                        if (relatedVatCodes != null && relatedVatCodes.Count > 0)
-                                        {
-                                            vatIds.AddRange(relatedVatCodes);
-                                        }
-                                    }
-                                    if (vatIds.Count > 0)
-                                    {
-                                        var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
-                                        if (taxObj != null && taxObj.VatCode != null)
-                                        {
-                                            //saleAccountLineInvoiceItem.VatCode = taxObj.VatCode.ToString();
-                                        }
-                                    }
-                                }
-                            }
+                           // //if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                           // //{
+                           // //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
+                           // //    vatCode = _powerOfficeConfiguration.CreditVatCode;
+                           // //}
+                           //// saleAccountLineInvoiceItem.SalesAccount = accountCode;//
+                           // if (item.VatCode != null)
+                           // {
+                           //     //saleAccountLineInvoiceItem.VatCode = item.VatCode.ToString();
+                           // }
+                           // else if (item.Vat != null)
+                           // {
+                           //     var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
+                           //     if (saleAccountObj != null)
+                           //     {
+                           //         List<int> vatIds = new List<int>();
+                           //         if (saleAccountObj.VatId != null)
+                           //         {
+                           //             vatIds.Add((int)saleAccountObj.VatId);
+                           //         }
+                           //         if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
+                           //         {
+                           //             var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
+                           //             if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                           //             {
+                           //                 vatIds.AddRange(relatedVatCodes);
+                           //             }
+                           //         }
+                           //         if (vatIds.Count > 0)
+                           //         {
+                           //             var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
+                           //             if (taxObj != null && taxObj.VatCode != null)
+                           //             {
+                           //                 //saleAccountLineInvoiceItem.VatCode = taxObj.VatCode.ToString();
+                           //             }
+                           //         }
+                           //     }
+                           // }
 
                             lines.Add(saleAccountLineInvoiceItem);
                         }
