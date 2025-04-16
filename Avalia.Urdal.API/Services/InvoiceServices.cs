@@ -2009,18 +2009,16 @@ namespace Avalia.Urdal.API.Services
                 item.QtyAlias = item.Qty ?? 0;
             }
 
-            var packedRows = records;
-            // Do it if only full credit!
-            if (packedRows != null && packedRows.Any())
+            var unPackedRows = records;
+            if (unPackedRows != null && unPackedRows.Any())
             {
-                // call reverse packinglist to put back the stock!
-                List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
-                foreach (var item in packedRows)
+                List<PackingListSaveModel> unPackedProducts = new List<PackingListSaveModel>();
+                foreach (var item in unPackedRows)
                 {
-                    packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
+                    unPackedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
                 }
-                int orderId = packedRows.FirstOrDefault().Order_Id;
-                await _orderOverviewServices.SavePackingList(orderId, 0, packedProducts);
+                int orderId = unPackedRows.FirstOrDefault().Order_Id;
+                await _orderOverviewServices.SavePackingList(orderId, 0, unPackedProducts);
             }
 
             // Stock handling for Drain & Fill!

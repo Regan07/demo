@@ -1,4 +1,8 @@
-﻿CREATE TABLE [dbo].[SystemCertificate](
+﻿IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.TABLES 
+               WHERE TABLE_SCHEMA = 'dbo' 
+               AND TABLE_NAME = 'SystemCertificate')
+BEGIN
+CREATE TABLE [dbo].[SystemCertificate](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
 	[CaseBusiness] varchar(255),
 	[CaseBusinessDepartment] varchar(255),
@@ -13,6 +17,13 @@
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY]
+
+END
+
+GO
+
+-- Add new column
+ALTER TABLE [CheckList] ADD CertificateId INT;
 
 GO
 
@@ -32,8 +43,6 @@ VALUES (
     1
 );
 
--- Add new column
-ALTER TABLE [CheckList] ADD CertificateId INT;
 
 -- Use the inserted ID to update CheckList
 UPDATE [CheckList] SET CertificateId = (SELECT Id FROM @NewCertificate) WHERE IsMachineServiceChecklist = 1;

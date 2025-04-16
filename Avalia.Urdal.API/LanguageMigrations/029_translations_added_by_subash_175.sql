@@ -2090,3 +2090,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'likeToChangeOrderStatus', N'Would you like to change the order status from {currentOrderStatus} to {newOrderStatus}', N'Vil du endre ordre status fra {currentOrderStatus} til {newOrderStatus}', N'Would you like to change the order status from {currentOrderStatus} to {newOrderStatus}', N'Would you like to change the order status from {currentOrderStatus} to {newOrderStatus}')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'createOnlyDraftInvoiceOnPO')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'createOnlyDraftInvoiceOnPO', N'Create only draft invoice on PO', N'Create only draft invoice on PO', N'Create only draft invoice on PO', N'Create only draft invoice on PO')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'syncToPO')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'syncToPO', N'Sync to PO', N'Sync to PO', N'Sync to PO', N'Sync to PO')
+END;
