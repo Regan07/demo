@@ -408,7 +408,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (models.Count == 1) checklistName = checklistInfo.ChecklistName;
                     //
-                    var fileName = await generateChecklistPdf(model, checklistInfo.Checklist_Template_Id, checklistInfo.Module);
+                    var fileName = await generateChecklistPdf(model, model.ModuleChecklistId, checklistInfo.Module);
                     pdfFileNames.Add(fileName);
                 }
             }
@@ -610,6 +610,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (moduleChecklist != null)
                         {
                             checklistName = moduleChecklist.Name;
+                            formId = moduleChecklist.Form_Id;
+                            checklistId = moduleChecklist.Checklist_Id;
                             checklistTemplateId = moduleChecklist.Checklist_Template_Id ?? 0;
                             moduleId = (int)ModuleIdConstants.ORDER;
                             recordId = moduleChecklist.Order_Id;
