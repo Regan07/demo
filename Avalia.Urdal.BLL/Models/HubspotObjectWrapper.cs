@@ -19,6 +19,9 @@ namespace Avalia.Urdal.BLL.Models
         [JsonProperty("properties")]
         public T Properties { get; set; }
 
+        [JsonProperty("associations")]
+        public HubspotAssociations Associations { get; set; }
+
         [JsonProperty("createdAt")]
         public DateTime CreatedAt { get; set; }
 
@@ -28,6 +31,29 @@ namespace Avalia.Urdal.BLL.Models
         [JsonProperty("archived")]
         public bool Archived { get; set; }
     }
+
+    public class HubspotAssociations
+    {
+        [JsonProperty("companies")]
+        public HubspotAssociationList Companies { get; set; }
+
+
+        [JsonProperty("line items")]
+        public HubspotAssociationList LineItems { get; set; }
+    }
+
+    public class HubspotAssociationList
+    {
+        [JsonProperty("results")]
+        public List<HubspotAssociationItem> Results { get; set; }
+    }
+
+    public class HubspotAssociationItem
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+    }
+
 
     public class HubspotCompanyProperties
     {
@@ -83,8 +109,12 @@ namespace Avalia.Urdal.BLL.Models
         public string Email { get; set; }
 
         [JsonProperty("phone")]
-        public string Phone { get; set; }
+        public string MobilePhone { get; set; }
+
+        [JsonProperty("jobtitle")]
+        public string Title { get; set; }
     }
+
 
     public class HubspotProductProperties
     {
@@ -98,28 +128,89 @@ namespace Avalia.Urdal.BLL.Models
         public decimal? SalesPrice { get; set; }
 
         [JsonProperty("hs_sku")]
-        public string SKU { get; set; }
-
-        [JsonProperty("hs_product_type")]
-        public string ProductType { get; set; }
+        public string Number { get; set; }
 
         [JsonProperty("hs_cost_of_goods_sold")]
         public decimal? CostPrice { get; set; }
+
+        // Optional if you decide to use it later
+        //[JsonProperty("hs_product_type")]
+        //public string Type { get; set; }
     }
 
     public class HubspotWebhookPayload
     {
+        [JsonProperty("subscriptionType")]
+        public string SubscriptionType { get; set; }
+
         [JsonProperty("objectId")]
         public string ObjectId { get; set; }
 
-        [JsonProperty("objectType")]
-        public string ObjectType { get; set; }
+        [JsonProperty("propertyName")]
+        public string PropertyName { get; set; }
 
-        [JsonProperty("eventType")]
-        public string EventType { get; set; }
+        [JsonProperty("propertyValue")]
+        public string PropertyValue { get; set; }
+    }
 
-        [JsonProperty("timestamp")]
-        public long Timestamp { get; set; }
+    public class HubspotDealProperties
+    {
+        [JsonProperty("dealname")]
+        public string DealName { get; set; }
+
+        [JsonProperty("createdate")]
+        public DateTime? CreateDate { get; set; }
+
+        [JsonProperty("closedate")]
+        public DateTime? CloseDate { get; set; }
+
+        [JsonProperty("dealstage")]
+        public string DealStage { get; set; }
+
+        [JsonProperty("description")]
+        public string Description { get; set; }
+    }
+
+    public class HubspotLineItemProperties
+    {
+        [JsonProperty("name")]
+        public string Name { get; set; }
+
+        [JsonProperty("hs_sku")]
+        public string HsSku { get; set; }
+
+        [JsonProperty("quantity")]
+        public decimal? Quantity { get; set; }
+
+        [JsonProperty("price")]
+        public decimal? Price { get; set; }
+
+        [JsonProperty("discount")]
+        public decimal? Discount { get; set; }
+
+        [JsonProperty("hs_cost_of_goods_sold")]
+        public decimal? Cost { get; set; }
+
+        [JsonProperty("tax")]
+        public decimal? Tax { get; set; }
+    }
+
+    public class HubspotLineItemWrapper
+    {
+        [JsonProperty("id")]
+        public string Id { get; set; }
+
+        [JsonProperty("properties")]
+        public HubspotLineItemProperties Properties { get; set; }
+
+        [JsonProperty("associations")]
+        public HubspotLineItemAssociations Associations { get; set; }
+    }
+
+    public class HubspotLineItemAssociations
+    {
+        [JsonProperty("products")]
+        public HubspotAssociationList Product { get; set; }
     }
 
 
