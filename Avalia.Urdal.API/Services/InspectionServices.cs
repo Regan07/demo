@@ -712,7 +712,7 @@ namespace Avalia.Urdal.API.Services
 
             string signatureUrl = null;
 
-            if (!string.IsNullOrEmpty(signature) && !string.IsNullOrWhiteSpace(signature))
+            if (!string.IsNullOrEmpty(signature) && !string.IsNullOrWhiteSpace(signature) && !signature.StartsWith("https://"))
             {
                 string storagePath = CommonHelper.GetTempFolderPath();
                 if (!Directory.Exists(storagePath))
