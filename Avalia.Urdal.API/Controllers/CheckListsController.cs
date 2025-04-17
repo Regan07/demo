@@ -1024,17 +1024,19 @@ namespace Avalia.Urdal.API.Controllers
         // Machine service checklist pdf report
         [HttpPost]
         [Route("generate_pdf_for_multiple_machine_service_checklist")] // Machine servicechecklist Pdf for multiple checklists
-        public ActionResult<string> GeneratePdfForMultiple(MachineServiceMultipleChecklist pdfGenerateModel,
+        public async Task<ActionResult<string>> GeneratePdfForMultiple(MachineServiceMultipleChecklist pdfGenerateModel,
             [FromServices] IPdfMergerServices pdfMergerServices)
         {
-            return Path.GetFileName(GeneratePdfForMultipleHtmlContents(pdfGenerateModel, pdfMergerServices));
+            var fileName = await GeneratePdfForMultipleHtmlContents(pdfGenerateModel, pdfMergerServices);
+            return Path.GetFileName(fileName);
         }
 
-        private string GeneratePdfForMultipleHtmlContents(MachineServiceMultipleChecklist pdfGenerateModel, IPdfMergerServices pdfMergerServices)
+        private async Task<string> GeneratePdfForMultipleHtmlContents(MachineServiceMultipleChecklist pdfGenerateModel, IPdfMergerServices pdfMergerServices)
         {
             var fileName = string.Empty;
             if (pdfGenerateModel != null)
             {
+                var domain = _authServices.GetDomain();
                 if (pdfGenerateModel.HtmlContents != null && pdfGenerateModel.HtmlContents.Any())
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
@@ -1046,7 +1048,45 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var htmlContent in pdfGenerateModel.HtmlContents)
                     {
-                        ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                        if (!string.IsNullOrEmpty(htmlContent.PdfTemplatePath))
+                        {
+                            var checklistModuleInfo = await getChecklistInfo(htmlContent.ModuleName, htmlContent.ModuleChecklistId);
+
+                            // generate field mapped pdf
+                            // var domain = authServices.GetDomain();
+                            string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                            if (!Directory.Exists(templatePath))
+                            {
+                                Directory.CreateDirectory(templatePath);
+                            }
+
+                            var filePath = Path.Combine(templatePath, htmlContent.PdfTemplatePath);
+                            if (System.IO.File.Exists(filePath))
+                            {
+                                string destMappedPdfPath = Path.Combine(filesLocation, checklistModuleInfo.ChecklistName + ".pdf");
+
+                                if (htmlContent.ModuleId > 0)
+                                {
+                                    var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(checklistModuleInfo.ModuleId, checklistModuleInfo.RecordId, new Dictionary<string, string>());
+                                    foreach (var item in moduleFieldValues)
+                                    {
+
+                                        var field = new ChecklistPdfTemplateFieldDataSet();
+                                        field.Type = getModuleFieldType(item.Key, htmlContent.ModuleId);
+                                        field.Name = "{" + item.Key + "}";
+                                        field.Value = item.Value;
+                                        htmlContent.Fields.Add(field);
+                                        // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
+                                    }
+                                }
+
+                                destMappedPdfPath = await _checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, htmlContent.Fields);
+                            }
+                        } 
+                        else
+                        {
+                            ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                        }
                     }
                     var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
                     if (string.IsNullOrEmpty(checklistName)) 
