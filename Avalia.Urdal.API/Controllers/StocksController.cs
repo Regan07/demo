@@ -1201,7 +1201,7 @@ namespace Avalia.Urdal.API.Controllers
 
             _logger.LogInfo("finished getProductSuppliers: " + DateTime.Now);
 
-            var allProducts = await productsRepository.GetMultiple(x => x.StockItem == true && productIdsFromDefaultWarehoseLocations.Contains(x.Id));
+            var allProducts = await productsRepository.GetMultiple(x => x.StockItem == true && x.IsNonStockableItem != true && productIdsFromDefaultWarehoseLocations.Contains(x.Id));
 
             _logger.LogInfo("finished allProducts: " + DateTime.Now);
 

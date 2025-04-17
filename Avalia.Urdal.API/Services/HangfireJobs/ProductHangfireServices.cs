@@ -624,6 +624,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     columnIndex++;
                 }
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Non stock item";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+
                 // store product meta data 
                 for (int i = 0; i < products.Count; i++)
                 {
@@ -1000,6 +1004,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = stainlessSleeveNumber;
                         columnIndex++;
                     }
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].IsNonStockableItem?.ToString();
+                    columnIndex++;
                 }
 
                 for (int i = 1; i <= columnIndex; i++)
@@ -1258,6 +1265,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     existingObj.Dim = product.Dim;
                     existingObj.CarbonSleeveProductId = product.CarbonSleeveProductId;
                     existingObj.StainlessSleeveProductId = product.StainlessSleeveProductId;
+                    existingObj.IsNonStockableItem = product.IsNonStockableItem;
 
                     // Prices
                     if (canDoThePricesUpdateNow)
@@ -1994,7 +2002,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             {
                                 model.StainlessSleeveProductId = allProducts.FirstOrDefault(x => x.Number == stainSleeveProduct.Trim())?.Id;
                             }
+                            columnIndex++;
                         }
+
+                        model.IsNonStockableItem = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
 
                         // model.IsActive = true;
                         ProductWithSupplier productWithSupplier = new ProductWithSupplier();
