@@ -848,6 +848,12 @@ namespace Avalia.Urdal.API.Services
 
                             var usageQty = item.Sum(x => x.Qty);
                             usage.MonthsUsage = usageQty;
+                            var costPrice = item.Sum(x => x.CostPriceNOK);
+                            var soldQty = usageQty * -1;
+                            if (soldQty > 0)
+                            {
+                                usage.CostPerUnit = (costPrice / soldQty) ?? 0;
+                            }
 
                             var model = CommonHelper.Clone(usage);
 
@@ -1052,6 +1058,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"L{row}"].Value = "12m forbruk";
                 worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"M{row}"].Value = "Cost per unit";
+                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
 
                 foreach (var item in usageData)
                 {
@@ -1071,6 +1079,10 @@ namespace Avalia.Urdal.API.Services
                     var monthsUsageValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(monthsUsage, 2, MidpointRounding.AwayFromZero), true);
                     worksheet.Cells[$"L{row}"].Value = monthsUsageValue;
                     worksheet.Cells[$"L{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                    float costPerUnit = (float)Math.Round(item.CostPerUnit, 2, MidpointRounding.AwayFromZero);
+                    var costPerUnitValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPerUnit, 2, MidpointRounding.AwayFromZero), true);
+                    worksheet.Cells[$"M{row}"].Value = costPerUnitValue;
+                    worksheet.Cells[$"M{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                 }
                 package.Save(); //Save the workbook.
             }
