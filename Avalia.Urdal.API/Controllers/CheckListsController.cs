@@ -1054,45 +1054,45 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var htmlContent in pdfGenerateModel.HtmlContents)
                     {
-                        if (!string.IsNullOrEmpty(htmlContent.PDF_Template))
+                        //if (!string.IsNullOrEmpty(htmlContent.PdfTemplatePath))
+                        //{
+                        //    await getTemplatePDFWithData(filesLocation, htmlContent);
+                        //}
+                        if (!string.IsNullOrEmpty(htmlContent.PdfTemplatePath))
                         {
-                            await getTemplatePDFWithData(filesLocation, htmlContent);
+                            var checklistModuleInfo = await getChecklistInfo(htmlContent.ModuleName, htmlContent.ModuleChecklistId);
+
+                            // generate field mapped pdf
+                            // var domain = authServices.GetDomain();
+                            string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                            if (!Directory.Exists(templatePath))
+                            {
+                                Directory.CreateDirectory(templatePath);
+                            }
+
+                            var filePath = Path.Combine(templatePath, htmlContent.PdfTemplatePath);
+                            if (System.IO.File.Exists(filePath))
+                            {
+                                string destMappedPdfPath = Path.Combine(filesLocation, checklistModuleInfo.ChecklistName + ".pdf");
+
+                                if (htmlContent.ModuleId > 0)
+                                {
+                                    var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(checklistModuleInfo.ModuleId, checklistModuleInfo.RecordId, new Dictionary<string, string>());
+                                    foreach (var item in moduleFieldValues)
+                                    {
+
+                                        var field = new ChecklistPdfTemplateFieldDataSet();
+                                        field.Type = getModuleFieldType(item.Key, htmlContent.ModuleId);
+                                        field.Name = "{" + item.Key + "}";
+                                        field.Value = item.Value;
+                                        htmlContent.Fields.Add(field);
+                                        // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
+                                    }
+                                }
+
+                                destMappedPdfPath = await _checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, htmlContent.Fields);
+                            }
                         }
-                        // if (!string.IsNullOrEmpty(htmlContent.PdfTemplatePath))
-                        // {
-                        //     var checklistModuleInfo = await getChecklistInfo(htmlContent.ModuleName, htmlContent.ModuleChecklistId);
-
-                        //     // generate field mapped pdf
-                        //     // var domain = authServices.GetDomain();
-                        //     string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
-                        //     if (!Directory.Exists(templatePath))
-                        //     {
-                        //         Directory.CreateDirectory(templatePath);
-                        //     }
-
-                        //     var filePath = Path.Combine(templatePath, htmlContent.PdfTemplatePath);
-                        //     if (System.IO.File.Exists(filePath))
-                        //     {
-                        //         string destMappedPdfPath = Path.Combine(filesLocation, checklistModuleInfo.ChecklistName + ".pdf");
-
-                        //         if (htmlContent.ModuleId > 0)
-                        //         {
-                        //             var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(checklistModuleInfo.ModuleId, checklistModuleInfo.RecordId, new Dictionary<string, string>());
-                        //             foreach (var item in moduleFieldValues)
-                        //             {
-
-                        //                 var field = new ChecklistPdfTemplateFieldDataSet();
-                        //                 field.Type = getModuleFieldType(item.Key, htmlContent.ModuleId);
-                        //                 field.Name = "{" + item.Key + "}";
-                        //                 field.Value = item.Value;
-                        //                 htmlContent.Fields.Add(field);
-                        //                 // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
-                        //             }
-                        //         }
-
-                        //         destMappedPdfPath = await _checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, htmlContent.Fields);
-                        //     }
-                        // } 
                         else
                         {
                             ConvertHtmlContentToPDF(htmlContent, filesLocation);
