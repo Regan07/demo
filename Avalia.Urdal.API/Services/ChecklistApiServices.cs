@@ -184,6 +184,28 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<string> GenerateChecklistPdf(string formId, string checklistId, ChecklistAPI_HtmlContentModel model)
+        {
+            //copy it on checklist api
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/generate_pdf/{formId}/{checklistId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", await GetChecklistApiAccessToken());
+
+            var json = JsonConvert.SerializeObject(model);
+            var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var result = await httpClient.PostAsync(url, data);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var checklistPdfFileName = resultContent;
+                    return checklistPdfFileName;
+                }
+            }
+            return null;
+        }
 
         public async Task<ApiChecklistModel> CopyChecklist(string checklistRecordId)
         {
