@@ -61,8 +61,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IChecklistServices _checklistPdfMappingServices;
 
         private readonly IPdfMergerServices _pdfMergerServices;
-        private readonly IModuleFolderServices _moduleFolderServices;
-        private readonly IChecklistServices _checklistPdfMappingServices;
 
         public CheckListsController(IDBRepository<CheckList> dBRepository,
 
