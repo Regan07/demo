@@ -430,6 +430,7 @@ namespace Avalia.Urdal.API.Services
                                 product.ProductId = productObj.Id;
                                 product.ProductNumber = productObj.ProductNumber;
                                 product.Description = productObj.Description;
+                                product.SaleUnitName = productObj.SaleUnitName;
 
                                 var productSuppliers = allProductSuppliers.Where(x => x.ProductId == productObj.Id);
                                 if (productSuppliers != null && productSuppliers.Count() > 0)
