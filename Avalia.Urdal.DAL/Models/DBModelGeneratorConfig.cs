@@ -8988,6 +8988,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
     }
 
+    [Table("DocumentFileName", Schema = "dbo")]
+    public partial class DocumentFileName
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DocumentKey { get; set; }
+        public virtual string DocumentName { get; set; }
+        public virtual int Type { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
 
     [Table("StockSnapshotPrice", Schema = "dbo")]
     public partial class StockSnapshotPrice

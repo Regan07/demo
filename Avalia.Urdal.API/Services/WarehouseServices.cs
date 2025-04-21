@@ -1934,7 +1934,7 @@ namespace Avalia.Urdal.API.Services
             return transactions.ToList();
         }
 
-        public async Task<ActionResult<string>> GenerateXlsxReportForWarehouseTransaction(WarehouseTransactionRequest request)
+        public async Task<string> GenerateXlsxReportForWarehouseTransaction(WarehouseTransactionRequest request)
         {
             var results = await GetTransactionDataFromHistory(request);
 

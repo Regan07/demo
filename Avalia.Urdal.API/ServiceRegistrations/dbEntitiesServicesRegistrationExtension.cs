@@ -1175,6 +1175,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<SystemCertificate>, DBRepository<SystemCertificate>>();
             services.AddScoped<IPDOData<SystemCertificate>, PDOData<SystemCertificate>>();
+
+            services.AddScoped<IDBRepository<DocumentFileName>, DBRepository<DocumentFileName>>();
+            services.AddScoped<IPDOData<DocumentFileName>, PDOData<DocumentFileName>>();
         }
     }
 }
