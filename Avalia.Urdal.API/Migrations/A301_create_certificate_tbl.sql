@@ -16,6 +16,11 @@
 
 GO
 
+-- Add new column
+ALTER TABLE [CheckList] ADD CertificateId INT;
+
+GO
+
 DECLARE @NewCertificate TABLE (Id INT);
 
 INSERT INTO [dbo].[SystemCertificate] 
@@ -31,9 +36,6 @@ VALUES (
     (SELECT TOP (1) Certificate_Info FROM SystemConfiguration),
     1
 );
-
--- Add new column
-ALTER TABLE [CheckList] ADD CertificateId INT;
 
 -- Use the inserted ID to update CheckList
 UPDATE [CheckList] SET CertificateId = (SELECT Id FROM @NewCertificate) WHERE IsMachineServiceChecklist = 1;
