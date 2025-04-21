@@ -1649,7 +1649,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Equipment_As_Machine { get; set; }
         public virtual bool Get_Hour_Cost_From_Employee { get; set; }
         public virtual bool HasEquipmentRentals { get; set; }
-        public virtual string Certification_Logo { get; set; }
         public virtual string Membership_Logo { get; set; }
         public virtual int? Invoice_Pdf_Template_File_Id { get; set; }
         public virtual string DashboardColumns { get; set; }
@@ -1728,7 +1727,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowEmployeeKickback { get; set; }
         public virtual bool? EnableLoggedHours { get; set; }
         public virtual bool? UseOfferSenderSystemEmail { get; set; }
-        public virtual string Certificate_Info { get; set; }
         public virtual bool? SetLoggedInUserInResponsibleAndProjectLeader { get; set; }
         public virtual bool? ShowPrefixForOrderComments { get; set; }
         public virtual bool? InvoiceUseStralforsAPI { get; set; }
@@ -2716,6 +2714,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AllowFlexibleHeaderAndFooter { get; set; }
         public virtual int? HeaderId { get; set; }
         public virtual int? FooterId { get; set; }
+        public virtual int? CertificateId { get; set; }
         public virtual string CheckPointLabels { get; set; }
         public virtual bool? HideMachineServiceCheckpointIfNoLabelSet { get; set; }
         public virtual bool? IsPdfLandscape { get; set; }
@@ -2898,14 +2897,9 @@ namespace Avalia.Urdal.DAL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Default_Break_Hour { get; set; }
-        public virtual string CaseBusiness { get; set; }
-        public virtual string CaseBusinessDepartment { get; set; }
-        public virtual string CertificationBody { get; set; }
         public virtual string Swift { get; set; }
         public virtual string Swift_English { get; set; }
         public virtual string OrganizationNumberPostFix { get; set; }
-        public virtual string CertificateCategory { get; set; }
-        public virtual string CertificateNumber { get; set; }
         public virtual string Responsible { get; set; }
         public virtual string Admin_Message_For_Deviation { get; set; }
         public virtual string Standard_Invoice_Text_English { get; set; }
@@ -2921,8 +2915,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Default_Sender_Email_For_Inspection_And_Checklist { get; set; }
         public virtual string Email_For_Inspection_And_Checklist { get; set; }
         public virtual bool? Show_Last_Inspection_Report_On_QrDetailPage { get; set; }
-
-
     }
 
     /// <summary>
@@ -8995,5 +8987,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CheckpointId { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SystemCertificate table.
+    /// </summary>
+    [Table("SystemCertificate", Schema = "dbo")]
+    public partial class SystemCertificate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string CaseBusiness { get; set; }
+        public virtual string CaseBusinessDepartment { get; set; }
+        public virtual string CertificationBody { get; set; }
+        public virtual string CertificateCategory { get; set; }
+        public virtual string CertificateNumber { get; set; }
+        public virtual string CertificateLogo { get; set; }
+        public virtual string Certificate_Info { get; set; }
+        public virtual bool IsDefault { get; set; }
     }
 }
