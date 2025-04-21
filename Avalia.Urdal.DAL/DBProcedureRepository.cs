@@ -1924,6 +1924,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
+        public async Task<IEnumerable<WarehouseTransactionResponse>> GetWarehouseTransactionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<WarehouseTransactionResponse>("P_GetWarehouseTransactionRecords", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         #region TabsCount
         public async Task<OrderTabsCountModel> GetOrderTabsCount(int orderId)
         {

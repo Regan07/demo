@@ -1451,6 +1451,20 @@ namespace Avalia.Urdal.API.Controllers
             else return string.Empty;
         }
 
+        [HttpPost("get_warehouse_transactions")]
+        public async Task<List<WarehouseTransactionResponse>> GetWarehouseTransactions([FromBody] WarehouseTransactionRequest request)
+        {
+            var result = await _warehouseServices.GetTransactionDataFromHistory(request);
+            return result;
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx_report_for_warehouse_transaction")]
+        public async Task<ActionResult<string>> GenerateXlsxReportLocationWitnNoStock(WarehouseTransactionRequest request)
+        {
+            return await _warehouseServices.GenerateXlsxReportForWarehouseTransaction(request);
+        }
+
         private string getSupplierOrderTempLocation(int orderId, string type)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), type, orderId.ToString());

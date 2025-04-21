@@ -21,6 +21,8 @@ using System.Threading.Tasks;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DTO;
 using Hangfire;
+using Dapper;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -60,6 +62,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
         private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
         private readonly IDBRepository<ProductUnit> _productUnitRepo;
+        private readonly IDBRepository<ProductStockHistory> _productStockHistoryRepo;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IMapper _mapper;
@@ -68,7 +71,9 @@ namespace Avalia.Urdal.API.Services
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IAuthServices _authServices;
+        private readonly IDBProcedureRepository _dbProcedureRepository;
         private readonly Object _lockObject = new object();
+        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
         public WarehouseServices(
              IDBRepository<Warehouse> warehouseManipulations,
@@ -107,6 +112,8 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<Invoice> invoiceRepository,
              IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
              IDBRepository<ProductUnit> productUnitRepo,
+             IDBRepository<ProductStockHistory> productStockHistoryRepo,
+             IDBProcedureRepository dbProcedureRepository,
 
              IMapper mapper,
              ILoggerManager logger,
@@ -149,6 +156,7 @@ namespace Avalia.Urdal.API.Services
             _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
             _projectRepository = projectRepository;
             _productUnitRepo = productUnitRepo;
+            _productStockHistoryRepo = productStockHistoryRepo;
 
             _configuration = configuration;
             _logger = logger;
@@ -156,6 +164,7 @@ namespace Avalia.Urdal.API.Services
             _smtpMailboxServices = smtpMailboxServices;
             _smtpConfiguration = smtpConfiguration;
             _authServices = authServices;
+            _dbProcedureRepository = dbProcedureRepository;
         }
 
         public async Task<List<Warehouse>> GetMyWarehouses()
@@ -1908,6 +1917,128 @@ namespace Avalia.Urdal.API.Services
             }
 
             await _warehouseOrderTrackingRepo.Add(warehouseOrderTracking);
+        }
+
+        public async Task<List<WarehouseTransactionResponse>> GetTransactionDataFromHistory(WarehouseTransactionRequest transactionRequest)
+        {
+            if (transactionRequest.From == DateTime.MinValue || transactionRequest.Till == DateTime.MinValue)
+            {
+                return new List<WarehouseTransactionResponse>();
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@fromDate", transactionRequest.From.Date);
+            parameters.Add("@tillDate", transactionRequest.Till.Date);
+            parameters.Add("@productGroupIds", transactionRequest.ProductGroupIds != null && transactionRequest.ProductGroupIds.Count() > 0 ? string.Join(",", transactionRequest.ProductGroupIds) : null);
+            var transactions = await _dbProcedureRepository.GetWarehouseTransactionReport(parameters);
+            return transactions.ToList();
+        }
+
+        public async Task<ActionResult<string>> GenerateXlsxReportForWarehouseTransaction(WarehouseTransactionRequest request)
+        {
+            var results = await GetTransactionDataFromHistory(request);
+
+            string fileName = $"Rapport_Warehouse_Transactions_{request.From.ToString("dd.MM.yyyy")}-{request.Till.ToString("dd.MM.yyyy")}.xlsx";
+            return Path.GetFileName(GenerateExcelForWarehouseTransactions(results, fileName));
+        }
+
+        private string GenerateExcelForWarehouseTransactions(IEnumerable<WarehouseTransactionResponse> records, string fileName)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + fileName;
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                row++;
+
+                var columnIndex = 0;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Date";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                columnIndex++;
+
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Productgroup";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                columnIndex++;
+
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Product number";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                columnIndex++;
+
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Product description";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                columnIndex++;
+
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Warehouse name";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                columnIndex++;
+
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Qty";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                columnIndex++;
+
+
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Costprice";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                columnIndex++;
+
+
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Order number";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                columnIndex++;
+
+                foreach (var record in records)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = record.Date.Value.ToString("dd.MM.yyyy");
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex++;
+
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = record.ProductGroupName;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex++;
+
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = record.ProductNumber;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex++;
+
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = record.ProductDescription;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex++;
+
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = record.WarehouseName;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex++;
+
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = record.Qty;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex++;
+
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = record.CostPrice;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex++;
+
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = record.OrderNumber;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex++;
+                }
+                package.Save();
+            }
+            return filePath;
         }
 
         public string FindOrderStatusTextByValue(string status)

@@ -26,5 +26,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         string FindOrderStatusTextByValue(string status);
         string FindOrderStatusTranslationByValue(string status);
         Task<ProductsViewWithStock> GetProductView(string productCode);
+        Task<List<WarehouseTransactionResponse>> GetTransactionDataFromHistory(WarehouseTransactionRequest transactionRequest);
+        Task<string> GenerateXlsxReportForWarehouseTransaction(WarehouseTransactionRequest request);
     }
 }
