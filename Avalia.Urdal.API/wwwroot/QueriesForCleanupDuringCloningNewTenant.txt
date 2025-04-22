@@ -49,3 +49,5 @@ Delete from Building;
 Delete from Inspection;
 Delete from InspectionChecklist;
 Delete from InspectionHistory;
+Delete from [Event];
+Delete from ToDo;
