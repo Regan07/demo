@@ -1129,6 +1129,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recipients { get; set; }
         public virtual string MailId { get; set; }
         public virtual string MailStatus { get; set; }
+        public int? UpdatedByCustomerId { get; set; }
     }
 
     /// <summary>
