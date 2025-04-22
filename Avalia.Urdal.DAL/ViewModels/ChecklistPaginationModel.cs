@@ -126,6 +126,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? CertificateId { get; set; }
         public string CertificateLogo { get; set; }
         public bool? IsPdfLandscape { get; set; }
+        public string CheckPointLabels { get; set; }
 
 
     }
