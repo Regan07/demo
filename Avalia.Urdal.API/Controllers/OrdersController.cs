@@ -234,13 +234,14 @@ namespace Avalia.Urdal.API.Controllers
             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters, fromPwa);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (orderPaginationResult.items.FirstOrDefault().Total ?? 0) : 0;
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? (orderPaginationResult.items.FirstOrDefault().Total ?? 0) : 0;
 
             var orderList = orderPaginationResult.items.ToList();
             var currencies = await _currencyRepository.GetAll();
+            var currenciesList = await _currencyListRepository.GetAll();
             foreach (var item in orderList)
             {
-                var currency = await _currencyListRepository.GetById(item.InvoiceCurrencyId ?? 0);
+                var currency = currenciesList.FirstOrDefault(x => x.Id == (item.InvoiceCurrencyId ?? 0));
                 item.Currency = currency != null ? currency.Name : "";
 
                 var exchangeRate = item.InvoiceCurrencyId != null ? _orderServices.GetExchangeRate(item.InvoiceCurrencyId ?? 0, currencies) : 1;
@@ -2122,7 +2123,20 @@ namespace Avalia.Urdal.API.Controllers
 
             var orders = await dBProcedureRepository.PaginateOrders(parameters, false);
 
-            var filePath = await orderServices.ExportOrdersAsXlsx(orders, _authServices.GetSystemLang());
+            var orderList = orders.ToList();
+            var currencies = await _currencyRepository.GetAll();
+            var currenciesList = await _currencyListRepository.GetAll();
+            foreach (var item in orderList)
+            {
+                var currency = currenciesList.FirstOrDefault(x => x.Id == (item.InvoiceCurrencyId ?? 0));
+                item.Currency = currency != null ? currency.Name : "";
+
+                var exchangeRate = item.InvoiceCurrencyId != null ? _orderServices.GetExchangeRate(item.InvoiceCurrencyId ?? 0, currencies) : 1;
+                item.Total_ExVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, item.Total_Ex_Vat ?? 0);
+                item.Total_InclVAT_NOK = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, item.Total_Incl_Vat ?? 0);
+            }
+
+            var filePath = await orderServices.ExportOrdersAsXlsx(orderList, _authServices.GetSystemLang());
             return Path.GetFileName(filePath);
         }
 
