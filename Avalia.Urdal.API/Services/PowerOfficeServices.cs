@@ -1281,6 +1281,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var api = await Authenticate();
 
+
                     if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
                     {
                         //check if the dimension exists
@@ -1297,6 +1298,17 @@ namespace Avalia.Urdal.API.Services
                             //if it throws error it means the dimension must be missing
 
                         }
+                    }
+
+                    //check if the dimension already exists, if yes take it
+                    var existingDimensionObj = api.CustomDimensionValues.Get().FirstOrDefault(x => x.Name == equipmentNumber);
+                    if (existingDimensionObj != null)
+                    {
+                        //save the dimension id on the equipment
+                        equipment.PowerOffice_Dimension_Id = existingDimensionObj.Id;
+                        await _equipmentRepository.Update(equipment);
+
+                        return existingDimensionObj.Code;
                     }
 
                     //if above code did not return the code, then create the dimension
