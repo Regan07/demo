@@ -407,6 +407,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
 
             parameters.Add("@bookingsentconfirmation", paginationRequest.BookingSentConfirmation ?? 0);
+            parameters.Add("@showInvoicedStateWithUninvoicedLinesOnly", paginationRequest.ShowInvoicedStateWithUninvoicedLinesOnly == true ? 1 : 0);
             parameters.Add("@servicecontractid", paginationRequest.ServiceContractId ?? 0);
 
             // LatestBookingStatus
@@ -2737,7 +2738,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
 
-                obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
+                // obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
 
                 if (model.ForApproval)
                 {

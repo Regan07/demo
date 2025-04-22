@@ -126,6 +126,14 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingRepo = new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             var commonSetting = await commonSettingRepo.GetSingle(x => x.Id != 0);
 
+
+            IDBRepository<SystemCertificate> systemCertificateRepo = new DBRepository<SystemCertificate>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var systemCertificate = await systemCertificateRepo.GetSingle(x => x.IsDefault);
+            if (systemCertificate == null)
+            {
+                systemCertificate = await systemCertificateRepo.GetSingle(x => x.Id != 0);
+            }
+
             if (!string.IsNullOrEmpty(model.Barcode))
             {
                 IDBRepository<Equipment> equipmentRepository = new DBRepository<Equipment>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -258,9 +266,12 @@ namespace Avalia.Urdal.API.Controllers
 
             }
 
-            result.InspectionCompanyName = commonSetting?.CaseBusiness;
-            result.CommonSetting_CertificationBody = commonSetting?.CertificationBody;
-            result.InspectionCompanyLogo = systemConfig?.Certification_Logo;
+            if (systemCertificate != null)
+            {
+                result.InspectionCompanyName = systemCertificate.CaseBusiness;
+                result.CommonSetting_CertificationBody = systemCertificate.CertificationBody;
+                result.InspectionCompanyLogo = systemCertificate.CertificateLogo;
+            }
 
             return result;
         }

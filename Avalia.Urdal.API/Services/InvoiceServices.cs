@@ -1397,7 +1397,7 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice_POST_PUT_Methods
 
-        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true)
+        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true, bool updateOrderStatus = true)
         {
             var userId = _authServices.GetUserId();
             var userObj = await _usersRepository.GetById(userId);
@@ -1535,11 +1535,14 @@ namespace Avalia.Urdal.API.Services
             {
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    orderObj.Updated_On = DateTime.Now;
-                    orderObj.Updated_By = _authServices.GetUserId();
+                    if (updateOrderStatus)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = _authServices.GetUserId();
 
-                    await _orderRepository.Update(orderObj);
+                        await _orderRepository.Update(orderObj);
+                    }
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");
                 }
@@ -1578,7 +1581,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters)
+        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, bool updateOrderStatus = true)
         {
             if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
@@ -1721,11 +1724,15 @@ namespace Avalia.Urdal.API.Services
             {
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    orderObj.Updated_On = DateTime.Now;
-                    orderObj.Updated_By = _authServices.GetUserId();
+                    if (updateOrderStatus)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = _authServices.GetUserId();
 
-                    await _orderRepository.Update(orderObj);
+                        await _orderRepository.Update(orderObj);
+                    }
+
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");
                 }
