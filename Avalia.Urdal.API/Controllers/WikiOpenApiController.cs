@@ -93,6 +93,8 @@ namespace Avalia.Urdal.API.Controllers
                 return null;
             }
 
+            IDBRepository<SystemCertificate> systemCertificatesRepository = new DBRepository<SystemCertificate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            var systemCertificates = await systemCertificatesRepository.GetAll();
             if (module_id == (int)ModuleIdConstants.ORDER)
             {
                 IDBRepository<OrderChecklist> dbRepository = new DBRepository<OrderChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -132,6 +134,13 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                         checklist.HeaderId = checklistTemplate.HeaderId;
                         checklist.FooterId = checklistTemplate.FooterId;
+                        checklist.CertificateId = checklistTemplate.CertificateId;
+
+                        var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                        if (systemCertificateObj != null)
+                        {
+                            checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                        }
                     }
                     checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
                 }
@@ -174,6 +183,13 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
                         checklist.HeaderId = checklistTemplate.HeaderId;
                         checklist.FooterId = checklistTemplate.FooterId;
+                        checklist.CertificateId = checklistTemplate.CertificateId;
+
+                        var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                        if (systemCertificateObj != null)
+                        {
+                            checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                        }
                     }
                 }
             }

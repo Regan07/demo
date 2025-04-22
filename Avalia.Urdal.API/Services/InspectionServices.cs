@@ -148,6 +148,8 @@ namespace Avalia.Urdal.API.Services
 
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
 
+            parameters.Add("@equipmentareaid", paginationRequest.EquipmentAreaId ?? 0);
+
             return parameters;
         }
 
