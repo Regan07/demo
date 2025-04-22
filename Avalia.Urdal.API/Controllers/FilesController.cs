@@ -246,13 +246,7 @@ namespace Avalia.Urdal.API.Controllers
                     System.IO.File.Delete(filePath);
                 }
 
-                string url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={fileName}";
-
-                var httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Add("X-AccessToken", await checklistApiServices.GetChecklistApiAccessToken());
-                byte[] bytes = await httpClient.GetByteArrayAsync(url);
-                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
-                System.IO.Path.GetFileName(filePath);
+                await checklistApiServices.DownloadFile(fileName, filePath);
 
                 if (System.IO.File.Exists(filePath))
                 {

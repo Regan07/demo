@@ -509,8 +509,15 @@ namespace Avalia.Urdal.API.Services
                 invoice.Grand_Total = grandTotal;
                 if (grandTotal == 0)
                 {
-                    //#23070
-                    throw new Exception("The invoice amount cannot be 0.00");
+                    if(enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.TRIPLETEX) || enabledIntegrations.Contains(Integrations.POWEROFFICE)))
+                    {
+                        //if tripletex or power office integration are enabled, don't do the 0 amount validation, since they allow it
+                    }
+                    else
+                    {
+                        //#23070
+                        throw new Exception("The invoice amount cannot be 0.00");
+                    }
                 }
 
                 invoice = await _invoiceRepository.Update(invoice);
