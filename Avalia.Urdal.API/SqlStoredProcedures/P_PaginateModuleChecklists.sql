@@ -110,6 +110,7 @@ BEGIN
 		[CheckList].VersionDocumentNumber,
 		[CheckList].CertificateNumber,
 		[CheckList].AllowFlexibleHeaderAndFooter,
+		[CheckList].CheckPointLabels,
 		[CheckList].HeaderId,
 		[CheckList].FooterId,
 		[CheckList].CertificateId,
