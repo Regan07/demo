@@ -1,0 +1,2 @@
+﻿Update FieldCustomization Set FieldType = 'user' Where Module = 'order' and Type = 'field' and FieldName = 'userid';
+Update FieldCustomization Set DefaultValue = '-1' Where Module = 'order' and Type = 'field' and FieldName = 'userid';
