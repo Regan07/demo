@@ -13,6 +13,7 @@ VALUES
 	('inspection', 'contactid', 'message.customer.contact', 11, 1, 0, 1, 'field'),
 	('inspection', 'sourceforchange', 'message.inspection.sourceForChange', 12, 1, 0, 1, 'field'),
 	('inspection', 'reasonforchange','message.inspection.reasonForChange', 13, 1, 0, 1, 'field'),
-	('inspection', 'customersignature', 'message.customer.customerSign', 14, 1, 0, 1, 'field'),
-	('inspection', 'inspectorsignature', 'message.common.inspectorSign', 15, 0, 0, 0, 'field'),
-	('inspection', 'responsiblesignature', 'message.common.responsibleSign', 16, 1, 0, 1, 'field');
+	('inspection', 'ishidden','message.common.hidden', 14, 1, 0, 1, 'field'),
+	('inspection', 'customersignature', 'message.customer.customerSign', 15, 1, 0, 1, 'field'),
+	('inspection', 'inspectorsignature', 'message.common.inspectorSign', 16, 0, 0, 0, 'field'),
+	('inspection', 'responsiblesignature', 'message.common.responsibleSign', 17, 1, 0, 1, 'field');
