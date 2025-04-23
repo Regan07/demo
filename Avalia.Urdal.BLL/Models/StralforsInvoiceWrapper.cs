@@ -211,6 +211,11 @@ namespace Avalia.Urdal.BLL.Models
         public string Telephone { get; set; }
         public string Telefax { get; set; }
         public string ElectronicMail { get; set; }
+
+        public bool ShouldSerializeElectronicMail()
+        {
+            return !string.IsNullOrEmpty(ElectronicMail);
+        }
     }
 
     public class StralforsContractDocumentReference
@@ -456,6 +461,10 @@ namespace Avalia.Urdal.BLL.Models
         public List<StralforsTaxTotal> TaxTotal { get; set; }
         public StralforsLegalMonetaryTotal LegalMonetaryTotal { get; set; }
         public List<StralforsInvoiceLine> InvoiceLine { get; set; }
+        public bool ShouldSerializeBillingReference()
+        {
+            return BillingReference != null;
+        }
     }
 
     public class StralforsInvoiceDocumentReference
@@ -555,7 +564,7 @@ namespace Avalia.Urdal.BLL.Models
         public StralforsPrepaidAmount PrepaidAmount { get; set; }
         public StralforsPayableRoundingAmount PayableRoundingAmount { get; set; }
         public StralforsPayableAmount PayableAmount { get; set; }
-        public StralforsMinimumAmount MinimumAmount { get; set; }
+        // public StralforsMinimumAmount MinimumAmount { get; set; }
     }
 
     public class StralforsLineExtensionAmount

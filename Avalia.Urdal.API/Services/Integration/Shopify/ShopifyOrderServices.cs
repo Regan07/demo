@@ -61,9 +61,9 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _orderServices = orderServices;
         }
 
-        public async Task<DAL.Models.Order> SyncOrderFromShopify(ShopifySharp.Order shoppifyOrder, bool isDelete = false)
+        public async Task<DAL.Models.Order> SyncOrderFromShopify(ShopifySharp.Order shopifyOrder, bool isDelete = false)
         {
-            if (shoppifyOrder != null && shoppifyOrder.Id != null && shoppifyOrder.Id > 0)
+            if (shopifyOrder != null && shopifyOrder.Id != null && shopifyOrder.Id > 0)
             {
 
                 var config = await _shopifyHelperServices.GetConfiguration();
@@ -71,7 +71,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                 if (isDelete)
                 {
-                    var nosoOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shoppifyOrder.Id);
+                    var nosoOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shopifyOrder.Id);
                     if (nosoOrder != null)
                     {
                         await _orderRepository.Delete(nosoOrder);
@@ -79,29 +79,29 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 }
                 else
                 {
-                    var nosoOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shoppifyOrder.Id);
+                    var nosoOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shopifyOrder.Id);
                     if (nosoOrder == null)
                     {
                         nosoOrder = new DAL.Models.Order();
                     }
 
-                    nosoOrder.ShopifyId = shoppifyOrder.Id;
-                    nosoOrder.Created_On = shoppifyOrder.CreatedAt != null ? shoppifyOrder.CreatedAt.Value.DateTime : DateTime.Now;
+                    nosoOrder.ShopifyId = shopifyOrder.Id;
+                    nosoOrder.Created_On = shopifyOrder.CreatedAt != null ? shopifyOrder.CreatedAt.Value.DateTime : DateTime.Now;
 
-                    nosoOrder.Updated_On = shoppifyOrder.UpdatedAt != null ? shoppifyOrder.UpdatedAt.Value.DateTime : DateTime.Now;
+                    nosoOrder.Updated_On = shopifyOrder.UpdatedAt != null ? shopifyOrder.UpdatedAt.Value.DateTime : DateTime.Now;
 
-                    nosoOrder.ShopifyOrderName = shoppifyOrder.Name;
-                    nosoOrder.StandardOrderText = shoppifyOrder.Note;
+                    nosoOrder.ShopifyOrderName = shopifyOrder.Name;
+                    nosoOrder.StandardOrderText = shopifyOrder.Note;
 
-                    if (nosoOrder.OrderDate == null && shoppifyOrder.CreatedAt != null)
+                    if (nosoOrder.OrderDate == null && shopifyOrder.CreatedAt != null)
                     {
-                        nosoOrder.OrderDate = shoppifyOrder.CreatedAt.Value.DateTime;
+                        nosoOrder.OrderDate = shopifyOrder.CreatedAt.Value.DateTime;
                     }
 
                     var shopifyShippingMethod = string.Empty;
-                    if (shoppifyOrder.ShippingLines != null && shoppifyOrder.ShippingLines.Any())
+                    if (shopifyOrder.ShippingLines != null && shopifyOrder.ShippingLines.Any())
                     {
-                        shopifyShippingMethod = shoppifyOrder.ShippingLines.FirstOrDefault().Code;
+                        shopifyShippingMethod = shopifyOrder.ShippingLines.FirstOrDefault().Code;
                     }
 
                     if (!string.IsNullOrEmpty(shopifyShippingMethod))
@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     var customerName = string.Empty;
 
                     // order customer id and contact id udpated inside sync customer from shopify
-                    await _shopifyIncomingCustomerServices.SyncCustomerFromShopify(nosoOrder, shoppifyOrder.Customer, shoppifyOrder.BillingAddress);
+                    await _shopifyIncomingCustomerServices.SyncCustomerFromShopify(nosoOrder, shopifyOrder.Customer, shopifyOrder.BillingAddress);
                     nosoOrder = await _orderRepository.GetById(nosoOrder.Id);
 
                     var customerObj = await _customerRepository.GetById(nosoOrder.CustomerId);
@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         }
                     }
 
-                    if (shoppifyOrder.FinancialStatus == "paid")
+                    if (shopifyOrder.FinancialStatus == "paid")
                     {
                         nosoOrder.Payment_Term = 0;
                     }
@@ -156,9 +156,9 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         }
                     }
 
-                    if (shoppifyOrder.ShippingAddress != null)
+                    if (shopifyOrder.ShippingAddress != null)
                     {
-                        var shippingAddress = shoppifyOrder.ShippingAddress;
+                        var shippingAddress = shopifyOrder.ShippingAddress;
                         var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                         if (customerAddresses != null)
                         {
@@ -176,19 +176,19 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     // update the order again
                     nosoOrder = await _orderRepository.Update(nosoOrder);
 
-                    var fulFilmentOrders = await fulfillmentService.ListAsync(shoppifyOrder.Id ?? 0);
+                    var fulFilmentOrders = await fulfillmentService.ListAsync(shopifyOrder.Id ?? 0);
 
-                    if (shoppifyOrder.LineItems != null && shoppifyOrder.LineItems.Any())
+                    if (shopifyOrder.LineItems != null && shopifyOrder.LineItems.Any())
                     {
-                        foreach (var lineItem in shoppifyOrder.LineItems)
+                        foreach (var lineItem in shopifyOrder.LineItems)
                         {
                             await SyncOrderItemFromShopify(lineItem, nosoOrder, fulFilmentOrders.ToList());
                         }
                     }
 
-                    if (shoppifyOrder.ShippingLines != null && shoppifyOrder.ShippingLines.Any())
+                    if (shopifyOrder.ShippingLines != null && shopifyOrder.ShippingLines.Any())
                     {
-                        foreach (var shippingline in shoppifyOrder.ShippingLines)
+                        foreach (var shippingline in shopifyOrder.ShippingLines)
                         {
                             await SyncOrderItemFromShopifyShippingLine(shippingline, nosoOrder);
                         }

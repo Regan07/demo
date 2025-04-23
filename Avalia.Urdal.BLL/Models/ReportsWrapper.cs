@@ -52,6 +52,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<int> CustomerIds { get; set; }
         public List<int> BuildingIds { get; set; }
         public List<int> EquipmentIds { get; set; }
+        public bool? ShowDataForEmptyEquipment { get; set; }
     }
     public class CallsHistoryReportsRequest
     {
@@ -113,6 +114,8 @@ namespace Avalia.Urdal.BLL.Models
     public class ReportInvoiceReverse
     {
         public DateTime? FilterDate { get; set; }
+        public List<int> CustomerIds { get; set; }
+        public List<int> ProjectLeadIds { get; set; }
         public string OrderStatus_To_Exclude_Ids { get; set; }
     }
 

@@ -21,6 +21,7 @@ Invoice.InvoiceCurrencyId,
 Invoice.DontDoTotalRounding,
 Invoice.Our_Reference,
 Invoice.PaymentMethodBankDetailData,
+Invoice.ProjectAddressData,
 Parent_Invoice.Number AS Ref_Invoice_Number
 FROM Invoice
 LEFT JOIN Invoice AS Parent_Invoice ON Parent_Invoice.Id = Invoice.Invoice_Ref

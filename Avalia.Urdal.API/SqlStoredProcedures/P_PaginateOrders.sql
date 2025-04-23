@@ -31,6 +31,7 @@
 	
 	@havingSupplierInvoicesOnly int,
 	@bookingsentconfirmation int,
+	@showInvoicedStateWithUninvoicedLinesOnly int,
 	@latestbookingstatus varchar(MAX)
 
 AS
@@ -97,22 +98,23 @@ BEGIN
                                 WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
                                 IN (Select Building.Id From Building WHERE 
                                         ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) >= @zipfrom AND TRY_CAST(Building.Zip as int) <= @zipto))
-                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST(Building.Zip as int) = @zipfrom))
-                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) = @zipto))))
+                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST(Building.Zip as int) >= @zipfrom))
+                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) <= @zipto))))
                                         
                         
 					))))
 					OR 
 					((@zipfrom = 0 AND @zipto = 0) 
 							OR ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST([Customer].PostCode as int) >= @zipfrom AND TRY_CAST([Customer].PostCode as int) <= @zipto))
-							OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST([Customer].PostCode as int) = @zipfrom))
-							OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST([Customer].PostCode as int) = @zipto))))
+							OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST([Customer].PostCode as int) >= @zipfrom))
+							OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST([Customer].PostCode as int) <= @zipto))))
 
 					AND (@ids = '''' OR ([Order].Id IN (SELECT value FROM OPENJSON(@ids)))) -- type filter
 					AND (@status = '''' OR ([Order].Status IN (SELECT value FROM OPENJSON(@status)))) -- type filter
 					AND ([Order].PcKasse_Id is null or [Order].PcKasse_Id = 0)
 					AND (@havingSupplierInvoicesOnly = 0 or OrdersWithSupplierInoviceCount.TotalCount > 0)
 					AND (@bookingsentconfirmation = 0 OR (@bookingsentconfirmation = 1 AND OrderHistoryConfirmation.Id > 0))
+					AND (@showInvoicedStateWithUninvoicedLinesOnly = 0 OR (@showInvoicedStateWithUninvoicedLinesOnly = 1 AND [Order].Status = 5 AND [Order].[UnInvoicedRowsCount] > 0))
 					AND (@customerid = 0 OR @customerid = [Order].CustomerId) -- customer filter
 					AND (@projectaddressid = 0 OR @projectaddressid = [Order].ProjectAddressId) -- Project Address filter
 					AND (@servicecontractid = 0 OR @servicecontractid = [Order].ServiceContractId) -- service contract filter
@@ -166,18 +168,19 @@ BEGIN
 	SET @CommonSearchQuery_2 = N' 
 								((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '',''))) OR  (ParticipantCount > 0))
 								-- 20233 my order should return only ongoing (stateId: 2) orders
+								AND (@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
 								AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
 								AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
 								AND (
-									@orderlistType != ''all''
-									OR  (@orderlistType = ''all''
-										AND (
-											   (IsMyOrder = 1)
-											OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
-											or (@canSeeUnAssigned = 1 and (Status = 1))
-											or (@canSeeOthersOrder = 1 and (Status != 1 ))
+										@orderlistType != ''all''
+										OR  (@orderlistType = ''all''
+											AND (
+												   (IsMyOrder = 1)
+												OR (@canSeeUnAssigned = 1 and @canSeeOthersOrder = 1)
+												or (@canSeeUnAssigned = 1 and (Status = 1))
+												or (@canSeeOthersOrder = 1 and (Status != 1 ))
+												)
 											)
-										)
 									)
 								AND (@latestbookingstatus = '''' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 							'
@@ -217,6 +220,8 @@ BEGIN
             [Order].Name,
 			[Order].CustomerId,
 			[Customer].Name AS CustomerName,
+			[Contact].FirstName As Contact_FirstName,
+			[Contact].LastName As Contact_LastName,
 			[Order].ProjectLead_Id,
 			ProjectLead.Name AS ProjectLead_Name,
 			OurReference.Name as OurReference_Name,
@@ -226,10 +231,12 @@ BEGIN
 			Responsible.Initial AS ResponsibleName,
             [Order].SharePoint_Id,
 			[Order].Heading,
+			[Order].Progress,
             [Order].StartDate,
 			[Order].EndDate,
 			[Order].ProjectAddressId,
 			[Order].ServiceContractId,
+			[Order].UnInvoicedRowsCount,
 			[Order].StartAt,
 			[Order].EndAt,
             [Order].Type_Id,
@@ -241,8 +248,9 @@ BEGIN
 			OrderType.Name AS Type,
 			[OrderStandard].Name AS Standard,
 			[Department].Name AS DepartmentName,
-			LEFT([Order].Description, 200) as Description,
+			[Order].Description,
 			[Order].Tasks_Performed,
+			[Order].Internal_Comments,
 			[Order].Participant,
 			OrdersWithSupplierInoviceCount.TotalCount as NewSupplierInvoicesCount,
 			(Select TOP(1) [User].Initial FROM [User] WHERE [User].Id IN (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '','')) FOR JSON AUTO) AS Participant_Name,
@@ -272,6 +280,9 @@ BEGIN
 			[Order].CustomerEmail,
 			Project.Number as ProjectNumber,
 			Project.Name as ProjectName,
+			IIF((@user_id = [Order].Responsible_Id)
+							OR (@user_id = [Order].ProjectLead_Id)
+							OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
 			IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
 							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
 			(select TOP(1) * FROM SplitString(@responsibleid, '','') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '',''))) AS ParticipantCount,
@@ -303,6 +314,7 @@ BEGIN
 				LEFT JOIN [dbo].[User] ProjectLead ON ProjectLead.Id = ProjectLead_Id
 				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
 				LEFT JOIN [dbo].[Customer] ON [Customer].Id = [Order].CustomerId
+				LEFT JOIN [dbo].[Contact] ON [Contact].Id = [Order].Contact_Id
 				LEFT JOIN [dbo].[Department] ON [Department].Id = [Order].DepartmentId
 				LEFT JOIN OrderStatusList ON OrderStatusList.Status = [Order].Status
 				LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
@@ -365,12 +377,14 @@ BEGIN
         N'@offset int, @limit int, @search NVARCHAR(255), @sortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(4), @customerid int, @responsibleid NVARCHAR(max), @projectleadids NVARCHAR(max), @ourreferenceids NVARCHAR(max), @departmentIds NVARCHAR(max), 
 		@typeIds NVARCHAR(max), @projectIds NVARCHAR(max), @status NVARCHAR(MAX), @standardIds NVARCHAR(max),
 		@fromdate NVARCHAR(50), @tilldate NVARCHAR(50), @equipmentid int, @zipfrom int, @zipto int, @ids NVARCHAR(MAX), @user_id int, 
-		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int, @bookingsentconfirmation int, @latestbookingstatus varchar(MAX)',
+		@projectaddressid int, @servicecontractid int, @orderlistType NVARCHAR(50), @canSeeOthersOrder int, @canSeeUnAssigned int, @havingSupplierInvoicesOnly int,
+		@bookingsentconfirmation int, @latestbookingstatus varchar(MAX), @showInvoicedStateWithUninvoicedLinesOnly int',
 
         @offset, @limit, @search, @sortColumn, @sortOrder, @customerid, @responsibleid, @projectleadids, @ourreferenceids, @departmentIds,
 		@typeIds, @projectIds, @status, @standardIds,
 		@fromdate, @tilldate, @equipmentid, @zipfrom, @zipto, @ids, @user_id,
-		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly, @bookingsentconfirmation, @latestbookingstatus;
+		@projectaddressid, @servicecontractid, @orderlistType, @canSeeOthersOrder, @canSeeUnAssigned, @havingSupplierInvoicesOnly,
+		@bookingsentconfirmation, @latestbookingstatus, @showInvoicedStateWithUninvoicedLinesOnly;
 	
 
 	EXEC sp_recompile P_PaginateOrders

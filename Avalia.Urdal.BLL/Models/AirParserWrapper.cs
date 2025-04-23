@@ -24,6 +24,7 @@ namespace Avalia.Urdal.BLL.Models
     public class AirParserOrderCreationModel
     {
         public Customer Customer { get; set; }
+        public Contact Contact { get; set; }
         public Order Order { get; set; }
         public List<OrderProduct> OrderProducts { get; set; }
     }

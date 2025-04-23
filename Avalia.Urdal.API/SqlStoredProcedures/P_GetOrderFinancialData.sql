@@ -4,7 +4,9 @@
     @orderstatus_to_exclude_ids varchar(max) = '',
     --@standard_ids varchar(max) = '',  -- andheim uses this as department. Connected directly to order. 
     @orderdepartment_ids varchar(max) = '',
-	@order_numbers varchar(max) = ''
+	@order_numbers varchar(max) = '',
+	@customerIds varchar(max) = '',
+	@projectLeadIds varchar(max) = '' 
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -49,7 +51,14 @@ BEGIN
 	   SUM(Akonto_ex_vat) AS Akonto_ex_vat , 
        SUM(Fixed_Price) AS Fixed_Price 
      FROM (
-      SELECT [Order_Id],[Created_On],Invoiced,Is_Akonto,Invoice_Date,[Is_Excluded],[Is_Excluded_From_Invoice]--, CurrencyId
+      SELECT 
+		  [Order_Id],
+		  [Created_On],
+		  Invoiced,
+		  Is_Akonto,
+		  Invoice_Date,
+		  [Is_Excluded],
+		  [Is_Excluded_From_Invoice]--, CurrencyId
        ,SUM(CASE WHEN [Entry_Type] = 2 THEN SUM_Cost ELSE 0 END) AS Cost_Hours
        ,SUM(CASE WHEN [Entry_Type] <> 2 AND IsPackage = 0 AND Is_Parent_Row = 0 AND IsFixedPriceRow = 0 AND Entry_Id > 0 THEN SUM_Cost ELSE 0 END) AS Cost_Materials
        ,SUM(CASE WHEN IsPackage = 0 AND Is_Parent_Row = 0 AND IsFixedPriceRow = 0 THEN SUM_Cost ELSE 0 END) AS Cost_Total
@@ -178,6 +187,8 @@ BEGIN
       AND (@orderstatus_to_exclude_ids = '' OR (@orderstatus_to_exclude_ids != '' AND Final_raw_data.Status NOT IN (SELECT CAST(value AS int) FROM OPENJSON(@orderstatus_to_exclude_ids))))
       AND (@orderdepartment_ids = '' OR (@orderdepartment_ids != '' AND Final_raw_data.DepartmentId IN (SELECT CAST(value AS int) FROM OPENJSON(@orderdepartment_ids))))
 	  AND (@order_numbers = '' OR (@order_numbers != '' AND Final_raw_data.Number IN (SELECT CAST(value AS int) FROM OPENJSON(@order_numbers))))
+	  AND (@customerIds = '' OR (Final_raw_data.CustomerId IN (SELECT value FROM OPENJSON(@customerIds))))
+	  AND (@projectLeadIds = '' OR (Final_raw_data.ProjectLead_Id IN (SELECT value FROM OPENJSON(@projectLeadIds))))
     ORDER BY Final_raw_data.Number
 
     EXEC sp_recompile [P_GetOrderFinancialData];

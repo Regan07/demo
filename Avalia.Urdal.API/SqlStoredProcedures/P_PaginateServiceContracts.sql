@@ -20,8 +20,11 @@
     @monthids varchar(max),
     @datefrom NVARCHAR(50),
     @dateto NVARCHAR(50),
+    @lastorderdatecolumn int,
     @lastorderstartdatefrom NVARCHAR(50),
-    @lastorderstartdateto NVARCHAR(50)
+    @lastorderstartdateto NVARCHAR(50),
+    @createdonfrom NVARCHAR(50),
+    @createdonto NVARCHAR(50)
 AS  
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -34,7 +37,7 @@ BEGIN
             , [Customer].Name AS CustomerName
             , IIF([Building].Short_Name is not null AND [Building].Short_Name != '', CONCAT([Building].Short_Name, ', ', [Building].Address), [Building].Address) AS BuildingName
             , [ServiceContractType].Name AS TypeName
-            , LastOrder.StartDate AS LastOrderStartDate
+            , LastOrder.LastOrderDate AS LastOrderStartDate
             , LastOrder.Responsible_Id AS LastOrderResponsible
             , FixedPriceAgreement.FixedPriceAgreementCurrentPriceTotal
             , [User].Name AS Responsible
@@ -44,11 +47,21 @@ BEGIN
         LEFT JOIN [ServiceContractType] ON [ServiceContractType].Id = [ServiceContract].Type
         LEFT JOIN [User] ON [User].Id = [ServiceContract].ResponsibleId
         OUTER APPLY (
-            SELECT TOP 1 [Order].ServiceContractId, MAX([Order].StartDate) AS StartDate, [Order].Responsible_Id
+            SELECT TOP 1 
+                [Order].ServiceContractId,
+                CASE
+                    WHEN @lastorderdatecolumn = 1 THEN [Order].Created_On
+                    WHEN @lastorderdatecolumn = 2 THEN [Order].StartDate
+                    WHEN @lastorderdatecolumn = 3 THEN [Order].OrderDate
+                END AS LastOrderDate,
+                [Order].Responsible_Id
             FROM [Order]
             WHERE [Order].ServiceContractId = [ServiceContract].Id
-            GROUP BY [Order].ServiceContractId, [Order].Responsible_Id
-            ORDER BY MAX([Order].StartDate) DESC
+            ORDER BY CASE
+                WHEN @lastorderdatecolumn = 1 THEN [Order].Created_On
+                WHEN @lastorderdatecolumn = 2 THEN [Order].StartDate
+                WHEN @lastorderdatecolumn = 3 THEN [Order].OrderDate
+            END DESC
         ) LastOrder
         LEFT JOIN (
             SELECT [ServiceContractFixedPriceAgreement].ServiceContractId, SUM([ServiceContractFixedPriceAgreement].CurrentPrice) AS FixedPriceAgreementCurrentPriceTotal
@@ -88,7 +101,8 @@ BEGIN
 					))
             -- AND (@monthids = '' OR (SELECT COUNT(T1.value) FROM OPENJSON(@monthids) AS T1 JOIN OPENJSON([ServiceContract].Months) AS T2 ON T2.value = T1.value) > 0)
             AND ((@datefrom = '1950-01-01 00:00:00' AND @dateto = '9999-01-01 00:00:00') OR ([ServiceContract].StartDate >= CONVERT(DATETIME, @datefrom, 102) AND [ServiceContract].StartDate <= CONVERT(DATETIME, @dateto, 102)))
-            AND ((@lastorderstartdatefrom = '1950-01-01 00:00:00' AND @lastorderstartdateto = '9999-01-01 00:00:00') OR (LastOrder.StartDate >= CONVERT(DATETIME, @lastorderstartdatefrom, 102) AND LastOrder.StartDate <= CONVERT(DATETIME, @lastorderstartdateto, 102)))
+            AND ((@lastorderstartdatefrom = '1950-01-01 00:00:00' AND @lastorderstartdateto = '9999-01-01 00:00:00') OR (LastOrder.LastOrderDate >= CONVERT(DATETIME, @lastorderstartdatefrom, 102) AND LastOrder.LastOrderDate <= CONVERT(DATETIME, @lastorderstartdateto, 102)))
+            AND ((@createdonfrom = '1950-01-01 00:00:00' AND @createdonto = '9999-01-01 00:00:00') OR ([ServiceContract].CreatedOn >= CONVERT(DATETIME, @createdonfrom, 102) AND [ServiceContract].CreatedOn <= CONVERT(DATETIME, @createdonto, 102)))
     )
     SELECT 
 		*,
@@ -129,7 +143,9 @@ BEGIN
     CASE WHEN @sortcolumn = 'internalcomment' AND @order = 0 THEN CAST(InternalComment AS VARCHAR(MAX)) END ASC,  
     CASE WHEN @sortcolumn = 'internalcomment' AND @order = 1 THEN CAST(InternalComment AS VARCHAR(MAX)) END DESC,
     CASE WHEN @sortcolumn = 'status' AND @order = 0 THEN Status END ASC,  
-    CASE WHEN @sortcolumn = 'status' AND @order = 1 THEN Status END DESC
+    CASE WHEN @sortcolumn = 'status' AND @order = 1 THEN Status END DESC,
+    CASE WHEN @sortcolumn = 'createdon' AND @order = 0 THEN CreatedOn END ASC,  
+    CASE WHEN @sortcolumn = 'createdon' AND @order = 1 THEN CreatedOn END DESC
     offset @offset rows  
     FETCH NEXT @limit rows only  
 

@@ -103,6 +103,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IShopifyPickingServices _shopifyPickingServices;
         private readonly IRedisConnectionManager _redisConnectionManager;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IMapper _mapper;
 
         public OrderOverviewServices(
@@ -161,7 +162,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerNetPrice> customerNetpricesRepository,
             IDBRepository<PackingList> packingListsRepository,
             IShopifyPickingServices shopifyPickingServices,
-            IRedisConnectionManager redisConnectionManager)
+            IRedisConnectionManager redisConnectionManager,
+            IDBProcedureRepository dBProcedureRepository)
             
         {
             _configuration = configuration;
@@ -222,6 +224,7 @@ namespace Avalia.Urdal.API.Services
             _packingListsRepository = packingListsRepository;
             _shopifyPickingServices = shopifyPickingServices;
             _redisConnectionManager = redisConnectionManager;
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration,
@@ -776,7 +779,6 @@ namespace Avalia.Urdal.API.Services
 
             if (getChildRecords != null && getChildRecords.Any())
             {
-
                 var indexData = 0;
                 if (getChildRecords.Any())
                 {
@@ -791,19 +793,39 @@ namespace Avalia.Urdal.API.Services
                 if (packageMaxIndex != -1)
                 {
                     var packageItemIds = getChildRecords.Select(x => x.Id).ToList();
-                    if (packageItemIds != null)
+                    if (packageItemIds != null && _dBProcedureRepository != null)
                     {
                         packageItemIds.Add(parentRow.Id);
-                        var listToBeUpdated = orderOverviews.Where(x => !packageItemIds.Contains(x.Id) && x.Order_Index >= packageMaxIndex);
-                        foreach (var item in listToBeUpdated)
-                        {
-                            packageMaxIndex++;
-                            item.Order_Index = packageMaxIndex;
-                            await _orderOverviewRepository.Update(item);
-                        }
+
+                        var parameters = new DynamicParameters();
+                        parameters.Add("@OrderId", orderId);
+                        parameters.Add("@PackageItemIds", packageItemIds.ToArray());
+                        parameters.Add("@PackageMaxIndex", packageMaxIndex);
+
+                        string query = queryToUpdateOrderIndexToOverview();
+                        await _dBProcedureRepository.ExecuteCustomScript<bool>(query, parameters);
                     }
                 }
             }
+        }
+
+        private string queryToUpdateOrderIndexToOverview()
+        {
+            var queryToGetResults = @"WITH RowsToUpdate AS (
+                                    SELECT 
+                                        o.Id,
+                                        o.Order_Index,
+                                        ROW_NUMBER() OVER (ORDER BY o.Order_Index ASC) AS RowNum
+                                    FROM OrderOverview o
+                                    WHERE o.Order_Id = @OrderId
+                                      AND o.Id NOT IN @PackageItemIds
+                                      AND o.Order_Index >= @PackageMaxIndex
+                                )
+                                UPDATE o
+                                SET o.Order_Index = r.RowNum + @PackageMaxIndex
+                                FROM OrderOverview o
+                                JOIN RowsToUpdate r ON o.Id = r.Id;";
+            return queryToGetResults;
         }
 
         private async Task<bool> insertAllPackageContentIntoOrderOverview(OrderProduct orderProduct,
@@ -1142,6 +1164,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.AttachDataSheet = orderProduct.AttachDataSheet;
             orderOverview.GeneratedCode = orderProduct.GeneratedCode;
             orderOverview.ShopifyId = orderProduct.ShopifyId;
+            orderOverview.FieldOfExpertiseId = orderProduct.FieldOfExpertiseId;
 
             orderOverview.IsFixedPriceRow = orderProduct.IsFixedPriceRow;
             orderOverview.AddToFixedPriceRow = orderProduct.AddToFixedPriceRow;
@@ -1331,6 +1354,7 @@ namespace Avalia.Urdal.API.Services
             orderOverview.Qty = orderProduct.Qty;
             orderOverview.Entered_Qty = orderOverview.Qty;
             orderOverview.To_Invoice = orderProduct.Qty;
+            orderOverview.OriginalQty = orderOverview.Qty;
             orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
             orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
 
@@ -1457,7 +1481,10 @@ namespace Avalia.Urdal.API.Services
 
             if (orderOverview.Id == 0)
             {
-                orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+                if(orderOverview.FieldOfExpertiseId == null || orderOverview.FieldOfExpertiseId == 0)
+                {
+                    orderOverview.FieldOfExpertiseId = userFieldOfExpertiseId;
+                }
 
                 orderOverview.Order_Index = Int32.MaxValue;
                 if (orderProduct.OrderIndex != null && orderProduct.OrderIndex != 0)
@@ -4111,11 +4138,11 @@ namespace Avalia.Urdal.API.Services
                         orderProduct.UserId = userId;
                         orderProduct.Supplier_Id = productObj.Supplier_Id;
                         orderProduct.Qty = 1;
-                        orderProduct.Earning_Percentage = orderObj.Earning_Percentage ?? 0;
-                        orderProduct.Discount = (decimal?)orderObj.Products_Discount ?? 0;
+                        orderProduct.Earning_Percentage = 0;
+                        orderProduct.Discount = 0;
                         orderProduct.Price = fixedPriceAgreementsProduct.CurrentPrice ?? 0;
                         orderProduct.AddToFixedPriceRow = fixedPriceAgreementsProduct.Addon == true ? false : true;
-                        orderProduct = await getProductEarningAndDiscount(orderProduct);
+                        // orderProduct = await getProductEarningAndDiscount(orderProduct);
 
                         var defaultWarehouseAndLocation = await GetProductDefaultWarehouseAndLocation(allProductWarehouseLocations, allWarehouses, allWarehouseLocations, orderProduct.ProductId ?? 0);
                         if (defaultWarehouseAndLocation != null)
@@ -4508,7 +4535,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         if (packingList != null && packingList.Id != 0)
                         {
-                            // await _shopifyPickingServices.CreateOrUpdatePackingAsFulfillmentHandler(packingList.Id);
+                            await _shopifyPickingServices.CreateOrUpdatePackingAsFulfillmentHandler(packingList.Id);
                         }
                     }
 
@@ -4887,6 +4914,7 @@ namespace Avalia.Urdal.API.Services
                         newOrderLine.ShopifyFulFillmentOrderId = null;
                         newOrderLine.ShopifyFulfillmentOrderLineItemId = null;
                         newOrderLine.CommercialInvoiceId = null;
+                        newOrderLine.NotifiedUserForPicking = null;
 
                         newOrderLine.FieldOfExpertiseId = userFieldOfExpertiseId;
 
@@ -5093,6 +5121,8 @@ namespace Avalia.Urdal.API.Services
 
                             // order.StockAdjusted = true;
                             // await _orderOverviewRepository.Update(order);
+
+                            await _syncForIntegrations.OnStock_Update(stockObj.ProductId, 0, 0);
                         }
 
                         await AddProductStockHistory(order, receivedQty * -1, allProducts.ToList());//multiply the qty with -1 to show in minus in history, only for DIGITOOL

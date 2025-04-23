@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "tpn_as") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
                 {
                     return null;
                 }
@@ -169,7 +169,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "tpn_as") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
                 {
                     return null;
                 }
@@ -197,7 +197,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "tpn_as") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
                 {
                     return true;
                 }
@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Services
             var tenantDomain = _authServices.GetDomain();
 
             List<DAL.Models.Customer> recordsTobeDeleted = customers;
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "tpn_as")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no")
             {
                 recordsTobeDeleted = customers.Where(x => x.IsSupplier != true).ToList();
             }
@@ -654,7 +654,7 @@ namespace Avalia.Urdal.API.Services
             {
                 _customer = new GoApi.Party.Customer();
             }
-            _customer.Name = (customerFromDb.Name ?? "");
+            _customer.Name = customerFromDb.Name ?? "";
 
             var tenantDomain = _authServices.GetDomain();
             if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
@@ -726,6 +726,13 @@ namespace Avalia.Urdal.API.Services
 
                 _customer.FirstName = firstName;
                 _customer.LastName = lastName;
+            }
+            else
+            {
+                _customer.IsPerson = false;
+                _customer.FirstName = null;
+                _customer.LastName = null;
+                _customer.Name = customerFromDb.Name ?? "";
             }
             return _customer;
         }
@@ -1254,46 +1261,52 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> MakSureCustomDimensionExists(Equipment equipment)
         {
             var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
-            if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension && !string.IsNullOrEmpty(equipment.Number))
+            if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
             {
-                var api = await Authenticate();
-
-                if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
+                string equipmentNumber = equipment.Number;
+                bool setSerialNumberAsDimValue = _powerOfficeConfiguration.SetEquipmentSerialNumberForDimSetting ?? false;
+                if (setSerialNumberAsDimValue)
                 {
-                    //check if the dimension exists
-                    try
+                    equipmentNumber = equipment.Serial_Number;
+                }
+                if (!string.IsNullOrEmpty(equipmentNumber))
+                {
+                    var api = await Authenticate();
+
+                    if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
                     {
-                        var dimensionObj = api.CustomDimensionValues.Get((long)equipment.PowerOffice_Dimension_Id);
-                        if (dimensionObj != null)
+                        //check if the dimension exists
+                        try
                         {
-                            return dimensionObj.Code;
+                            var dimensionObj = api.CustomDimensionValues.Get((long)equipment.PowerOffice_Dimension_Id);
+                            if (dimensionObj != null)
+                            {
+                                return dimensionObj.Code;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            //if it throws error it means the dimension must be missing
+
                         }
                     }
-                    catch (Exception ex)
-                    {
-                        //if it throws error it means the dimension must be missing
 
-                    }
+                    //if above code did not return the code, then create the dimension
+                    CustomDimensionValue customDimensionValue = new CustomDimensionValue();
+                    customDimensionValue.Name = equipmentNumber;
+                    customDimensionValue.CustomDimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                    customDimensionValue.IsActive = true;
+                    customDimensionValue.Code = equipment.Id.ToString();
+                    customDimensionValue = api.CustomDimensionValues.Save(customDimensionValue);
+
+                    //save the dimension id on the equipment
+                    equipment.PowerOffice_Dimension_Id = customDimensionValue.Id;
+                    await _equipmentRepository.Update(equipment);
+
+                    return customDimensionValue.Code;
                 }
-
-                //if above code did not return the code, then create the dimension
-                CustomDimensionValue customDimensionValue = new CustomDimensionValue();
-                customDimensionValue.Name = equipment.Number;
-                customDimensionValue.CustomDimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
-                customDimensionValue.IsActive = true;
-                customDimensionValue.Code = equipment.Id.ToString();
-                customDimensionValue = api.CustomDimensionValues.Save(customDimensionValue);
-
-                //save the dimension id on the equipment
-                equipment.PowerOffice_Dimension_Id = customDimensionValue.Id;
-                await _equipmentRepository.Update(equipment);
-
-                return customDimensionValue.Code;
             }
-            else
-            {
-                return string.Empty;
-            }
+            return string.Empty;
         }
 
         #endregion
@@ -1370,7 +1383,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderEquipmentObj != null)
                     {
                         var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
-                        if (equipment != null && !string.IsNullOrEmpty(equipment.Number) && !string.IsNullOrWhiteSpace(equipment.Number))
+                        if (equipment != null)
                         {
                             var dimensionCode = await MakSureCustomDimensionExists(equipment);
                             if (!string.IsNullOrEmpty(dimensionCode))
@@ -1809,7 +1822,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderEquipmentObj != null)
                     {
                         var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
-                        if (equipment != null && !string.IsNullOrEmpty(equipment.Number) && !string.IsNullOrWhiteSpace(equipment.Number))
+                        if (equipment != null)
                         {
                             var dimensionCode = await MakSureCustomDimensionExists(equipment);
                             if (!string.IsNullOrEmpty(dimensionCode))

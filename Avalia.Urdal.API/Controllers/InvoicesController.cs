@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
+            IDBRepository<DAL.Models.Translation> translationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _salesAccountRepository = salesAccountRepository;
+            _translationRepository = translationRepository;
             _configuration = configuration;
             _authServices = authServices;
             _hostingEnvironment = hostingEnvironment;
@@ -187,9 +190,9 @@ namespace Avalia.Urdal.API.Controllers
         //}
 
         [HttpPost]
-        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true)
+        public async Task<ActionResult<Invoice>> Post(Invoice obj, bool doReverseStock = true, bool updateOrderStatus = true)
         {
-            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock);
+            return await _invoiceServices.PerformInvoicePOSTMethod(obj, doReverseStock, updateOrderStatus);
         }
 
         [HttpGet]
@@ -226,7 +229,7 @@ namespace Avalia.Urdal.API.Controllers
                     FilePath = item.FileId, // sharepoint - sharepoit id, azure - file path
                     Invoice_Id = Invoice_Id,
                     Position = _position,
-                    Storage_Types = 0,//share point ,1 local,2 aws or etc
+                    Storage_Types = item.Source == "image" ? 3 : 0,//share point ,1 local,2 aws or etc, 3 image module
                 });
                 _position = _position + 1;
             }
@@ -245,7 +248,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    StorageType = item.Storage_Types,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return invoiceAttachments;
@@ -273,12 +278,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Invoice>> Put(
-            int id, [FromBody] Dictionary<string, object> parameters)
+            int id, [FromBody] Dictionary<string, object> parameters, bool updateOrderStatus = true)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters);
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters, updateOrderStatus);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<Invoice>> UpdateSpecific(int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                return newObj;
             }
             else
             {
@@ -298,7 +319,7 @@ namespace Avalia.Urdal.API.Controllers
                 updateProperty.Add("completion_type", 5);
                 updateProperty.Add("status", Constants.INVOICE_STATUS_COMPLETED);
 
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty);
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, updateProperty, true);
             }
             else
             {
@@ -464,7 +485,7 @@ namespace Avalia.Urdal.API.Controllers
                         result.Currency = currency.Name;
                     }
 
-                    decimal exchangeRate = _orderServices.GetExchangeRate(result.Order_InvoiceCurrencyId ?? 0, currencies);
+                    decimal exchangeRate = (result.CurrencyRate != null && result.CurrencyRate > 0) ? (result.CurrencyRate ?? 1) : 1;
 
                     //
                     result.DG_Sum_Nok = CommonHelper.GetNOKPriceWithExchangeRate(exchangeRate, result.DG_Sum ?? 0);
@@ -501,7 +522,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share_report")]
         public async Task<ActionResult<bool>> ShareReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IUserServices userServices,
             InvoiceReportShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -520,17 +540,7 @@ namespace Avalia.Urdal.API.Controllers
             
             if (shareReportModel.FileSendType == 2 || shareReportModel.FileSendType == 3)//only xlsx
             {
-                var parameters = await constructPaginationParams(shareReportModel);
-                var invoices = await _dBProcedureRepository.PaginateInvoices(parameters);
-                var results = new List<InvoiceReportPaginationModel>();
-                if (invoices != null && invoices.Any())
-                {
-                    foreach (var invoice in invoices)
-                    {
-                        results.Add(JsonConvert.DeserializeObject<InvoiceReportPaginationModel>(JsonConvert.SerializeObject(invoice)));
-                    }
-                }
-
+                var results = await getResultsInvoiceReports(shareReportModel);
                 string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
@@ -706,6 +716,22 @@ namespace Avalia.Urdal.API.Controllers
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@filterdate", request.FilterDate != null ? CommonHelper.GetSQLDateTime((DateTime)request.FilterDate) : null);
             parameters.Add("@orderstatus_to_exclude_ids", request.OrderStatus_To_Exclude_Ids);
+
+            var customerIds = string.Empty;
+            if (request.CustomerIds != null && request.CustomerIds.Any())
+            {
+                customerIds = JsonConvert.SerializeObject(request.CustomerIds);
+            }
+            parameters.Add("@customerIds", customerIds);
+
+
+            var projectLeadIds = string.Empty;
+            if (request.ProjectLeadIds != null && request.ProjectLeadIds.Any())
+            {
+                projectLeadIds = JsonConvert.SerializeObject(request.ProjectLeadIds);
+            }
+            parameters.Add("@projectLeadIds", projectLeadIds);
+
             return parameters;
         }
 
@@ -828,7 +854,7 @@ namespace Avalia.Urdal.API.Controllers
                         creditNote.IsVipps = true;
                         creditNote.Invoice_Ref = id;
 
-                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false);
+                        await _invoiceServices.PerformInvoicePOSTMethod(creditNote, false, true);
 
                         InvoiceItemBulkSave invoiceItems = new InvoiceItemBulkSave();
                         List<InvoiceItem> creditnoteItems = new List<InvoiceItem>();
@@ -937,7 +963,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add(nameof(Invoice.Rounding_Value).ToLower(), totalValues.Rounding_Value);
                 parameters.Add(nameof(Invoice.DG_Percentage).ToLower(), totalValues.DG_Percentage);
                 parameters.Add(nameof(Invoice.DG_Sum).ToLower(), totalValues.DB);
-                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters);
+                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters, true);
 
                 InvoiceItemBulkSave itemBulkSave = new InvoiceItemBulkSave();
                 itemBulkSave.Items = invoiceItems.ToList();
@@ -1096,6 +1122,13 @@ namespace Avalia.Urdal.API.Controllers
                 return Path.GetFileName(await _invoiceServices.ExportInvoicesAsExcel(ids));
             }
             return NotFound();
+        }
+
+        [HttpPost]
+        [Route("validate_stralfors/{order_id}")]
+        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        {
+            return await _invoiceServices.ValidateStralfors(order_id);
         }
 
         [HttpPost]
@@ -1534,6 +1567,9 @@ namespace Avalia.Urdal.API.Controllers
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;
             invoicePreviewModal.FileName = Path.GetFileName(invoidePdfpreviewFilePath);
+
+            string base64content = await CommonHelper.ConvertFileToBase64(invoidePdfpreviewFilePath);
+            invoicePreviewModal.Base64 = base64content;
             return invoicePreviewModal;
         }
 

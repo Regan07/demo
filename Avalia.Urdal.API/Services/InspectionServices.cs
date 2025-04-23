@@ -148,6 +148,8 @@ namespace Avalia.Urdal.API.Services
 
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
 
+            parameters.Add("@equipmentareaid", paginationRequest.EquipmentAreaId ?? 0);
+
             return parameters;
         }
 
@@ -450,7 +452,8 @@ namespace Avalia.Urdal.API.Services
                     yearForCalculation = lastDueDate.Year;
                 }
 
-                nextInspectionDate = new DateTime(yearForCalculation, lastDueDate.Month, lastDueDate.Day);
+                int day = Math.Min(DateTime.DaysInMonth(yearForCalculation, lastDueDate.Month), lastDueDate.Day);
+                nextInspectionDate = new DateTime(yearForCalculation, lastDueDate.Month, day);
 
                 var numberOfMonthsGap = CommonHelper.GetNumberOfMonths(inspectionDate, nextInspectionDate);
 
@@ -510,6 +513,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> InspectionHasMachineServiceChecklists(int id)
         {
+            var allAreAutoCompleteChecklist = false;
             var existingObj = await _inspectionRepository.GetById(id);
             if (existingObj != null)
             {
@@ -520,12 +524,17 @@ namespace Avalia.Urdal.API.Services
                     var inspectionChecklistIds = inspectionChecklists.Select(x => x.Checklist_Template_Id).Distinct().ToList();
                     if (inspectionChecklistIds == null) inspectionChecklistIds = new List<int>();
 
-                    var checklists = await _checklistRepository.GetMultipleWithProjection<DTO_ChecklistSimplifiedModel>(x => inspectionChecklistIds.Contains(x.Id) && x.IsMachineServiceChecklist == true);
-                    return checklists.Any();
+                    var checklists = await _checklistRepository.GetMultipleWithProjection<CheckList>(x => inspectionChecklistIds.Contains(x.Id));
+                    if(checklists.Any())
+                    {
+                        allAreAutoCompleteChecklist = !checklists.Any(x => x.ShowCompleteActionOnInspection == true);
+                    }
                 }
             }
-            return false;
+            return allAreAutoCompleteChecklist;
         }
+
+
         public bool IsInspectionFilterApplied(List<InspectionSettingFilter> inspectionSettingFilters)
         {
             bool filterApplied = false;
@@ -682,6 +691,13 @@ namespace Avalia.Urdal.API.Services
             {
                 return null;
             }
+        }
+
+        public async Task<bool> IsSameControlNumberExists(int inspectionId, string inspectionNumber)
+        {
+            if (string.IsNullOrWhiteSpace(inspectionNumber)) return false;
+            var inspections = await _inspectionRepository.GetSingle(x => x.Id != inspectionId && x.ControlNumber == inspectionNumber);
+            return inspections != null;
         }
 
         public async Task<UserSignature> SyncUserSignature(int userId, string signature)

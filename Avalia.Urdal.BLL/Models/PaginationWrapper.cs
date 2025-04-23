@@ -28,6 +28,7 @@ namespace Avalia.Urdal.BLL.Models
     public class ContactPaginationRequest : PaginationRequest
     {
         public string SyncStatus { get; set; }
+        public List<int> Ids { get; set; }
     }
 
     public class BuildingPaginationRequest : PaginationRequest
@@ -84,12 +85,14 @@ namespace Avalia.Urdal.BLL.Models
         public bool? FromPwa { get; internal set; }
         public List<int> LatestBookingStatus { get; set; }
         public int? BookingSentConfirmation { get; set; }
+        public bool? ShowInvoicedStateWithUninvoicedLinesOnly { get; set; }
         public int? ServiceContractId { get; set; }
 
         //
         public string OrderListType { get; set; }
         public bool? UserCanSeeUnAssigned { get; set; }
         public bool? UserCanSeeOthersOrder { get; set; }
+        public int? UserId { get; set; }
         // public bool OnlyMyOrders { get; set; }
         // public bool OnlyUnAssignedOrders { get; set; }
     }
@@ -204,6 +207,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<EquipmentDetailFilter> DetailFilters { get; set; }
         public List<int> LatestBookingStatus { get; set; }
         public List<InspectionSettingFilter> InspectionFilters { get; set; }
+        public string Number { get; set; }
     }
 
     public class EquipmentDetailFilter
@@ -253,6 +257,8 @@ namespace Avalia.Urdal.BLL.Models
         public int CreatedBy { get; set; }
         public int? ProjectId { get; set; }
         public int? OrderId { get; set; }
+        public List<int> PaymentTypeIds { get; set; }
+        public int? BookedStatus { get; set; }
     }
 
     public class ToDoSearchPaginationRequest : PaginationRequest
@@ -286,6 +292,12 @@ namespace Avalia.Urdal.BLL.Models
         public bool ShowOnlyAvailable { get; set; }
         public int? CustomerClub { get; set; } // -1 - All, 0 - InActive, 1 - Active
         public bool GlobalSearchCustomerName { get; set; }
+
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
+
+        public DateTime? LastNoteAddedAt_From { get; set; }
+        public DateTime? LastNoteAddedAt_To { get; set; }
 
     }
 
@@ -472,6 +484,7 @@ namespace Avalia.Urdal.BLL.Models
         // public string Status { get; set; }
         public int? CustomerId { get; set; }
         public int? InspectedBy { get; set; }
+        public int? EquipmentAreaId { get; set; }
         public List<int> OrderDepartmentIds { get; set; }
         public List<string> Status { get; set; }
         public bool? WithoutOrderOnly { get; set; }

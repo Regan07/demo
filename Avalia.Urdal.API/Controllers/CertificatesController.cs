@@ -39,28 +39,17 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<CertificateViewModel>> Get(int id,
             [FromServices] ICertificateServices certificateServices)
         {
+            CertificateViewModel model = new CertificateViewModel();
+            model = await getOrderDataOnCertificate(id, model);
             var certObj = await _dbRepository.GetSingle(x => x.OrderId == id);
             if (certObj == null)
             {
-                return new CertificateViewModel();
+                return model;
             }
-            CertificateViewModel model = new CertificateViewModel();
             model.Date = certObj.Date;
             model.Id = certObj.Id;
             model.OrderId = certObj.OrderId;
             model.Supplier = certObj.Supplier;
-
-            var getOrder = await _orderRepository.GetSingle(x => x.Id == certObj.OrderId);
-            if (getOrder != null)
-            {
-                model.OrderNumber = getOrder.Number.ToString();
-                var getCustomer = await _customerRepository.GetSingle(x => x.Id == getOrder.CustomerId);
-                if (getCustomer != null)
-                {
-                    model.CustomerName = getCustomer.Name;
-                    model.CustomerLang = getCustomer.Language;
-                }
-            }
 
             if (certObj.Number == null)
             {
@@ -100,17 +89,8 @@ namespace Avalia.Urdal.API.Controllers
             model.Supplier = certObj.Supplier;
             model.Number = certObj.Number;
 
-            var getOrder = await _orderRepository.GetSingle(x => x.Id == certObj.OrderId);
-            if (getOrder != null)
-            {
-                model.OrderNumber = getOrder.Number.ToString();
-                var getCustomer = await _customerRepository.GetSingle(x => x.Id == getOrder.CustomerId);
-                if (getCustomer != null)
-                {
-                    model.CustomerName = getCustomer.Name;
-                    model.CustomerLang = getCustomer.Language;
-                }
-            }
+            model = await getOrderDataOnCertificate(certObj.OrderId, model);
+
             return model;
         }
 
@@ -235,6 +215,22 @@ namespace Avalia.Urdal.API.Controllers
             });
 
             return filePath;
+        }
+
+        private async Task<CertificateViewModel> getOrderDataOnCertificate(int orderId, CertificateViewModel model)
+        {
+            var getOrder = await _orderRepository.GetSingle(x => x.Id == orderId);
+            if (getOrder != null)
+            {
+                model.OrderNumber = getOrder.Number.ToString();
+                var getCustomer = await _customerRepository.GetSingle(x => x.Id == getOrder.CustomerId);
+                if (getCustomer != null)
+                {
+                    model.CustomerName = getCustomer.Name;
+                    model.CustomerLang = getCustomer.Language;
+                }
+            }
+            return model;
         }
     }
 }

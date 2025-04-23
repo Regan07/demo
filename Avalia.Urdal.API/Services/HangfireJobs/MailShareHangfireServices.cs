@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IMapper _mapper;
+        private readonly IAuthServices _authServices;
 
         public MailShareHangfireServices(IConfiguration configuration,
                                         IDBBackgroundActionsManager backgroundActionsManager,
@@ -44,7 +45,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         ILoggerManager loggerManager,
                                         IMapper mapper,
                                         IPdfMergerServices pdfMergerServices,
-                                        ISecondarySharePointGraphServices secondarySharePointGraphServices)
+                                        ISecondarySharePointGraphServices secondarySharePointGraphServices,
+                                        IAuthServices authServices)
         {
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _mapper = mapper;
             _pdfMergerServices = pdfMergerServices;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
+            _authServices = authServices;
         }
 
 
@@ -66,7 +69,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         }
 
         [AutomaticRetry(Attempts = 0)]
-        public async Task SendMail(SmtpConfiguration smtpConfiguration, int ModuleId, int RecordId, string fromAddress, List<string> toAddress, List<string> ccAddress, List<string> bccAddress, string subject, string body, Tenant tenant, int mailSentHistoryId = 0)
+        public async Task SendMail(SmtpConfiguration smtpConfiguration, int ModuleId, int RecordId, string fromAddress, List<string> toAddress, List<string> ccAddress, List<string> bccAddress, string subject, string body, Tenant tenant, int mailSentHistoryId = 0, int mailTemplateId = 0)
         {
             IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
@@ -75,7 +78,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, subject, body, attachments);
 
             //log the mail sent history
-            await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, 0, null, mailSentHistoryId);
+            await mailHistoryTrackingServices.LogTracking(ModuleId, RecordId, fromAddress, toAddress, ccAddress, bccAddress, subject, body, mailId, mailTemplateId, null, mailSentHistoryId);
         }
 
         public async Task<ProductExportResultModel> ConstructSendOrderConfirmationInMail(string dbName, int userId, string lang, int orderId, HtmlContentModel model, string webRootPath, bool include_checklists, bool includeDataSheet, ShareAttachment share = null)
@@ -250,6 +253,23 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 PageHeaderHtml = headerString
             });
 
+            var orderOverviewPdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OrderOverviewPreview/{_authServices.GetDomain()}/";
+
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(orderOverviewPdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+            if (!Directory.Exists(orderOverviewPdfpreviewFilePath))
+            {
+                Directory.CreateDirectory(orderOverviewPdfpreviewFilePath);
+            }
+            orderOverviewPdfpreviewFilePath = orderOverviewPdfpreviewFilePath + Path.GetFileName(pdfPath);
+
+            if (System.IO.File.Exists(orderOverviewPdfpreviewFilePath))
+            {
+                System.IO.File.Delete(orderOverviewPdfpreviewFilePath);
+            }
+            System.IO.File.Copy(pdfPath, orderOverviewPdfpreviewFilePath, true);
+
             //need to upload the file to sharepoint/azure
             string sharePointOrAzurePath = orderObj.SharePoint_Id;
             var dmsType = getDMSType(tenant);
@@ -292,6 +312,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 resultModel.Action = 1;//download
                 resultModel.FileName = Path.GetFileName(pdfPath);
+                resultModel.Domain = _authServices.GetDomain();
 
                 if (share != null)
                 {
@@ -926,6 +947,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
 
             IDBRepository<InspectionHistory> _inspectionHistoryRepository = new DBRepository<InspectionHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<InspectionChecklist> _inspectionChecklistRepository = new DBRepository<InspectionChecklist>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<Inspection> _inspectionRepository = new DBRepository<Inspection>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<DefaultMailContent> _defaultMailContentRepository = new DBRepository<DefaultMailContent>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -941,6 +963,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 try
                 {
                     var inspectionHistories = await _inspectionHistoryRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
+                    var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => model.Inspection_Ids.Contains(x.Inspection_Id));
 
                     var tempPath = CommonHelper.GetTempFolderPath();
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
@@ -974,6 +997,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                                             .Where(x => x.Inspection_Id == inspection_id)
                                                             .OrderByDescending(x => x.Id)
                                                             .FirstOrDefault();
+                        var currentInspectionChecklists = inspectionChecklists.Where(x => x.Inspection_Id == inspection_id);
+
+                        var singleInspectionChecklistName = string.Empty;
+                        if (currentInspectionChecklists != null && currentInspectionChecklists.Count() == 1)
+                        {
+                            var firstInspctionChecklist = currentInspectionChecklists.First();
+                            if (firstInspctionChecklist != null && !string.IsNullOrEmpty(firstInspctionChecklist.Name))
+                            {
+                                singleInspectionChecklistName = firstInspctionChecklist.Name + ".pdf";
+                            }
+                        }
+
                         if (inspectionHistory != null)
                         {
                             string docSharePointId = inspectionHistory.SharePointId;
@@ -987,7 +1022,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                     if (!string.IsNullOrEmpty(filePath) && System.IO.File.Exists(filePath))
                                     {
-                                        string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                        string destFileName = !string.IsNullOrEmpty(singleInspectionChecklistName) ? singleInspectionChecklistName : Path.GetFileName(filePath);
+                                        string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(filePath);
+
+                                        string destFilePath = Path.Combine(filesLocation, destFileName);
                                         if (System.IO.File.Exists(destFilePath))
                                         {
                                             System.IO.File.Delete(destFilePath);
@@ -998,6 +1036,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                             Directory.CreateDirectory(destDirectory);
                                         }
                                         System.IO.File.Copy(filePath, destFilePath);
+
+                                        if (System.IO.File.Exists(destFilePath))
+                                        {
+                                            filePath = destFilePath;
+                                        }
 
                                         pdfFilePaths.Add(filePath);
                                     }

@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderBuilding> _orderBuildingRepository;
         private readonly IDBRepository<Building> _buildingRepository;
         private readonly IDBRepository<Shipment> _shipmentRepository;
+        private readonly IDBRepository<ServiceContract> _serviceContractRepository;
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -99,6 +100,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Building> building,
             IDBRepository<Shipment> shipmentRepository,
             IDBRepository<PaymentMethod> paymentMethodRepository,
+            IDBRepository<ServiceContract> serviceContractRepository,
             IPdfMergerServices pdfMergerServices,
             IDocumentManagementServices documentManagementServices,
             IPricesCalculationServices pricesCalculationServices,
@@ -137,7 +139,7 @@ namespace Avalia.Urdal.API.Services
             _buildingRepository = building;
             _shipmentRepository = shipmentRepository;
             _paymentMethodRepository = paymentMethodRepository;
-
+            _serviceContractRepository = serviceContractRepository;
             _pricesCalculationServices = pricesCalculationServices;
 
             _mapper = mapper;
@@ -310,6 +312,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_attachmentFiles != null && _attachmentFiles.Any())
             {
+                _attachmentFiles = _attachmentFiles.Where(x => x.StorageType != 3).ToList();
                 foreach (var item in _attachmentFiles)
                 {
                     if (!string.IsNullOrEmpty(item.FileId))
@@ -358,7 +361,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     FileId = item.FilePath,
                     FileName = item.FileName,
-                    Position = item.Position ?? 0
+                    Position = item.Position ?? 0,
+                    StorageType = item.Storage_Types,
+                    Source = item.Storage_Types == 3 ? "image" : "document"
                 });
             }
             return invoiceAttachments;
@@ -377,7 +382,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         FileId = item.FilePath,
                         FileName = item.FileName,
-                        Position = (int)item.Position
+                        Position = (int)item.Position,
+                        StorageType = item.Storage_Types,
+                        Source = item.Storage_Types == 3 ? "image" : "document"
                     });
                 }
             }
@@ -596,6 +603,17 @@ namespace Avalia.Urdal.API.Services
                             creationModel.ProjectAddressObjData.City,
                             creationModel.ProjectAddressObjData.PostCode
                         };
+
+                        if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URD_KLIMA) {
+                            var citAndZipProps = new List<string>() { creationModel.ProjectAddressObjData.PostCode, creationModel.ProjectAddressObjData.City };
+                            var zipAndCityConcated = string.Join(" ", citAndZipProps.Where(x => !string.IsNullOrEmpty(x)));
+                                                  
+                            addressItems = new List<string>() {
+                                 creationModel.ProjectAddressObjData.Address1,
+                                 creationModel.ProjectAddressObjData.Address2,
+                                  zipAndCityConcated
+                            };
+                        }
                         creationModel.ProjectAddressString = string.Join(", ", addressItems.Where(x => !string.IsNullOrEmpty(x)));
                     }
                 }
@@ -645,13 +663,30 @@ namespace Avalia.Urdal.API.Services
                     string shipment = string.Empty;
                     if (orderObj.ShipmentId != null)
                     {
-                        var shipmentObj = await _shipmentRepository.GetById((int)orderObj.ShipmentId);
+                        var shipmentObj = await _shipmentRepository.GetById(orderObj.ShipmentId ?? 0);
                         if (shipmentObj != null)
                         {
                             shipment = shipmentObj.Name;
                         }
                     }
                     creationModel.Order_Shipment = shipment;
+
+                    string serviceContractNameWithNumber = string.Empty;
+                    if (orderObj.ServiceContractId != null)
+                    {
+                        var serviceContractObj = await _serviceContractRepository.GetById(orderObj.ServiceContractId ?? 0);
+                        if (serviceContractObj != null)
+                        {
+
+                            var serviceContractNameProps = new List<string> { 
+                                (serviceContractObj.Number != null && serviceContractObj.Number > 0 ? serviceContractObj.Number.ToString() : string.Empty),
+                                serviceContractObj.Name 
+                            };
+                            serviceContractNameWithNumber = String.Join(" - ", serviceContractNameProps.Where(x => !string.IsNullOrEmpty(x)));
+                        }
+                    }
+                    creationModel.Order_ServiceContract_NameWithNumber = serviceContractNameWithNumber;
+
 
                     if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
                     else creationModel.ProjectNameNumber += creationModel.Order_Name;
@@ -1358,6 +1393,7 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{lang_powermecfootersubtext}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.powermecfootersubtext != null) ? invoicePdfFooterTranslations.powermecfootersubtext : "Please visit our website www.powermec.no, for our General purchasing conditions.");
             footerText = footerText.Replace("{{lang_orgnumbershort}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.orgnumbershort != null) ? invoicePdfFooterTranslations.orgnumbershort : "Org.nr");
             footerText = footerText.Replace("{{lang_mvano}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.vatnr != null) ? invoicePdfFooterTranslations.vatnr : "VAT-No");
+            footerText = footerText.Replace("{{lang_mvano2}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.vatnr2 != null) ? invoicePdfFooterTranslations.vatnr2 : "VAT-No");
 
             return footerText;
         }
@@ -1486,6 +1522,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "powermecfootersubtext" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "orgnumbershort" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "vatnr" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "vatnr2" });
 
             return GetTranslationExpandoResult(locale, allTranslations, translations);
         }
@@ -1809,6 +1846,10 @@ namespace Avalia.Urdal.API.Services
                     .word-wrapper div {
                       width: auto !important;
                     }
+                    .keep-content-together {
+                      page-break-inside: avoid;
+                      break-inside: avoid;
+                    }
                     </style>
                   </head>
                   <body>
@@ -1952,7 +1993,7 @@ namespace Avalia.Urdal.API.Services
                         </table>
                       </div>
                       <div class='col-xs-6'></div>
-                      <div class='col-xs-6'>
+                      <div class='col-xs-6 keep-content-together'>
                       <table style='width: 75%' class='pull-right'>
                       <tbody class='bordertop bottom_border'>
                         <tr>
@@ -2162,6 +2203,10 @@ namespace Avalia.Urdal.API.Services
                     .word-wrapper div {
                       width: auto !important;
                     }
+                    .keep-content-together {
+                      page-break-inside: avoid;
+                      break-inside: avoid;
+                    }
                     </style>
                   </head>
                   <body>
@@ -2311,7 +2356,7 @@ namespace Avalia.Urdal.API.Services
                         </table>
                       </div>
                       <div class='col-xs-6'></div>
-                      <div class='col-xs-6'>
+                      <div class='col-xs-6 keep-content-together'>
                       <table style='width: 75%' class='pull-right'>
                       <tbody class='bordertop bottom_border'>
                         <tr>
@@ -2564,6 +2609,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -2695,7 +2744,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -2958,6 +3007,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3114,7 +3167,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -3386,6 +3439,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3497,7 +3554,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -3769,6 +3826,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -3885,7 +3946,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -4149,6 +4210,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -4273,7 +4338,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -4536,6 +4601,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -4663,7 +4732,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -4913,6 +4982,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -5029,7 +5102,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -5273,6 +5346,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                         </head>
                         <body>
@@ -5421,7 +5498,7 @@ namespace Avalia.Urdal.API.Services
                                     " + getContent + @"
                                 </tbody>
                             </table>
-                            <div class='row m-0 custom_margin_top'>
+                            <div class='row m-0 custom_margin_top keep-content-together'>
                                 <div class='col-xs-6' id='bottom_left_sum_section'>
                                 <table style='width: 100%'>
                                     <tbody class='bordertop'>
@@ -5681,6 +5758,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                         </head>
                         <body>
@@ -5829,7 +5910,7 @@ namespace Avalia.Urdal.API.Services
                                     " + getContent + @"
                                 </tbody>
                             </table>
-                            <div class='row m-0 custom_margin_top'>
+                            <div class='row m-0 custom_margin_top keep-content-together'>
                                 <div class='col-xs-6' id='bottom_left_sum_section'>
                                 <table style='width: 100%'>
                                     <tbody class='bordertop'>
@@ -6108,6 +6189,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -6239,7 +6324,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -6504,6 +6589,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -6664,7 +6753,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -6770,7 +6859,12 @@ namespace Avalia.Urdal.API.Services
                     getContent += "</tr>";
                     if (!string.IsNullOrEmpty(item.Comments))
                     {
-                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='{headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
+                        getContent += $"<tr>" +
+                                $"<td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td>" +
+                            $"</tr>" +
+                            $"<tr>" +
+                                $"<td style='border-top:none;'></td><td colspan='{headers.Count - 1}' style='border-top:none;font-style: italic;'>{item.Comments}</td>" +
+                            $"</tr>";
                     }
                     // find mva-sats - if atleast one has 25% then 25% or 0%
                     if (invoiceItems.Any(x => x.Vat >= 25))
@@ -6924,6 +7018,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -6961,41 +7059,33 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold" + (payload.IsReminderInvoice ? " set_width_50_percent" : "") + @"'>" + (isCreditNote ? translation.creditNote : translation.invoice_num) + @"</td>
                                     <td class='text-right'>" + (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
-                                  <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
-                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + reminderDate + @"</td>
-                                  </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.dueDate + @"</td>
-                                    <td class='text-right'>" + (payload.IsReminderInvoice ? reminderDueDate : dueDate) + @"</td>
+                                    <td class='fw-bold'>" + (payload.IsReminderInvoice ? TranslationHelper.GetTextByTranslationKey("message.invoice.reminderDate", locale, allTranslations) : translation.invoiced_date) + @"</td>
+                                    <td class='text-right'>" + invoiceDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.order.customer", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + payload.CustomerObjData.Name + @"</td>
+                                    <td class='text-right'>" + payload.OrderCustomerObjData.Name + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.offerReport.customerNumber", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + payload.CustomerObjData.Custom_Number + @"</td>
+                                    <td class='text-right'>" + payload.OrderCustomerObjData.Custom_Number + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoicePdf.bestiller", locale, allTranslations) + @"</td>
                                     <td class='text-right'>" + payload.Your_Reference + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.yourReference", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + payload.Your_Contact + @"</td>
+                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.reference", locale, allTranslations) + @"</td>
+                                    <td class='text-right'>" + payload.OrderObj.InvoiceReference + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.order.orderNumber", locale, allTranslations) + @"</td>
                                     <td class='text-right'>" + payload.Order_Number + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoice.ourReference", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + payload.OurReferenceName + @"<br></td>
-                                  </tr>
-                                  <tr>
-                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.facilities.address", locale, allTranslations) + @"</td>
-                                    <td class='text-right'>" + buildingsText + @"<br></td>
+                                    <td class='fw-bold'>" + TranslationHelper.GetTextByTranslationKey("message.invoicePdf.serviceContractNumber", locale, allTranslations) + @"</td>
+                                    <td class='text-right'>" + payload.Order_ServiceContract_NameWithNumber + @"<br></td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -7037,7 +7127,7 @@ namespace Avalia.Urdal.API.Services
                                     <tbody>
                                         <tr>
                                             <th width='40%' class='pl-2'>" + TranslationHelper.GetTextByTranslationKey("message.facilities.address", locale, allTranslations) + @":</th>
-                                            <td width='70%' class='text-right word-wrapper'>" + buildingsText + @"</td>
+                                            <td width='70%' class='text-right word-wrapper'>" + payload.ProjectAddressString + @"</td>
                                         </tr>
                                         <tr class='" + (systemInfo.HideEquipmentDetailsOnInvoice == true ? "hide-element" : "") + @"'>
                                             <th class='pl-2'>" + translation.machineName + @":</th>
@@ -7074,7 +7164,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                               <table class='table table-borderless table-sm'>
                                 <thead class='table-custom-grey1'>
@@ -7315,6 +7405,10 @@ namespace Avalia.Urdal.API.Services
                             .table-invoice-items tr td, .table-invoice-items tr th {{ font-size: 14px; }}
                             tbody tr td {{ text-align: justify;word-break: break-word;padding: 2px !important;}}
                             .table-invoice-items tbody tr td, .table-invoice-items tbody tr th, .table-invoice-items thead tr th {{ border: none; }}
+                            .keep-content-together {{
+                              page-break-inside: avoid;
+                              break-inside: avoid;
+                            }}
                           </style>
                         </head>
                         <body>
@@ -7491,7 +7585,7 @@ namespace Avalia.Urdal.API.Services
                               {getContent}
                             </tbody>
                           </table>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-8'>
                               {(string.IsNullOrEmpty(defaultText) ? "&nbsp;" : defaultText)}
                             </div>
@@ -7526,7 +7620,7 @@ namespace Avalia.Urdal.API.Services
                           <br />
                           <div class='col-xs-4'>
                           </div>
-                          <div class='col-xs-8 total-info'>
+                          <div class='col-xs-8 total-info keep-content-together'>
                             <div class='row'>
                               <div class='col-xs-6'>
                                 <b>{translation.kid}:</b>
@@ -7813,6 +7907,10 @@ namespace Avalia.Urdal.API.Services
                         .word-wrapper div {
                           width: auto !important;
                         }
+                        .keep-content-together {
+                          page-break-inside: avoid;
+                          break-inside: avoid;
+                        }
                         </style>
                       </head>
                       <body>
@@ -7896,7 +7994,7 @@ namespace Avalia.Urdal.API.Services
                               </table>
                             </div>
                           </div>
-                          <div class='row'>
+                          <div class='row keep-content-together'>
                             <div class='col-xs-6'>
                             </div>
                             <div class='col-xs-6'>

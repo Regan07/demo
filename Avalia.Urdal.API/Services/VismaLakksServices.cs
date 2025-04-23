@@ -266,7 +266,8 @@ namespace Avalia.Urdal.API.Services
                     lakksOrder.OrderDate = (DateTime)order.StartDate;
                 }
 
-                lakksOrder.YourReference = "12966";
+                lakksOrder.FactoringNo = "12966";
+                lakksOrder.YourReference = order.Your_Reference;
                 lakksOrder.RequisitionNo = order.Number?.ToString();
                 lakksOrder.OurReference = order.Name;
 

@@ -197,9 +197,13 @@ namespace Avalia.Urdal.API.Services
                         if (supplierInvoices != null && supplierInvoices.Count() > 0)
                         {
                             var supplierInvoice = supplierInvoices.FirstOrDefault(x => x.SupplierInvoiceId == list[i].Supplier_InvoiceId);
-                            if (supplierInvoice != null && !string.IsNullOrEmpty(supplierInvoice.InvoiceDate))
+                            if (supplierInvoice != null )
                             {
-                                list[i].DateUsed = CommonHelper.ParseStringToDate(supplierInvoice.InvoiceDate, "yyyy-MM-dd");
+                                list[i].FieldOfExpertiseId = supplierInvoice.FieldOfExpertiseId;
+                                if(!string.IsNullOrEmpty(supplierInvoice.InvoiceDate))
+                                {
+                                    list[i].DateUsed = CommonHelper.ParseStringToDate(supplierInvoice.InvoiceDate, "yyyy-MM-dd");
+                                }
                             }
                         }
                     }

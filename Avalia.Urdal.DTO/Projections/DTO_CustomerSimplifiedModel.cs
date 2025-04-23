@@ -36,6 +36,7 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_CustomerSimplifiedModelWithPhone : DTO_CustomerSimplifiedModel
     {
         public virtual string Phone { get; set; }
+        public virtual string Email { get; set; }
         public virtual string Phone_Dialcode { get; set; }
     }
 
@@ -74,5 +75,10 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? VismaBusiness_Associate_Id { get; set; }
+    }
+    public class DTO_CustomerSimplifiedModelWithShopifyId : DTO_CustomerSimplifiedModelWithPhone
+    {
+        public virtual int? Priority { get; set; }
+        public virtual long? ShopifyId { get; set; }
     }
 }

@@ -2,7 +2,7 @@ name: digitool_staging-ci-cd
 
 on:
   push:
-    branches: [ digitool_staging ]
+    branches: [ temp_staging_april ]
 
 jobs:
   build:

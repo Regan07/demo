@@ -214,6 +214,7 @@ namespace Avalia.Urdal.BLL.Models
         public static List<string> SuperAdmins = new List<string>() {
                                                             "ruban@processdrive.com",
                                                             "subash@processdrive.com",
+                                                            "sumaiya@processdrive.com",
                                                             "moses@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
@@ -350,6 +351,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int KID_16DIGIT_7CUSTOMERNR_8INVOICEDIGITS_CHECKDIGIT = 9;
         public const int KID_TEMPLATE_NOSO = 10;
         public const int KID_9DIGIT = 11;
+        public const int KID_14DIGIT_6CUSTOMERNR_7INVOICENUMBER_1CHECKDIGIT = 12;
 
         // background jobs
         public const string BG_JOB_STATUS_NEW = "new";
@@ -549,6 +551,7 @@ namespace Avalia.Urdal.BLL.Models
         public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
         public static string PRINT_ONLY_PACKAGE_FOR_PACKING = "PrintOnlyPackageForPacking";
         public static string SHOULD_STOP_COSTANDSALEPRICE_CALCULATION_FOR_OPENSTRUCTURE_PACKAGE = "ShouldStopCostAndSalePriceCalculationForOpenStructure";
+        public static string SENDNOTIFICATION_ABOUT_SALEORDER = "SendNotificationAboutSaleOrderPicking";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
 
         //Customer paymentmethod

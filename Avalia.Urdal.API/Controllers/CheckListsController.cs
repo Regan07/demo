@@ -27,6 +27,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using System.Web;
 using NuGet.Packaging.Signing;
+using Microsoft.SqlServer.Management.HadrModel;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -95,6 +96,16 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_On = DateTime.Now;
             obj.Updated_By = obj.Created_By;
             obj.Updated_On = DateTime.Now;
+
+            var defaultCheckpointValue = new MachineServiceCheckpointLabelModel() {
+                label0 = "0",
+                label1 = "1",
+                label2 = "2",
+                label3 = "3",
+                explaination = "NA: Ikke relevant, 0: OK, 1: Feil rettes, ingen etterkontroll, 2: Feil rettes, krever etterkontroll,3: Anbefalt bruksforbud, krever etterkontroll, -: Ikke aktuell" 
+            };
+            obj.CheckPointLabels = JsonConvert.SerializeObject(defaultCheckpointValue);
+
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
@@ -819,8 +830,11 @@ namespace Avalia.Urdal.API.Controllers
                 sortOrder = "DESC";
             }
 
+            int rowsPerPage = paginationRequest.rowsPerPage;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
             start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            length = rowsPerPage;
             DynamicParameters parameters = new DynamicParameters();
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {

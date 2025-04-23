@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactsRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.API.Services
 
             _orderRepository = new DBRepository<Order>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customerRepository = new DBRepository<Customer>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _contactsRepository = new DBRepository<Contact>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant); 
             _customerAddressRepository = new DBRepository<CustomerAddress>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderHistoryRepository = new DBRepository<OrderHistory>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _orderProductRepository = new DBRepository<OrderProduct>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -131,6 +133,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            CustomerAddress customerMainAddress = null;
             if (customerObj == null)
             {
                 //if customer obj is null, then create it
@@ -154,14 +157,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (customerObj.IsPrivateCustomer != null && (bool)customerObj.IsPrivateCustomer)
-                {
-                    customerObj.CustomerType = "private";
-                }
-                else
-                {
-                    customerObj.CustomerType = "company";
-                }
+                customerObj.CustomerType = customerObj.IsPrivateCustomer ==  true ? "private" : "company";
 
                 if (!string.IsNullOrEmpty(customerObj.OrganizationNumber) || (!string.IsNullOrEmpty(customerObj.Name) && customerObj.Name.ToLower().EndsWith(" as")))
                 {
@@ -185,12 +181,83 @@ namespace Avalia.Urdal.API.Services
                 customerObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(tenantDomain, _enabledIntegrations, allCustomers);
 
                 customerObj = await _customerRepository.Add(customerObj);
-                await createMainAddressAndFacilityAddress(customerObj);
+                customerMainAddress = await createMainAddressAndFacilityAddress(customerObj);
+            } 
+            else
+            {
+                var customerFromAirParser = model.Customer;
+
+                customerObj.Name = customerFromAirParser.Name;
+                customerObj.Email = customerFromAirParser.Email;
+                customerObj.Phone = customerFromAirParser.Phone;
+                customerObj.Phone_Dialcode = customerFromAirParser.Phone_Dialcode;
+                customerObj.Website = customerFromAirParser.Website;
+                
+                customerObj.Address = customerFromAirParser.Address;
+                customerObj.PostCode = customerFromAirParser.PostCode;
+                customerObj.City = customerFromAirParser.City;
+                customerObj.Country = customerFromAirParser.Country;
+
+                customerObj = await _customerRepository.Update(customerObj);
+
+                if (!string.IsNullOrEmpty(customerObj.Address))
+                {
+                    var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                    if  (customerAddresses != null && customerAddresses.Any())
+                    {
+                        customerMainAddress = customerAddresses.FirstOrDefault(x => !string.IsNullOrEmpty(x.Address1) && x.Address1 == customerObj.Address);
+                    }
+
+                    if (customerMainAddress == null)
+                    {
+                        customerMainAddress = await createMainAddressAndFacilityAddress(customerObj);
+                    }
+                }
+            }
+
+            
+
+            Contact contactObj = null;
+            //create contact
+            if(customerObj != null && customerObj.Id > 0 && model.Contact != null && !string.IsNullOrEmpty(model.Contact.FirstName))
+            {
+                contactObj = await _contactsRepository.GetSingle(x => x.Customer_Id == customerObj.Id
+                                                                        && !string.IsNullOrEmpty(x.FirstName) 
+                                                                        && x.FirstName.ToLower().Trim() == model.Contact.FirstName.ToLower().Trim());
+                if(contactObj == null)
+                {
+                    contactObj = model.Contact;
+                    contactObj.Id = 0;
+                    contactObj.Customer_Id = customerObj.Id;
+                    contactObj = await _contactsRepository.Add(contactObj);
+                } 
+                else
+                {
+                    var contactFromAirParser = model.Contact;
+
+                    contactObj.FirstName = contactFromAirParser.FirstName;
+                    contactObj.LastName = contactFromAirParser.LastName;
+                    contactObj.Email = contactFromAirParser.Email;
+                    contactObj.MobilePhone = contactFromAirParser.MobilePhone;
+
+                    contactObj = await _contactsRepository.Update(contactObj);
+                }
             }
 
             //create order
             Order order = model.Order;
             order.CustomerId = customerObj.Id;
+            
+            if (customerMainAddress != null)
+            {
+                order.DeliveryAddress = customerMainAddress.Id;
+            }
+
+            if (contactObj != null)
+            {
+                order.Contact_Id = contactObj.Id;
+            }
+
             order.CustomerEmail = customerObj.Email;
             order.CustomerPhone = customerObj.Phone;
             order.Created_By = -1;
@@ -271,7 +338,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async Task createMainAddressAndFacilityAddress(Customer customer)
+        private async Task<CustomerAddress> createMainAddressAndFacilityAddress(Customer customer)
         {
             if (!string.IsNullOrEmpty(customer.Address))
             {
@@ -286,8 +353,12 @@ namespace Avalia.Urdal.API.Services
                 customerAddress.Customer_Id = customer.Id;
                 customerAddress.UniMicro_Id = customer.UniMicro_Id;
                 customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
-                await _customerAddressRepository.Add(customerAddress);
+                customerAddress = await _customerAddressRepository.Add(customerAddress);
+
+                return customerAddress;
             }
+
+            return null;
         }
 
     }

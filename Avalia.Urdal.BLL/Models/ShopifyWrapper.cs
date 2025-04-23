@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -96,10 +97,35 @@ namespace Avalia.Urdal.BLL.Models
     {
         public List<ShopifyCompanyEdge> edges { get; set; }
     }
-
+    public class ShopifyCompanyLocations
+    {
+        public ShopifyCompanies companyLocations { get; set; }
+    }
     public class ShopifyCompanyEdge
     {
         public ShopifyCompany node { get; set; }
+    }
+
+    public class ShopifyCompanyContactRole
+    {
+        public ShopifyCompanyContactRoleModel company { get; set; }
+    }
+
+    public class ShopifyCompanyContactRoleModel
+    {
+        public string id { get; set; }
+        public ShopifyCompanyContactRoleNode contactRoles { get; set; }
+    }
+
+    public class ShopifyCompanyContactRoleNode
+    {
+        public List<ShopifyRoleNode> nodes { get; set; }
+    }
+
+    public class ShopifyRoleNode
+    {
+        public string id { get; set; }
+        public string name { get; set; }
     }
 
     public class ShopifyLocations
@@ -295,6 +321,23 @@ namespace Avalia.Urdal.BLL.Models
     public class ShopifyVariant
     {
         public string id { get; set; }
+    }
+
+    public class ContactDuplicateEmail
+    {
+        public int ContactId { get; set; }
+        public bool HasDuplicate { get; set; }
+        public ContactSimplifiedModel ExistingContact { get; set; }
+    }
+
+    public class ContactSimplifiedModel
+    {
+        public int Id { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public string Email { get; set; }
+        public string Customer_Id { get; set; }
+        public string CustomerName { get; set; }
     }
 
 }

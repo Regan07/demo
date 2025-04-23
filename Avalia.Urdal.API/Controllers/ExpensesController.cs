@@ -257,9 +257,18 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@projectId", paginationRequest.ProjectId);
             parameters.Add("@orderId", paginationRequest.OrderId);
 
+            var paymentTypeIds = string.Empty;
+            if (paginationRequest.PaymentTypeIds != null && paginationRequest.PaymentTypeIds.Any())
+            {
+                paymentTypeIds = JsonConvert.SerializeObject(paginationRequest.PaymentTypeIds);
+            }
+            parameters.Add("@paymentTypeIds", paymentTypeIds);
+
+            var bookedStatus = paginationRequest.BookedStatus == null ? 0 : paginationRequest.BookedStatus;
+            parameters.Add("@bookedStatus", bookedStatus);
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateExpenses(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
             return orderPaginationResult;
         }
 

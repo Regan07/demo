@@ -408,7 +408,7 @@ namespace Avalia.Urdal.API.Services
             // _logger.LogInfo("Before calculating on_order" + DateTime.Now.ToString());
 
             //calculate on_order with all ordered or partially received items
-            if (allOrderItems != null && allOrderItems.Count() > 0)
+            if (allOrderItems != null && allOrderItems.Any())
             {
                 var allProductSuppliers = await _productSupplierManipulations.GetAllWithProjection<DTO_ProductSupplierSimplifiedModel>();
                 var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
@@ -430,6 +430,7 @@ namespace Avalia.Urdal.API.Services
                                 product.ProductId = productObj.Id;
                                 product.ProductNumber = productObj.ProductNumber;
                                 product.Description = productObj.Description;
+                                product.SaleUnitName = productObj.SaleUnitName;
 
                                 var productSuppliers = allProductSuppliers.Where(x => x.ProductId == productObj.Id);
                                 if (productSuppliers != null && productSuppliers.Count() > 0)
@@ -3191,6 +3192,62 @@ namespace Avalia.Urdal.API.Services
             return getProductWithMinStock.Where(x => x.SupplierId > 0).OrderBy(x => x.SupplierId).ThenBy(x => x.Product.Number).ThenBy(x => x.SaleOrderNumber).ToList();
         }
 
+        public async Task<List<StockWrapper>> GetStockDataForProducts(StockListFilter paginationRequest)
+        {
+            var productIdsList = paginationRequest.ProductIds;
+            if (productIdsList != null && productIdsList.Any())
+            {
+                List<int> listOfWarehouseIds = new List<int>();
+                List<int> listOfLocationIds = new List<int>();
+                if (paginationRequest.Warehouse > 0)
+                {
+                    listOfWarehouseIds = new List<int>() { (int)paginationRequest.Warehouse };
+
+                    paginationRequest.WarehouseIds = listOfWarehouseIds;
+                }
+                else
+                {
+                    var myWarehouses = await _warehouseServices.GetMyWarehouses();
+                    if (myWarehouses != null && myWarehouses.Count() > 0)
+                    {
+                        paginationRequest.WarehouseIds = myWarehouses.Select(x => x.Id).ToList();
+                    }
+                }
+                paginationRequest.LocationIds = listOfLocationIds;
+
+                string warehouseIds = string.Empty;
+                string locationIds = string.Empty;
+                if (listOfWarehouseIds != null && listOfWarehouseIds.Count > 0)
+                {
+                    warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
+                }
+                string productIds = string.Empty;
+                if (productIdsList != null && productIdsList.Count > 0)
+                {
+                    productIds = JsonConvert.SerializeObject(productIdsList);
+                }
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@searchterm", string.Empty);
+                parameters.Add("@warehouseIds", warehouseIds);
+                parameters.Add("@locationIds", locationIds);
+                parameters.Add("@offset", 0);
+                parameters.Add("@limit", Int32.MaxValue);
+                parameters.Add("@productIds", productIds);
+                parameters.Add("@sortcolumn", "productnumber");
+                parameters.Add("@sortOrder", "ASC");
+                parameters.Add("@exclusiveSearch", true);
+                parameters.Add("@groupId", 0);
+                parameters.Add("@supplierId", 0);
+
+                var stocksResponse = await _dBProcedureRepository.GetStocksPagination(parameters);
+                var stocks = stocksResponse.ToList();
+                var stockRecords = await GetStockIndex(paginationRequest, stocks);
+                var productList = stockRecords.Where(x => productIdsList.Contains(x.ProductId)).ToList();
+                return productList;
+            }
+            return new List<StockWrapper>();
+        }
+
         private PackageProductWithSupplierName suggestMaterialForBackOrder(
             Product productModel,
             DTO_OrderOverviewSimplifiedModelWithBackOrderModel materialProduct,
@@ -3720,6 +3777,11 @@ namespace Avalia.Urdal.API.Services
                 await _syncForIntegrations.OnStock_Update(productObj.Id, 0, whsIdToSyncWithOc);
             }
 
+            if (stockObj != null)
+            {
+                await _syncForIntegrations.OnStock_Update(productObj.Id, 0, 0);
+            }
+
             await AddAdjustReturnHistory(order, item, allProducts);
         }
 
@@ -3775,6 +3837,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
                 }
+
+                if (stockObj != null)
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
+                }
             }
         }
 
@@ -3817,8 +3884,7 @@ namespace Avalia.Urdal.API.Services
                     stockObj.OnStock = stockObj.OnStock + warehouseReceivedOrder.ReceivedQty;
                     await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
                 }
-                await AddSupplierTransferHistory(orderId, productId, warehouseReceivedOrder,
-                    allProducts, null, false, fromLocationId);
+                await AddSupplierTransferHistory(orderId, productId, warehouseReceivedOrder, allProducts, null, false, fromLocationId);
                 await trackProductStock(order, warehouseReceivedOrder, allProducts, allCustomers, allCurrencies, false, fromLocationId);
 
                 if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
@@ -3829,6 +3895,11 @@ namespace Avalia.Urdal.API.Services
                 if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
                 {
                     await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
+                }
+
+                if (stockObj != null)
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, 0, 0);
                 }
             }
         }
@@ -3849,11 +3920,24 @@ namespace Avalia.Urdal.API.Services
                 stock.Qty = warehouseReceivedOrder.ReceivedQty;
 
                 stock.Date = DateTime.Now;
-                stock.ReceivedDate = warehouseReceivedOrder.ReceivedOn;
-                if (stock.ReceivedDate == null)
+
+                if (fromSupplier)
+                {
+                    stock.ReceivedDate = warehouseReceivedOrder.ReceivedOn;
+                    if (stock.ReceivedDate == null)
+                    {
+                        stock.ReceivedDate = DateTime.Now;
+                    }
+                } else
                 {
                     stock.ReceivedDate = DateTime.Now;
                 }
+
+                if (stock.ReceivedDate != null && stock.ReceivedDate.Value.TimeOfDay == TimeSpan.Zero)
+                {
+                    stock.ReceivedDate = stock.ReceivedDate.Value.Date.Add(stock.Date.TimeOfDay);
+                }
+
                 stock.Type = Constants.WAREHOUSE;
 
                 stock.OrderItemId = warehouseReceivedOrder.OrderItemId;
@@ -3998,6 +4082,10 @@ namespace Avalia.Urdal.API.Services
                 } else
                 {
                     stock.ReceivedDate = DateTime.Now;
+                }
+                if (stock.ReceivedDate != null && stock.ReceivedDate.Value.TimeOfDay == TimeSpan.Zero)
+                {
+                    stock.ReceivedDate = stock.ReceivedDate.Value.Date.Add(stock.Date.TimeOfDay);
                 }
                 stock.Type = Constants.WAREHOUSE;
                 stock.OrderItemId = item.Id;
@@ -4208,7 +4296,7 @@ namespace Avalia.Urdal.API.Services
                                     LEFT JOIN Product PR ON PR.Id = SSP.ProductId
                                     LEFT JOIN ProductGroup PG ON PG.Id = PR.Group_Id
                                     LEFT JOIN CTE_ProductSupplier PS ON PR.Id = PS.ProductId
-                                    LEFT JOIN Customer ON Customer.Id = PS.Id
+                                    LEFT JOIN Customer ON Customer.Id = PS.SupplierId
                                     LEFT JOIN (
                                         SELECT StockSnapshotId, COALESCE(SUM(Qty * CostPrice) / NULLIF(SUM(Qty), 0), 0) AS UpdatedQuantityValue
                                         FROM StockSnapshotPrice 

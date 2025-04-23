@@ -5,7 +5,8 @@
     @search varchar(255),  
     @sortcolumn varchar(50),  
     @order int,
-	@syncStatus varchar(20)
+	@syncStatus varchar(20),
+	@ids varchar(max)
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -14,21 +15,34 @@ BEGIN
 	WITH Records AS
     (SELECT  
         [Contact].*,
+		CONCAT([Contact].FirstName, ' ', [Contact].LastName) As Contact_Full_Name,
 		[Customer].Name AS Customer_Name,
-		count([Contact].Id) over() as Total
+		[Customer].Custom_Number AS Custom_Number,
+		CASE 
+			WHEN [Contact].ShopifyId IS NOT NULL AND [Contact].ShopifyCompanyContactId IS NOT NULL 
+			THEN [Customer].Name 
+			ELSE NULL 
+		END AS ShopifyCustomerName
         FROM [Contact]  
 		LEFT JOIN [Customer] On [Customer].Id = [Contact].Customer_Id)
 	
-	SELECT *  From Records WHERE
+	
+	SELECT 
+		*,
+		count(Records.Id) over() as Total
+		From Records WHERE
 		( 
-			FirstName LIKE '%'+@search+'%'  
+			Contact_Full_Name LIKE '%'+@search+'%'  
+			OR FirstName LIKE '%'+@search+'%'  
 			OR LastName LIKE '%'+@search+'%'  
 			OR Title LIKE '%'+@search+'%'  
 			OR Email LIKE '%'+@search+'%'  
 			OR MobilePhone LIKE '%'+@search+'%'  
 			OR Email LIKE '%'+@search+'%'  
 			OR Customer_Name LIKE '%'+@search+'%'
+			OR ShopifyCustomerName LIKE '%'+@search+'%'
 		)
+		AND (@ids = '' OR (Records.Id IN (SELECT value FROM OPENJSON(@ids))))
 		AND (@syncStatus = '' 
 				OR (@syncStatus = 'no_state' AND (Records.SyncStatus is null  or Records.SyncStatus = ''))
 				OR (@syncStatus = 'approved' AND @syncStatus = Records.SyncStatus)
@@ -49,7 +63,11 @@ BEGIN
 		CASE WHEN @sortcolumn = 'email' AND @order = 0 THEN Email END ASC,  
 		CASE WHEN @sortcolumn = 'email' AND @order = 1 THEN Email END DESC,
 		CASE WHEN @sortcolumn = 'customer_name' AND @order = 0 THEN Customer_Name END ASC,  
-		CASE WHEN @sortcolumn = 'customer_name' AND @order = 1 THEN Customer_Name END DESC
+		CASE WHEN @sortcolumn = 'customer_name' AND @order = 1 THEN Customer_Name END DESC,
+		CASE WHEN @sortcolumn = 'shopifycustomername' AND @order = 0 THEN ShopifyCustomerName END ASC,  
+		CASE WHEN @sortcolumn = 'shopifycustomername' AND @order = 1 THEN ShopifyCustomerName END DESC
 		offset @offset rows  
 		FETCH NEXT @limit rows only
+
+		EXEC sp_recompile P_PaginateContacts
 END
