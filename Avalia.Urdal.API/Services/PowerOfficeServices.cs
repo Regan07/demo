@@ -238,6 +238,21 @@ namespace Avalia.Urdal.API.Services
             return await createOrUpdateProject(order);
         }
 
+        public async Task DeleteProject(Order order)
+        {
+            var api = await Authenticate();
+
+            long projectPoId = CommonHelper.ParseStringToLong(order.PowerOfficeId ?? string.Empty);
+            if (projectPoId != 0)
+            {
+                var newProject = api.Project.Get(projectPoId);
+                if (newProject != null)
+                {
+                    await api.Project.DeleteAsync(newProject);
+                }
+            }
+        }
+
         public async Task<string> CreateOrUpdateContactPerson(Contact contact)
         {
             var result = await createOrUpdateContactPerson(contact);
@@ -533,6 +548,7 @@ namespace Avalia.Urdal.API.Services
                         var customerObj = api.Customer.Get(poId);
                         if (customerObj != null)
                         {
+
                             //then this customer
                             isCustomer = true;
                             customerObj = await mapCustomer(customer, customerObj);
