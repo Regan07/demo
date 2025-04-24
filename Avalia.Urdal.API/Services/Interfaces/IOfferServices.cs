@@ -8,6 +8,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOfferServices
     {
+
+        Task<string> GetOfferMailBody(int number, int customerId, OfferOpenApiLink offerOpenApiLink, bool forApproval, bool fromOrder);
         Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect);
         Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect);
         Task CopyOffers(CopyOfferModel model);
