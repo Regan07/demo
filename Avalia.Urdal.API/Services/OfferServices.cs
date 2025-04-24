@@ -20,6 +20,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using Spire.Doc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -67,7 +68,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypeRepository;
+        private readonly IDBRepository<DefaultMailContent> _defaultMailContentRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IChecklistServices _checklistServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -77,6 +81,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IWarehouseServices _warehouseServices;
         private readonly IConfiguration _configuration;
         private readonly IOrderServices _orderServices;
@@ -108,7 +113,8 @@ namespace Avalia.Urdal.API.Services
 
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<OfferType> offerTypeRepository,
-            
+            IDBRepository<CommonSetting> commonSettingRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<CostAccount> costAccountsRepository,
             IDBRepository<Product> productsRepository,
@@ -137,6 +143,7 @@ namespace Avalia.Urdal.API.Services
             IOrderServices orderServices,
             IDBRepository<OfferHistory> offerHistoryRepo,
             IDBRepository<TextTemplate> textTemplateRepository,
+            IDBRepository<DefaultMailContent> defaultMailContentRepository,
             IModuleFolderServices sharePointFolderServices)
         {
             _mapper = mapper;
@@ -160,6 +167,8 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = ordersRepository;
             _orderProductsRepository = orderProductsRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _commonSettingRepository = commonSettingRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _orderCategoryRepository = orderCategoryRepository;
 
             _orderTypeRepository = orderTypeRepository;
@@ -199,10 +208,86 @@ namespace Avalia.Urdal.API.Services
             _azureBlobServices = azureBlobServices;
             _checklistServices = checklistServices;
             _orderServices = orderServices;
+            _hostingEnvironment = hostingEnvironment;
             _offerHistoryRepo = offerHistoryRepo;
+            _defaultMailContentRepository = defaultMailContentRepository;
             userId = _authServices.GetUserId();
             _textTemplateRepository = textTemplateRepository;
             _sharePointFolderServices = sharePointFolderServices;
+        }
+
+        public async Task<string> GetOfferMailBody (int number, int customerId, OfferOpenApiLink offerOpenApiLink, bool forApproval, bool fromOrder)
+        {
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null)
+            {
+                systemConfig = new SystemConfiguration();
+            }
+
+            string linkAsStr = JsonConvert.SerializeObject(offerOpenApiLink);
+            string linkAsBase64Str = CommonHelper.Base64Encode(linkAsStr);
+
+            //generate the pdf
+            string offerNumber = string.Empty;
+            if (number > 0)
+            {
+                offerNumber = number.ToString();
+            }
+
+            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
+            if (commonSetting == null)
+            {
+                commonSetting = new CommonSetting();
+            }
+
+            string customerName = string.Empty;
+            var customerObj = await _customersRepository.GetById(customerId);
+            if (customerObj != null)
+            {
+                customerName = customerObj.Name;
+            }
+
+            string webUrl = _configuration["WebUrl"];
+            string templateFileName = "OfferMailBody.txt";
+            if (systemConfig != null && systemConfig.Offer_Acceptance_Template_File_Id == 2)
+            {
+                templateFileName = "OfferMailBody_V2.txt";
+            }
+
+            var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", templateFileName);
+
+            var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
+            bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
+            
+            string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
+            bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
+            bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
+
+            var statusActionLink = webUrl + "offermail_status?state={0}&" + $"token={linkAsBase64Str}";
+            if (fromOrder) statusActionLink += "&type=order";
+
+            bodyContent = bodyContent.Replace("{accept_link}", String.Format(statusActionLink, "accepted"));
+            bodyContent = bodyContent.Replace("{decline_link}", String.Format(statusActionLink, "declined"));
+            bodyContent = bodyContent.Replace("{contact_me_link}", String.Format(statusActionLink, "contact_me"));
+
+            if (forApproval)
+            {
+                bodyContent = bodyContent.Replace("{approval_btn_visibility}", "block");
+            }
+            else
+            {
+                bodyContent = bodyContent.Replace("{approval_btn_visibility}", "none");
+            }
+
+            var standardFooterObj = await _defaultMailContentRepository.GetSingle(x => x.Action == "standard_footer");
+            var standardFooter = "";
+            if (standardFooterObj != null)
+            {
+                standardFooter = standardFooterObj.Content;
+            }
+            bodyContent = bodyContent.Replace("{standard_footer}", standardFooter);
+
+            return bodyContent;
         }
 
         public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect)
