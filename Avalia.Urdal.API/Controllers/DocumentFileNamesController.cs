@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -16,9 +18,13 @@ namespace Avalia.Urdal.API.Controllers
     public class DocumentFileNamesController : ControllerBase
     {
         private readonly IDBRepository<DocumentFileName> _dbRepository;
-        public DocumentFileNamesController(IDBRepository<DocumentFileName> dbRepository)
+        private readonly IAuthServices _authServices;
+
+        public DocumentFileNamesController(IDBRepository<DocumentFileName> dbRepository,
+            IAuthServices authServices)
         {
             _dbRepository = dbRepository;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -38,6 +44,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var newValue = documentNames[item.DocumentKey];
                     item.DocumentName = newValue;
+                    item.UpdatedOn = DateTime.Now;
+                    item.UpdatedBy = _authServices.GetUserId();
                     await _dbRepository.Update(item);
                 }
             }
