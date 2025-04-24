@@ -225,6 +225,7 @@ namespace Avalia.Urdal.API.Services
             order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
             order.Name = offerObj.Name;
             order.CustomerId = offerObj.Customer_Id ?? 0;
+            order.DepartmentId = offerObj.DepartmentId;
 
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
@@ -330,7 +331,7 @@ namespace Avalia.Urdal.API.Services
                 var projectLeadObj = await _userRepository.GetSingle(x => x.Id == order.ProjectLead_Id);
                 if (projectLeadObj != null)
                 {
-                    order.DepartmentId = projectLeadObj.Employee_DepartmentId;
+                    if (offerObj.DepartmentId == null) order.DepartmentId = projectLeadObj.Employee_DepartmentId;
                     order.PowerOfficeDepartmentCodeId = projectLeadObj.PowerOfficeDepartmentCodeId;
                 }
             }
