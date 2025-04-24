@@ -319,12 +319,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
+        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters, bool forReports = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
-                var results = await _con.QueryAsync<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
+                await _con.OpenAsync();
+                string procedureName = "P_PaginateCustomers";
+                if (forReports) procedureName = "P_PaginateCustomersForReport";
+
+                var results = await _con.QueryAsync<CustomerPaginationModel>(procedureName, parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
             }
         }

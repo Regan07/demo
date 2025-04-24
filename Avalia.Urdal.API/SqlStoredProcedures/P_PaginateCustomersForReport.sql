@@ -1,0 +1,156 @@
+﻿CREATE OR ALTER  PROCEDURE [dbo].[P_PaginateCustomersForReport]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn NVARCHAR(MAX),  
+    @sortOrder NVARCHAR(MAX),
+    @customerTypes NVARCHAR(MAX),
+    @status int,
+    @customerpriority int,
+	@ids varchar(MAX),
+	@responsibleIds varchar(MAX),
+	@secondaryResponsibleIds varchar(MAX),
+	@nextVisitFrom datetime,
+	@nextVisitTill datetime,
+	@meetingstatusid int,
+	@meetingtypeid int,
+	@lastNoteAddedAtFrom datetime,
+	@lastNoteAddedAtTill datetime,
+	@zipfrom int,
+	@zipto int,
+	@havingWithPastIncompleteAppointment int,
+	@showRecordsByResponsibleFor int, -- 1-Primary or Secondary; 2-Primary; 3-Secondary
+	@showAvailable bit, -- Show available - consider primary responsible alone
+	@userId int,
+	@showOnlyAvailable bit,
+	@customerClub int,
+	@globalsearchcustomername bit
+AS  
+BEGIN  
+
+
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    DECLARE @SqlQuery NVARCHAR(MAX)
+    DECLARE @CommonSearchQuery NVARCHAR(MAX)
+	DECLARE @NextVisitFilterQuery NVARCHAR(MAX)
+
+    -- COMMON SEARCH QUERY
+    SET @CommonSearchQuery = '
+    WHERE 
+		(
+			@customerTypes = ''''
+			OR (
+				(3 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsCustomer = 1)
+				OR (2 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsSupplier = 1)
+				OR (1 IN (SELECT value FROM OPENJSON(@customerTypes)) AND Customer.IsPrivateCustomer = 1)
+			)
+		)
+        AND (@status = -1 OR (@status = 1 AND Customer.IsActive = 1) OR (@status = 0 AND Customer.IsActive = 0))
+		AND (@customerClub = -1 OR (@customerClub = 1 AND Customer.CustomerClub = 1) OR (@customerClub = 0 AND Customer.CustomerClub != 1))
+		AND (CustomerLastNote.CreatedOn >= @lastNoteAddedAtFrom OR @lastNoteAddedAtFrom IS NULL)
+		AND (CustomerLastNote.CreatedOn <= @lastNoteAddedAtTill OR @lastNoteAddedAtTill IS NULL)
+		AND ((@zipfrom = 0 AND @zipto = 0) OR 
+				(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer.PostCode as int) >= @zipfrom AND TRY_CAST(Customer.PostCode as int) <= @zipto) OR
+				(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer.PostCode as int) >= @zipfrom) OR
+				(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Customer.PostCode as int) <= @zipto))
+		AND 
+		(
+			(@showOnlyAvailable = 1 AND (Customer.ResponsibleId IS NULL OR Customer.ResponsibleId = 0))
+			OR
+			(@showOnlyAvailable = 0 AND
+				(
+					(
+						@showRecordsByResponsibleFor = 0
+						OR
+						(@showRecordsByResponsibleFor = 1 AND (Customer.ResponsibleId = @userId OR Customer.SecondaryResponsibleId = @userId))
+						OR
+						(@showRecordsByResponsibleFor = 2 AND Customer.ResponsibleId = @userId)
+						OR
+						(@showRecordsByResponsibleFor = 3 AND Customer.SecondaryResponsibleId = @userId)
+					)
+					OR 
+					(@showAvailable = 1 AND (Customer.ResponsibleId IS NULL OR Customer.ResponsibleId = 0))
+				)
+			)
+		)
+		AND (@responsibleIds = '''' OR (Customer.ResponsibleId IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- primary responsible filter
+		AND (@secondaryResponsibleIds = '''' OR (Customer.SecondaryResponsibleId IN (SELECT value FROM OPENJSON(@secondaryResponsibleIds)))) -- secondary responsible filter
+        AND (@customerpriority = 0 OR (@customerpriority = Customer.Priority))
+        AND (@meetingstatusid = 0 OR (@meetingstatusid = UpcomingAppointment.[Status]))
+        AND (@meetingtypeid = 0 OR (@meetingtypeid = UpcomingAppointment.Type))
+		AND (@havingWithPastIncompleteAppointment = 0 OR (UpcomingAppointment.Id is not null AND UpcomingAppointment.Id > 0))
+        AND (
+				(@globalsearchcustomername = 0 AND 
+					(Customer.Name LIKE ''%'' + @search + ''%''
+					   OR Customer.Email LIKE ''%'' + @search + ''%''
+					   OR Customer.Custom_Number LIKE ''%'' + @search + ''%''
+					   OR Customer.Phone LIKE ''%'' + @search + ''%''
+					   OR Customer.Website LIKE ''%'' + @search + ''%''
+					   OR Customer.PostCode LIKE ''%'' + @search + ''%''
+					   OR Customer.Address LIKE ''%'' + @search + ''%''
+					   OR Customer.City LIKE ''%'' + @search + ''%''
+					   OR Customer.Country LIKE ''%'' + @search + ''%''
+					   OR Customer.OrganizationNumber LIKE ''%'' + @search + ''%''
+					   OR Customer.Industry LIKE ''%'' + @search + ''%''
+					   OR U.Name LIKE ''%'' + @search + ''%''
+					   OR secondaryResponsible.Name LIKE ''%'' + @search + ''%''
+					   OR COALESCE(FORMAT(CustomerLastNote.CreatedOn, ''dd.MM.yyyy HH:mm:ss''), null) LIKE ''%'' + @search + ''%'')
+				) 
+			    OR
+			    (
+					@globalsearchcustomername = 1 
+					AND Customer.Name LIKE ''%'' + @search + ''%''
+				)
+		)
+    '
+	-- NEXT VISIT FILTER
+
+	
+	 SET @NextVisitFilterQuery = IIF (@nextVisitFrom is not null or @nextVisitTill is not null, ' 
+					   WHERE (NextVisitDate >= @nextVisitFrom OR @nextVisitFrom IS NULL)
+							AND (NextVisitDate <= @nextVisitTill OR @nextVisitTill IS NULL)
+							', '');
+							
+
+    -- QUERY TO RETURN RECORDS
+    SET @SqlQuery = '
+    SELECT 
+		CustomersWithRowNumbers_2.*
+        FROM  (SELECT *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM (
+        SELECT  Customer.*,
+		CustomerLastNote.CreatedOn As LastNoteAddedAt,
+        U.Name as ResponsibleName,
+        priority.Name as PriorityName,
+        secondaryResponsible.Name as SecondaryResponsibleName
+
+        FROM [dbo].[Customer] AS Customer
+
+		LEFT JOIN #NextAppointments as lad ON lad.CustomerId = Customer.Id
+        LEFT JOIN [dbo].[User] AS U ON Customer.ResponsibleId = U.Id
+		LEFT JOIN [dbo].[User] AS secondaryResponsible ON Customer.SecondaryResponsibleId = secondaryResponsible.Id
+		LEFT JOIN [dbo].CustomerPriority AS priority ON Customer.Priority = priority.Id
+		LEFT JOIN #UpcomingAppointments as UpcomingAppointment ON UpcomingAppointment.CustomerId = Customer.Id
+		LEFT JOIN (SELECT Note.CustomerId, MAX(Note.CreatedOn) AS CreatedOn FROM Note GROUP BY Note.CustomerId) AS CustomerLastNote ON Customer.Id = CustomerLastNote.CustomerId
+		        ' + @CommonSearchQuery + '
+           -- Add additional fields as needed
+    ) AS CustomersWithRowNumbers
+	'+ @NextVisitFilterQuery +') AS CustomersWithRowNumbers_2
+
+    WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+	ORDER BY RowNum
+    '
+
+    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @customerTypes NVARCHAR(MAX), @status INT, @responsibleIds varchar(MAX), 
+									@customerpriority INT, @nextVisitFrom datetime, @nextVisitTill datetime, @meetingstatusid int, @meetingtypeid int, @havingWithPastIncompleteAppointment int, 
+									@secondaryResponsibleIds varchar(MAX), @showRecordsByResponsibleFor int, @showAvailable bit, @userId int, @showOnlyAvailable bit, @customerClub int, @globalsearchcustomername int,
+									@lastNoteAddedAtFrom datetime, @lastNoteAddedAtTill datetime, @zipfrom int, @zipto int, @ids varchar(MAX)',
+                                    @offset, @limit, @search, @SortColumn, @sortOrder, @customerTypes, @status, @responsibleIds,
+									@customerpriority, @nextVisitFrom, @nextVisitTill, @meetingstatusid, @meetingtypeid, @havingWithPastIncompleteAppointment, 
+									@secondaryResponsibleIds, @showRecordsByResponsibleFor, @showAvailable, @userId, @showOnlyAvailable, @customerClub, @globalsearchcustomername,
+									@lastNoteAddedAtFrom, @lastNoteAddedAtTill, @zipfrom, @zipto, @ids
+
+
+    EXEC sp_recompile P_PaginateCustomersForReport
+END
