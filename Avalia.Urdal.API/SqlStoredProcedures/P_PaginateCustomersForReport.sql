@@ -127,7 +127,6 @@ BEGIN
 
         FROM [dbo].[Customer] AS Customer
 
-		LEFT JOIN #NextAppointments as lad ON lad.CustomerId = Customer.Id
         LEFT JOIN [dbo].[User] AS U ON Customer.ResponsibleId = U.Id
 		LEFT JOIN [dbo].[User] AS secondaryResponsible ON Customer.SecondaryResponsibleId = secondaryResponsible.Id
 		LEFT JOIN [dbo].CustomerPriority AS priority ON Customer.Priority = priority.Id
