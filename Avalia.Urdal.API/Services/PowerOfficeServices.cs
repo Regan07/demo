@@ -548,7 +548,6 @@ namespace Avalia.Urdal.API.Services
                         var customerObj = api.Customer.Get(poId);
                         if (customerObj != null)
                         {
-                            var str = JsonConvert.SerializeObject(customerObj);
 
                             //then this customer
                             isCustomer = true;
@@ -751,7 +750,6 @@ namespace Avalia.Urdal.API.Services
                 _customer.LastName = null;
                 _customer.Name = customerFromDb.Name ?? "";
             }
-            var str = JsonConvert.SerializeObject(_customer);
             return _customer;
         }
 
