@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER  PROCEDURE [dbo].[P_PaginateCustomersForReport]  
+﻿CREATE OR ALTER    PROCEDURE [dbo].[P_PaginateCustomersForReport]  
     -- Add the parameters for the stored procedure here  
     @offset int,  
     @limit int,  
@@ -29,11 +29,58 @@
 AS  
 BEGIN  
 
+	IF OBJECT_ID('tempdb..#NextAppointments') IS NOT NULL
+		DROP TABLE #NextAppointments;
 
-    -- SET NOCOUNT ON added to prevent extra result sets from  
-    -- interfering with SELECT statements.  
-    DECLARE @SqlQuery NVARCHAR(MAX)
-    DECLARE @CommonSearchQuery NVARCHAR(MAX)
+	-- Create the temporary table to hold the Ids
+	CREATE TABLE #NextAppointments (CustomerId INT, [Date] DATE);
+	INSERT INTO #NextAppointments (CustomerId, [Date])
+		SELECT
+			Customer.Id as CustomerId,
+		MAX(Appointment.StartDate) AS [Date]
+		FROM
+			Customer
+		LEFT JOIN 
+			Appointment ON Appointment.CustomerId = Customer.Id
+		LEFT JOIN 
+			CalendarMeetingState AS AppointmentStatus ON AppointmentStatus.Id = Appointment.Status
+		WHERE 
+			Appointment.StartDate IS NOT NULL
+			AND AppointmentStatus.WillCalculateNextVisit = 1
+			AND AppointmentStatus.IsClosed = 1
+		GROUP BY
+			Customer.Id;
+
+	IF OBJECT_ID('tempdb..#UpcomingAppointments') IS NOT NULL
+		DROP TABLE #UpcomingAppointments;
+
+	-- Create the temporary table to hold the Ids
+	CREATE TABLE #UpcomingAppointments (CustomerId INT, [Date] DATE, Id INT, [Status] int, [Type] int, StartAt varchar(100), EndAt varchar(100), [Name] varchar(255));
+	INSERT INTO #UpcomingAppointments (CustomerId, [Date], Id, [Status], [Type], StartAt, EndAt, [Name])
+	Select CustomerId, [Date], Id, [Status], [Type], StartAt, EndAt, [Name] from (SELECT
+			Customer.Id AS CustomerId,
+			Appointment.Id AS Id,
+			Appointment.Status AS [Status],
+			Appointment.Type AS [Type],
+			Appointment.StartAt AS StartAt,
+			Appointment.EndAt AS EndAt,
+			Appointment.StartDate AS [Date],
+			Appointment.Name AS [Name],
+			ROW_NUMBER() OVER (PARTITION BY Customer.Id ORDER BY Appointment.StartDate ASC) AS rn
+		FROM
+			Customer
+		LEFT JOIN 
+			Appointment ON Appointment.CustomerId = Customer.Id
+		LEFT JOIN 
+			CalendarMeetingState AS AppointmentStatus ON AppointmentStatus.Id = Appointment.Status
+		WHERE 
+			Appointment.StartDate IS NOT NULL
+			AND (AppointmentStatus.IsClosed IS NULL OR AppointmentStatus.IsClosed != 1)) as results WHERE results.rn = 1;
+
+	-- SET NOCOUNT ON added to prevent extra result sets from  
+	-- interfering with SELECT statements.  
+	DECLARE @SqlQuery NVARCHAR(MAX)
+	DECLARE @CommonSearchQuery NVARCHAR(MAX)
 	DECLARE @NextVisitFilterQuery NVARCHAR(MAX)
 
     -- COMMON SEARCH QUERY
@@ -126,8 +173,6 @@ BEGIN
         secondaryResponsible.Name as SecondaryResponsibleName
 
         FROM [dbo].[Customer] AS Customer
-
-		LEFT JOIN #NextAppointments as lad ON lad.CustomerId = Customer.Id
         LEFT JOIN [dbo].[User] AS U ON Customer.ResponsibleId = U.Id
 		LEFT JOIN [dbo].[User] AS secondaryResponsible ON Customer.SecondaryResponsibleId = secondaryResponsible.Id
 		LEFT JOIN [dbo].CustomerPriority AS priority ON Customer.Priority = priority.Id
