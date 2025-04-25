@@ -455,11 +455,11 @@ namespace Avalia.Urdal.API.Services
                     acppts.TaxScheme = new StralforsTaxScheme() { Id = "VAT" };
 
                     StralforsPartyLegalEntity acpple = new StralforsPartyLegalEntity();
-                    acpple.RegistrationName = customer.Name ?? null;
+                    acpple.RegistrationName = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
                     acpple.CompanyId = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsCompanyId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
 
                     StralforsContact acppc = new StralforsContact();
-                    acppc.Name = customer.Name ?? null;
+                    acppc.Name = !string.IsNullOrEmpty(customer.Name) ? customer.Name.Trim() : null;
                     acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
                     acppc.ElectronicMail = customerEmail ?? null;
 
