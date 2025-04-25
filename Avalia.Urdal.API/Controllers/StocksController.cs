@@ -106,51 +106,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter_stock_for_order")]
-        public async Task<ActionResult<List<StockWrapper>>> FilterStockForOrder(StockListFilterForOrder paginationRequest)
+        public async Task<ActionResult<List<StockWrapper>>> FilterStockForOrder(StockListFilter paginationRequest)
         {
-            var productIdsList = paginationRequest.ProductIds;
-            if (productIdsList != null && productIdsList.Any())
-            {
-                List<int> listOfWarehouseIds = new List<int>();
-                List<int> listOfLocationIds = new List<int>();
-                if (paginationRequest.Warehouse > 0)
-                {
-                    listOfWarehouseIds = new List<int>() { (int)paginationRequest.Warehouse };
-                }
-                paginationRequest.WarehouseIds = listOfWarehouseIds;
-                paginationRequest.LocationIds = listOfLocationIds;
-
-                string warehouseIds = string.Empty;
-                string locationIds = string.Empty;
-                if (listOfWarehouseIds != null && listOfWarehouseIds.Count > 0)
-                {
-                    warehouseIds = JsonConvert.SerializeObject(listOfWarehouseIds);
-                }
-                string productIds = string.Empty;
-                if (productIdsList != null && productIdsList.Count > 0)
-                {
-                    productIds = JsonConvert.SerializeObject(productIdsList);
-                }
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@searchterm", string.Empty);
-                parameters.Add("@warehouseIds", warehouseIds);
-                parameters.Add("@locationIds", locationIds);
-                parameters.Add("@offset", 0);
-                parameters.Add("@limit", Int32.MaxValue);
-                parameters.Add("@productIds", productIds);
-                parameters.Add("@sortcolumn", "productnumber");
-                parameters.Add("@sortOrder", "ASC");
-                parameters.Add("@exclusiveSearch", true);
-                parameters.Add("@groupId", 0);
-                parameters.Add("@supplierId", 0);
-
-                var stocksResponse = await _dBProcedureRepository.GetStocksPagination(parameters);
-                var stocks = stocksResponse.ToList();
-                var stockRecords = await _stockServices.GetStockIndex(paginationRequest, stocks);
-                var productList = stockRecords.Where(x => productIdsList.Contains(x.ProductId)).ToList();
-                return productList;
-            }
-            return null;
+            return await _stockServices.GetStockDataForProducts(paginationRequest);
         }
 
         [HttpPost]
@@ -483,7 +441,12 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Respective CCSheet is not found!");
             }
 
-            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<int> productIds = new List<int>();
+            if (product_id > 0)
+            {
+                productIds.Add(product_id);
+            }
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var stockObj = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
             //var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
@@ -534,7 +497,12 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Respective CCSheet is not found!");
             }
 
-            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<int> productIds = new List<int>();
+            if (product_id > 0)
+            {
+                productIds.Add(product_id);
+            }
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
 
             var productObj = new Product();
             if (product_id > 0)
@@ -615,8 +583,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CCSheet> ccSheetRepository,
             int product_id, int warehouse_id, int locationid, int ccsheet_id)
         {
-
-            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<int> productIds = new List<int>();
+            if (product_id > 0)
+            {
+                productIds.Add(product_id);
+            }
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
 
             var ccSheetObj = await ccSheetRepository.GetById(ccsheet_id);
             if(ccSheetObj == null)
@@ -675,8 +647,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CCSheet> ccSheetRepository,
             int product_id, int warehouse_id, int locationid, int ccsheet_id)
         {
-
-            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<int> productIds = new List<int>();
+            if (product_id > 0)
+            {
+                productIds.Add(product_id);
+            }
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(productIds);
 
             var ccSheetObj = await ccSheetRepository.GetById(ccsheet_id);
             if (ccSheetObj == null)

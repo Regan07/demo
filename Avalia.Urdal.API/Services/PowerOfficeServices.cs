@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
+        private readonly IDBRepository<CostAccount> _costAccountsRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> usersRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
+            IDBRepository<CostAccount> costAccountsRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<CurrencyList> currencyListRepository,
@@ -94,6 +96,7 @@ namespace Avalia.Urdal.API.Services
             _workTypeManipulations = workTypeManipulations;
             _systemConfigurationRepository = systemConfigurationRepository;
             _salesAccountRepository = salesAccountRepository;
+            _costAccountsRepository = costAccountsRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _productTaxRepository = productTaxRepository;
             _invoicePdfServices = invoicePdfServices;
@@ -138,7 +141,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no" || tenantDomain == "tpn_as") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
                 {
                     return null;
                 }
@@ -166,7 +169,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no" || tenantDomain == "tpn_as") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
                 {
                     return null;
                 }
@@ -194,7 +197,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var tenantDomain = _authServices.GetDomain();
-                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no" || tenantDomain == "tpn_as") && customer.IsSupplier == true)
+                if ((tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no") && customer.IsSupplier == true)
                 {
                     return true;
                 }
@@ -222,7 +225,7 @@ namespace Avalia.Urdal.API.Services
             var tenantDomain = _authServices.GetDomain();
 
             List<DAL.Models.Customer> recordsTobeDeleted = customers;
-            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no" || tenantDomain == "urdklima_no" || tenantDomain == "tpn_as")
+            if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no" || tenantDomain == "alphamaskin_no")
             {
                 recordsTobeDeleted = customers.Where(x => x.IsSupplier != true).ToList();
             }
@@ -233,6 +236,21 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> CreateOrUpdateProject(Order order)
         {
             return await createOrUpdateProject(order);
+        }
+
+        public async Task DeleteProject(Order order)
+        {
+            var api = await Authenticate();
+
+            long projectPoId = CommonHelper.ParseStringToLong(order.PowerOfficeId ?? string.Empty);
+            if (projectPoId != 0)
+            {
+                var newProject = api.Project.Get(projectPoId);
+                if (newProject != null)
+                {
+                    await api.Project.DeleteAsync(newProject);
+                }
+            }
         }
 
         public async Task<string> CreateOrUpdateContactPerson(Contact contact)
@@ -319,8 +337,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours)
         {
+            var api = await Authenticate();
+            var poClient = api.Client.Get();
+
             string tempPath = CommonHelper.GetTempFolderPath();
-            string filePath = Path.Combine(tempPath, $"timer_pogo_export_{DateTime.Now.ToString("dd_MM_yyyy HH_mm_ss")}.HLT");
+            string filePath = Path.Combine(tempPath, $"UT{poClient.VatNumber}TRS.HLT");
 
             if (hours == null || hours.Count == 0)
             {
@@ -368,13 +389,13 @@ namespace Avalia.Urdal.API.Services
                         currentLine.Append(HLT_FileHelper.FormatString(userPONumber, 6, '0'));
 
                         //salary type, length = 5
-                        currentLine.Append(HLT_FileHelper.FormatString(hourEntry.WorkTypeNumber, 5, '0'));
+                        currentLine.Append(HLT_FileHelper.FormatString(hourEntry.WorkType_Ext_Salary_Code, 5, '0'));
 
                         //deparment, length = 12
                         currentLine.Append(HLT_FileHelper.FormatString(userDepartmentCode, 12, '0'));
 
                         //order number, length = 12
-                        currentLine.Append(HLT_FileHelper.FormatString(hourReportPerOrder.OrderNumber, 12, '0'));
+                        currentLine.Append(HLT_FileHelper.FormatString(hourEntry.OrderNumber, 12, '0'));
 
                         //blank 1, length = 12
                         currentLine.Append(HLT_FileHelper.FormatString(string.Empty, 12, '0'));
@@ -410,7 +431,21 @@ namespace Avalia.Urdal.API.Services
                             costPrice = hourCostMartix.CostPrice;
                         }
                         currentLine.Append(HLT_FileHelper.FormatDecimalWithoutDecimalPlaces(costPrice ?? 0, 10, '0'));
-                        stringBuilder.AppendLine(currentLine.ToString());
+
+                        //Sum kostpris
+                        decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
+                        currentLine.Append(HLT_FileHelper.FormatDecimalWithoutDecimalPlaces(sumCostPrice ?? 0, 13, '0'));
+
+                        //filler, length = 30
+                        currentLine.Append(new string(' ', 30));
+
+                        //carrigae return, length = 1, ascii = 13
+                        currentLine.Append(((char)13).ToString());
+
+                        //new line feeder return, ascii = 10
+                        currentLine.Append(((char)10).ToString());
+
+                        stringBuilder.Append(currentLine.ToString());
                     }
                 }
             }
@@ -513,6 +548,7 @@ namespace Avalia.Urdal.API.Services
                         var customerObj = api.Customer.Get(poId);
                         if (customerObj != null)
                         {
+
                             //then this customer
                             isCustomer = true;
                             customerObj = await mapCustomer(customer, customerObj);
@@ -634,7 +670,7 @@ namespace Avalia.Urdal.API.Services
             {
                 _customer = new GoApi.Party.Customer();
             }
-            _customer.Name = (customerFromDb.Name ?? "");
+            _customer.Name = customerFromDb.Name ?? "";
 
             var tenantDomain = _authServices.GetDomain();
             if (tenantDomain == "scanlift" || tenantDomain == "scanliftmaskin_no")
@@ -680,7 +716,7 @@ namespace Avalia.Urdal.API.Services
 
             _customer.WebsiteUrl = customerFromDb.Website;
             _customer.EmailAddress = customerFromDb.Email;
-            _customer.InvoiceEmailAddress = customerFromDb.Email;
+            _customer.InvoiceEmailAddress = customerFromDb.Invoice_Email ?? customerFromDb.Email;
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
 
@@ -706,6 +742,13 @@ namespace Avalia.Urdal.API.Services
 
                 _customer.FirstName = firstName;
                 _customer.LastName = lastName;
+            }
+            else
+            {
+                _customer.IsPerson = false;
+                _customer.FirstName = null;
+                _customer.LastName = null;
+                _customer.Name = customerFromDb.Name ?? "";
             }
             return _customer;
         }
@@ -1234,46 +1277,64 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> MakSureCustomDimensionExists(Equipment equipment)
         {
             var _powerOfficeConfiguration = await getPowerOfficeConfiguration();
-            if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension && !string.IsNullOrEmpty(equipment.Number))
+            if (_powerOfficeConfiguration.DoSyncDimension != null && (bool)_powerOfficeConfiguration.DoSyncDimension)
             {
-                var api = await Authenticate();
-
-                if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
+                string equipmentNumber = equipment.Number;
+                bool setSerialNumberAsDimValue = _powerOfficeConfiguration.SetEquipmentSerialNumberForDimSetting ?? false;
+                if (setSerialNumberAsDimValue)
                 {
-                    //check if the dimension exists
-                    try
+                    equipmentNumber = equipment.Serial_Number;
+                }
+                if (!string.IsNullOrEmpty(equipmentNumber))
+                {
+                    var api = await Authenticate();
+
+
+                    if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
                     {
-                        var dimensionObj = api.CustomDimensionValues.Get((long)equipment.PowerOffice_Dimension_Id);
-                        if (dimensionObj != null)
+                        //check if the dimension exists
+                        try
                         {
-                            return dimensionObj.Code;
+                            var dimensionObj = api.CustomDimensionValues.Get((long)equipment.PowerOffice_Dimension_Id);
+                            if (dimensionObj != null)
+                            {
+                                return dimensionObj.Code;
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            //if it throws error it means the dimension must be missing
+
                         }
                     }
-                    catch (Exception ex)
+
+                    //check if the dimension already exists, if yes take it
+                    var existingDimensionObj = api.CustomDimensionValues.Get().FirstOrDefault(x => x.Name == equipmentNumber);
+                    if (existingDimensionObj != null)
                     {
-                        //if it throws error it means the dimension must be missing
+                        //save the dimension id on the equipment
+                        equipment.PowerOffice_Dimension_Id = existingDimensionObj.Id;
+                        await _equipmentRepository.Update(equipment);
 
+                        return existingDimensionObj.Code;
                     }
+
+                    //if above code did not return the code, then create the dimension
+                    CustomDimensionValue customDimensionValue = new CustomDimensionValue();
+                    customDimensionValue.Name = equipmentNumber;
+                    customDimensionValue.CustomDimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
+                    customDimensionValue.IsActive = true;
+                    customDimensionValue.Code = equipment.Id.ToString();
+                    customDimensionValue = api.CustomDimensionValues.Save(customDimensionValue);
+
+                    //save the dimension id on the equipment
+                    equipment.PowerOffice_Dimension_Id = customDimensionValue.Id;
+                    await _equipmentRepository.Update(equipment);
+
+                    return customDimensionValue.Code;
                 }
-
-                //if above code did not return the code, then create the dimension
-                CustomDimensionValue customDimensionValue = new CustomDimensionValue();
-                customDimensionValue.Name = equipment.Number;
-                customDimensionValue.CustomDimensionOrdinal = _powerOfficeConfiguration.DimensionOrdinal ?? 1;
-                customDimensionValue.IsActive = true;
-                customDimensionValue.Code = equipment.Id.ToString();
-                customDimensionValue = api.CustomDimensionValues.Save(customDimensionValue);
-
-                //save the dimension id on the equipment
-                equipment.PowerOffice_Dimension_Id = customDimensionValue.Id;
-                await _equipmentRepository.Update(equipment);
-
-                return customDimensionValue.Code;
             }
-            else
-            {
-                return string.Empty;
-            }
+            return string.Empty;
         }
 
         #endregion
@@ -1295,6 +1356,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     defaultSaleAccount = allSaleAccounts.FirstOrDefault();
                 }
+
+                var allCostAccounts = await _costAccountsRepository.GetAll();
+
                 var allProductTaxes = await _productTaxRepository.GetAll();
 
                 //var section = _configuration.GetSection("PowerOfficeVatIdAndPercentageMapping");
@@ -1306,7 +1370,8 @@ namespace Avalia.Urdal.API.Services
                 var invoiceItems = await _dBProcedureRepository.GetInvoiceItemsForERPSync(dynamicParameters);
                 foreach (var item in invoiceItems)
                 {
-                    if ((item.SaleAccountNumber == null || item.SaleAccountNumber == 0))
+                    //make sure the saleaccount number is set
+                    if (item.SaleAccountNumber == null || item.SaleAccountNumber == 0)
                     {
                         if (defaultSaleAccount != null)
                         {
@@ -1346,7 +1411,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderEquipmentObj != null)
                     {
                         var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
-                        if (equipment != null && !string.IsNullOrEmpty(equipment.Number) && !string.IsNullOrWhiteSpace(equipment.Number))
+                        if (equipment != null)
                         {
                             var dimensionCode = await MakSureCustomDimensionExists(equipment);
                             if (!string.IsNullOrEmpty(dimensionCode))
@@ -1532,99 +1597,141 @@ namespace Avalia.Urdal.API.Services
 
                     foreach (var item in invoiceItems)
                     {
-                        OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
+                        OutgoingInvoiceVoucherLine saleAccountLineInvoiceItem = new OutgoingInvoiceVoucherLine();
 
-                        string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
-                        if (!string.IsNullOrEmpty(External_Id))
+                        //set sale account line
                         {
-                            var poProductId = CommonHelper.ParseStringToLong(External_Id);
-                            if (poProductId != 0)
+
+                            string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
+                            if (!string.IsNullOrEmpty(External_Id))
                             {
-                                var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
-                                if (powerOfficeProductObj != null)
+                                var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                if (poProductId != 0)
                                 {
-                                    invoiceItem.ProductCode = powerOfficeProductObj.Code;
-                                    invoiceItem.Description = item.Description;
-                                }
-                                else
-                                {
-                                    try
+                                    var powerOfficeProductObj = powerOfficeProducts.FirstOrDefault(x => x.Id == poProductId);
+                                    if (powerOfficeProductObj != null)
                                     {
-                                        var poProduct = api.Product.Get(poProductId);
-                                        if (poProduct != null)
+                                        saleAccountLineInvoiceItem.ProductCode = powerOfficeProductObj.Code;
+                                        saleAccountLineInvoiceItem.Description = item.Description;
+                                    }
+                                    else
+                                    {
+                                        try
                                         {
-                                            invoiceItem.ProductCode = poProduct.Code;
-                                            invoiceItem.Description = item.Description;
+                                            var poProduct = api.Product.Get(poProductId);
+                                            if (poProduct != null)
+                                            {
+                                                saleAccountLineInvoiceItem.ProductCode = poProduct.Code;
+                                                saleAccountLineInvoiceItem.Description = item.Description;
+                                            }
+                                        }
+                                        catch
+                                        {
+
                                         }
                                     }
-                                    catch
-                                    {
-
-                                    }
                                 }
+
                             }
-
-                        }
-                        else if (!string.IsNullOrEmpty(item.Description))
-                        {
-                            invoiceItem.Description = item.Description;
-                        }
-
-                        invoiceItem.UnitCostPrice = item.Net_Price ?? 0;
-                        invoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
-                        invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
-                        if (item.Discount == 100)
-                        {
-                            //if only the discount is = 100 % then do this, since it creates issue while syncing
-                            invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
-                        }
-                        else
-                        {
-                            invoiceItem.DiscountPercent = item.Discount ?? 0;
-                        }
-                        long accountCode = item.SaleAccountNumber ?? 0;
-                        //string vatCode = _powerOfficeConfiguration.VatCode;
-
-                        //if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-                        //{
-                        //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
-                        //    vatCode = _powerOfficeConfiguration.CreditVatCode;
-                        //}
-                        invoiceItem.AccountCode = accountCode;//
-                        if (item.VatCode != null)
-                        {
-                            invoiceItem.VatCode = item.VatCode.ToString();
-                        }
-                        else if (item.Vat != null)
-                        {
-                            var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
-                            if (saleAccountObj != null)
+                            else if (!string.IsNullOrEmpty(item.Description))
                             {
-                                List<int> vatIds = new List<int>();
-                                if (saleAccountObj.VatId != null)
+                                saleAccountLineInvoiceItem.Description = item.Description;
+                            }
+
+                            saleAccountLineInvoiceItem.UnitCostPrice = item.Net_Price ?? 0;
+                            saleAccountLineInvoiceItem.Amount = item.Price ?? 0;// Price Changed into Base_Price
+                            saleAccountLineInvoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                            if (item.Discount == 100)
+                            {
+                                //if only the discount is = 100 % then do this, since it creates issue while syncing
+                                saleAccountLineInvoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
+                            }
+                            else
+                            {
+                                saleAccountLineInvoiceItem.DiscountPercent = item.Discount ?? 0;
+                            }
+                            long accountCode = item.SaleAccountNumber ?? 0;
+                            //string vatCode = _powerOfficeConfiguration.VatCode;
+
+                            //if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                            //{
+                            //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
+                            //    vatCode = _powerOfficeConfiguration.CreditVatCode;
+                            //}
+                            saleAccountLineInvoiceItem.AccountCode = accountCode;//
+                            if (item.VatCode != null)
+                            {
+                                saleAccountLineInvoiceItem.VatCode = item.VatCode.ToString();
+                            }
+                            else if (item.Vat != null)
+                            {
+                                var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
+                                if (saleAccountObj != null)
                                 {
-                                    vatIds.Add((int)saleAccountObj.VatId);
-                                }
-                                if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
-                                {
-                                    var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
-                                    if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                    List<int> vatIds = new List<int>();
+                                    if (saleAccountObj.VatId != null)
                                     {
-                                        vatIds.AddRange(relatedVatCodes);
+                                        vatIds.Add((int)saleAccountObj.VatId);
                                     }
-                                }
-                                if (vatIds.Count > 0)
-                                {
-                                    var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
-                                    if (taxObj != null && taxObj.VatCode != null)
+                                    if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
                                     {
-                                        invoiceItem.VatCode = taxObj.VatCode.ToString();
+                                        var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
+                                        if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                        {
+                                            vatIds.AddRange(relatedVatCodes);
+                                        }
+                                    }
+                                    if (vatIds.Count > 0)
+                                    {
+                                        var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
+                                        if (taxObj != null && taxObj.VatCode != null)
+                                        {
+                                            saleAccountLineInvoiceItem.VatCode = taxObj.VatCode.ToString();
+                                        }
                                     }
                                 }
                             }
+
+                            lines.Add(saleAccountLineInvoiceItem);
                         }
 
-                        lines.Add(invoiceItem);
+                        if (_powerOfficeConfiguration.SyncCostAccountOnInvoice != null && (bool)_powerOfficeConfiguration.SyncCostAccountOnInvoice)
+                        {
+                            if (item.CostAccountId != null && item.CostAccountId != 0 && item.WarehouseCostAccountNumber != null && item.WarehouseCostAccountNumber != 0)
+                            {
+                                //set cost account line 1
+                                {
+                                    OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
+
+                                    invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                                    invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+
+                                    invoiceItem.Amount = (item.Cost ?? 0) * -1;// set the value in negative for costaccount
+                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                    long accountCode = item.CostAccountNumber ?? 0;
+                                    invoiceItem.AccountCode = accountCode;//
+                                    invoiceItem.VatCode = "0";
+
+                                    lines.Add(invoiceItem);
+                                }
+
+                                //set cost account line 2
+                                {
+                                    OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
+
+                                    invoiceItem.ProductCode = saleAccountLineInvoiceItem.ProductCode;
+                                    invoiceItem.Description = saleAccountLineInvoiceItem.Description;
+
+                                    invoiceItem.Amount = item.Cost ?? 0;// set the value in positive for costaccount 2
+                                    invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
+                                    long accountCode = item.WarehouseCostAccountNumber ?? 0;
+                                    invoiceItem.AccountCode = accountCode;//
+                                    invoiceItem.VatCode = "0";
+
+                                    lines.Add(invoiceItem);
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -1743,7 +1850,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderEquipmentObj != null)
                     {
                         var equipment = await _equipmentRepository.GetSingle(x => x.Id == orderEquipmentObj.Equipment_Id);
-                        if (equipment != null && !string.IsNullOrEmpty(equipment.Number) && !string.IsNullOrWhiteSpace(equipment.Number))
+                        if (equipment != null)
                         {
                             var dimensionCode = await MakSureCustomDimensionExists(equipment);
                             if (!string.IsNullOrEmpty(dimensionCode))
@@ -2089,12 +2196,28 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool)
         {
+            var tenantDomain = _authServices.GetDomain();
+
+            if (tenantDomain == "dfgroup_as")
+            {
+                lastInvoiceNumberInDigitool = 10420;
+            }
+
             var api = await Authenticate();
-            var voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo >= lastInvoiceNumberInDigitool).ToList();
+            var voucher = new List<OutgoingInvoiceVoucher>();
+            if (tenantDomain == "dfgroup_as")
+            {
+                voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo >= lastInvoiceNumberInDigitool && x.InvoiceNo < 30001).ToList();
+            }
+            else
+            {
+                voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo >= lastInvoiceNumberInDigitool).ToList();
+            }
             if (voucher != null && voucher.Count > 0)
             {
                 return (int)voucher.Max(x => x.InvoiceNo);
             }
+
             return 0;
         }
 
@@ -2241,7 +2364,7 @@ namespace Avalia.Urdal.API.Services
             var api = await Authenticate();
             var productList = api.Product.Get();
             var poProductId = CommonHelper.ParseStringToLong(product.External_Id);
-            if(poProductId != 0)
+            if (poProductId != 0)
             {
                 var getProduct = productList.FirstOrDefault(x => x.Id == poProductId);
                 if (getProduct != null)
@@ -2275,7 +2398,7 @@ namespace Avalia.Urdal.API.Services
         {
             var api = await Authenticate();
             var poProductId = CommonHelper.ParseStringToLong(product.External_Id);
-            if(poProductId != 0)
+            if (poProductId != 0)
             {
                 var productList = api.Product.Get();
                 var getProduct = productList.FirstOrDefault(x => x.Id == poProductId);

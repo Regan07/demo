@@ -75,6 +75,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@moduleIds", moduleIds);
 
+            string status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
+            {
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
+            }
+            parameters.Add("@status", status);
+
             PaginationResponse<MailSentHistoryPaginationModel> paginationResult = new PaginationResponse<MailSentHistoryPaginationModel>();
             paginationResult.items = await dBProcedureRepository.PaginateMailSentHistory(parameters);
             paginationResult.total = paginationResult.items != null && paginationResult.items.Count() > 0 ? (int)paginationResult.items.FirstOrDefault().Total : 0;

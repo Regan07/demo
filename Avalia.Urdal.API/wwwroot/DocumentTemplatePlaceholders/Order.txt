@@ -7,6 +7,7 @@
 {"title":"Slutt kl","name":"EndAt"},
 {"title":"Status","name":"Status"},
 {"title":"Beskrivelse","name":"Description"},
+{"title":"Your reference","name":"Your_Reference"},
 {"title":"Heading","name":"Heading", "isHide": true},
 {"title":"Utført","name":"Tasks_Performed"},
 {"title":"Adresse","name":"address"},

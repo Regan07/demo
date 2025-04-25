@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<DBAuditLog> _dbAuditLogRepo;
+        private readonly IBookingServices _bookingServices;
 
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
@@ -67,7 +68,8 @@ namespace Avalia.Urdal.API.Controllers
             IModuleFolderServices moduleFolderServices,
             ICustomerService customerServiceRepository,
             IAuthServices authServices,
-            IDBRepository<DBAuditLog> dbAuditLogRepo)
+            IDBRepository<DBAuditLog> dbAuditLogRepo,
+            IBookingServices bookingServices)
         {
             _customerAddressRepository = customerAddressRepository;
             _loggerManager = loggerManager;
@@ -84,6 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
             _dbAuditLogRepo = dbAuditLogRepo;
+            _bookingServices = bookingServices;
         }
 
 
@@ -433,6 +436,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] Dictionary<string, object> parameters, int id, bool deacitvateEqupments)
         {
             var obj = await _dBRepository.GetById(id);
+            var oldObj = CommonHelper.Clone<Customer>(obj);
             if (obj != null)
             {
                 bool oldGlobalSettingForMarginAndDiscount = obj.GlobalSettingForMarginAndDiscount ?? false;
@@ -524,6 +528,22 @@ namespace Avalia.Urdal.API.Controllers
 
                 await findCustomerAddressAndMakeItAsDefault(newObj);
                 await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
+
+                // check if the ProductEarningGroup is modified, if yes then consider to update it on Shopify discount sync!
+                var oldPriorityId = oldObj.Priority;
+                var newPriorityId = newObj.Priority;
+                if (oldPriorityId != newPriorityId)
+                {
+                    if (oldPriorityId != null && oldPriorityId != 0)
+                    {
+                        await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, oldPriorityId ?? 0, newPriorityId ?? 0);
+                    }
+                    else
+                    {
+                        await _syncForIntegrations.On_CustomerPriorityUpdate(newObj.ShopifyId ?? 0, 0, newPriorityId ?? 0);
+                    }
+                }
+
                 return newObj;
             }
             else
@@ -626,6 +646,20 @@ namespace Avalia.Urdal.API.Controllers
         {
             await syncAllUnSyncedToPO();
             return true;
+        }
+
+        [HttpPost]
+        [Route("have_active_booking")]
+        public async Task<ActionResult<bool>> HaveActiveBooking(ModuleHaveBookingRequest request)
+        {
+            return await _bookingServices.HaveActiveBooking((int)ModuleIdConstants.CUSTOMER, request.CustomerId, 0, request.ZipCode);
+        }
+
+        [HttpPost]
+        [Route("cancel_active_booking/{id}")]
+        public async Task<ActionResult<bool>> CancelActiveBooking(int id)
+        {
+            return await _bookingServices.CancelActiveBooking((int)ModuleIdConstants.CUSTOMER, id);
         }
 
         private async Task syncAllUnSyncedToPO()

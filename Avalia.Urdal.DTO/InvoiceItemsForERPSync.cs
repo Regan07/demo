@@ -20,8 +20,13 @@ namespace Avalia.Urdal.DTO
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Net_Price { get; set; }
+
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal? Cost { get; set; }
+
         public int? SaleAccountId { get; set; }
         public string Description { get; set; }
 

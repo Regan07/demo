@@ -76,8 +76,8 @@ BEGIN
 	Planned_VisitFilter >= CONVERT(DATETIME, @fromdate, 102) AND Planned_VisitFilter <= CONVERT(DATETIME, @tilldate, 102)
 	AND ((@zipfrom = 0 AND @zipto = 0) OR 
 			(@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Zip as int) >= @zipfrom AND TRY_CAST(Zip as int) <= @zipto) OR
-			(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Zip as int) = @zipfrom) OR
-			(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Zip as int) = @zipto))
+			(@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Zip as int) >= @zipfrom) OR
+			(@zipfrom = 0 AND @zipto > 0 AND TRY_CAST(Zip as int) <= @zipto))
 	AND
         (
         Short_Name LIKE '%'+@search+'%'

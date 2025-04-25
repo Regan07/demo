@@ -143,8 +143,14 @@ namespace Avalia.Urdal.API.Services
                 var azurePathsWithoutSlash = items.Select(x => $"{parentFolderPAthWithOutStartSlash}/{x.Name}").ToList();
 
                 var azurePaths = items.Select(x => $"{parentFolderPAth}/{x.Name}").ToList();
+                var parentPaths = GetPathSegments(path);
+                if (parentPaths != null && parentPaths.Any())
+                {
+                    azurePaths.AddRange(parentPaths);
+                }
 
                 var openDocuments = await _openDocumentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.AzurePath) && azurePaths.Contains(x.AzurePath));
+                var openDocumentPaths = openDocuments.Select(x => x.AzurePath);
 
                 foreach (var item in items)
                 {
@@ -170,11 +176,21 @@ namespace Avalia.Urdal.API.Services
                         PermissionKey = item.PermissionKey
                     };
 
-                    var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
-                    if (openDocumentObj != null)
+                    var accessToParent = parentPaths != null && parentPaths.Any(path => openDocumentPaths.Contains(path));
+
+                    if (accessToParent)
                     {
-                        folderItem.ShowInPublic = openDocumentObj.ShowInPublic;
-                        folderItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                        folderItem.ShowInPublic = true;
+                        folderItem.ShowInCustomerPortal = true;
+                    }
+                    else
+                    {
+                        var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
+                        if (openDocumentObj != null)
+                        {
+                            folderItem.ShowInPublic = openDocumentObj.ShowInPublic;
+                            folderItem.ShowInCustomerPortal = openDocumentObj.ShowInCustomerPortal;
+                        }
                     }
 
                     folderItems.Add(folderItem);
@@ -183,6 +199,23 @@ namespace Avalia.Urdal.API.Services
 
             return folderItems;
         }
+
+        public List<string> GetPathSegments(string path)
+        {
+            var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            List<string> result = new List<string>();
+
+            string currentPath = "";
+            foreach (var part in parts)
+            {
+                currentPath += "/" + part;
+                result.Add(currentPath);
+            }
+
+            return result;
+        }
+
+
 
         public async Task<List<ShareFileItem>> GetChildrenDocuments(string domain, string path)
         {

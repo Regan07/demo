@@ -20,11 +20,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
         private readonly IDBRepository<SmsTemplate> _smsTemplateRepository;
         private readonly IDBRepository<MailTemplate> _mailTemplateRepository;
-        public OfferHistoriesController(IDBRepository<OfferHistory> offerHistoriesRepository, IDBRepository<SmsTemplate> smsTemplateRepository, IDBRepository<MailTemplate> mailTemplateRepository)
+        private readonly IDBRepository<Customer> _customerRepository;
+        public OfferHistoriesController(IDBRepository<OfferHistory> offerHistoriesRepository, IDBRepository<SmsTemplate> smsTemplateRepository, IDBRepository<MailTemplate> mailTemplateRepository, IDBRepository<Customer> customerRepository)
         {
             _offerHistoriesRepository = offerHistoriesRepository;
             _smsTemplateRepository = smsTemplateRepository;
             _mailTemplateRepository = mailTemplateRepository;
+            _customerRepository = customerRepository;
         }
 
 
@@ -66,6 +68,16 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                string updatedByCustomerName = string.Empty;
+                if (offerHistory.UpdatedByCustomerId != null)
+                {
+                    var customerObj = await _customerRepository.GetById((int)offerHistory.UpdatedByCustomerId);
+                    if (customerObj != null)
+                    {
+                        updatedByCustomerName = customerObj.Name;
+                    }
+                }
+                
                 offerHistoryModels.Add(new OfferHistoryModel
                 {
                     Id = offerHistory.Id,
@@ -74,6 +86,8 @@ namespace Avalia.Urdal.API.Controllers
                     Comments = offerHistory.Comments,
                     UpdatedBy = offerHistory.UpdatedBy,
                     UpdatedOn = offerHistory.UpdatedOn,
+                    UpdatedByCustomerId = offerHistory.UpdatedByCustomerId,
+                    UpdatedByCustomerName = updatedByCustomerName,
                     Recipients = offerHistory.Recipients,
                     MailId = offerHistory.MailId,
                     MailStatus = offerHistory.MailStatus,

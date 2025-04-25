@@ -23,6 +23,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<PackageProductWithSupplierName>> GetProductsForBackOrder(List<int> supplierIds);
         Task ReverseReceivedQtyFromSupplierOrder(int receivedId);
         Task<bool> TransferOrderToMyWarehouse(TransferToOwnWarehouse payload);
+        Task<List<StockWrapper>> GetStockDataForProducts(StockListFilter paginationRequest);
         // Task<bool> UpdateAvailableQtyOnExistingProducts(List<int> productId, List<Product> products);
         // bool checkIsProductionOrder(List<Order> orders, OrderOverview material);
     }

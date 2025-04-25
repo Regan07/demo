@@ -222,17 +222,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
 
-                if (!string.IsNullOrEmpty(employeeView.DepartmentIds))
+                if (employee.Employee_DepartmentId != null && employee.Employee_DepartmentId != 0)
                 {
-                    
-                    if (employee.Employee_DepartmentId != null && employee.Employee_DepartmentId != 0)
-                    {
-                        var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employee.Employee_DepartmentId);
+                    var userDepartment = allDepartments.FirstOrDefault(x => x.Id == employee.Employee_DepartmentId);
 
-                        if (userDepartment != null)
-                        {
-                            employeeView.Department_Name = userDepartment.Name;
-                        }
+                    if (userDepartment != null)
+                    {
+                        employeeView.Department_Name = userDepartment.Name;
                     }
                 }
 
@@ -306,7 +302,14 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (userSignature != null)
                 {
-                    userWithSignature.UserSignature = userSignature.Signature;
+                    if (!string.IsNullOrEmpty(userSignature.SignatureUrl))
+                    {
+                        userWithSignature.UserSignature = userSignature.SignatureUrl;
+                    }
+                    else
+                    {
+                        userWithSignature.UserSignature = userSignature.Signature;
+                    }
                 }
 
                 var systemUserObj = await systemUserRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == obj.UserName.ToLower().Trim());

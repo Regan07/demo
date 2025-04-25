@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
+using Customer = Avalia.Urdal.DAL.Models.Customer;
 
 namespace Avalia.Urdal.API.Services.Integration.Shopify
 {
@@ -78,7 +79,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 {
                     foreach (var contact in customerContacts)
                     {
-                        await SyncCustomerToShopifyFromContact(contact);
+                        await SyncContact(contact);
+                        //long contactShopifyId = await SyncCustomerToShopifyFromContact(contact);
+
+                        //if (contactShopifyId > 0 && customerObj.ShopifyId > 0)
+                        //{
+                        //    await _shopifyCustomerHelperServices.AssignCustomerAsCompanyContact(contactShopifyId, customerObj.ShopifyId ?? 0);
+                        //}
                     }
                 }
             }
@@ -815,6 +822,94 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             return address;
         }
 
+        public async Task<bool> ReassignContactToNewCompany(Contact existingContact, Contact newContact)
+        {
+            var shopifyContactId = existingContact.ShopifyId;
+            if (shopifyContactId != null && shopifyContactId > 0)
+            {
+                bool isRemoved = await _shopifyCustomerHelperServices.RemoveCustomerContactFromCompanyOnShopify(existingContact);
+                if (isRemoved)
+                {
+                    // Take the reference from existngContact and set it to newContact
+                    newContact.ShopifyId = shopifyContactId;
+                    existingContact.ShopifyId = null;
+                    existingContact.ShopifyCompanyContactId = null;
+
+                    // Clear email validation from new customer
+                    var newCustomer = await _customerRepository.GetSingle(x => x.Id == newContact.Customer_Id);
+                    if (newCustomer != null) await removeEmailValidationFromCustomer(newCustomer);
+
+                    // Add email validation to old customer
+                    await addEmailValidationToOldContactCustomer(existingContact.Customer_Id);
+
+                    existingContact.IntegrationErrorMessage = newContact.IntegrationErrorMessage; // So that, when we go there, it will show open to switch!
+
+                    await _contactRepository.Update(existingContact);
+                    await _contactRepository.Update(newContact);
+
+                    // Sync contact!
+                    await SyncContact(newContact);
+                }
+            }
+            return true;
+        }
+
+        private async Task removeEmailValidationFromCustomer(Customer customerObj)
+        {
+            var errorJson = customerObj.IntegrationErrorMessage;
+
+            var errors = JsonConvert.DeserializeObject<Dictionary<string, List<string>>>(errorJson);
+            bool modified = false;
+
+            if (errors != null && errors.TryGetValue("shopify", out var messages))
+            {
+                var newMessages = messages.Where(m => !m.Contains("Email has already been taken", StringComparison.OrdinalIgnoreCase)).ToList();
+
+                if (newMessages.Count == 0)
+                {
+                    errors.Remove("shopify");
+                }
+                else
+                {
+                    errors["shopify"] = newMessages;
+                }
+
+                modified = true;
+            }
+
+            if (modified)
+            {
+                customerObj.IntegrationErrorMessage = errors.Count == 0 ? null : JsonConvert.SerializeObject(errors);
+                await _customerRepository.Update(customerObj);
+            }
+        }
+
+        private async Task addEmailValidationToOldContactCustomer(int oldCustomerId)
+        {
+            var oldCustomer = await _customerRepository.GetSingle(x => x.Id == oldCustomerId);
+            if (oldCustomer != null)
+            {
+                var oldErrors = new Dictionary<string, List<string>>();
+
+                if (!string.IsNullOrEmpty(oldCustomer.IntegrationErrorMessage))
+                {
+                    oldErrors = JsonConvert.DeserializeObject<Dictionary<string, List<string>>>(oldCustomer.IntegrationErrorMessage) ?? new Dictionary<string, List<string>>();
+                }
+
+                if (!oldErrors.ContainsKey("shopify"))
+                {
+                    oldErrors["shopify"] = new List<string>();
+                }
+
+                if (!oldErrors["shopify"].Any(m => m.Contains("Email has already been taken", StringComparison.OrdinalIgnoreCase)))
+                {
+                    oldErrors["shopify"].Add("Email has already been taken");
+                    oldCustomer.IntegrationErrorMessage = JsonConvert.SerializeObject(oldErrors);
+                    await _customerRepository.Update(oldCustomer);
+                }
+            }
+        }
+
         public async Task<bool> DeleteCustomerAddress(CustomerAddress customerAddress)
         {
             var config = await _shopifyHelperServices.GetConfiguration();
@@ -934,6 +1029,24 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
             return true;
         }
+
+        public bool CheckForEmailConflictOnShopify(string errorJson)
+        {
+            bool isEmailConflict = false;
+            try
+            {
+                var errorObj = JsonConvert.DeserializeObject<Dictionary<string, List<string>>>(errorJson);
+                if (errorObj != null && errorObj.TryGetValue("shopify", out var messages))
+                {
+                    isEmailConflict = messages.Any(msg => msg.Contains("Email has already been taken", StringComparison.OrdinalIgnoreCase));
+                }
+            }
+            catch (Exception ex)
+            {
+            }
+            return isEmailConflict;
+        }
+
 
         #endregion
     }

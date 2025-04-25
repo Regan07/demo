@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 //add history
                 IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
-                await addHistory(offersHistoryRepository, offerObj);
+                await addHistory(offersHistoryRepository, offerObj, null, null);
 
                 //notify the offer creater on acceptance
                 if (offerObj.Created_By != null)
@@ -199,20 +199,21 @@ namespace Avalia.Urdal.API.Controllers
                     return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
 
-                int oldOfferStatus = offerObj.Status ?? 0;
-                int newOfferStatus = status;
-                if (oldOfferStatus != newOfferStatus)
-                {
-                    offerObj.StatusUpdatedOn = DateTime.Now;
-                }
+                // 25844 : No need to update status when accepted, declined. Just add to history
+                //int oldOfferStatus = offerObj.Status ?? 0;
+                //int newOfferStatus = status;
+                //if (oldOfferStatus != newOfferStatus)
+                //{
+                //offerObj.StatusUpdatedOn = DateTime.Now;
+                //}
 
-                offerObj.Status = status;
                 if (offerObj.Status == Constants.CUSTOMER_OFFER_STATUS_DECLINED) offerObj.DeclinedComments = model.DeclinedComments;
                 offerObj.IsUserActionSubmitted = true;
                 await offersRepository.Update(offerObj);
 
                 //add history
                 IDBRepository<OrderHistory> orderHistoryRepository = new DBRepository<OrderHistory>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                offerObj.Status = status; // 25844 : No need to update order status, just pass it to orderHistory
                 await addOrderHistory(orderHistoryRepository, offerObj);
 
                 //notify the offer creater on acceptance
@@ -330,6 +331,8 @@ namespace Avalia.Urdal.API.Controllers
             orderHistory.OrderId = obj.Id;
             orderHistory.Status = obj.Status;
             orderHistory.UpdatedOn = DateTime.Now;
+            orderHistory.UpdatedBy = null;
+            orderHistory.UpdatedByCustomerId = obj.CustomerId;
             if (!string.IsNullOrEmpty(receipents))
             {
                 orderHistory.Recipients = receipents;
@@ -354,6 +357,8 @@ namespace Avalia.Urdal.API.Controllers
             offerHistory.OfferId = obj.Id;
             offerHistory.Status = obj.Status;
             offerHistory.UpdatedOn = DateTime.Now;
+            offerHistory.UpdatedBy = null;
+            offerHistory.UpdatedByCustomerId = obj.Customer_Id;
             if (!string.IsNullOrEmpty(receipents))
             {
                 offerHistory.Recipients = receipents;

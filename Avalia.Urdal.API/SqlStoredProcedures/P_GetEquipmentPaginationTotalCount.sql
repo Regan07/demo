@@ -42,7 +42,8 @@
     @latestbookingstatus varchar(MAX),
     @equipmentareaid int,
     @servicecontractid int,
-	@customerpriorityid int
+	@customerpriorityid int,
+    @number varchar(100)
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -203,6 +204,7 @@ BEGIN
 		AND (@ownStatusIds = '' OR (EquipmentPaginationView.Status_Id in (SELECT value FROM OPENJSON(@ownStatusIds)))) -- ownstatus filter
 		AND (@order_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
 		AND (@offer_id = 0 OR EquipmentPaginationView.EquipmentId in (Select OfferEquipment.Equipment_Id FROM OfferEquipment Where OfferEquipment.Offer_Id = @offer_id))
+        AND (@number = '' OR EquipmentPaginationView.Number LIKE '%'+@number+'%')
     ),
     Records AS (
         Select

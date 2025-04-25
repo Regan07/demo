@@ -25,19 +25,22 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<MailSentHistory> _mailSentHistoryRepo;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
 
         public OrderHistoriesController(
             IDBRepository<OrderHistory> orderHistoriesRepository,
             IDBRepository<DBAuditLog> dbAuditLogRepo,
             IDBRepository<MailSentHistory> mailSentHistoryRepo,
             IAuthServices authServices,
-            IDBRepository<Translation> translationRepository)
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<Customer> customerRepository)
         {
             _orderHistoriesRepository = orderHistoriesRepository;
             _dbAuditLogRepo = dbAuditLogRepo;
             _mailSentHistoryRepo = mailSentHistoryRepo;
             _authServices = authServices;
             _translationRepository = translationRepository;
+            _customerRepository = customerRepository;
         }
 
 
@@ -54,7 +57,18 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var item in result)
                 {
+                    string updatedByCustomerName = string.Empty;
+                    if (item.UpdatedByCustomerId != null)
+                    {
+                        var customerObj = await _customerRepository.GetById((int)item.UpdatedByCustomerId);
+                        if (customerObj != null)
+                        {
+                            updatedByCustomerName = customerObj.Name;
+                        }
+                    }
+
                     var history = JsonConvert.DeserializeObject<OrderHistoryViewModel>(JsonConvert.SerializeObject(item));
+                    history.UpdatedByCustomerName = updatedByCustomerName;
                     if (history.Comments == "SentConfirmation" && !string.IsNullOrEmpty(history.MailId))
                     {
                         MailSentHistory msh = await _mailSentHistoryRepo.GetSingle(x => x.MailId == history.MailId);

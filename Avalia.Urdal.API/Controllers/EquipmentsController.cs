@@ -52,11 +52,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentProduct> _equipmentProductRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistProductRepository;
 
+        private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
         private readonly IInspectionServices _inspectionServices;
         private readonly IEquipmentHangfireServices _equipmentHangfireServices;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
+        private readonly IDBRepository<Booking> _bookingRepository;
+        private readonly IDBRepository<CustomerBooking> _customerBookingRepository;
+        private readonly IBookingServices _bookingServices;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -67,6 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<User> userRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
             IDBRepository<OrderType> orderTypeListRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -79,7 +84,10 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository,
             IInspectionServices inspectionServices,
             IEquipmentHangfireServices equipmentHangfireServices,
-            IDBRepository<ServiceContract> serviceContractRepository)
+            IDBRepository<ServiceContract> serviceContractRepository,
+            IDBRepository<Booking> bookingRepository,
+            IDBRepository<CustomerBooking> customerBookingRepository,
+            IBookingServices bookingServices)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -91,6 +99,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentModelRepository = equipmentModelRepository;
 
             _orderRepository = orderRepository;
+            _userRepository = userRepository;
             _orderStatusListRepository = orderStatusListRepository;
             _orderTypeListRepository = orderTypeListRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
@@ -104,6 +113,9 @@ namespace Avalia.Urdal.API.Controllers
             _inspectionServices = inspectionServices;
             _equipmentHangfireServices = equipmentHangfireServices;
             _serviceContractRepository = serviceContractRepository;
+            _bookingRepository = bookingRepository;
+            _customerBookingRepository = customerBookingRepository;
+            _bookingServices = bookingServices;
         }
 
         [HttpGet]
@@ -261,6 +273,63 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("check_user_can_create_inspection_for_equipment/{equipmentid}")]
+        public async Task<ActionResult<bool>> CheckUserHasAccessToCreateInspectionForEquipment(int equipmentid)
+        {
+            bool userCanCreateInspection = false;
+            var obj = await _dBRepository.GetById(equipmentid);
+            if (obj != null)
+            {
+                userCanCreateInspection = await checkUserCanCreateInspectionForEquipment(obj);
+            }
+
+            return userCanCreateInspection;
+        }
+
+        private async Task<bool> checkUserCanCreateInspectionForEquipment(Equipment obj)
+        {
+            bool userCanCreateInspection = false;
+            if (obj.CategoryId != null && obj.CategoryId > 0)
+            {
+                var currentUser = _authServices.GetUserId();
+                var userObj = await _userRepository.GetById(currentUser);
+                if (userObj != null)
+                {
+                    List<int> categoryIdsList = new List<int>();
+                    if (!string.IsNullOrEmpty(userObj.EquipmentCategoryIds))
+                    {
+                        try
+                        {
+                            categoryIdsList = JsonConvert.DeserializeObject<List<int>>(userObj.EquipmentCategoryIds);
+                        }
+                        catch
+                        {
+                            categoryIdsList = new List<int>();
+                        }
+                    }
+
+                    if (categoryIdsList.Any())
+                    {
+                        if (categoryIdsList.Contains(obj.CategoryId ?? 0))
+                        {
+                            userCanCreateInspection = true;
+                        }
+                    }
+                    else
+                    {
+                        userCanCreateInspection = true;
+                    }
+                }
+            }
+            else
+            {
+                userCanCreateInspection = true;
+            }
+
+            return userCanCreateInspection;
+        }
+
+        [HttpGet]
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
@@ -308,44 +377,8 @@ namespace Avalia.Urdal.API.Controllers
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
 
-                model.UserCanCreateInspection = false;
-                if (obj.CategoryId != null && obj.CategoryId > 0)
-                {
-                    var currentUser = _authServices.GetUserId();
-                    var userObj = await userRepository.GetById(currentUser);
-                    if (userObj != null)
-                    {
-                        List<int> categoryIdsList = new List<int>();
-                        if (!string.IsNullOrEmpty(userObj.EquipmentCategoryIds))
-                        {
-                            try
-                            {
-                                categoryIdsList = JsonConvert.DeserializeObject<List<int>>(userObj.EquipmentCategoryIds);
-                            }
-                            catch
-                            {
-                                categoryIdsList = new List<int>();
-                            }
-                        }
-
-                        if (categoryIdsList.Any())
-                        {
-                            if (categoryIdsList.Contains(obj.CategoryId ?? 0))
-                            {
-                                model.UserCanCreateInspection = true;
-                            }
-                        }
-                        else
-                        {
-                            model.UserCanCreateInspection = true;
-                        }
-                    }
-                } 
-                else
-                {
-                    model.UserCanCreateInspection = true;
-                }
-
+                model.UserCanCreateInspection = await checkUserCanCreateInspectionForEquipment(obj);
+               
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
                     model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
@@ -453,9 +486,21 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_unrelated_servicecontract_equipments_by_search/{servicecontract_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedServiceContractEquipments(
-            int servicecontract_id, bool show_all = false)
+            int servicecontract_id, bool show_all = false, string search = "")
         {
-            return await GetUnrelatedServiceContractEquipmentList(servicecontract_id, show_all);
+            var unrelatedEquipments = await GetUnrelatedServiceContractEquipmentList(servicecontract_id, show_all);
+            search = search ?? "";
+            if (!string.IsNullOrEmpty(search))
+            {
+                unrelatedEquipments = unrelatedEquipments.Where(x =>
+                    (x.Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Serial_Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Fabricate_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Model_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Barcode ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+                ).ToList();
+            }
+            return unrelatedEquipments.Take(50);
         }
 
         [HttpGet]
@@ -642,7 +687,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
             [FromServices] IDBRepository<User> usersRepository,
-            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
+            [FromServices] IDBRepository<SystemCertificate> systemCertificateRepository)
         {
             var parameters = await getpaginateParameters(paginationRequest);
 
@@ -656,10 +702,14 @@ namespace Avalia.Urdal.API.Controllers
             /*Take all checklist template items*/
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var orderChecklists = await equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == paginationRequest.Order_Id);
+            var systemCertificates = await systemCertificateRepository.GetAll();
 
 
             foreach (var item in equipmentPaginateResponse.items)
             {
+                Equipment equipment = await _dBRepository.GetById(item.Id);
+                if (equipment != null) item.Unit_Placement = equipment.Unit_Placement;
+
                 EquipmentViewWithChecklists equipmentViewWithChecklists = new EquipmentViewWithChecklists();
 
                 equipmentViewWithChecklists.Equipment = item;
@@ -711,6 +761,16 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                         checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                         checklist.Checklist_Template_Id = checklistTemplate.Id;
+                        checklist.AllowFlexibleHeaderAndFooter = checklistTemplate.AllowFlexibleHeaderAndFooter;
+                        checklist.HeaderId = checklistTemplate.HeaderId;
+                        checklist.FooterId = checklistTemplate.FooterId;
+                        checklist.CertificateId = checklistTemplate.CertificateId;
+
+                        var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
+                        if (systemCertificateObj != null)
+                        {
+                            checklist.CertificateLogo = systemCertificateObj.CertificateLogo;
+                        }
                     }
 
                     equipmentViewWithChecklists.Checklists.Add(checklist);
@@ -866,6 +926,10 @@ namespace Avalia.Urdal.API.Controllers
             //sync to ERP
             await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
 
+            //read the equipment obj once, after calling sync equipment to erp
+            newObj = await _dBRepository.GetById(newObj.Id);
+
+
             //check for customer building existense
             if (newObj.Building_Id != null && newObj.Customer_Id != null)
             {
@@ -889,6 +953,20 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return model;
+        }
+
+        [HttpPost]
+        [Route("have_active_booking")]
+        public async Task<ActionResult<bool>> HaveActiveBooking(ModuleHaveBookingRequest request)
+        {
+            return await _bookingServices.HaveActiveBooking((int)ModuleIdConstants.EQUIPMENT, request.EquipmentId, request.FacilityId ?? 0, null);
+        }
+
+        [HttpPost]
+        [Route("cancel_active_booking/{id}")]
+        public async Task<ActionResult<bool>> CancelActiveBooking(int id)
+        {
+            return await _bookingServices.CancelActiveBooking((int)ModuleIdConstants.EQUIPMENT, id);
         }
 
         private async Task<int> getNextPnrNumber()
@@ -1024,6 +1102,9 @@ namespace Avalia.Urdal.API.Controllers
 
                         //sync to ERP
                         await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+
+                        //read the equipment obj once, after calling sync equipment to erp
+                        newObj = await _dBRepository.GetById(newObj.Id);
 
                         //copy the equipment products 
                         var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
@@ -1403,6 +1484,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 //sync to ERP
                 await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+                //read the equipment obj once, after calling sync equipment to erp
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 //add history
                 await addHistory(newObj);
@@ -1486,6 +1569,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 //sync to ERP
                 await _equipmentHangfireServices.SyncEquipmentsToErp(_authServices.GetDbName(), new List<int> { newObj.Id });
+                //read the equipment obj once, after calling sync equipment to erp
+                newObj = await _dBRepository.GetById(newObj.Id);
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
@@ -1914,6 +1999,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@availableForRental", paginationRequest.AvailableForRental);
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
+            parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
 
 
 

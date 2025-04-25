@@ -14,6 +14,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -51,6 +52,8 @@ namespace Avalia.Urdal.API.Services
         public OrderFromMailParserServices(IConfiguration configuration, 
                                         IConnectionStringProvider connectionStringProvider,
                                         IDBBackgroundActionsManager backgroundActionsManager, 
+                                        ILoggerManager logger, 
+                                        IShopifyHelperServices shopifyHelperServices, 
                                         Tenant tenant, 
                                         string tenantDomain,
                                         IOrderOverviewServices orderOverViewService)
@@ -80,7 +83,7 @@ namespace Avalia.Urdal.API.Services
             _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _currencyListRepository = new DBRepository<CurrencyList>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+            _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, _connectionStringProvider, _backgroundActionsManager, logger, shopifyHelperServices, tenant);
             _currencyServices = new CurrencyServices(configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
             _orderOverViewService = orderOverViewService;
         }
@@ -212,7 +215,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<bool> AddOrUpdateBulkProducts(List<ProductsOnBulkSave> products)
+        public async Task<bool> AddOrUpdateBulkProducts(Tenant tenant, List<ProductsOnBulkSave> products)
         {
 
             IEnumerable<int?> productPcKasseIds = products.Where(x => x.Product != null).Select(x => x.Product.PcKasse_Id);
@@ -293,7 +296,7 @@ namespace Avalia.Urdal.API.Services
                         productObj.Group_Id = pcKasseProduct.Group_Id;
                         var updatedObj = await _productRepository.Update(productObj);
                         // update price history as well
-                        await _productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldProduct, updatedObj, "by_pckasse", 0);
+                        await _productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(tenant, oldProduct, updatedObj, "by_pckasse", 0);
                     }
                     else
                     {

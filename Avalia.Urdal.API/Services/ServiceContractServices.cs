@@ -22,8 +22,11 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingRepository;
         private readonly IDBRepository<ServiceContractSetting> _serviceContractSettingRepository;
         private readonly IDBRepository<ServiceContractEarningAndDiscount> _serviceContractEarningAndDiscountManipulations;
+        private readonly IDBRepository<ServiceContractEarningAndDiscountHistory> _serviceContractEarningAndDiscountHistoryManipulations;
         private readonly IDBRepository<ServiceContractHourPricing> _serviceContractHourPricingManipulations;
         private readonly IDBRepository<ServiceContractHourPricingHistory> _serviceContractHourPricingHistoryManipulations;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementManipulations;
@@ -33,8 +36,11 @@ namespace Avalia.Urdal.API.Services
         public ServiceContractServices(
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderBuilding> orderBuildingRepository,
             IDBRepository<ServiceContractSetting> serviceContractSettingRepository,
             IDBRepository<ServiceContractEarningAndDiscount> serviceContractEarningAndDiscountManipulations,
+            IDBRepository<ServiceContractEarningAndDiscountHistory> serviceContractEarningAndDiscountHistoryManipulations,
             IDBRepository<ServiceContractHourPricing> serviceContractHourPricingManipulations,
             IDBRepository<ServiceContractHourPricingHistory> serviceContractHourPricingHistoryManipulations,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementManipulations,
@@ -44,8 +50,11 @@ namespace Avalia.Urdal.API.Services
         {
             _serviceContractRepository = serviceContractRepository;
             _equipmentRepository = equipmentRepository;
+            _orderRepository = orderRepository;
+            _orderBuildingRepository = orderBuildingRepository;
             _serviceContractSettingRepository = serviceContractSettingRepository;
             _serviceContractEarningAndDiscountManipulations = serviceContractEarningAndDiscountManipulations;
+            _serviceContractEarningAndDiscountHistoryManipulations = serviceContractEarningAndDiscountHistoryManipulations;
             _serviceContractHourPricingManipulations = serviceContractHourPricingManipulations;
             _serviceContractHourPricingHistoryManipulations = serviceContractHourPricingHistoryManipulations;
             _serviceContractFixedPriceAgreementManipulations = serviceContractFixedPriceAgreementManipulations;
@@ -98,6 +107,18 @@ namespace Avalia.Urdal.API.Services
                 int buildingId = obj.FacilityId ?? 0;
                 Equipment equipment = await _equipmentRepository.GetById(request.EquipmentId);
                 equipment.ServiceContractId = obj.Id;
+                await _equipmentRepository.Update(equipment);
+            }
+            return true;
+        }
+
+        public async Task<bool> deleteRelatedEquipment(ServiceContractDeleteEquipmentRequest request)
+        {
+            ServiceContract obj = await _serviceContractRepository.GetById(request.ServiceContractId);
+            if (obj != null)
+            {
+                Equipment equipment = await _equipmentRepository.GetById(request.EquipmentId);
+                equipment.ServiceContractId = null;
                 await _equipmentRepository.Update(equipment);
             }
             return true;
@@ -167,7 +188,7 @@ namespace Avalia.Urdal.API.Services
             ServiceContractSetting serviceContractSettingObj = await _serviceContractSettingRepository.GetSingle(x => x.Id != 0);
             ServiceContractFixedPriceAgreementHistory history = new ServiceContractFixedPriceAgreementHistory();
 
-            if (action == "update" && beforeObj != null && obj.OrderType == beforeObj.OrderType && obj.CurrentPrice == beforeObj.CurrentPrice && obj.OriginalPrice == beforeObj.OriginalPrice)
+            if (action == "update" && beforeObj != null && obj.OrderType == beforeObj.OrderType && obj.CurrentPrice == beforeObj.CurrentPrice && obj.OriginalPrice == beforeObj.OriginalPrice && obj.Addon == beforeObj.Addon)
             {
                 // No changes
                 return true;
@@ -182,6 +203,8 @@ namespace Avalia.Urdal.API.Services
             history.CurrentPrice = obj.CurrentPrice;
             history.BeforeOriginalPrice = beforeObj?.OriginalPrice;
             history.OriginalPrice = obj.OriginalPrice;
+            history.BeforeAddon = beforeObj?.Addon;
+            history.Addon = obj.Addon;
             history.Action = action;
             history.UserId = _authServices.GetUserId();
             history.DateTime = DateTime.Now;
@@ -225,6 +248,34 @@ namespace Avalia.Urdal.API.Services
             history.ContractPercentage = serviceContractObj?.ContractPercentage;
             history.AdjustmentBy = serviceContractSettingObj?.AdjustmentBy;
             await _serviceContractHourPricingHistoryManipulations.Add(history);
+
+            return true;
+        }
+
+        public async Task<bool> addHistoryForEarningOrDiscount(ServiceContractEarningAndDiscount obj, ServiceContractEarningAndDiscount beforeObj, string action)
+        {
+            ServiceContract serviceContractObj = await _serviceContractRepository.GetById(obj.ServiceContractId);
+            ServiceContractSetting serviceContractSettingObj = await _serviceContractSettingRepository.GetSingle(x => x.Id != 0);
+            ServiceContractEarningAndDiscountHistory history = new ServiceContractEarningAndDiscountHistory();
+
+            if (action == "update" && beforeObj != null && obj.GroupIds == beforeObj.GroupIds && obj.PercentageValue == beforeObj.PercentageValue)
+            {
+                // No changes
+                return true;
+            }
+
+            history.ServiceContractId = obj.ServiceContractId;
+            history.ServiceContractEarningAndDiscountHistoryId = obj.Id;
+            history.ModuleType = obj.ModuleType;
+            history.EarningOrDiscountType = obj.EarningOrDiscountType;
+            history.BeforeGroupIds = beforeObj?.GroupIds;
+            history.GroupIds = obj.GroupIds;
+            history.BeforePercentageValue = beforeObj?.PercentageValue;
+            history.PercentageValue = obj.PercentageValue;
+            history.Action = action;
+            history.UserId = _authServices.GetUserId();
+            history.DateTime = DateTime.Now;
+            await _serviceContractEarningAndDiscountHistoryManipulations.Add(history);
 
             return true;
         }
@@ -292,6 +343,39 @@ namespace Avalia.Urdal.API.Services
             ServiceContractMaxCount record = records.Count > 0 ? records.First() : null;
 
             return (int)(record != null && record.Count > 0 ? record.Count + 1 : (settingObj != null ? settingObj.StartingNumber : 1));
+        }
+
+        public async Task<bool> UpdateFacilityRelatedModule(int id)
+        {
+            ServiceContract obj = await _serviceContractRepository.GetById(id);
+            if (obj != null && obj.FacilityId > 0)
+            {
+                List<Equipment> equipments = (List<Equipment>)await _equipmentRepository.GetMultiple(x => x.ServiceContractId == obj.Id);
+                if (equipments.Any())
+                {
+                    var equipmentParameters = new Dictionary<string, object>();
+                    equipmentParameters.Add("building_id", obj.FacilityId);
+                    await _equipmentRepository.UpdateMultiple(equipments.ToList(), equipmentParameters);
+                }
+
+                List<Order> orders = (List<Order>)await _orderRepository.GetMultiple(x => x.ServiceContractId == obj.Id);
+                if (orders.Any())
+                {
+                    foreach (Order order in orders)
+                    {
+                        OrderBuilding orderBuilding = await _orderBuildingRepository.GetSingle(x => x.Order_Id == order.Id && x.Building_Id == (int)obj.FacilityId);
+                        if (orderBuilding == null)
+                        {
+                            orderBuilding = new OrderBuilding();
+                            orderBuilding.Order_Id = order.Id;
+                            orderBuilding.Building_Id = (int)obj.FacilityId;
+                            await _orderBuildingRepository.Add(orderBuilding);
+                        }
+                    }
+                }
+            }
+
+            return true;
         }
     }
 }

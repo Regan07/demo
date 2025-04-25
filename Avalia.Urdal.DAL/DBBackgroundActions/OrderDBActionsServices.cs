@@ -1,20 +1,12 @@
 ﻿using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DTO;
-using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json;
-using NLog.Filters;
-using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
-using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace Avalia.Urdal.DAL.DBBackgroundActions
 {
@@ -67,6 +59,30 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                     string queryToUpdate = @"UPDATE [Project] SET [Status] = @statusId WHERE Id = @projectId";
                     await _con.ExecuteAsync(queryToUpdate, parameters1, commandType: CommandType.Text);
                 }
+            }
+        }
+
+        [AutomaticRetry(Attempts = 1)]
+        public async Task UpdateUnInvoicedRowsCountWhenOrderOverviewModified(string dbName, string connectionStringId, int orderId)
+        {
+            string connString = _connectionStringProvider.GetConnectionString(connectionStringId);
+            connString = string.Format(connString, dbName);
+
+            using (var _con = new SqlConnection(connString))
+            {
+                _con.Open();
+
+                string queryToSelectOrderMeta = @"Update [Order] Set UnInvoicedRowsCount = (SELECT COUNT(*) FROM  [OrderOverview] 
+					                                    WHERE 
+						                                    Order_Id = @orderId
+						                                    AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
+						                                    AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+					                                    )  WHERE 
+						                                    Id = @orderId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@orderId", orderId);
+
+                await _con.ExecuteAsync(queryToSelectOrderMeta, parameters, commandType: CommandType.Text);
             }
         }
 

@@ -225,12 +225,12 @@ namespace Avalia.Urdal.API.Services
             }
             if (invoice.Invoice_Date != null)
             {
-                duettVoucherItem.voucherDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
+                duettVoucherItem.voucherDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-dd");
                 duettVoucherItem.voucherYear = Convert.ToInt32(invoice.Invoice_Date.Value.ToString("yyyy"));
             }
             else
             {
-                duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
+                duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-dd");
                 duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
             }
             duettVoucherItem.lockVoucher = true;
@@ -278,7 +278,7 @@ namespace Avalia.Urdal.API.Services
             {
                 invoiceDueDate = invoice.Invoice_Date ?? DateTime.Now;
             }
-            productLines.dueDate = invoiceDueDate.Value.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
+            productLines.dueDate = invoiceDueDate.Value.ToString("yyyy-MM-dd");
 
             if (invoice.Number != null)
             {

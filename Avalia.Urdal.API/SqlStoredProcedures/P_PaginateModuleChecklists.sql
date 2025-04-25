@@ -64,6 +64,7 @@ BEGIN
 		Results.Created_By,
 		Results.Updated_On,
 		Results.Updated_By,
+		Results.Created_By_CertificateNumber,
 		Results.DeviationId,
 		Results.Checklist_Template_Id,
 		Results.Order_Id,
@@ -111,6 +112,9 @@ BEGIN
 		[CheckList].AllowFlexibleHeaderAndFooter,
 		[CheckList].HeaderId,
 		[CheckList].FooterId,
+		[CheckList].CertificateId,
+		[SystemCertificate].CertificateLogo,
+		[CheckList].IsPdfLandscape,
 		[Equipment].Machine as Equipment_Name,
 		[Equipment].Number as Equipment_Number,
 		[Equipment].Serial_Number as Equipment_Serial_Number,
@@ -119,9 +123,13 @@ BEGIN
 		[Equipment].HourMeter as Equipment_HourMeter,
 		[EquipmentModel].Name as Equipment_Model_Name,
 		[EquipmentFabricate].Name as Equipment_Fabricate_Name,
-		 IIF(Results.ChecklistModule = 1, [Order].CustomerId, 
-										IIF(Results.ChecklistModule = 3, [Equipment].Customer_Id,
-											IIF(Results.ChecklistModule = 4, [Offer].Customer_Id, 0))) As Customer_Id,
+		CASE 
+			WHEN Results.ChecklistModule = 1 THEN [Order].CustomerId
+			WHEN Results.ChecklistModule = 2 THEN Results.Customer_Id
+			WHEN Results.ChecklistModule = 3 THEN [Equipment].Customer_Id
+			WHEN Results.ChecklistModule = 4 THEN [Offer].Customer_Id
+			ELSE 0
+		END AS Customer_Id,
 		[Order].Name AS Order_Name,
 		[Order].Number AS Order_Number,
 		[Offer].Name AS Offer_Name,
@@ -151,12 +159,14 @@ BEGIN
 					OrderChecklist.Created_By,
 					OrderChecklist.Updated_On,
 					OrderChecklist.Updated_By,
+					OrderChecklist.Created_By_CertificateNumber,
 					OrderChecklist.DeviationId,
 					OrderChecklist.Checklist_Template_Id,
 					OrderChecklist.Order_Id,
 					0 as Offer_Id,
 					0 as Equipment_Id,
 					0 as Inspection_Id,
+					0 as Customer_Id,
 					'''' as Inspection_Status,
 					NULL as IsInspectionFinalized,
 					0 as Category_Id,
@@ -194,12 +204,14 @@ BEGIN
 					OfferChecklist.Created_By,
 					OfferChecklist.Updated_On,
 					OfferChecklist.Updated_By,
+					OfferChecklist.Created_By_CertificateNumber,
 					OfferChecklist.DeviationId,
 					OfferChecklist.Checklist_Template_Id,
 					0 as Order_Id,
 					OfferChecklist.Offer_Id,
 					0 as Equipment_Id,
 					0 as Inspection_Id,
+					0 as Customer_Id,
 					'''' as Inspection_Status,
 					NULL as IsInspectionFinalized,
 					0 as Category_Id,
@@ -237,12 +249,14 @@ BEGIN
 					EquipmentChecklist.Created_By,
 					EquipmentChecklist.Updated_On,
 					EquipmentChecklist.Updated_By,
+					EquipmentChecklist.Created_By_CertificateNumber,
 					EquipmentChecklist.DeviationId,
 					EquipmentChecklist.Checklist_Template_Id,
 					EquipmentChecklist.Order_Id,
 					EquipmentChecklist.Offer_Id,
 					EquipmentChecklist.Equipment_Id,
 					0 as Inspection_Id,
+					0 as Customer_Id,
 					'''' as Inspection_Status,
 					NULL as IsInspectionFinalized,
 					0 as Category_Id,
@@ -291,12 +305,14 @@ BEGIN
 					HseChecklist.Created_By,
 					HseChecklist.Updated_On,
 					HseChecklist.Updated_By,
+					HseChecklist.Created_By_CertificateNumber,
 					HseChecklist.DeviationId,
 					HseChecklist.Checklist_Template_Id,
 					0 as Order_Id,
 					0 as Offer_Id,
 					0 as Equipment_Id,
 					0 as Inspection_Id,
+					0 as Customer_Id,
 					'''' as Inspection_Status,
 					NULL as IsInspectionFinalized,
 					HseChecklist.Category_Id,
@@ -317,6 +333,50 @@ BEGIN
  
 				UNION ALL
 				SELECT 
+					CustomerChecklist.Id, 
+					2 as ChecklistModule, 
+					CustomerChecklist.Checklist_Id, 
+					CustomerChecklist.Form_Id, 
+					CustomerChecklist.Status, 
+					CustomerChecklist.Name, 
+					CustomerChecklist.IncludeFillAndDrain,
+					CustomerChecklist.HasOpenDeviation,
+					CustomerChecklist.ChecklistProgressPercentage,
+					0 as ShowWarningForOverview,
+					'''' as OrderOverviewProducts,
+					CustomerChecklist.NameEdited,
+					CustomerChecklist.Created_On,
+					CustomerChecklist.Created_By,
+					CustomerChecklist.Updated_On,
+					CustomerChecklist.Updated_By,
+					CustomerChecklist.Created_By_CertificateNumber,
+					CustomerChecklist.DeviationId,
+					CustomerChecklist.Checklist_Template_Id,
+					0 as Order_Id,
+					0 as Offer_Id,
+					0 as Equipment_Id,
+					0 as Inspection_Id,
+					CustomerChecklist.Customer_Id as Customer_Id,
+					'''' as Inspection_Status,
+					NULL as IsInspectionFinalized,
+					0 as Category_Id,
+					0 as Period_Id,
+					0 as Assigned_To,
+					NULL as Deadline_Date,
+					CustomerChecklist.MachineServiceRadioStatus,
+					0 as DrainFill_DrainQty,
+					0 as DrainFill_FillQty,
+					'''' as DrainFill_DrainProductNumber,
+					'''' as DrainFill_FillProductNumber,
+					0 as ControlTypeId,
+					NULL as LastInspected,
+					NULL as NextInspection
+
+					FROM CustomerChecklist
+					where (@module = 0 OR @module = 2 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = CustomerChecklist.Customer_Id))
+ 
+				UNION ALL
+				SELECT 
 					InspectionChecklist.Id, 
 					20 as ChecklistModule, 
 					InspectionChecklist.Checklist_Id, 
@@ -333,12 +393,14 @@ BEGIN
 					InspectionChecklist.Created_By,
 					InspectionChecklist.Updated_On,
 					InspectionChecklist.Updated_By,
+					InspectionChecklist.Created_By_CertificateNumber,
 					0 as DeviationId,
 					InspectionChecklist.Checklist_Template_Id,
 					0 as Order_Id,
 					0 as Offer_Id,
 					0 as Equipment_Id,
 					InspectionChecklist.Inspection_Id,
+					0 as Customer_Id,
 					Inspection.Status as Inspection_Status,
 					Inspection.isFinalized as IsInspectionFinalized,
 					0 as Category_Id,
@@ -373,6 +435,7 @@ BEGIN
 			LEFT JOIN [User] as AssignedToUser on AssignedToUser.Id = Results.Assigned_To
 			LEFT JOIN [Event] as Deviation on Deviation.Id = Results.DeviationId
 			LEFT JOIN [CheckList] on [CheckList].Id = Results.Checklist_Template_Id
+			LEFT JOIN [SystemCertificate] on [SystemCertificate].Id = [CheckList].CertificateId
 			LEFT JOIN [Order] on [Order].Id = Results.Order_Id
 			LEFT JOIN [Offer] on [Offer].Id = Results.Offer_Id
 			LEFT JOIN [Equipment] on [Equipment].Id = Results.Equipment_Id
@@ -410,7 +473,7 @@ BEGIN
 		Where 
 			(@customerId = 0 OR Results2.Customer_Id = @customerId)
 			AND (@controlTypeIds = '''' OR Results2.ControlTypeId In (SELECT value FROM OPENJSON(@controlTypeIds)))
-			AND @inspectionFilterApplied = 0 OR (@inspectionFilterApplied = 1 AND Results2.Inspection_Id In (SELECT value FROM OPENJSON(@inspectionIds)))
+			AND (@inspectionFilterApplied = 0 OR (@inspectionFilterApplied = 1 AND Results2.Inspection_Id In (SELECT value FROM OPENJSON(@inspectionIds))))
 		ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N'
 		OFFSET @offset ROWS  
 		FETCH NEXT @limit ROWS ONLY'

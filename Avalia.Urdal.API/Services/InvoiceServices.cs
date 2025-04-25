@@ -26,6 +26,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using Avalia.Urdal.DAL;
+using Microsoft.AspNetCore.Mvc;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -65,6 +66,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<PackingList> _packingListsRepository;
         private readonly IDBRepository<PaymentMethod> _paymentMethodRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
 
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
@@ -109,6 +111,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<PackingListItem> packingListItemsRepository,
             IDBRepository<PackingList> packingListsRepository,
+            IDBRepository<Customer> customerRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -169,6 +172,7 @@ namespace Avalia.Urdal.API.Services
             _ehfServices = ehfServices;
             _paymentMethodRepository = paymentMethodRepository;
             _productWorkflowRepository = productWorkflowRepository;
+            _customerRepository = customerRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -502,8 +506,15 @@ namespace Avalia.Urdal.API.Services
                 invoice.Grand_Total = grandTotal;
                 if (grandTotal == 0)
                 {
-                    //#23070
-                    throw new Exception("The invoice amount cannot be 0.00");
+                    if(enabledIntegrations != null && (enabledIntegrations.Contains(Integrations.TRIPLETEX) || enabledIntegrations.Contains(Integrations.POWEROFFICE)))
+                    {
+                        //if tripletex or power office integration are enabled, don't do the 0 amount validation, since they allow it
+                    }
+                    else
+                    {
+                        //#23070
+                        throw new Exception("The invoice amount cannot be 0.00");
+                    }
                 }
 
                 invoice = await _invoiceRepository.Update(invoice);
@@ -522,6 +533,68 @@ namespace Avalia.Urdal.API.Services
             }
 
             return invoice;
+        }
+
+        private async Task<Invoice> updateInvoiceStaticData (Invoice obj)
+        {
+            Order order = await _orderRepository.GetById(obj.Order_Id);
+            if (order != null)
+            {
+                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                obj.CustomerData = invoice.CustomerData;
+                obj.CustomerAddressData = invoice.CustomerAddressData;
+            }
+
+            return obj;
+        }
+
+        public async Task<ActionResult<List<string>>> ValidateStralfors(int order_id)
+        {
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            List<string> result = new List<string>();
+            Order order = await _orderRepository.GetById(order_id);
+
+            if (order != null)
+            {
+                Invoice invoice = await constructNewInvoiceObj(order, false, null);
+                Customer customerData = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                CustomerAddress customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
+
+                List<string> customerDetailfields = new List<string>();
+                string t_custAddress = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
+                string t_custZip = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
+                string t_custCity= TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
+                string t_errCustomerDetails = TranslationHelper.GetTextByTranslationKey("message.stralfors.errCustomerDetails", lang, translations);
+
+                if (customerData != null)
+                {
+                    bool eInvoice = customerData.IsPrivateCustomer ?? false;
+
+                    if (eInvoice)
+                    {
+                        if (string.IsNullOrEmpty(customerAddressData.Address1)) customerDetailfields.Add(t_custAddress);
+                        if (string.IsNullOrEmpty(customerAddressData.City)) customerDetailfields.Add(t_custCity);
+                        if (string.IsNullOrEmpty(customerAddressData.PostCode)) customerDetailfields.Add(t_custZip);
+                    }
+                    else
+                    {
+                        if (string.IsNullOrEmpty(customerData.Address)) customerDetailfields.Add(t_custAddress);
+                        if (string.IsNullOrEmpty(customerData.City)) customerDetailfields.Add(t_custCity);
+                        if (string.IsNullOrEmpty(customerData.PostCode)) customerDetailfields.Add(t_custZip);
+                    }
+
+                    if (customerDetailfields.Count() > 0)
+                    {
+                        t_errCustomerDetails = t_errCustomerDetails.Replace("{customer_name}", customerData.Name );
+                        t_errCustomerDetails = t_errCustomerDetails.Replace("{fields}", string.Join(", ", customerDetailfields));
+                        result.Add(t_errCustomerDetails);
+                    }
+                }
+            }
+
+            return result;
         }
 
         private async Task splitNewRowFromUnPacked(Order order, OrderOverview orderLine, decimal restQty, decimal exchangeRate)
@@ -1324,7 +1397,7 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice_POST_PUT_Methods
 
-        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true)
+        public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj, bool doReverseStock = true, bool updateOrderStatus = true)
         {
             var userId = _authServices.GetUserId();
             var userObj = await _usersRepository.GetById(userId);
@@ -1353,6 +1426,7 @@ namespace Avalia.Urdal.API.Services
             obj.VismaBusiness_Id = null;
             obj.ExportedForNordea = false;
             obj.ExportedForXledger = false;
+            obj = await updateInvoiceStaticData(obj);
 
             var newObj = await _invoiceRepository.Add(obj);
 
@@ -1401,7 +1475,7 @@ namespace Avalia.Urdal.API.Services
                     var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
-
+                    bool canStillCreateInvoice = false;
                     if (!shouldSetOrderToInvoiced)
                     {
                         if (orderObj.Status != null && orderObj.Status > 0)
@@ -1419,16 +1493,33 @@ namespace Avalia.Urdal.API.Services
                     if (shouldSetToInvoicedOnlyWhenAllAreInvoiced)//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
                     {
                         shouldSetOrderToInvoiced = false;
-                        bool canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
+                        canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
                         if (!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
                         {
                             shouldSetOrderToInvoiced = true;
                         }
                     }
 
-                    if (shouldSetOrderToInvoiced)
+                    int? restOrderStatusId = null;
+
+                    if (canStillCreateInvoice)
+                    {
+                        //If there are rows still left that can be invoiced, then check if there is any status set with "SetWhenPartiallyPicked", and use it as order status
+                        var restOrderStatusObj = await _orderStatusListRepository.GetSingle(x => x.SetWhenPartiallyPicked != null && x.SetWhenPartiallyPicked == true);
+                        if (restOrderStatusObj != null)
+                        {
+                            restOrderStatusId = restOrderStatusObj.Id;
+                        }
+                    }
+
+                    if (shouldSetOrderToInvoiced || (restOrderStatusId != null && restOrderStatusId != 0))
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
+
+                        if (restOrderStatusId != null && restOrderStatusId != 0)
+                        {
+                            orderObj.Status = restOrderStatusId;
+                        }
                         orderObj.Updated_On = DateTime.Now; 
                         orderObj.Updated_By = _authServices.GetUserId();
 
@@ -1444,11 +1535,14 @@ namespace Avalia.Urdal.API.Services
             {
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    orderObj.Updated_On = DateTime.Now;
-                    orderObj.Updated_By = _authServices.GetUserId();
+                    if (updateOrderStatus)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = _authServices.GetUserId();
 
-                    await _orderRepository.Update(orderObj);
+                        await _orderRepository.Update(orderObj);
+                    }
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");
                 }
@@ -1487,7 +1581,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters)
+        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, bool updateOrderStatus = true)
         {
             if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
@@ -1520,6 +1614,7 @@ namespace Avalia.Urdal.API.Services
                 newObj.ModifiedByInitial = userObj.Initial;
             }
             newObj.Modified_On = DateTime.Now;
+            newObj = await updateInvoiceStaticData(newObj);
             newObj = await _invoiceRepository.Update(newObj);
 
             var orderObj = await _orderRepository.GetById(newObj.Order_Id);
@@ -1567,6 +1662,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     // When IsOrderInvoicedOnce is checked on tenant setting, which means if the invoice is completed then, just change the status of the Order to Invoiced or else, just check for CONTROLLED as today!
                     bool shouldSetOrderToInvoiced = (systemConfig != null && systemConfig.IsOrderInvoicedOnce) || (orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED);
+                    bool canStillCreateInvoice = false;
                     if (!shouldSetOrderToInvoiced)
                     {
                         if (orderObj.Status != null && orderObj.Status > 0)
@@ -1584,23 +1680,42 @@ namespace Avalia.Urdal.API.Services
                     if (shouldSetToInvoicedOnlyWhenAllAreInvoiced && (newObj.Is_Akonto == null || newObj.Is_Akonto == false))//as on #21984 if only all lines are invoiced then we need to set order status to be invoiced.
                     {
                         shouldSetOrderToInvoiced = false;
-                        bool canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
+                        canStillCreateInvoice = await CanCreateInvoice(orderObj.Id, null);
                         if (!canStillCreateInvoice)//if no invoice can be created then the order can be set to be invoiced
                         {
                             shouldSetOrderToInvoiced = true;
                         }
                     }
 
-                    if (shouldSetOrderToInvoiced)
+                    int? restOrderStatusId = null;
+
+                    if(canStillCreateInvoice)
+                    {
+                        //If there are rows still left that can be invoiced, then check if there is any status set with "SetWhenPartiallyPicked", and use it as order status
+                        var restOrderStatusObj = await _orderStatusListRepository.GetSingle(x => x.SetWhenPartiallyPicked != null && x.SetWhenPartiallyPicked == true);
+                        if(restOrderStatusObj != null)
+                        {
+                            restOrderStatusId = restOrderStatusObj.Id;
+                        }
+                    }
+
+                    if (shouldSetOrderToInvoiced || (restOrderStatusId != null && restOrderStatusId != 0))
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
+
+                        if(restOrderStatusId != null && restOrderStatusId != 0)
+                        {
+                            orderObj.Status = restOrderStatusId;
+                        }
+
                         orderObj.Updated_On = DateTime.Now;
                         orderObj.Updated_By = _authServices.GetUserId();
 
                         orderObj = await _orderRepository.Update(orderObj);
-                        //add history
-                        await addOrderHistory(orderObj, "Invoice created");
                     }
+
+                    //add history
+                    await addOrderHistory(orderObj, "Invoice created");
                 }
             }
 
@@ -1609,11 +1724,15 @@ namespace Avalia.Urdal.API.Services
             {
                 if (orderObj != null && orderObj.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED)
                 {
-                    orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
-                    orderObj.Updated_On = DateTime.Now;
-                    orderObj.Updated_By = _authServices.GetUserId();
+                    if (updateOrderStatus)
+                    {
+                        orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = _authServices.GetUserId();
 
-                    await _orderRepository.Update(orderObj);
+                        await _orderRepository.Update(orderObj);
+                    }
+
                     //add history
                     await addOrderHistory(orderObj, "Credit note created");
                 }
@@ -1766,6 +1885,12 @@ namespace Avalia.Urdal.API.Services
 
             //NOTE: if tripletex, make sure an invoice exists in tripletex always, only then it will work
             int lastNumberFromERP = await _syncForIntegrations.GetLastInvoiceNumberFromERP();
+
+            var tenantDomain = _authServices.GetDomain();
+            if (tenantDomain == "dfgroup_as" && lastNumberFromERP == 0 )
+            {
+                lastNumberFromERP = 10419;//set this to 10419 so it gets next number as 10420
+            }
             if (lastNumberFromERP > 0)
             {
                 lastNumberFromERP = lastNumberFromERP + 1;
@@ -2507,7 +2632,7 @@ namespace Avalia.Urdal.API.Services
             if (orderEquipmentObj != null)
             {
                 var equipmentObj = await _equipmentRepository.GetById(orderEquipmentObj.Equipment_Id);
-                if (equipmentObj != null && !string.IsNullOrEmpty(equipmentObj.Number) && !string.IsNullOrWhiteSpace(equipmentObj.Number))
+                if (equipmentObj != null)
                 {
                     await _syncForIntegrations.MakeSureEquipmentExtraDimension(equipmentObj);
                 }
@@ -3027,7 +3152,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> GenerateExcelReport(IEnumerable<InvoicePaginationModel> records, IEnumerable<User> allUsers)
+        public async Task<string> GenerateExcelReport(IEnumerable<InvoiceReportPaginationModel> records)
         {
             string reportName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -3045,6 +3170,8 @@ namespace Avalia.Urdal.API.Services
             {
                 reportLogoUrl = commonSetting.Report_Logo;
             }
+
+            var allUsers = await _usersRepository.GetAll();
 
             var systemConfigObj = await _systemConfigurationRepository.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
@@ -3136,7 +3263,366 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "NOK " + TranslationHelper.GetTextByTranslationKey("message.reports.exVat", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DB (NOK)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.currency", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DG%";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.totalExVat", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DB";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                foreach (var item in records)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number != null && item.Number > 0 ? item.Number.ToString() : $"({draftTypeTranslationText})";
+
+                    columnIndex += 1;
+                    string invoicePeriod = string.Empty;
+                    if (item.Invoice_Date != null)
+                    {
+                        invoicePeriod = $"{item.Invoice_Date.Value.ToString("yyyy/MM")}";
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = invoicePeriod;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ProjectLead_Name;
+
+                    columnIndex += 1;
+                    string responsibleName = string.Empty;
+                    if (item.Order_Responsible_Id != null)
+                    {
+                        var userObj = allUsers.FirstOrDefault(x => x.Id == item.Order_Responsible_Id);
+                        if (userObj != null)
+                        {
+                            responsibleName = userObj.Name;
+                        }
+                    }
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = responsibleName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Department_Name;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Type_Name;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderCustomerName;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentSerialNumbers;
+
+                    string typeText = string.Empty;
+                    if (item.Type == 1) typeText = invoiceTranslationText;
+                    else if (item.Type == 2) typeText = creditNoteTranslationText;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = typeText;
+
+                    columnIndex += 1;
+                    var orderValues = new List<string>() { (item.Order_Number > 0 ? item.Order_Number.ToString() : string.Empty), item.Order_Name };
+                    var orderValuesString = string.Join(" - ", orderValues.Where(x => !string.IsNullOrEmpty(x)).Select(x => x.ToString()));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = orderValuesString;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Invoice_Date != null ? item.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Due_Date != null ? item.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+
+                    columnIndex += 1;
+                    {
+                        decimal? value = null;
+                        if (item.Total_Sum_Nok != null)
+                        {
+                            value = Math.Round(item.Total_Sum_Nok ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex += 1;
+                    {
+                        decimal? value = null;
+                        if (item.DG_Sum_Nok != null)
+                        {
+                            value = Math.Round(item.DG_Sum_Nok ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Currency;
+
+                    columnIndex += 1;
+                    {
+                        decimal? value = null;
+                        if (item.DG_Percentage != null)
+                        {
+                            value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex += 1;
+                    {
+                        decimal? value = null;
+                        if (item.Total_Sum != null)
+                        {
+                            value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex += 1;
+                    {
+                        decimal? value = null;
+                        if (item.DG_Sum != null)
+                        {
+                            value = Math.Round(item.DG_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
+                        }
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex += 1;
+                    string statusText = string.Empty;
+                    switch (item.Completion_Type)
+                    {
+                        case Constants.INVOICE_COMPLETION_TYPE_DRAFT:
+                            statusText = draftTypeTranslationText;
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD:
+                            statusText = downloadTypeTranslationText;
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF:
+                            statusText = "EHF";
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND:
+                            statusText = emailTypeTranslationText;
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE:
+                            statusText = avaliaPrint;
+                            break;
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusText; // completion type
+                }
+
+                row++;
+                var sumCell = worksheet.Cells[$"A{row}:{Constants.EXCEL_COLUMNS[columnIndex]}{row}"];
+                Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
+                sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+                sumCell.Style.Font.Bold = true;
+
+
+                worksheet.Cells[$"N{row}"].Value = records.Sum(x => x.Total_Sum_Nok ?? 0);
+                worksheet.Cells[$"N{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"O{row}"].Value = records.Sum(x => x.DG_Sum_Nok ?? 0);
+                worksheet.Cells[$"O{row}"].Style.Numberformat.Format = "# ###.00";
+
+                for (int i = 1; i <= columnIndex + 1; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+
+                package.Save();
+            }
+            return filePath;
+        }
+
+        public async Task<string> GenerateExcelReportPerInvoiceRow(IEnumerable<InvoiceReportModelPerInvoiceRow> records)
+        {
+            string reportName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+
+            var lang = _authServices.GetSystemLang();
+
+
+            var translations = await _translationRepository.GetAll();
+
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            var allUsers = await _usersRepository.GetAll();
+
+            var systemConfigObj = await _systemConfigurationRepository.GetSingle(x => x.Id > 0);
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    if (System.IO.File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+
+                string draftTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.common.draft", lang, translations);
+                string downloadTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.common.download", lang, translations);
+                string emailTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
+
+                string invoiceTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.invoice", lang, translations);
+                string creditNoteTranslationText = TranslationHelper.GetTextByTranslationKey("message.invoice.creditNote", lang, translations);
+
+                row++;
+                var columnIndex = 0;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.period", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.projectLeader", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.responsible", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.user.department", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.orderType", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoiceTo", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipment", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey(havingProjectModule ? "message.common.order" : "message.layout.project", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.invoicedDate", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.duedate", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.offerReport.productNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.offerReport.productName", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productQty", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSumExVat", lang, translations) + " (NOK)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSumIncVat", lang, translations) + " (NOK)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DB (NOK)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.product.currency", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSumExVat", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSumIncVat", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSalesAccount", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
 
@@ -3215,286 +3701,6 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Due_Date != null ? item.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
 
                     columnIndex += 1;
-                    {
-                        decimal? value = null;
-                        if (item.Total_Sum != null)
-                        {
-                            value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
-                        }
-
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-
-                    columnIndex += 1;
-                    {
-                        decimal? value = null;
-                        if (item.DG_Percentage != null)
-                        {
-                            value = Math.Round(item.DG_Percentage ?? 0, 2, MidpointRounding.AwayFromZero);
-                        }
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-
-                    columnIndex += 1;
-                    {
-                        decimal? value = null;
-                        if (item.DG_Sum != null)
-                        {
-                            value = Math.Round(item.DG_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
-                        }
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-
-                    columnIndex += 1;
-                    string statusText = string.Empty;
-                    switch (item.Completion_Type)
-                    {
-                        case Constants.INVOICE_COMPLETION_TYPE_DRAFT:
-                            statusText = draftTypeTranslationText;
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD:
-                            statusText = downloadTypeTranslationText;
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF:
-                            statusText = "EHF";
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND:
-                            statusText = emailTypeTranslationText;
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE:
-                            statusText = avaliaPrint;
-                            break;
-                    }
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusText; // completion type
-                }
-
-                row++;
-                var sumCell = worksheet.Cells[$"A{row}:{Constants.EXCEL_COLUMNS[columnIndex]}{row}"];
-                Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
-                sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
-                sumCell.Style.Font.Bold = true;
-
-
-                worksheet.Cells[$"K{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
-                worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
-
-                for (int i = 1; i <= columnIndex + 1; i++)
-                {
-                    worksheet.Column(i).AutoFit();
-                }
-
-
-                package.Save();
-            }
-            return filePath;
-        }
-
-        public async Task<string> GenerateExcelReportPerInvoiceRow(IEnumerable<InvoiceReportModelPerInvoiceRow> records, IEnumerable<User> usersList)
-        {
-            string reportName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + reportName;//
-            FileInfo file = new FileInfo(filePath);
-
-            var lang = _authServices.GetSystemLang();
-
-
-            var translations = await _translationRepository.GetAll();
-
-            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id > 0);
-            var reportLogoUrl = string.Empty;
-            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
-            {
-                reportLogoUrl = commonSetting.Report_Logo;
-            }
-
-            var systemConfigObj = await _systemConfigurationRepository.GetSingle(x => x.Id > 0);
-            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
-
-            using (ExcelPackage package = new ExcelPackage(file))
-            {
-                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 0;
-
-                if (!string.IsNullOrEmpty(reportLogoUrl))
-                {
-                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
-                    if (System.IO.File.Exists(imagePath))
-                    {
-                        var fileInfo = new FileInfo(imagePath);
-                        Image img = Image.FromFile(imagePath);
-
-                        decimal height = 100;
-                        decimal width = (img.Width / img.Height) * height;
-                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
-
-                        pic.AdjustPositionAndSize();
-                        pic.SetPosition(1, 1);
-                        pic.SetSize((int)width, (int)height);
-                        row = 5;
-                    }
-                }
-
-                string draftTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.common.draft", lang, translations);
-                string downloadTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.common.download", lang, translations);
-                string emailTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
-
-                string invoiceTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.invoice", lang, translations);
-                string creditNoteTranslationText = TranslationHelper.GetTextByTranslationKey("message.invoice.creditNote", lang, translations);
-
-                row++;
-                var columnIndex = 0;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.period", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.projectLeader", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.responsible", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.customer.invoiceTo", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipment", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey(havingProjectModule ? "message.common.order" : "message.layout.project", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.invoicedDate", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.duedate", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.offerReport.productNumber", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.offerReport.productName", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productQty", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSumExVat", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSumIncVat", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.productSalesAccount", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DG%";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "DB";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-                columnIndex = columnIndex + 1;
-
-                foreach (var item in records)
-                {
-                    row++;
-                    columnIndex = 0;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number != null && item.Number > 0 ? item.Number.ToString() : $"({draftTypeTranslationText})";
-
-                    columnIndex += 1;
-                    string invoicePeriod = string.Empty;
-                    if (item.Invoice_Date != null)
-                    {
-                        invoicePeriod = $"{item.Invoice_Date.Value.ToString("yyyy/MM")}";
-                    }
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = invoicePeriod;
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ProjectLead_Name;
-
-                    columnIndex += 1;
-                    string responsibleName = string.Empty;
-                    if (item.Order_Responsible_Id != null)
-                    {
-                        var userObj = usersList.FirstOrDefault(x => x.Id == item.Order_Responsible_Id);
-                        if (userObj != null)
-                        {
-                            responsibleName = userObj.Name;
-                        }
-                    }
-
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = responsibleName;
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderCustomerName;
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.EquipmentSerialNumbers;
-
-                    string typeText = string.Empty;
-                    if (item.Type == 1) typeText = invoiceTranslationText;
-                    else if (item.Type == 2) typeText = creditNoteTranslationText;
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = typeText;
-
-                    columnIndex += 1;
-                    var orderValues = new List<string>() { (item.Order_Number > 0 ? item.Order_Number.ToString() : string.Empty), item.Order_Name };
-                    var orderValuesString = string.Join(" - ", orderValues.Where(x => !string.IsNullOrEmpty(x)).Select(x => x.ToString()));
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = orderValuesString;
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Invoice_Date != null ? item.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Due_Date != null ? item.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-
-                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Number;
 
                     columnIndex += 1;
@@ -3503,6 +3709,22 @@ namespace Avalia.Urdal.API.Services
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Qty;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Sum_Ex_Vat_Nok;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Sum_Inc_Vat_Nok;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.DG_Sum_Nok;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Currency;
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Sum_Ex_Vat;
@@ -3515,21 +3737,6 @@ namespace Avalia.Urdal.API.Services
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Product_Sales_Account;
 
-                    //columnIndex += 1;
-                    //{
-                    //    decimal? value = null;
-                    //    if (item.Total_Sum != null)
-                    //    {
-                    //        value = Math.Round(item.Total_Sum ?? 0, 2, MidpointRounding.AwayFromZero);
-                    //    }
-
-                    //    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
-                    //    if (value != 0)
-                    //    {
-                    //        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                    //    }
-                    //}
-
                     columnIndex += 1;
                     {
                         decimal? value = null;
@@ -3585,13 +3792,14 @@ namespace Avalia.Urdal.API.Services
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
                 sumCell.Style.Font.Bold = true;
 
+                worksheet.Cells[$"Q{row}"].Value = records.Sum(x => x.Product_Sum_Ex_Vat_Nok ?? 0);
+                worksheet.Cells[$"Q{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"N{row}"].Value = records.Sum(x => x.Product_Sum_Ex_Vat ?? 0);
-                worksheet.Cells[$"N{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"R{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat_Nok ?? 0);
+                worksheet.Cells[$"R{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"O{row}"].Value = records.Sum(x => x.Product_Sum_Inc_Vat ?? 0);
-                worksheet.Cells[$"O{row}"].Style.Numberformat.Format = "# ###.00";
-
+                worksheet.Cells[$"S{row}"].Value = records.Sum(x => x.DG_Sum_Nok ?? 0);
+                worksheet.Cells[$"S{row}"].Style.Numberformat.Format = "# ###.00";
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
                     worksheet.Column(i).AutoFit();

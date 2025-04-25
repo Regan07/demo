@@ -54,10 +54,36 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("download")]
-        public async Task<IActionResult> Download(string fileName)//file name
+        public async Task<IActionResult> Download(string fileName, string folder, string domain)//file name
         {
             string tempDir = CommonHelper.GetTempFolderPath();
+            if (!string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(domain))
+            {
+                tempDir = $"{_configuration["FilesStorageLocation"]}{folder}/{domain}/";
+            }
+
             string filePath = tempDir + fileName;
+            if (!System.IO.File.Exists(filePath))
+            {
+                return Content("File not exists!");
+            }
+
+            var memory = new MemoryStream();
+            using (var stream = new FileStream(filePath, FileMode.Open))
+            {
+                await stream.CopyToAsync(memory);
+            }
+            memory.Position = 0;
+            string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+            return File(memory, mimeType, Path.GetFileName(filePath));
+        }
+
+        [HttpGet]
+        [Route("download_supplierinvoicepdf")]
+        public async Task<IActionResult> DownloadSupplierInvoicePDF(string fileName, string domain)//file name
+        {
+            var path = $"{_configuration["FilesStorageLocation"]}SupplierInvoicePreview/{domain}/";
+            var filePath = path + fileName;
             if (!System.IO.File.Exists(filePath))
             {
                 return Content("File not exists!");
@@ -220,13 +246,7 @@ namespace Avalia.Urdal.API.Controllers
                     System.IO.File.Delete(filePath);
                 }
 
-                string url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={fileName}";
-
-                var httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Add("X-AccessToken", await checklistApiServices.GetChecklistApiAccessToken());
-                byte[] bytes = await httpClient.GetByteArrayAsync(url);
-                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
-                System.IO.Path.GetFileName(filePath);
+                await checklistApiServices.DownloadFile(fileName, filePath);
 
                 if (System.IO.File.Exists(filePath))
                 {

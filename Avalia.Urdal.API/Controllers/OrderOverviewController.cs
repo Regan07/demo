@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_view/{order_id}")]
-        public async Task<IEnumerable<OrderOverviewViewModel>> GetView(
+        public async Task<List<OrderOverviewViewModel>> GetView(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int order_id, OrderOverviewGetViewFilter filter)
         {
@@ -109,25 +109,64 @@ namespace Avalia.Urdal.API.Controllers
 
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters, true);
 
+            var materials = list.ToList();
+
             if (filter.StockFilter != null)
             {
-                switch (filter.StockFilter)
+                // read the stock value and apply the filter here!
+                var productIds = list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL).Select(x => x.Product_Id ?? 0).ToList();
+                if (productIds != null && productIds.Any())
                 {
-                    case StockFilter.StockAvailable:
-                        list = list.Where(x => (x.Product_Available > x.Qty) || x.IsPackage == true);
-                        break;
-                    case StockFilter.Backlog:
-                        list = list.Where(x => (x.Product_Available < x.Qty));
-                        break;
-                    case StockFilter.Picked:
-                        list = list.Where(x => (x.IsPackedAndStockAdjusted  == true) || x.IsPackage == true);
-                        break;
-                    default:
-                        break;
+                    StockListFilter stockFilter = new StockListFilter() { ProductIds = productIds };
+                    var stockData = await _stockServices.GetStockDataForProducts(stockFilter);
+
+                    for (int i = 0; i < materials.Count(); i++)
+                    {
+                        decimal onStock = 0;
+                        decimal onCustomerOrder = 0;
+
+                        var materialObj = materials[i];
+                        var stockItem = stockData.Find(x => x.ProductId == materialObj.Product_Id);
+                        if (stockItem != null)
+                        {
+                            var listOfStock = stockItem.StocksPerLocation;
+                            if (listOfStock != null && listOfStock.Count() > 0 && materialObj.WarehouseId != 0 && materialObj.LocationId != 0)
+                            {
+                                var materialStock = listOfStock.Find(s => s.WarehouseId == materialObj.WarehouseId && s.LocationId == materialObj.LocationId);
+                                if (materialStock != null)
+                                {
+                                    onStock = materialStock.OnStock;
+                                    onCustomerOrder = materialStock.OnCustomerOrder;
+                                }
+                                else
+                                {
+                                    onStock = 0;
+                                    onCustomerOrder = 0;
+                                }
+                            }
+                        }
+                        materialObj.Product_Available = onStock - onCustomerOrder;
+                        materialObj.Product_OnStock = onStock;
+                    }
+
+                    switch (filter.StockFilter)
+                    {
+                        case StockFilter.StockAvailable:
+                            materials = materials.Where(x => (x.Product_Available > x.Qty) || x.IsPackage == true).ToList();
+                            break;
+                        case StockFilter.Backlog:
+                            materials = materials.Where(x => (x.Product_Available < x.Qty)).ToList();
+                            break;
+                        case StockFilter.Picked:
+                            materials = materials.Where(x => (x.IsPackedAndStockAdjusted  == true) || x.IsPackage == true).ToList();
+                            break;
+                        default:
+                            break;
+                    }
                 }
             }
 
-            return list;
+            return materials;
         }
 
 
@@ -398,6 +437,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverViewClone.ShopifyFulFillmentOrderId = null;
             orderOverViewClone.ShopifyFulfillmentOrderLineItemId = null;
             orderOverViewClone.CommercialInvoiceId = null;
+            orderOverViewClone.NotifiedUserForPicking = null;
             return orderOverViewClone;
         }
 
@@ -753,6 +793,7 @@ namespace Avalia.Urdal.API.Controllers
             newOrderlineObj.ShopifyFulFillmentOrderId = null;
             newOrderlineObj.ShopifyFulfillmentOrderLineItemId = null;
             newOrderlineObj.CommercialInvoiceId = null;
+            newOrderlineObj.NotifiedUserForPicking = null;
             return newOrderlineObj;
         }
 
@@ -858,14 +899,15 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (item.IsPackage == true)
                         {
-                            var allOverviewRecords = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-                            if(allOverviewRecords == null)
+                            var allOverviewRecords = existingItems;
+                            if (allOverviewRecords == null)
                             {
                                 allOverviewRecords = new List<OrderOverview>();
                             }
                             // update order index for rest of the rows!
                             await _orderOverviewServices.UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
                         }
+
 
                         await _dBRepository.Update(item);
 

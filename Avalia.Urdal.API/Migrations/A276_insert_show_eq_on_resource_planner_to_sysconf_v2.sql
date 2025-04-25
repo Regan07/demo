@@ -1,0 +1,1 @@
+﻿Insert into SystemConfiguration_V2 (KeyName, [Value]) Values ('show_eq_on_resource_planner','false');

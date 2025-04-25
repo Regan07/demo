@@ -612,7 +612,7 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        public async Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC", bool fromCustomerPortal = false)
+        public async Task<List<SharePointItem>> GetFolderItems(string id, string sortColumn = "Name", string sortOrder = "ASC", bool fromCustomerPortal = false, bool hasParentFolderAccess = false)
         {
             var init = await initialize();
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
@@ -710,10 +710,14 @@ namespace Avalia.Urdal.API.Services
                     sharePointItem.IsAutoAddToOffer = autoAddToOfferDocumentObj != null;
                 }
 
-                if (fromCustomerPortal || _authServices.IsCustomerUser())
+                if (!hasParentFolderAccess)
                 {
-                    sharePointItems = sharePointItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                    if (fromCustomerPortal || _authServices.IsCustomerUser())
+                    {
+                        sharePointItems = sharePointItems.Where(x => x.ShowInCustomerPortal == true).ToList();
+                    }
                 }
+
             }
 
             var documentIds = sharePointItems.Select(x => x.Id).ToList();

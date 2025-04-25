@@ -14,8 +14,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<IEnumerable<BookingCustomerAndModuleModel>> GetCustomerByBooking(int id, BookingCustomerFilter filter);
         Task<bool> DeleteBooking(Booking obj);
         Task<List<BookingNotificationView>> GetNotificationOfBookingContentAndSend(Booking obj, bool includeAlreadyBooked, string queryFrom, List<string> queryIds);
-        Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action);
-        Task<BookingNotificationView> SmsForBooking(Booking obj, CustomerBooking customerBooking, Customer customer, string action);
+        Task<BookingNotificationView> EmailForBooking(Booking booking, CustomerBooking customerBooking, Customer customer, string action, int templateId);
+        Task<BookingNotificationView> SmsForBooking(Booking obj, CustomerBooking customerBooking, Customer customer, string action, int templateId);
         Task CancelBookingHangfireJob(int id);
         Task<List<DateTime>> GetAvailableTimeSlots(Booking booking, IEnumerable<CustomerBooking> customerBookings);
         Task<int> GetGeneratedOrderAssignee(Booking booking, CustomerBooking customerBooking, IDBRepository<CustomerBooking> customerBookingRepository, IDBRepository<Order> orderRepository);
@@ -41,5 +41,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool IsBookingOpen(Booking model);
         Task<BookingTotalComputationResponse> ComputeBooking(BookingTotalComputationModel obj);
         Task<string> GenerateCustomersAsXlsx(Booking booking, IEnumerable<BookingCustomerAndModuleModel> records);
+        Task<bool> HaveActiveBooking(int moduleId, int recordId, int? buildingId, string zipCode);
+        Task<bool> CancelActiveBooking(int moduleId, int recordId);
     }
 }   
