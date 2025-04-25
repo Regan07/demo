@@ -443,6 +443,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_PDF_TEMPLATE_NOSO = 16;
         public const int INVOICE_PDF_TEMPLATE_URD_KLIMA = 17;
         public const int INVOICE_PDF_TEMPLATE_HK_MASKINSERVICE = 18;
+        public const int INVOICE_PDF_TEMPLATE_STRYSSE_MEK_AS = 19;
 
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
