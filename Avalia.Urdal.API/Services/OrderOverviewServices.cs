@@ -4439,7 +4439,7 @@ namespace Avalia.Urdal.API.Services
                                                 var childRecord = allOrderLines.FirstOrDefault(x => x.Id == item);
                                                 if (childRecord != null)
                                                 {
-                                                    var stockableProduct = products.FirstOrDefault(x => x.Id == childRecord.ProductionOrderId);
+                                                    var stockableProduct = products.FirstOrDefault(x => x.Id == childRecord.Product_Id);
                                                     if (stockableProduct != null)
                                                     {
                                                         childRecord.IsPacked = true;
