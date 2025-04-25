@@ -574,7 +574,26 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"B{row}"].Value = serviceContract.Number; // customer number
                         worksheet.Cells[$"C{row}"].Value = serviceContract.Name;
 
-                        worksheet.Cells[$"D{row}"].Value = serviceContract.Status; // I need to print name here
+                        var statusText = string.Empty;
+                        if (serviceContract.Status != null)
+                        {
+                            switch (serviceContract.Status)
+                            {
+                                case 0:
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.customer.Inactive", lang, translations);
+                                    break;
+                                case 1:
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.customer.active", lang, translations);
+                                    break;
+                                case 2:
+                                    statusText = TranslationHelper.GetTextByTranslationKey("message.servicecontract.ended", lang, translations);
+                                    break;
+                                default:
+                                    break;
+                            }
+                        }
+
+                        worksheet.Cells[$"D{row}"].Value = statusText;
                         worksheet.Cells[$"E{row}"].Value = serviceContract.CustomerName;
 
                         worksheet.Cells[$"F{row}"].Value = serviceContract.BuildingName;
@@ -589,7 +608,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"L{row}"].Value = serviceContract.Interval;
                         worksheet.Cells[$"M{row}"].Value = serviceContract.Months;
 
-                        worksheet.Cells[$"N{row}"].Value = serviceContract.ResponsibleId; // I need to print name here
+                        worksheet.Cells[$"N{row}"].Value = serviceContract.Responsible;
                         worksheet.Cells[$"O{row}"].Value = serviceContract.Comment;
                         worksheet.Cells[$"P{row}"].Value = serviceContract.InternalComment;
 
