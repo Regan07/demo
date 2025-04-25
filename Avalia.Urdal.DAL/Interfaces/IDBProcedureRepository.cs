@@ -47,7 +47,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<EventPaginationModel>> PaginateEvents(DynamicParameters parameters);
         Task<int> GetPaginateEventsCount(DynamicParameters parameters);
         Task<int> GetMaximumCustomerNumber();
-        Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters);
+        Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters, bool forReports = false);
         Task<int> GetPaginateCustomersCount(DynamicParameters parameters);
         Task<IEnumerable<InvoicePaginationModel>> PaginateInvoices(DynamicParameters parameters);
         Task<int> GetPaginateInvoicesCount(DynamicParameters parameters);
@@ -185,6 +185,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<List<DTO_OrderOverviewSimplifiedModelForLowStock>> GetMaterialsForLowStockProposal();
         #endregion
 
+        Task<IEnumerable<WarehouseTransactionResponse>> GetWarehouseTransactionReport(DynamicParameters parameters);
         Task<OrderTabsCountModel> GetOrderTabsCount(int orderId);
 
         Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters);
