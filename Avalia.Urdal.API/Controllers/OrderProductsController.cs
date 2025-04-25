@@ -750,6 +750,13 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
+        [Route("check_if_available_stock_on_non_negatives/{order_id}")]
+        public async Task<List<NonNegativeProductInfo>> CheckIfNonNegativeProductExists(int order_id, [FromBody] List<int> ids)
+        {
+            return await _orderProductServices.CheckIfAnyNonNegativeStockAvailable(order_id, ids);
+        }
+
+        [HttpPost]
         [Route("share_report_for_locations_with_zero_stock")]
         public async Task<ActionResult<bool>> ShareLocationWithNoStockReport(
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
