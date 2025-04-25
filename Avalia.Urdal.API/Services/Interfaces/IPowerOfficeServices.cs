@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> DeleteCustomers(List<DAL.Models.Customer> customer);
 
         Task<string> CreateOrUpdateProject(Order order);
+        Task DeleteProject(Order order);
 
         Task<string> CreateOrUpdateContactPerson(Contact contact);
         Task<bool> DeleteContactPerson(Contact contact);

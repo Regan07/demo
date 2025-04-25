@@ -154,10 +154,10 @@ namespace Avalia.Urdal.API.Services
                     var ourReferenceUserObj = await _usersRepository.GetById((int)getInvoice.InvoiceEHF.Our_Reference);
                     if (ourReferenceUserObj != null)
                     {
-                        ourReferenceDialCode = string.IsNullOrEmpty(ourReferenceUserObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : ourReferenceUserObj.Phone_Dialcode.Trim();
+                        ourReferenceDialCode = string.IsNullOrEmpty(ourReferenceUserObj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : ourReferenceUserObj.Phone_Dialcode.Trim().Replace(" ", "");
                         ourReferenceName = !string.IsNullOrEmpty(ourReferenceUserObj.Name) ? ourReferenceUserObj.Name.Trim() : null;
                         ourReferenceEmail = !string.IsNullOrEmpty(ourReferenceUserObj.Email) ? ourReferenceUserObj.Email.Trim() : null;
-                        ourReferencePhone = !string.IsNullOrEmpty(ourReferenceUserObj.Mobile) ? $"{ourReferenceDialCode}{ourReferenceUserObj.Mobile.Trim()}" : null;
+                        ourReferencePhone = !string.IsNullOrEmpty(ourReferenceUserObj.Mobile) ? $"{ourReferenceDialCode}{ourReferenceUserObj.Mobile.Trim().Replace(" ", "")}" : null;
                     }
                 }
 
@@ -408,7 +408,7 @@ namespace Avalia.Urdal.API.Services
                 if (invoiceParams.IsEinvoice)
                 {
                     List<StralforsPartyIdentification> accpis = new List<StralforsPartyIdentification>();
-                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim())}{customer.Phone.Trim()}" : null;
+                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
 
                     StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name.Trim() } : null;
 
@@ -439,7 +439,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         accpis.Add(new StralforsPartyIdentification() { Id = new StralforsId() { Value = customer.OrganizationNumber.Trim(), SchemeId = "0192" } });
                     }
-                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim())}{customer.Phone.Trim()}" : null;
+                    string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
 
                     StralforsEndPointId acpei = !string.IsNullOrEmpty(customer.OrganizationNumber) ? new StralforsEndPointId() { SchemeId = "0192", Value = customer.OrganizationNumber.Trim() } : null;
                     StralforsPartyName acppn = !string.IsNullOrEmpty(customer.Name) ? new StralforsPartyName() { Name = customer.Name.Trim() } : null;
@@ -460,7 +460,7 @@ namespace Avalia.Urdal.API.Services
 
                     StralforsContact acppc = new StralforsContact();
                     acppc.Name = customer.Name ?? null;
-                    acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim())}{customer.Phone.Trim()}" : null;
+                    acppc.Telephone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
                     acppc.ElectronicMail = customerEmail ?? null;
 
                     acpparty.EndPointId = acpei;
@@ -903,10 +903,10 @@ namespace Avalia.Urdal.API.Services
             }
             if (!string.IsNullOrEmpty(customerEmail))
             {
-                alp.ElectronicMail = customerEmail;
+                alp.ElectronicMail = customerEmail.Trim().Replace(" ", "");
             }
 
-            string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode)}{customer.Phone}" : null;
+            string customerPhone = !string.IsNullOrEmpty(customer.Phone) ? $"{(string.IsNullOrEmpty(customer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : customer.Phone_Dialcode.Trim().Replace(" ", ""))}{customer.Phone.Trim().Replace(" ", "")}" : null;
             if (customerPhone != null)
             {
                 alp.Telephone = customerPhone;

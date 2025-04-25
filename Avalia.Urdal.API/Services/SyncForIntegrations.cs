@@ -2482,7 +2482,7 @@ namespace Avalia.Urdal.API.Services
 
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {
-
+                await _powerOfficeServices.DeleteProject(order);
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
@@ -2501,6 +2501,10 @@ namespace Avalia.Urdal.API.Services
             }
             if (await checkPowerofficeSyncEnabled(_enabledIntegrations))
             {
+                foreach (var order in orders)
+                {
+                    await _powerOfficeServices.DeleteProject(order);
+                }
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
