@@ -87,6 +87,7 @@ namespace Avalia.Urdal.BLL.Models
         public string CertificateLogo { get; set; }
         public virtual int? HeaderId { get; set; }
         public virtual int? FooterId { get; set; }
+        public string CheckPointLabels { get; set; }
     }
     public class OfferChecklistViewModel : OrderEquipmentChecklist
     {
