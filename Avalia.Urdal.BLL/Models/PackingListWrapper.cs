@@ -75,4 +75,17 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal RestQty { get; set; }
     }
+
+    public class PackedProductWithNonNegative
+    {
+        public List<NonNegativeProductInfo> NonNegativeProductInfos { get; set; }
+        public List<PackingListSaveModel> PackingListSaveModels { get; set; }
+    }
+
+    public class PackingListResponse
+    {
+        public PackingList PackingList { get; set; }
+        public List<NonNegativeProductInfo> NonNegativeProductInfos { get; set; }
+        public bool ProcessedRest { get; set; }
+    }
 }
