@@ -119,3 +119,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'custo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'leaveEmptyToGenerateNew', N'Leave empty to generate new', N'La stå tomt for autonummer', N'Leave empty to generate new', N'Leave empty to generate new')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'privateToCompanySwitchWarningForPO')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'privateToCompanySwitchWarningForPO', 
+    
+    N'There is a temporary error with changing customer type from Private to Company. The solution is to change the type in PowerOffice first and then press Update on this page. Otherwise, the changes will not be saved. We are working on a solution.', 
+    N'Det er en midlertidig feil med endring av kundetype fra Privat til Selskap. Løsningen er å endre type i PowerOffice først og deretter trykke på Oppdater på denne siden. Ellers blir ikke endringene lagret. Vi jobber med å løse dette.', 
+    N'There is a temporary error with changing customer type from Private to Company. The solution is to change the type in PowerOffice first and then press Update on this page. Otherwise, the changes will not be saved. We are working on a solution.', 
+    N'There is a temporary error with changing customer type from Private to Company. The solution is to change the type in PowerOffice first and then press Update on this page. Otherwise, the changes will not be saved. We are working on a solution.')
+END;

@@ -51,6 +51,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         public DynamicParameters ConstructPaginationParams(CustomerPaginationRequest paginationRequest, int userId)
         {
+            // When ever add a new param here, Please add the param following procedures. 1. P_PaginateCustomers 2. P_GetCustomerPaginationTotalCount 2. P_PaginateCustomersForReport
+
             string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
@@ -251,7 +253,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             paginationRequest.page = 1;
             //
             var parameters = ConstructPaginationParams(paginationRequest, userId);
-            var list = await _dBProcedureRepository.PaginateCustomers(parameters);
+            var list = await _dBProcedureRepository.PaginateCustomers(parameters, true);
 
             return list;
         }
@@ -569,10 +571,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = phoneWithDialCode; // item.Phone;
                     columnIndex++;
                     
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Email;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Email ?? String.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Website;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Website ?? String.Empty;
                     columnIndex++;
                     
                     var companyObj = allCompanies.FirstOrDefault(x => x.Id == item.Company_Id);
@@ -593,7 +595,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PaymentTerm;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Description;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Description ?? String.Empty;
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Hours_Discount_Rate;
@@ -620,14 +622,14 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.City ?? String.Empty;
                     columnIndex++;
 
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Country ?? string.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Country ?? String.Empty;
                     columnIndex++;
 
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerClub;
                     columnIndex++;
                 }
 
-                for (int i = 1; i <= 9; i++)
+                for (int i = 1; i <= columnIndex; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
