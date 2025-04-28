@@ -16,6 +16,8 @@ using Avalia.Urdal.DTO;
 using Dapper;
 using System;
 using Avalia.Urdal.DAL;
+using System.Reflection;
+using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -71,6 +73,124 @@ namespace Avalia.Urdal.API.Controllers
             var smsSentTracks = await _smsSentTrackRepository.GetAllWithProjection<DTO_SmsSentTrackSimplifiedModel>();
 
             return smsSentTracks;
+        }
+
+
+        [HttpGet("get_phonenumbers/{moduleid}/{record_id}")]
+        public async Task<ActionResult<List<CustomerPhoneNumber>>> GetPhoneNumbers(int record_id, int moduleId,
+           [FromServices] IDBRepository<Contact> contactRepo,
+           [FromServices] IDBRepository<LeadContact> leadContactRepo,
+           [FromServices] IDBRepository<Customer> customerRepo,
+           [FromServices] IDBRepository<Lead> leadRepo
+            )
+        {
+            var phoneNumbers = new List<CustomerPhoneNumber>();
+            if (record_id > 0)
+            {
+                if (moduleId == (int)ModuleIdConstants.CUSTOMER)
+                {
+                    if (record_id > 0)
+                    {
+                        var obj = await customerRepo.GetById(record_id);
+                        if (obj != null)
+                        {
+                            if (!string.IsNullOrEmpty(obj.Phone))
+                            {
+                                phoneNumbers.Add(new CustomerPhoneNumber()
+                                {
+                                    Name = obj.Name,
+                                    PhoneNumber = obj.Phone,
+                                    DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                    IsCustomer = true
+                                });
+                            }
+
+                            var contacts = await contactRepo.GetMultiple(x => x.Customer_Id == obj.Id);
+                            if (contacts != null && contacts.Any())
+                            {
+                                foreach (var contact in contacts)
+                                {
+                                    if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                    {
+                                        phoneNumbers.Add(new CustomerPhoneNumber()
+                                        {
+                                            Name = contact.FirstName + " " + contact.LastName,
+                                            PhoneNumber = contact.MobilePhone,
+                                            DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                            IsCustomer = false
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            return NotFound();
+                        }
+                    }
+                }
+                else if (moduleId == (int)ModuleIdConstants.CONTACT)
+                {
+                    var obj = await contactRepo.GetById(record_id);
+                    if (obj != null)
+                    {
+                        if (!string.IsNullOrEmpty(obj.MobilePhone))
+                        {
+                            phoneNumbers.Add(new CustomerPhoneNumber()
+                            {
+                                Name = string.Join(" ", new List<string>() { obj.FirstName, obj.LastName }),
+                                PhoneNumber = obj.MobilePhone,
+                                DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                IsLead = true
+                            });
+                        }
+                    }
+                }
+                else if (moduleId == (int)ModuleIdConstants.LEAD)
+                {
+                    if (record_id > 0)
+                    {
+                        var obj = await leadRepo.GetById(record_id);
+                        if (obj != null)
+                        {
+                            if (!string.IsNullOrEmpty(obj.Phone))
+                            {
+                                phoneNumbers.Add(new CustomerPhoneNumber()
+                                {
+                                    Name = obj.Name,
+                                    PhoneNumber = obj.Phone,
+                                    DialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : obj.Phone_Dialcode,
+                                    IsLead = true
+                                });
+                            }
+
+                            var contacts = await leadContactRepo.GetMultiple(x => x.LeadId == obj.Id);
+                            if (contacts != null && contacts.Any())
+                            {
+                                foreach (var contact in contacts)
+                                {
+                                    if (!string.IsNullOrEmpty(contact.MobilePhone))
+                                    {
+                                        phoneNumbers.Add(new CustomerPhoneNumber()
+                                        {
+                                            Name = contact.FirstName + " " + contact.LastName,
+                                            PhoneNumber = contact.MobilePhone,
+                                            DialCode = string.IsNullOrEmpty(contact.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : contact.Phone_Dialcode,
+                                            IsLead = false
+                                        });
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            return NotFound();
+                        }
+                    }
+                }
+            }
+
+            return phoneNumbers;
         }
 
         [HttpPost]
