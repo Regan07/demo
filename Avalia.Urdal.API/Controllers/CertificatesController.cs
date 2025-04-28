@@ -146,6 +146,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
             [FromServices] IDBRepository<Order> orderRepo,
             [FromServices] IDBRepository<Contact> contactsRepo,
+            [FromServices] IMailServices mailServices,
             int order_id,
             ShareCertificate share)
         {
@@ -194,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            await mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             return true;
         }
 

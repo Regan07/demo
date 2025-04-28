@@ -40,6 +40,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IMailHistoryTrackingServices _mailHistoryTrackingServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly IOutlookServices _outlookServices;
+        private readonly IMailServices _mailServices;
+
         public ToDoController(
             IDBRepository<ToDo> toDoList,
             IDBRepository<ToDoStatusType> toDoStatusRepo,
@@ -51,7 +53,8 @@ namespace Avalia.Urdal.API.Controllers
             ISmtpMailboxServices smtpMailboxServices,
             IMailHistoryTrackingServices mailHistoryTrackingServices,
             IDefaultMailContentServices defaultMailContentServices,
-            IOutlookServices outlookServices)
+            IOutlookServices outlookServices,
+            IMailServices mailServices)
         {
             _toDoList = toDoList;
             _toDoStatusRepo = toDoStatusRepo;
@@ -64,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
             _mailHistoryTrackingServices = mailHistoryTrackingServices;
             _defaultMailContentServices = defaultMailContentServices;
             _outlookServices = outlookServices;
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -410,7 +414,7 @@ namespace Avalia.Urdal.API.Controllers
                     var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
                     var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                    var mailId = await _mailServices.SendMail(_smtpConfiguration, from, new List<string>() { userObj.Email }, null, null, subject, body, null, true);
 
                     //log the mail sent history
                     await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.TASK, obj.Id, from, new List<string>() { userObj.Email }, null, null, subject, body, mailId, 0);

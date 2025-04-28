@@ -72,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IStralforsServices _stralforsServices;
+        private readonly IMailServices _mailServices;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -101,7 +102,8 @@ namespace Avalia.Urdal.API.Controllers
             IMapper mapper,
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Equipment> equipmentRepository,
-            IStralforsServices stralforsServices)
+            IStralforsServices stralforsServices,
+            IMailServices mailServices)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -131,7 +133,8 @@ namespace Avalia.Urdal.API.Controllers
             _mapper = mapper;
             _orderEquipmentRepository = orderEquipmentRepository;
             _equipmentRepository = equipmentRepository;
-            _stralforsServices = stralforsServices; 
+            _stralforsServices = stralforsServices;
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -552,7 +555,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Faktura rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 
@@ -591,7 +594,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Faktura rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
          private async Task<DynamicParameters> constructPaginationParams(InvoicePaginationRequest paginationRequest)
@@ -783,7 +786,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Faktura reserve rapport";
-            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 

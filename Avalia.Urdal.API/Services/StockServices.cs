@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IMailServices _mailServices;
 
         public StockServices(IDBRepository<WarehouseOrder> orderManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
@@ -110,7 +111,8 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IOrderOverviewServices orderOverviewServices,
             ISyncForIntegrations syncForIntegrations,
-            IWarehouseServices warehouseServices)
+            IWarehouseServices warehouseServices,
+            IMailServices mailServices)
         {
             _unitMatrixManipulations = unitMatrixManipulations;
             _orderManipulations = orderManipulations;
@@ -152,6 +154,7 @@ namespace Avalia.Urdal.API.Services
             _productWorkFlowRepository = productWorkFlowRepository;
             _systemConfigSettings = systemConfigSettings;
             _fifoCostCalculationServices = fifoCostCalculationServices;
+            _mailServices = mailServices;
         }
 
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
@@ -2480,7 +2483,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         mailAddress.Add(getWarehouse.NotificationMail);
                         var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, mailAddress,
+                        await _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, mailAddress,
                             null, null,
                             "Hi Hei. Nytt produkt forespørsel er blitt sendt til lager.",
                             "Hi Hei. Nytt produkt forespørsel er blitt sendt til lager.", null);
