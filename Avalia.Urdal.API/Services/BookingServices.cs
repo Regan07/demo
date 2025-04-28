@@ -64,7 +64,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.Translation> translationRepository,
             IBookingMailContentServices bookingMailContentServices,
             ISmtpMailboxServices smtpMailboxServices,
-            ISmsServices mailServices,
+            IMailServices mailServices,
             ISmsServices smsServices,
             IDBProcedureRepository dbProcedureRepository,
             IAuthServices authServices,
