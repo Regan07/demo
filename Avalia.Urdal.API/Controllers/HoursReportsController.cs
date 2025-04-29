@@ -24,6 +24,7 @@ using Newtonsoft.Json;
 using AutoMapper;
 using Avalia.Urdal.API.Services;
 using RtfPipe.Tokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -647,6 +648,7 @@ namespace Avalia.Urdal.API.Controllers
             List<HourReportsByEmployeeForTripletexExport> result = new List<HourReportsByEmployeeForTripletexExport>();
             List<HourReportsByEmployeeForTripletexExport> hourReportsByEmployeeForTripletexExports = new List<HourReportsByEmployeeForTripletexExport>();
             var hourRecords = await GetStandardReportResultPerEmployee(filter);
+            var allProjects = await _projectRepository.GetAll();
             if (hourRecords != null)
             {
                 foreach (var hourRecordsPerEmplyee in hourRecords)
@@ -657,34 +659,61 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             if (hourRecordPerWorkType.Hours != null && hourRecordPerWorkType.Hours.Count > 0)
                             {
-                                var groupedByMOnthAndYearList = hourRecordPerWorkType.Hours.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month });
-                                foreach (var groupedByMOnthAndYear in groupedByMOnthAndYearList)
+                                if ((bool)filter.IncludeProjectInReport)
                                 {
-                                    HourReportsByEmployeeForTripletexExport hourReportsByEmployeeForTripletexExport = new HourReportsByEmployeeForTripletexExport();
-                                    hourReportsByEmployeeForTripletexExport.EmployeeId = hourRecordsPerEmplyee.EmployeeId;
-                                    hourReportsByEmployeeForTripletexExport.Employee_Number = hourRecordsPerEmplyee.Employee_Number;
-                                    hourReportsByEmployeeForTripletexExport.EmployeeName = hourRecordsPerEmplyee.EmployeeName;
-                                    hourReportsByEmployeeForTripletexExport.WorkType_Ext_Salary_Code = hourRecordPerWorkType.WorkType_Ext_Salary_Code;
-                                    hourReportsByEmployeeForTripletexExport.WorkType_Name = hourRecordPerWorkType.WorkTypeName;
-                                    hourReportsByEmployeeForTripletexExport.Comments = hourRecordPerWorkType.WorkTypeName;//as asked by Vitali on #22988
-                                    hourReportsByEmployeeForTripletexExport.Year = groupedByMOnthAndYear.Key.Year;
-                                    hourReportsByEmployeeForTripletexExport.Month = groupedByMOnthAndYear.Key.Month;
-                                    hourReportsByEmployeeForTripletexExport.Amount = groupedByMOnthAndYear.Sum(x => x.Amount ?? 0);
-
-                                    List<string> projects = new List<string>();
-                                    foreach (var order in hourRecordsPerEmplyee.Orders)
+                                    var data1 = hourRecordPerWorkType.Hours.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month, x.ProjectNumber });
+                                    foreach (var groupedByMOnthAndYear in data1)
                                     {
-                                        if (!string.IsNullOrEmpty(order.ProjectNumber))
+                                        HourReportsByEmployeeForTripletexExport hourReportsByEmployeeForTripletexExport = new HourReportsByEmployeeForTripletexExport();
+                                        hourReportsByEmployeeForTripletexExport.EmployeeId = hourRecordsPerEmplyee.EmployeeId;
+                                        hourReportsByEmployeeForTripletexExport.Employee_Number = hourRecordsPerEmplyee.Employee_Number;
+                                        hourReportsByEmployeeForTripletexExport.EmployeeName = hourRecordsPerEmplyee.EmployeeName;
+                                        hourReportsByEmployeeForTripletexExport.WorkType_Ext_Salary_Code = hourRecordPerWorkType.WorkType_Ext_Salary_Code;
+                                        hourReportsByEmployeeForTripletexExport.WorkType_Name = hourRecordPerWorkType.WorkTypeName;
+                                        hourReportsByEmployeeForTripletexExport.Comments = hourRecordPerWorkType.WorkTypeName;//as asked by Vitali on #22988
+                                        hourReportsByEmployeeForTripletexExport.Year = groupedByMOnthAndYear.Key.Year;
+                                        hourReportsByEmployeeForTripletexExport.Month = groupedByMOnthAndYear.Key.Month;
+                                        hourReportsByEmployeeForTripletexExport.Amount = groupedByMOnthAndYear.Sum(x => x.Amount ?? 0);
+
+                                        List<string> projects = new List<string>();
+                                        if (groupedByMOnthAndYear.Count() > 0)
                                         {
-                                            if (!projects.Any(x => x == order.ProjectNumber))
+                                            var obj = groupedByMOnthAndYear.FirstOrDefault();
+                                            if (!string.IsNullOrEmpty(obj.ProjectNumber))
                                             {
-                                                projects.Add(order.ProjectNumber + (!string.IsNullOrEmpty(order.ProjectName) ? " - " + order.ProjectName : ""));
+                                                if (int.TryParse(obj.ProjectNumber, out int projectNumber))
+                                                {
+                                                    var projObj = allProjects.FirstOrDefault(x => x.Number == projectNumber);
+                                                    if (projObj != null)
+                                                    {
+                                                        projects.Add(projObj.Number + (!string.IsNullOrEmpty(projObj.Number.ToString()) ? " - " + projObj.Name : ""));
+                                                    }
+                                                }
                                             }
                                         }
-                                    }
-                                    hourReportsByEmployeeForTripletexExport.Projects = projects.Distinct().ToList();
+                                        hourReportsByEmployeeForTripletexExport.Projects = projects.Distinct().ToList();
 
-                                    result.Add(hourReportsByEmployeeForTripletexExport);
+                                        result.Add(hourReportsByEmployeeForTripletexExport);
+                                    }
+                                }
+                                else
+                                {
+                                    var data2 = hourRecordPerWorkType.Hours.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month });
+                                    foreach (var groupedByMOnthAndYear in data2)
+                                    {
+                                        HourReportsByEmployeeForTripletexExport hourReportsByEmployeeForTripletexExport = new HourReportsByEmployeeForTripletexExport();
+                                        hourReportsByEmployeeForTripletexExport.EmployeeId = hourRecordsPerEmplyee.EmployeeId;
+                                        hourReportsByEmployeeForTripletexExport.Employee_Number = hourRecordsPerEmplyee.Employee_Number;
+                                        hourReportsByEmployeeForTripletexExport.EmployeeName = hourRecordsPerEmplyee.EmployeeName;
+                                        hourReportsByEmployeeForTripletexExport.WorkType_Ext_Salary_Code = hourRecordPerWorkType.WorkType_Ext_Salary_Code;
+                                        hourReportsByEmployeeForTripletexExport.WorkType_Name = hourRecordPerWorkType.WorkTypeName;
+                                        hourReportsByEmployeeForTripletexExport.Comments = hourRecordPerWorkType.WorkTypeName;//as asked by Vitali on #22988
+                                        hourReportsByEmployeeForTripletexExport.Year = groupedByMOnthAndYear.Key.Year;
+                                        hourReportsByEmployeeForTripletexExport.Month = groupedByMOnthAndYear.Key.Month;
+                                        hourReportsByEmployeeForTripletexExport.Amount = groupedByMOnthAndYear.Sum(x => x.Amount ?? 0);
+
+                                        result.Add(hourReportsByEmployeeForTripletexExport);
+                                    }
                                 }
                             }
                         }
