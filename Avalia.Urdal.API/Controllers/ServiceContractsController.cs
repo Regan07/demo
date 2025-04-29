@@ -159,12 +159,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            int id)
         {
             var obj = await _dbRepository.GetById(id);
             if (obj != null)
             {
-                return await _dbRepository.Delete(obj);
+                await _dbRepository.Delete(obj);
+
+                var equipments = await equipmentRepository.GetMultiple(x => x.ServiceContractId != null && x.ServiceContractId > 0 && x.ServiceContractId == obj.Id);
+                if (equipments != null && equipments.Any()) 
+                {
+                    foreach (var equipment in equipments)
+                    {
+                        equipment.ServiceContractId = null;
+                        await equipmentRepository.Update(equipment);
+                    }
+                }
+
+                return true;
             }
             else
             {
@@ -174,11 +188,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IDBRepository<Equipment> equipmentRepository,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return await _dbRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                await _dbRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+
+
+                var equipments = await equipmentRepository.GetMultiple(x => x.ServiceContractId != null && x.ServiceContractId > 0 && ids.ids.Contains(x.ServiceContractId ?? 0));
+                if (equipments != null && equipments.Any())
+                {
+                    foreach (var equipment in equipments)
+                    {
+                        equipment.ServiceContractId = null;
+                        await equipmentRepository.Update(equipment);
+                    }
+                }
+
+                return true;
             }
             else
             {

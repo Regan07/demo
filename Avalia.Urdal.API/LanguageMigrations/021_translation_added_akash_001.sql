@@ -175,3 +175,19 @@ BEGIN
     N'There is a temporary error with changing customer type from Private to Company. The solution is to change the type in PowerOffice first and then press Update on this page. Otherwise, the changes will not be saved. We are working on a solution.', 
     N'There is a temporary error with changing customer type from Private to Company. The solution is to change the type in PowerOffice first and then press Update on this page. Otherwise, the changes will not be saved. We are working on a solution.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'equipmentPnr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentPnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderReport' AND [Key] = 'equipmentNoShort')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderReport', N'equipmentNoShort', N'Anl.nr.', N'Anl.nr.', N'Anl.nr.', N'Anl.nr.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderReport' AND [Key] = 'equipmentNameShort')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderReport', N'equipmentNameShort', N'Anl.navn.', N'Anl.navn.', N'Anl.navn.', N'Anl.navn.')
+END;
