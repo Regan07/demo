@@ -937,6 +937,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EquipmentCategoryIds { get; set; }
         public virtual string DigiQuipId { get; set; }
         public virtual string Default_Map_Navigation { get; set; }
+        public virtual string WorkPhone { get; set; }
+        public virtual string WorkPhone_Dialcode { get; set; }
     }
 
     /// <summary>
