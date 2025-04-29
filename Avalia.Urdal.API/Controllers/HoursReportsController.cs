@@ -24,6 +24,7 @@ using Newtonsoft.Json;
 using AutoMapper;
 using Avalia.Urdal.API.Services;
 using RtfPipe.Tokens;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -681,15 +682,9 @@ namespace Avalia.Urdal.API.Controllers
                                     hourReportsByEmployeeForTripletexExport.Amount = groupedByMOnthAndYear.Sum(x => x.Amount ?? 0);
 
                                     List<string> projects = new List<string>();
-                                    foreach (var order in hourRecordsPerEmplyee.Orders)
+                                    if (!string.IsNullOrEmpty(hourRecordPerWorkType.ProjectNumber))
                                     {
-                                        if (!string.IsNullOrEmpty(order.ProjectNumber))
-                                        {
-                                            if (!projects.Any(x => x == order.ProjectNumber))
-                                            {
-                                                projects.Add(order.ProjectNumber + (!string.IsNullOrEmpty(order.ProjectName) ? " - " + order.ProjectName : ""));
-                                            }
-                                        }
+                                        projects.Add(hourRecordPerWorkType.ProjectNumber + (!string.IsNullOrEmpty(hourRecordPerWorkType.ProjectName) ? " - " + hourRecordPerWorkType.ProjectName : ""));
                                     }
                                     hourReportsByEmployeeForTripletexExport.Projects = projects.Distinct().ToList();
 
