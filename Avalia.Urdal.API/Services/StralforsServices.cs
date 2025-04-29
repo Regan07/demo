@@ -912,7 +912,7 @@ namespace Avalia.Urdal.API.Services
                 alp.Telephone = customerPhone;
             }
 
-            if (!string.IsNullOrEmpty(customerAddress.PostCode)) alp.PostalZone = customerAddress.PostCode;
+            if (!string.IsNullOrEmpty(customerAddress.PostCode)) alp.PostalZone = customerAddress.PostCode.Trim().Replace(" ", "");
 
             switch (name)
             {
