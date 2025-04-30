@@ -319,12 +319,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
+        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters, bool forReports = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
-                var results = await _con.QueryAsync<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
+                await _con.OpenAsync();
+                string procedureName = "P_PaginateCustomers";
+                if (forReports) procedureName = "P_PaginateCustomersForReport";
+
+                var results = await _con.QueryAsync<CustomerPaginationModel>(procedureName, parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
             }
         }
@@ -1921,6 +1924,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             {
                 await _con.OpenAsync();
                 return await _con.QueryAsync<CCSheetCountHistoryModel>("P_GetCCSheetCountHistories", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<WarehouseTransactionResponse>> GetWarehouseTransactionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<WarehouseTransactionResponse>("P_GetWarehouseTransactionRecords", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
