@@ -566,6 +566,7 @@ namespace Avalia.Urdal.API.Controllers
                 systemConfig = new SystemConfiguration();
             }
 
+            var footerFileFolderPath = "OrderPDFTemplates";
             if (systemConfig.Proforma_Faktura_Pdf_Template_Id == 2) // df wiig
             {
                 invoiceTemplateFooterFileName = "DFWiigConfirmationReportFooterTemplate.txt";
@@ -578,8 +579,23 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateFooterFileName = "NosoConfimationReportFooterTemplate.txt";
             }
+            else if (systemConfig.Proforma_Faktura_Pdf_Template_Id == null || systemConfig.Proforma_Faktura_Pdf_Template_Id == 0)
+            {
+                if (systemConfig.Order_Confirmation_Pdf_Template_File_Id == 16) // urd klima
+                {
+                    footerFileFolderPath = "InvoicePDFTemplates";
+                    invoiceTemplateFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
+                }
+            }
 
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
+            var domain = authServices.GetDomain();
+            if (domain == "urdklima.no")
+            {
+                footerFileFolderPath = "InvoicePDFTemplates";
+                invoiceTemplateFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
+            }
+
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + $"/{footerFileFolderPath}/{invoiceTemplateFooterFileName}";
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))

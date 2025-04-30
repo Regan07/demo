@@ -1791,9 +1791,15 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     offerTemplateFooterFileName = "/OrderPDFTemplates/DFWiigConfirmationReportFooterTemplate.txt";
                 }
-                else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 11) // NOSO
+                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 11) // NOSO
                 {
                     offerTemplateFooterFileName = "/OrderPDFTemplates/NosoConfimationReportFooterTemplate.txt";
+                }
+
+                var domain = _authServices.GetDomain();
+                if (domain == "urdklima.no")
+                {
+                    offerTemplateFooterFileName = "/InvoicePDFTemplates/PdfFooterTemplate_UrdKlima.txt";
                 }
             }
             
