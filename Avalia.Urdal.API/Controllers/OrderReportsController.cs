@@ -668,7 +668,6 @@ namespace Avalia.Urdal.API.Controllers
 
 
             /*Kontonr Replace for specific tenant*/
-            string domain = authServices.GetDomain();
             footerText = footerText.Replace("{{label_Kontonr}}", domain == "processdrive" ? "Bankgiro" : "Kontonr");
             footerText = footerText.Replace("{{label_Foretaksregisteret}}", domain == "processdrive" ? "Företagsregistret" : "Foretaksregisteret");
 
