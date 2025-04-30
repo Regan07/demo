@@ -668,7 +668,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             if (hourRecordPerWorkType.Hours != null && hourRecordPerWorkType.Hours.Count > 0)
                             {
-                                if ((bool)filter.IncludeProjectInReport)
+                                if (filter.IncludeProjectInReport != null && (bool)filter.IncludeProjectInReport)
                                 {
                                     var data1 = hourRecordPerWorkType.Hours.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month, x.ProjectNumber });
                                     foreach (var groupedByMOnthAndYear in data1)
