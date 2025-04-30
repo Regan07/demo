@@ -126,13 +126,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("generate_pogo_hlt_report")]
+        [Route("generate_pogo_hour_import")]
         public async Task<ActionResult<string>> GeneratePogoHLTReport(
             [FromServices] IPowerOfficeServices powerOfficeServices,
-            OrderHourReportFilter filter)
+            OrderHourReportFilter filter, bool download_hlt = false)
         {
             var hourRecords = await GetStandardReportResultPerEmployee(filter);
-            var filePath = await powerOfficeServices.PrepareHourReportHLTFile(hourRecords);
+            string filePath = string.Empty;
+            if(download_hlt)
+            {
+                filePath = await powerOfficeServices.PrepareHourReportHLTFile(hourRecords);
+            }
+            else
+            {
+                filePath = await powerOfficeServices.PrepareHourReportEXCELFile(hourRecords);
+            }
+
             return Path.GetFileName(filePath);
         }
 
