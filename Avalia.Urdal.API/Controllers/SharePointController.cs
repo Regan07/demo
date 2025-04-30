@@ -403,9 +403,18 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (!string.IsNullOrEmpty(model.Parent_Id))
             {
-                var urlFilePath = CommonHelper.CreateUrlFile(model.Url, model.FileName);
+                if (model.Urls != null && model.Urls.Any())
+                {
+                    var filePaths = new List<string>();
+                    foreach (var urlObj in model.Urls)
+                    {
+                        var urlFilePath = CommonHelper.CreateUrlFile(urlObj.Url, urlObj.FileName);
 
-                await _sharePointGraphServices.UploadFile(model.Parent_Id, new List<string>() { urlFilePath }, new Dictionary<string, object>());
+                        filePaths.Add(urlFilePath);
+                    }
+
+                    await _sharePointGraphServices.UploadFile(model.Parent_Id, filePaths, new Dictionary<string, object>());
+                }
             }
 
             return true;
@@ -414,7 +423,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("edit_url_file")]
         public async Task<bool> CreateUrlFile([FromServices] ISharePointGraphServices sharePointGraphServices,
-                                              SharePointEditUrlFile model)
+                                              SharePointUrlFileModel model)
         {
             if (!string.IsNullOrEmpty(model.Sharepoint_Id))
             {
