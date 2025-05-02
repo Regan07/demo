@@ -126,13 +126,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("generate_pogo_hlt_report")]
+        [Route("generate_pogo_hour_import")]
         public async Task<ActionResult<string>> GeneratePogoHLTReport(
             [FromServices] IPowerOfficeServices powerOfficeServices,
-            OrderHourReportFilter filter)
+            OrderHourReportFilter filter, bool download_hlt = false)
         {
             var hourRecords = await GetStandardReportResultPerEmployee(filter);
-            var filePath = await powerOfficeServices.PrepareHourReportHLTFile(hourRecords);
+            string filePath = string.Empty;
+            if(download_hlt)
+            {
+                filePath = await powerOfficeServices.PrepareHourReportHLTFile(hourRecords);
+            }
+            else
+            {
+                filePath = await powerOfficeServices.PrepareHourReportEXCELFile(hourRecords);
+            }
+
             return Path.GetFileName(filePath);
         }
 
@@ -659,7 +668,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             if (hourRecordPerWorkType.Hours != null && hourRecordPerWorkType.Hours.Count > 0)
                             {
-                                if ((bool)filter.IncludeProjectInReport)
+                                if (filter.IncludeProjectInReport != null && (bool)filter.IncludeProjectInReport)
                                 {
                                     var data1 = hourRecordPerWorkType.Hours.Where(x => x.Start_Date != null).GroupBy(x => new { x.Start_Date.Value.Year, x.Start_Date.Value.Month, x.ProjectNumber });
                                     foreach (var groupedByMOnthAndYear in data1)
