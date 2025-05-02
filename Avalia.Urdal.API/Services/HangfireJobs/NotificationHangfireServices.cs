@@ -44,6 +44,124 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _loggerManager = loggerManager;
         }
 
+        public async Task SendOrderNotification(string dbName, int orderId, int smsSettingId)
+        {
+            try
+            {
+                var tenantObj = await getTenantByDbName(dbName);
+                if (tenantObj == null)
+                {
+                    return;
+                }
+
+                IDBRepository<Order> orderRepo = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                IDBRepository<SmsSetting> smsSettingRepo = new DBRepository<SmsSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
+                var orderObj = await orderRepo.GetById(orderId);
+                var smsSettingObj = await smsSettingRepo.GetById(orderId);
+
+                if (orderObj != null && smsSettingObj != null)
+                {
+                    var phone = string.Empty;
+                    var email = string.Empty;
+
+                    if (!string.IsNullOrEmpty(orderObj.CustomerPhone))
+                    {
+                        var dialCode = string.IsNullOrEmpty(orderObj.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderObj.CustomerPhone_Dialcode;
+                        phone = $"{dialCode}{orderObj.CustomerPhone}";
+                    }
+
+                    if (!string.IsNullOrEmpty(orderObj.CustomerEmail))
+                    {
+                        email = orderObj.CustomerEmail;
+                    }
+
+                    // if phone or email not exist on order, then get from the order respective customer
+                    if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
+                    {
+                        DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
+                        ISmsServices _smsServices = new SmsServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _loggerManager, tenantObj);
+
+                        ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+
+                        bool hasClickSendConfig = false;
+                        var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
+                        if (clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password))
+                        {
+                            hasClickSendConfig = true;
+                        }
+
+                        IDBRepository<Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
+                        var orderCustomer = await customerRepo.GetById(orderObj.CustomerId);
+                        if (string.IsNullOrEmpty(phone))
+                        {
+                            if (orderCustomer != null && !string.IsNullOrEmpty(orderCustomer.Phone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
+                                phone = $"{dialCode}{orderCustomer.Phone}";
+                            }
+                        }
+
+                        if (string.IsNullOrEmpty(email))
+                        {
+                            email = orderObj.CustomerEmail;
+                        }
+
+                        if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
+                        {
+                            string body = smsSettingObj.SmsContent;
+                            string subject = smsSettingObj.MailSubject;
+                            if (string.IsNullOrEmpty(body)) body = string.Empty;
+                            if (string.IsNullOrEmpty(subject)) subject = string.Empty;
+
+                            var moduleFieldValues = sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, orderObj.Id, new Dictionary<string, string>());
+                            foreach (var item in moduleFieldValues)
+                            {
+                                body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                                subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+                            }
+
+                            if (string.IsNullOrEmpty(smsSettingObj.NotifyBy))
+                            {
+                                smsSettingObj.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+                            }
+
+                            // sms send logic
+                            if (hasClickSendConfig && !string.IsNullOrEmpty(phone) &&
+                                (smsSettingObj.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || smsSettingObj.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                            {
+                                SmsSendModel smsSendModel = new SmsSendModel()
+                                {
+                                    PhoneNumbers = new List<string>() { phone },
+                                    SmsContent = body,
+                                    ModuleId = (int)ModuleIdConstants.ORDER,
+                                    RecordId = orderObj.Id
+                                };
+
+                                await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+                            }
+
+                            // email sending
+                            if (!string.IsNullOrEmpty(email) 
+                                && (smsSettingObj.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || smsSettingObj.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+                            {
+                                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, new List<AttachmentModel>());
+
+
+                                // log mail sent
+                            }
+
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+            }
+        }
+
         public async Task CreateJobToExpertiseExpiredReminder(string dbName, int id)
         {
             try

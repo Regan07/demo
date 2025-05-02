@@ -25,6 +25,7 @@ using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.DAL.ViewModels;
 using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
 using System.Diagnostics.Eventing.Reader;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -3400,6 +3401,35 @@ namespace Avalia.Urdal.API.Services
                                                 || oldEndAt != newEndAt)
                                         {
                                             await sendSmsNotficationForSmsSetting(order, setting);
+                                        }
+                                    }
+                                    break;
+                                case Constants.SMS_SETTING_NOTIFY_ON_TIME:
+                                case Constants.SMS_SETTING_NOTIFY_ON_HOUR:
+                                    {
+                                        // delete the existing jobs
+                                        if (order.StartDate != null)
+                                        {
+
+                                            if (!string.IsNullOrEmpty(setting.TimeValue))
+                                            {
+                                                setting.TimeValue = "00:00";
+                                            }
+
+                                            setting.HourValue = setting.HourValue ?? 0;
+
+                                            DateTime orderNotifyTime = (DateTime)CommonHelper.ParseStringToDate($"{order.StartDate.Value.ToString("yyyy-MM-dd")}T{setting.TimeValue}:00");
+                                            
+                                            if (setting.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_ON_HOUR)
+                                            {
+                                                var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{order.StartDate.Value.ToString("yyyy-MM-dd")}T{order.StartAt}:00");
+                                                orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
+                                            }
+
+                                            //
+
+                                            var dbName = _authServices.GetDbName();
+                                            Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
                                         }
                                     }
                                     break;
