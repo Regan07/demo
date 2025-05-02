@@ -10,6 +10,6 @@ namespace Avalia.Urdal.BLL.Models
     {
         public const string SHOW_EQUIPMENT_ON_RESOURCE_PLANNER = "show_eq_on_resource_planner";
         public const string ENABLE_SIMPLIFIED_PRODUCT_PAGINATION = "EnableSimplifiedProductPagination";
-        public const string SET_SYNCTOPO_FLASG_AS_TRUE_WHILE_EQUIP_CREATE = "set_synctopo_flasg_as_true_while_equip_create";
+        public const string SET_SYNCTOPO_FLASG_AS_TRUE_WHILE_EQUIP_CREATE = "set_synctopo_flag_as_true_while_equip_create";
     }
 }
