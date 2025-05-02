@@ -4900,6 +4900,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string DigiQuipId { get; set; }
         public virtual string QrCodeSource { get; set; }
+        public virtual bool? SyncToPO { get; set; }
     }
 
     /// <summary>
