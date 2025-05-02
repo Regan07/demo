@@ -9006,6 +9006,25 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ShopifyProductVariant table.
+    /// </summary>
+    [Table("ShopifyProductVariant", Schema = "dbo")]
+    public partial class ShopifyProductVariant
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int SourceProductId { get; set; }
+        public virtual string VariantLabel { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual long? VariantId { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the SystemCertificate table.
     /// </summary>
     [Table("SystemCertificate", Schema = "dbo")]

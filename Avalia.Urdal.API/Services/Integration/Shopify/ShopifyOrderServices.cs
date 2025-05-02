@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using ShopifySharp;
 using System;
 using System.Collections.Generic;
@@ -23,12 +24,14 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<CustomerShipment> _customerShipmentRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<ShopifyProductVariant> _shopifyProductVariantRepository;
 
         private readonly IShopifyIncomingCustomerServices _shopifyIncomingCustomerServices;
         private readonly IShopifyProductServices _shopifyProductServices;
         private readonly IShopifyHelperServices _shopifyHelperServices;
         private readonly IOrderOverviewServices _overviewServices;
         private readonly IOrderServices _orderServices;
+        private readonly IDBProcedureRepository _dbProcedureRepo;
 
         public ShopifyOrderServices(IDBRepository<DAL.Models.Product> productRepository,
                 IDBRepository<DAL.Models.Order> orderRepository,
@@ -38,11 +41,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 IDBRepository<Contact> contactRepository,
                 IDBRepository<CustomerShipment> customerShipmentRepository,
                 IDBRepository<CustomerAddress> customerAddressRepository,
+                IDBRepository<ShopifyProductVariant> shopifyProductVariantRepository,
                 IShopifyIncomingCustomerServices shopifyIncomingCustomerServices,
                 IShopifyProductServices shopifyProductServices,
                 IShopifyHelperServices shopifyHelperServices,
                 IOrderOverviewServices overviewServices,
-                IOrderServices orderServices)
+                IOrderServices orderServices,
+                IDBProcedureRepository dbProcedureRepo)
         {
             _productRepository = productRepository;
             _orderRepository = orderRepository;
@@ -53,12 +58,14 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _contactRepository = contactRepository;
             _customerShipmentRepository = customerShipmentRepository;
             _customerAddressRepository = customerAddressRepository;
+            _shopifyProductVariantRepository = shopifyProductVariantRepository;
 
             _shopifyIncomingCustomerServices = shopifyIncomingCustomerServices;
             _shopifyHelperServices = shopifyHelperServices;
             _shopifyProductServices = shopifyProductServices;
             _overviewServices = overviewServices;
             _orderServices = orderServices;
+            _dbProcedureRepo = dbProcedureRepo;
         }
 
         public async Task<DAL.Models.Order> SyncOrderFromShopify(ShopifySharp.Order shopifyOrder, bool isDelete = false)
@@ -180,6 +187,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                     if (shopifyOrder.LineItems != null && shopifyOrder.LineItems.Any())
                     {
+                        var lineVariants = shopifyOrder.LineItems.Select(x => x.VariantId);
                         foreach (var lineItem in shopifyOrder.LineItems)
                         {
                             await SyncOrderItemFromShopify(lineItem, nosoOrder, fulFilmentOrders.ToList());
@@ -201,7 +209,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             return null;
         }
 
-        public async Task<OrderOverview> SyncOrderItemFromShopify(LineItem lineItem, DAL.Models.Order nosoOrder, List<FulfillmentOrder> fulfillmentOrders)
+        public async Task<OrderOverview> SyncOrderItemFromShopify(LineItem lineItem, DAL.Models.Order nosoOrder,
+                List<FulfillmentOrder> fulfillmentOrders)
         {
             if (lineItem != null && lineItem.Id != null && lineItem.Id > 0)
             {
@@ -223,6 +232,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                 if (lineItem.ProductId != null && lineItem.ProductId > 0)
                 {
+                    var productId = lineItem.ProductId;
+                    var variant = await _dbProcedureRepo.GetProductForVariant(lineItem.VariantId ?? 0);
+                    if (variant != null)
+                    {
+                        productId = variant.VariantProductShopifyId;
+                    }
+                    
                     var nosoProductObj = await _productRepository.GetSingle(x => x.ShopifyId == lineItem.ProductId);
                     if (nosoProductObj == null)
                     {
@@ -232,6 +248,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                             nosoProductObj = await _shopifyProductServices.SyncProductFromShopify(productObj);
                         }
                     }
+
 
                     if (nosoProductObj != null && nosoProductObj.Id > 0)
                     {
