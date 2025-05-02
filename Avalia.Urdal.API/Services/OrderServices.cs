@@ -2630,7 +2630,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(CreateOrderModel model, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "")
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true)
         {
             Order obj = JsonConvert.DeserializeObject<Order>(JsonConvert.SerializeObject(model));
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
@@ -2995,9 +2995,12 @@ namespace Avalia.Urdal.API.Services
                             orderEquipment.Equipment_Id = equipment.Id;
                             orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
-                            //include the equipment products to orderoverview
-                            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                            await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                            if (includeEquipmentProducts && !equipment.AvailableForRental)
+                            {
+                                //include the equipment products to orderoverview
+                                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                            }
                         }
                     }
                 }
@@ -3084,9 +3087,12 @@ namespace Avalia.Urdal.API.Services
                     orderEquipment.Equipment_Id = equipmentId;
                     orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
-                    //include the equipment products to orderoverview
-                    var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                    await _orderOverviewServices.AddProductsToOrderFromEquipment(equipmentId, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                    if (includeEquipmentProducts && !equipment.AvailableForRental) {
+                        //include the equipment products to orderoverview
+                        var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                        await _orderOverviewServices.AddProductsToOrderFromEquipment(equipmentId, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                    }
+
                 }
             }
 
