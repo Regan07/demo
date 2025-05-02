@@ -3079,18 +3079,19 @@ namespace Avalia.Urdal.API.Services
 
             if (equipmentIds != null && equipmentIds.Any())
             {
-                foreach (var equipmentId in equipmentIds)
+                var equipments = await _equipmentRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+                foreach (var equipment in equipments)
                 {
                     //add orderequipment relation
                     OrderEquipment orderEquipment = new OrderEquipment();
                     orderEquipment.Order_Id = newObj.Id;
-                    orderEquipment.Equipment_Id = equipmentId;
+                    orderEquipment.Equipment_Id = equipment.Id;
                     orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
                     if (includeEquipmentProducts && !equipment.AvailableForRental) {
                         //include the equipment products to orderoverview
                         var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                        await _orderOverviewServices.AddProductsToOrderFromEquipment(equipmentId, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                        await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
                     }
 
                 }
