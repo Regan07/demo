@@ -922,6 +922,100 @@ namespace Avalia.Urdal.API.Services
             return api.Project.Save(newProject).Id.ToString();
         }
 
+        private async Task<string> createOrUpdateProjectFromEquipment(Equipment equipment)
+        {
+            var api = await Authenticate();
+            GoApi.Projects.Project newProject = null;
+
+            long projectPoId = 0;// CommonHelper.ParseStringToLong(order.PowerOfficeId ?? string.Empty);
+            if (projectPoId != 0)
+            {
+                try
+                {
+                    newProject = api.Project.Get(projectPoId);
+                    _logger.LogInfo("getting new project was called for id " + projectPoId);
+                }
+                catch
+                {
+
+                }
+            }
+
+            //get by number
+            if (newProject == null)
+            {
+                try
+                {
+                    // _logger.LogInfo("get by number section is executing..");
+                    string projectCode = equipment.Number.ToString();
+                    newProject = api.Project.Get().FirstOrDefault(x => x.Code == projectCode);
+                    //_logger.LogInfo(JsonConvert.SerializeObject(newProject));
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError("Error when trying to get project by number : " + ex.ToString());
+                }
+            }
+
+            if (newProject == null)
+            {
+                newProject = new GoApi.Projects.Project();
+            }
+
+            if (equipment.Number != null)
+            {
+                newProject.Code = equipment.Number.ToString();
+            }
+
+
+            string orderName = equipment.Machine;
+            if (string.IsNullOrEmpty(orderName) && equipment.Number != null)
+            {
+                //if the name is empty then set the order's number as the name
+                orderName = equipment.Number.ToString();
+            }
+            if (string.IsNullOrEmpty(orderName))
+            {
+                orderName = "(no name)";
+            }
+            newProject.Name = orderName;
+
+            //#24662 set project lead
+            if (equipment.Responsible_Id != null && equipment.Responsible_Id != 0)
+            {
+                var userIntegrationRefObj = await _userIntegrationReferenceRepository.GetSingle(x => x.UserId == (int)equipment.Responsible_Id);
+                if (userIntegrationRefObj != null && !string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
+                {
+                    var powerOfficeCode = CommonHelper.ParseStringToLong(userIntegrationRefObj.PowerOfficeId);
+                    if (powerOfficeCode != 0)
+                    {
+                        newProject.ProjectManagerCode = powerOfficeCode;
+                    }
+                }
+            }
+
+            if (equipment.Customer_Id != 0)
+            {
+                var customerObj = await _customerManipulations.GetById((int)equipment.Customer_Id);
+
+                if (customerObj != null)
+                {
+                    long poId = CommonHelper.ParseStringToLong(customerObj.External_Id);
+                    if (poId != 0)
+                    {
+                        var poCustomer = api.Customer.Get(poId);
+                        if (poCustomer != null)
+                        {
+                            newProject.CustomerCode = poCustomer.Code;
+                        }
+                    }
+                }
+            }
+            //newProject.DepartmentCode = 
+            _logger.LogInfo("equipment payload: " + JsonConvert.SerializeObject(newProject));
+            return api.Project.Save(newProject).Id.ToString();
+        }
+
         #endregion ProjectsHandling
 
         #region ContactPerson
