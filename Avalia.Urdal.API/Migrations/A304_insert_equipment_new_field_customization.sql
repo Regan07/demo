@@ -1,0 +1,2 @@
+﻿  Insert INTO [FieldCustomization] (Module, FieldName, Label, OrderIndex, IsVisible, IsRequired, IsVisibleInPwa, Type)
+  VALUES ('equipment', 'synctopo', 'message.equipment.syncToPO', 45, 0, 0, 0, 'field');
