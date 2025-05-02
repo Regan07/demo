@@ -3045,17 +3045,23 @@ namespace Avalia.Urdal.API.Services
             }
             if (equipment_id > 0 && clonedorder == 0)
             {
-                //add orderequipment relation
-                OrderEquipment orderEquipment = new OrderEquipment();
-                orderEquipment.Order_Id = newObj.Id;
-                orderEquipment.Equipment_Id = equipment_id;
-                orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+                var equipment = await _equipmentRepository.GetSingle(x => x.Id == equipment_id);
 
-                
+                if (equipment != null)
+                {
+                    //add orderequipment relation
+                    OrderEquipment orderEquipment = new OrderEquipment();
+                    orderEquipment.Order_Id = newObj.Id;
+                    orderEquipment.Equipment_Id = equipment_id;
+                    orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
-                //include the equipment products to orderoverview
-                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                    if(includeEquipmentProducts && !equipment.AvailableForRental)
+                    {
+                        //include the equipment products to orderoverview
+                        var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                        await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                    }
+                }
             }
 
             if (building_id > 0 && clonedorder == 0)
