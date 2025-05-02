@@ -149,8 +149,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                                 var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, new List<AttachmentModel>());
 
+                                IMailHistoryTrackingServices mailHistoryTrackingServices = new MailHistoryTrackingServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenantObj);
 
-                                // log mail sent
+                                //log the mail sent history
+                                await mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, orderObj.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
                             }
 
                         }

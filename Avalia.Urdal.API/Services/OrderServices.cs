@@ -3374,11 +3374,13 @@ namespace Avalia.Urdal.API.Services
                         if ((!settingOrderStatusIds.Any() || (order.Status != null && order.Status > 0 && settingOrderStatusIds.Contains(order.Status ?? 0)))
                                             && order.Type_Id == setting.OrderType)
                         {
+                            var dbName = _authServices.GetDbName();
                             switch (action)
                             {
                                 case Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION:
                                     {
-                                        await sendSmsNotficationForSmsSetting(order, setting);
+                                        var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
+                                        // await sendSmsNotficationForSmsSetting(order, setting);
                                     }
                                     break;
                                 case Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE:
@@ -3400,7 +3402,8 @@ namespace Avalia.Urdal.API.Services
                                                 || oldStartAt != newStartAt 
                                                 || oldEndAt != newEndAt)
                                         {
-                                            await sendSmsNotficationForSmsSetting(order, setting);
+                                            var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
+                                            // await sendSmsNotficationForSmsSetting(order, setting);
                                         }
                                     }
                                     break;
@@ -3428,8 +3431,7 @@ namespace Avalia.Urdal.API.Services
                                             }
 
                                             //
-                                            var dbName = _authServices.GetDbName();
-                                            Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
+                                            var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
                                         }
                                     }
                                     break;
@@ -3441,84 +3443,84 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task sendSmsNotficationForSmsSetting(Order order, SmsSetting setting)
-        {
-            var phone = string.Empty;
-            var email = string.Empty;
+        //private async Task sendSmsNotficationForSmsSetting(Order order, SmsSetting setting)
+        //{
+        //    var phone = string.Empty;
+        //    var email = string.Empty;
 
-            if (!string.IsNullOrEmpty(order.CustomerPhone))
-            {
-                var dialCode = string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : order.CustomerPhone_Dialcode;
-                phone = $"{dialCode}{order.CustomerPhone}";
-            }
+        //    if (!string.IsNullOrEmpty(order.CustomerPhone))
+        //    {
+        //        var dialCode = string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : order.CustomerPhone_Dialcode;
+        //        phone = $"{dialCode}{order.CustomerPhone}";
+        //    }
 
-            if (!string.IsNullOrEmpty(order.CustomerEmail))
-            {
-                email = order.CustomerEmail;
-            }
+        //    if (!string.IsNullOrEmpty(order.CustomerEmail))
+        //    {
+        //        email = order.CustomerEmail;
+        //    }
 
-            // if phone or email not exist on order, then get from the order respective customer
-            if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
-            {
-                var orderCustomer = await _customersRepository.GetById(order.CustomerId);
-                if (orderCustomer != null)
-                {
-                    if (string.IsNullOrEmpty(phone) && !string.IsNullOrEmpty(orderCustomer.Phone))
-                    {
-                        var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
-                        phone = $"{dialCode}{orderCustomer.Phone}";
-                    }
+        //    // if phone or email not exist on order, then get from the order respective customer
+        //    if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
+        //    {
+        //        var orderCustomer = await _customersRepository.GetById(order.CustomerId);
+        //        if (orderCustomer != null)
+        //        {
+        //            if (string.IsNullOrEmpty(phone) && !string.IsNullOrEmpty(orderCustomer.Phone))
+        //            {
+        //                var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
+        //                phone = $"{dialCode}{orderCustomer.Phone}";
+        //            }
 
-                    if (string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(orderCustomer.Email))
-                    {
-                        email = orderCustomer.Email;
-                    }
-                }
+        //            if (string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(orderCustomer.Email))
+        //            {
+        //                email = orderCustomer.Email;
+        //            }
+        //        }
 
-            }
+        //    }
 
-            if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
-            {
-                string body = setting.SmsContent;
-                string subject = setting.MailSubject;
-                if (string.IsNullOrEmpty(body)) body = string.Empty;
-                if (string.IsNullOrEmpty(subject)) subject = string.Empty;
+        //    if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
+        //    {
+        //        string body = setting.SmsContent;
+        //        string subject = setting.MailSubject;
+        //        if (string.IsNullOrEmpty(body)) body = string.Empty;
+        //        if (string.IsNullOrEmpty(subject)) subject = string.Empty;
 
-                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, order.Id, new Dictionary<string, string>());
-                foreach (var item in moduleFieldValues)
-                {
-                    body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                    subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                }
+        //        var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, order.Id, new Dictionary<string, string>());
+        //        foreach (var item in moduleFieldValues)
+        //        {
+        //            body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+        //            subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
+        //        }
 
-                if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
+        //        if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
 
 
 
-                if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
-                {
-                    SmsSendModel smsSendModel = new SmsSendModel()
-                    {
-                        PhoneNumbers = new List<string>() { phone },
-                        SmsContent = body,
-                        ModuleId = (int)ModuleIdConstants.ORDER,
-                        RecordId = order.Id
-                    };
+        //        if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+        //        {
+        //            SmsSendModel smsSendModel = new SmsSendModel()
+        //            {
+        //                PhoneNumbers = new List<string>() { phone },
+        //                SmsContent = body,
+        //                ModuleId = (int)ModuleIdConstants.ORDER,
+        //                RecordId = order.Id
+        //            };
 
-                    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
-                }
+        //            await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
+        //        }
 
-                if (!string.IsNullOrEmpty(email) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
-                {
-                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+        //        if (!string.IsNullOrEmpty(email) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
+        //        {
+        //            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
+        //            var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
 
-                    //log the mail sent history
-                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, order.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
-                }
-            }
-        }
+        //            //log the mail sent history
+        //            await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, order.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
+        //        }
+        //    }
+        //}
 
         public async Task ManageParticipantStates(Order order)
         {
