@@ -244,6 +244,7 @@ BEGIN
 			[Order].DeliveryDate,
             [Order].DeliveryTime,
             [Order].DeliveryTerm,
+            [Order].VismaBusiness_Id,
 			[Order].InvoiceCurrencyId,
 			OrderType.Name AS Type,
 			[OrderStandard].Name AS Standard,

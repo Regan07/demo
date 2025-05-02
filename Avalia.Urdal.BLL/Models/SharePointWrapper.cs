@@ -288,15 +288,22 @@ namespace Avalia.Urdal.BLL.Models
         public string properties { get; set; }
     }
 
-    public class SharePointCreateUrlFile
+    public class SharePointUrlFileModel
     {
-        public string Parent_Id { get; set; }
+        public string Sharepoint_Id { get; set; }
         public string FileName { get; set; }
         public string Url { get; set; }
     }
-    public class SharePointEditUrlFile : SharePointCreateUrlFile
+
+    public class SharePointCreateUrlFile
     {
-        public string Sharepoint_Id { get; set; }
+        public string Parent_Id { get; set; }
+        public List<SharePointUrlFileModel> Urls { get; set; }
+    }
+    public class SharePointEditUrlFile : SharePointUrlFileModel
+    {
+
+        
     }
 
     public class SharePointCreateFolder
