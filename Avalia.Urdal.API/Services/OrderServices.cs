@@ -3358,84 +3358,67 @@ namespace Avalia.Urdal.API.Services
                 {
                     foreach (var setting in smsSettings)
                     {
-                        var settingOrderStatusIds = new List<int>();
-                        if (!string.IsNullOrEmpty(setting.OrderStatusIds))
+                        var dbName = _authServices.GetDbName();
+                        switch (action)
                         {
-                            try
-                            {
-                                settingOrderStatusIds = JsonConvert.DeserializeObject<List<int>>(setting.OrderStatusIds);
-                            }
-                            catch
-                            {
-                                settingOrderStatusIds = new List<int>();
-                            }
-                        }
+                            case Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION:
+                                {
+                                    var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
+                                    // await sendSmsNotficationForSmsSetting(order, setting);
+                                }
+                                break;
+                            case Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE:
+                                {
+                                    var oldStartAt = oldOrder.StartAt ?? string.Empty;
+                                    var newStartAt = order.StartAt ?? string.Empty;
 
-                        if ((!settingOrderStatusIds.Any() || (order.Status != null && order.Status > 0 && settingOrderStatusIds.Contains(order.Status ?? 0)))
-                                            && order.Type_Id == setting.OrderType)
-                        {
-                            var dbName = _authServices.GetDbName();
-                            switch (action)
-                            {
-                                case Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION:
+                                    var oldEndAt = oldOrder.EndAt ?? string.Empty;
+                                    var newEndAt = order.EndAt ?? string.Empty;
+
+                                    var oldStartDate = oldOrder.StartDate != null ? oldOrder.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                                    var newStartDate = order.StartDate != null ? order.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                                    var oldEndDate = oldOrder.EndDate != null ? oldOrder.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                                    var newEndDate = order.EndDate != null ? order.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                                    if (oldStartDate != newStartDate
+                                            || oldEndDate != newEndDate
+                                            || oldStartAt != newStartAt
+                                            || oldEndAt != newEndAt)
                                     {
                                         var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
                                         // await sendSmsNotficationForSmsSetting(order, setting);
                                     }
-                                    break;
-                                case Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE:
+                                }
+                                break;
+                            case Constants.SMS_SETTING_NOTIFY_ON_TIME:
+                            case Constants.SMS_SETTING_NOTIFY_ON_HOUR:
+                                {
+                                    // delete the existing jobs
+                                    if (order.StartDate != null)
                                     {
-                                        var oldStartAt = oldOrder.StartAt ?? string.Empty;
-                                        var newStartAt = order.StartAt ?? string.Empty;
-
-                                        var oldEndAt = oldOrder.EndAt ?? string.Empty;
-                                        var newEndAt = order.EndAt ?? string.Empty;
-
-                                        var oldStartDate = oldOrder.StartDate != null ? oldOrder.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
-                                        var newStartDate = order.StartDate != null ? order.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
-
-                                        var oldEndDate = oldOrder.EndDate != null ? oldOrder.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
-                                        var newEndDate = order.EndDate != null ? order.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
-
-                                        if (oldStartDate != newStartDate 
-                                                || oldEndDate != newEndDate
-                                                || oldStartAt != newStartAt 
-                                                || oldEndAt != newEndAt)
+                                        if (!string.IsNullOrEmpty(setting.TimeValue))
                                         {
-                                            var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
-                                            // await sendSmsNotficationForSmsSetting(order, setting);
+                                            setting.TimeValue = "00:00";
                                         }
-                                    }
-                                    break;
-                                case Constants.SMS_SETTING_NOTIFY_ON_TIME:
-                                case Constants.SMS_SETTING_NOTIFY_ON_HOUR:
-                                    {
-                                        // delete the existing jobs
-                                        if (order.StartDate != null)
+
+                                        setting.HourValue = setting.HourValue ?? 1;
+
+                                        var orderDateStr = order.StartDate.Value.ToString("yyyy-MM-dd");
+
+                                        DateTime orderNotifyTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{setting.TimeValue}:00");
+
+                                        if (setting.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_ON_HOUR)
                                         {
-                                            if (!string.IsNullOrEmpty(setting.TimeValue))
-                                            {
-                                                setting.TimeValue = "00:00";
-                                            }
-
-                                            setting.HourValue = setting.HourValue ?? 1;
-
-                                            var orderDateStr = order.StartDate.Value.ToString("yyyy-MM-dd");
-
-                                            DateTime orderNotifyTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{setting.TimeValue}:00");
-                                            
-                                            if (setting.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_ON_HOUR)
-                                            {
-                                                var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{order.StartAt}:00");
-                                                orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
-                                            }
-
-                                            //
-                                            var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
+                                            var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{order.StartAt}:00");
+                                            orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
                                         }
+
+                                        //
+                                        var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
                                     }
-                                    break;
-                            }
+                                }
+                                break;
                         }
 
                     }
