@@ -29,7 +29,9 @@ namespace Avalia.Urdal.DTO.Projections
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? RealCostNOK { get; set; }
         public virtual int? CurrencyId { get; set; }
-        public virtual string SupplierName { get; set; } // it is an external prop!
-        public virtual string CurrencyName { get; set; } // it is an external prop!
+        public virtual string SupplierName { get; set; }
+        public virtual string SupplierNumber { get; set; }
+        public virtual string CurrencyName { get; set; }
+        public virtual string DefaultLocation { get; set; }
     }
 }
