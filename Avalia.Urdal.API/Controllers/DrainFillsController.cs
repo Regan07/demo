@@ -120,7 +120,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<int> GetNoOfCircles(int equipmentId)
         {
             var refrigerants = await _refrigerantRepository.GetMultiple(x => x.EquipmentId == equipmentId);
-            return refrigerants.Count();
+            int circles = refrigerants.Count();
+            return circles == 0 ? 1 : circles;
         }
 
         [HttpGet]

@@ -431,7 +431,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Updated_By = userId;
             obj.Created_By_CertificateNumber = await userAccessServices.GetUserCertificateNumber(userId);
-            obj.CircleCount = circleNo;
+            obj.CircleCount = circleNo == 0 ? 1 : circleNo;
             var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
