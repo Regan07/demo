@@ -1196,6 +1196,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
                 }
+                if (htmlContent.IsLandscape)
+                {
+                    pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
+                }
                 PdfConvert.Convert(pdfSettings);
             } catch (Exception) {}
         }

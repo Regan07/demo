@@ -15,6 +15,7 @@ namespace Avalia.Urdal.BLL.Models
         public bool? IsBlikraComponent { get; set; }
         public bool? IncludeFillAndDrain { get; set; }
         public string PdfTemplatePath { get; set; }
+        public virtual bool? IsPdfLandscape { get; set; }
     }
 
     public enum SignatureType
