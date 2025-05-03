@@ -429,6 +429,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateOrderDetailReportPdf(
             [FromServices] IModuleFolderServices moduleFolderServices,
             [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             int id)
         {
             var firstPageTemplate = await firstPageTemplateRepo.GetSingle(x => x.Can_Download_As_Order_Detail_Report == true);
@@ -464,6 +465,18 @@ namespace Avalia.Urdal.API.Controllers
                         PageFooterHtml = string.Empty,
                         PageHeaderHtml = string.Empty
                     });
+
+                    var orderObj = await _ordersRepository.GetById(id);
+                    //need to upload the file to sharepoint/azure
+                    string sharePointOrAzurePath = orderObj.SharePoint_Id;
+                    if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(orderObj.AzureSharePath))
+                    {
+                        sharePointOrAzurePath = orderObj.AzureSharePath;
+                    }
+                    if (!string.IsNullOrEmpty(sharePointOrAzurePath))
+                    {
+                        await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
+                    }
                 }
                 
                 return Path.GetFileName(pdfPath);

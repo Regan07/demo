@@ -31,7 +31,9 @@ namespace Avalia.Urdal.BLL.Models
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal SupplierDiscount { get; set; }
         public int SupplierId { get; set; }
+        public string SupplierNumber { get; set; }
         public bool IsMainSupplier { get; set; }
+        public string DefaultLocation { get; set; }
         
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal CostPriceNok { get; set; }
@@ -41,6 +43,9 @@ namespace Avalia.Urdal.BLL.Models
 
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal OnOrderQty { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public decimal OnStockQty { get; set; }
         public string SupplierArticleNumber { get; set; }
         public List<UnitMatrixViewModel> UnitMatrices { get; set; }
 
