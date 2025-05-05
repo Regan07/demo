@@ -394,6 +394,22 @@ namespace Avalia.Urdal.DAL.Models
 
     }
 
+
+
+    /// <summary>
+    /// A class which represents the OrderNotificationScheduledJob table.
+    /// </summary>
+    [Table("OrderNotificationScheduledJob", Schema = "dbo")]
+    public partial class OrderNotificationScheduledJob
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int NotificationSettingId { get; set; }
+        public virtual string HangfireJobId { get; set; }
+    }
+
     /// <summary>
     /// A class which represents the OrderRentalEquipment table.
     /// </summary>
