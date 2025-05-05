@@ -54,7 +54,8 @@ namespace Avalia.Urdal.Test
                 null,
                 _mockSyncForIntegrations.Object,
                 _mockSystemConfigV2Repository.Object,
-                _mockConfiguration.Object
+                _mockConfiguration.Object,
+                null
             );
         }
 
