@@ -129,6 +129,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
             var orderConfirmationFooterFileName = "ConfirmationReportFooterTemplate.txt";
+            var footerFileFolderPath = "OrderPDFTemplates";
 
             if (model.ReportType != null && model.ReportType > 0)
             {
@@ -146,10 +147,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         orderConfirmationFooterFileName = "NosoPackingReportFooterTemplate.txt";
                     }
+                    else if (systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == null || systemConfigurationObj.Order_Packing_Slip_Pdf_Template_Id == 0) // urd klima
+                    {
+                        if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 16) // urd klima
+                        {
+                            footerFileFolderPath = "InvoicePDFTemplates";
+                            orderConfirmationFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
+                        }
+                    }
                 } 
                 else // Order confirmation
                 {
-                    if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13)
+                    if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 13) // powermec
                     {
                         orderConfirmationFooterFileName = "PowermecConfirmationReportFooterTemplate.txt";
                     }
@@ -161,11 +170,22 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         orderConfirmationFooterFileName = "NosoConfimationReportFooterTemplate.txt";
                     }
+                    else if (systemConfigurationObj.Order_Confirmation_Pdf_Template_File_Id == 16) // urd klima
+                    {
+                        footerFileFolderPath = "InvoicePDFTemplates";
+                        orderConfirmationFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
+                    }
                 }
             }
 
+            var domain = _authServices.GetDomain();
+            if (domain == "urdklima.no")
+            {
+                footerFileFolderPath = "InvoicePDFTemplates";
+                orderConfirmationFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
+            }
 
-            var footerTemplateFile = webRootPath + $"/OrderPDFTemplates/{orderConfirmationFooterFileName}";
+            var footerTemplateFile = webRootPath + $"/{footerFileFolderPath}/{orderConfirmationFooterFileName}";
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
@@ -354,6 +374,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+
+            //
+            footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
+            footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url ?? string.Empty);
+            footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix ?? string.Empty);
 
             //
             footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
