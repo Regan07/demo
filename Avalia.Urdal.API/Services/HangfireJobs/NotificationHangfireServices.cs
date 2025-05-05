@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 IDBRepository<SmsSetting> smsSettingRepo = new DBRepository<SmsSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
                 var orderObj = await orderRepo.GetById(orderId);
-                var smsSettingObj = await smsSettingRepo.GetById(orderId);
+                var smsSettingObj = await smsSettingRepo.GetById(smsSettingId);
 
                 if (orderObj != null && smsSettingObj != null)
                 {
@@ -94,7 +94,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
 
                         // if phone or email not exist on order, then get from the order respective customer
-                        if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
+                        if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
                         {
                             DBRepository<ClickSendConfiguration> clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
@@ -102,12 +102,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                             ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
 
-                            bool hasClickSendConfig = false;
                             var clickSendConfiguration = await clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
-                            if (clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password))
-                            {
-                                hasClickSendConfig = true;
-                            }
+                            bool hasClickSendConfig = clickSendConfiguration != null && !string.IsNullOrEmpty(clickSendConfiguration.UserName) && !string.IsNullOrEmpty(clickSendConfiguration.Password);
 
                             IDBRepository<Customer> customerRepo = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenantObj);
                             var orderCustomer = await customerRepo.GetById(orderObj.CustomerId);
@@ -122,7 +118,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                             if (string.IsNullOrEmpty(email))
                             {
-                                email = orderObj.CustomerEmail;
+                                if (orderCustomer != null && !string.IsNullOrEmpty(orderCustomer.Email))
+                                {
+                                    email = orderCustomer.Email;
+                                }
                             }
 
                             if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))

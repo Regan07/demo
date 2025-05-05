@@ -211,13 +211,13 @@ namespace Avalia.Urdal.API.Services
 
         public ModuleServices(string dbName, IConfiguration configuration, IDBBackgroundActionsManager backgroundActionsManager, IConnectionStringProvider connectionStringProvider, ILoggerManager logger)
         {
-            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
-            var tenant = adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim()).Result;
-
             _configuration = configuration;
             _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
             _logger = logger;
+
+            IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(_configuration);
+            var tenant = adminDBRepository.GetSingle(x => x.DBName.ToLower().Trim() == dbName.ToLower().Trim()).Result;
 
             _userRepository = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _customerRepository = new DBRepository<Customer>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
