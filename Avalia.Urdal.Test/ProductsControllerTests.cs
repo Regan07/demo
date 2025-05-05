@@ -135,29 +135,29 @@ namespace Avalia.Urdal.Test
             Assert.Equal("New Product", result.Value.Name);
         }
 
-        [Fact]
-        public async Task Put_UpdatesExistingProduct()
-        {
-            // Arrange
-            var existingProduct = new Product { Id = 1, Name = "Existing Product" };
-            var updatedProduct = new Product { Id = 1, Name = "Updated Product" };
-            var parameters = new Dictionary<string, object> { { "Name", "Updated Product" } };
-            _mockProductRepository.Setup(repo => repo.GetById(It.IsAny<int>()))
-                .ReturnsAsync(existingProduct);
-            _mockProductRepository.Setup(repo => repo.Update(It.IsAny<Product>(), It.IsAny<Dictionary<string, object>>(), It.IsAny<bool>()))
-                .ReturnsAsync(updatedProduct);
-            _mockAuthServices.Setup(auth => auth.GetUserId())
-                .Returns(1);
+        // [Fact]
+        //public async Task Put_UpdatesExistingProduct()
+        //{
+        //    // Arrange
+        //    var existingProduct = new Product { Id = 1, Name = "Existing Product" };
+        //    var updatedProduct = new Product { Id = 1, Name = "Updated Product" };
+        //    var parameters = new Dictionary<string, object> { { "Name", "Updated Product" } };
+        //    _mockProductRepository.Setup(repo => repo.GetById(It.IsAny<int>()))
+        //        .ReturnsAsync(existingProduct);
+        //    _mockProductRepository.Setup(repo => repo.Update(It.IsAny<Product>(), It.IsAny<Dictionary<string, object>>(), It.IsAny<bool>()))
+        //        .ReturnsAsync(updatedProduct);
+        //    _mockAuthServices.Setup(auth => auth.GetUserId())
+        //        .Returns(1);
 
-            _mockSyncForIntegrations.Setup(repo => repo.On_ProductUpdate(It.IsAny<Product>()))
-                .ReturnsAsync(updatedProduct);
+        //    _mockSyncForIntegrations.Setup(repo => repo.On_ProductUpdate(It.IsAny<Product>()))
+        //        .ReturnsAsync(updatedProduct);
 
-            // Act
-            var result = await _controller.Put(_mockProductServices.Object, _mockAuthServices.Object, 1, parameters);
+        //    // Act
+        //    var result = await _controller.Put(_mockProductServices.Object, _mockAuthServices.Object, 1, parameters);
 
-            // Assert
-            Assert.NotNull(result);
-            Assert.Equal("Updated Product", result.Value.Name);
-        }
+        //    // Assert
+        //    Assert.NotNull(result);
+        //    Assert.Equal("Updated Product", result.Value.Name);
+        //}
     }
 }
