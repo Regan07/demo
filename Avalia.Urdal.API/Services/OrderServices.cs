@@ -106,6 +106,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Stock> _stocksRepository;
         private readonly IDBRepository<OrderType> _orderTypeListRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<OrderNotificationScheduledJob> _orderNotificationBackgroundJobRepo;
         private readonly IChecklistApiServices _checklistApiServices;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -199,6 +200,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Stock> stocksRepository,
             IDBRepository<OrderType> orderTypeListRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<OrderNotificationScheduledJob> orderNotificationBackgroundJobRepo,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -311,6 +313,7 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _packingListItemRepository = packingListItemRepository;
             _currencyRepository = currencyRepository;
+            _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -3394,9 +3397,20 @@ namespace Avalia.Urdal.API.Services
                             case Constants.SMS_SETTING_NOTIFY_ON_TIME:
                             case Constants.SMS_SETTING_NOTIFY_ON_HOUR:
                                 {
-                                    // delete the existing jobs
                                     if (order.StartDate != null)
                                     {
+                                        // delete the existing jobs
+                                        var existingJobs = await _orderNotificationBackgroundJobRepo.GetMultiple(x => x.NotificationSettingId == setting.Id && x.OrderId == order.Id);
+                                        if (existingJobs != null && existingJobs.Any()) 
+                                        {
+                                            foreach(var job in existingJobs)
+                                            {
+                                                Hangfire.BackgroundJob.Delete(job.HangfireJobId);
+                                                await _orderNotificationBackgroundJobRepo.Delete(job);
+                                            }
+                                        }
+                                       
+                                        //
                                         if (!string.IsNullOrEmpty(setting.TimeValue))
                                         {
                                             setting.TimeValue = "00:00";
@@ -3416,6 +3430,15 @@ namespace Avalia.Urdal.API.Services
 
                                         //
                                         var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
+
+                                        var newHangfireJob = new OrderNotificationScheduledJob()
+                                        {
+                                            OrderId = order.Id,
+                                            NotificationSettingId = setting.Id,
+                                            HangfireJobId = jobId,
+                                        };
+
+                                        await _orderNotificationBackgroundJobRepo.Add(newHangfireJob);
                                     }
                                 }
                                 break;
