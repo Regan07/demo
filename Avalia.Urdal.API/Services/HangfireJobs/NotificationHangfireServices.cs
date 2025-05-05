@@ -132,7 +132,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 if (string.IsNullOrEmpty(body)) body = string.Empty;
                                 if (string.IsNullOrEmpty(subject)) subject = string.Empty;
 
-                                var moduleFieldValues = sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, orderObj.Id, new Dictionary<string, string>());
+
+                                var userId = 0;
+                                IModuleServices moduleServices = new ModuleServices(dbName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
+                                var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.ORDER, orderObj.Id, userId, new Dictionary<string, string>());
+                                
                                 foreach (var item in moduleFieldValues)
                                 {
                                     body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
