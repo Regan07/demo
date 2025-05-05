@@ -137,7 +137,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 IModuleServices moduleServices = new ModuleServices(dbName, _configuration, _backgroundActionsManager, _connectionStringProvider, _loggerManager);
                                 var moduleFieldValues = await moduleServices.GetModuleRecordPlaceholderValues((int)ModuleIdConstants.ORDER, orderObj.Id, userId, new Dictionary<string, string>());
                                 
-                             foreach (var item in moduleFieldValues)
+                                foreach (var item in moduleFieldValues)
                                 {
                                     body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
                                     subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
