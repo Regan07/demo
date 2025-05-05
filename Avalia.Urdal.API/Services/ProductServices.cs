@@ -47,7 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IProductPriceHistoryServices _productPriceServices;
         private readonly IProductHangfireServices _productHangfireServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
-
+        
         private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IDBBackgroundActionsManager _backgroundActionsManager;
 

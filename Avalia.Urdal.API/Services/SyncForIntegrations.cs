@@ -1814,7 +1814,7 @@ namespace Avalia.Urdal.API.Services
                 var dbName = _authServices.GetDbName();
                 Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
 
-                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product);
+                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, false);
 
                 IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
                 List<int> productIds = new List<int> { product.Id };
@@ -1944,7 +1944,7 @@ namespace Avalia.Urdal.API.Services
                 var dbName = _authServices.GetDbName();
                 Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
 
-                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product);
+                await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, false);
             }
 
             //sync to hubspot
@@ -1987,7 +1987,7 @@ namespace Avalia.Urdal.API.Services
                     Tenant tenantObj = await _tenantRepository.GetSingle(x => x.DBName == dbName);
                     foreach (var product in products)
                     {
-                        await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product);
+                        await _shopifyProductServices.AddOrUpdateProduct(tenantObj.Name, product, true);
                     }
 
                     var batchedProductIds = productIds.Select((id, index) => new { id, index }).GroupBy(x => x.index / 100).Select(g => g.Select(x => x.id).ToList()).ToList();
@@ -2137,6 +2137,17 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
                     {
                         await _vismaEAccountingServices.DeleteProduct(product);
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPIFY))
+            {
+                foreach (var product in products)
+                {
+                    if (product.ShopifyId != null && product.ShopifyId != 0)
+                    {
+                        await _shopifyProductServices.DeleteProduct(product.ShopifyId ?? 0);
                     }
                 }
             }

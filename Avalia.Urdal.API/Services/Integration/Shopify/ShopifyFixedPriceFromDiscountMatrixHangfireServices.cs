@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                     if (allDiscountMatrixForCustomerType != null && allDiscountMatrixForCustomerType.Any())
                     {
-                        Dictionary<string, (string varientId, decimal price)> productsWithPrice = new Dictionary<string, (string varientId, decimal price)>();
+                        List<(string varientId, decimal price)> productsWithPrice = new List<(string varientId, decimal price)>();
 
                         var allProducts = allProductsByGroup.Where(x => x.EarningGroupId == groupId);
                         foreach (var item in allDiscountMatrixForCustomerType)
@@ -180,7 +180,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                                     string shopifyProductVarientId = $"gid://shopify/ProductVariant/{product.ShopifyVarientId}";
                                     string shopifyProductId = $"gid://shopify/Product/{product.ShopifyId}";
-                                    productsWithPrice[shopifyProductId] = (shopifyProductVarientId, salePrice);
+                                    productsWithPrice.Add((shopifyProductVarientId, salePrice));
                                 }
 
                                 await syncProductFixedPriceListToShopify(customerTypeObj, productsWithPrice, null, tenant);
@@ -235,6 +235,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 IDBRepository<Product> productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<CustomerPriority> customerPriorityRepository = new DBRepository<CustomerPriority>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                 IDBRepository<DiscountGroup> discountGroupRepository = new DBRepository<DiscountGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBRepository<ShopifyProductVariant> shopifyProductVariantRepository = new DBRepository<ShopifyProductVariant>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, _connectionStringProvider, tenant);
 
                 var allCustomerTypes = await customerPriorityRepository.GetAll();
                 if (allCustomerTypes != null && allCustomerTypes.Any())
@@ -245,7 +247,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                     foreach (var customerType in allCustomerTypes)
                     {
-                        Dictionary<string, (string varientId, decimal price)> productsWithPrice = new Dictionary<string, (string, decimal)>();
+                        List<(string, decimal)> productsWithPrice = new List<(string, decimal)>();
 
                         if (customerType != null && customerType.ShopifyPriceListId > 0 && customerType.ShopifyCatalogId > 0)
                         {
@@ -261,7 +263,18 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                                     string shopifyProductVarientId = $"gid://shopify/ProductVariant/{product.ShopifyVarientId}";
                                     string shopifyProductId = $"gid://shopify/Product/{product.ShopifyId}";
-                                    productsWithPrice[shopifyProductId] = (shopifyProductVarientId, salePrice);
+                                    productsWithPrice.Add((shopifyProductVarientId, salePrice));
+
+                                    var productVariantLists = await dBProcedureRepository.GetShopifyVariantsForProduct(product.Id);
+                                    if (productVariantLists != null && productVariantLists.Any())
+                                    {
+                                        for (int i = 0; i < productVariantLists.Count(); i++)
+                                        {
+                                            var variantObj = productVariantLists[i];
+                                            string shopifyVariantProductVarientId = $"gid://shopify/ProductVariant/{variantObj.VariantId}";
+                                            productsWithPrice.Add((shopifyVariantProductVarientId, salePrice));
+                                        }
+                                    }
                                 }
                             }
 
@@ -571,18 +584,18 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             return true;
         }
 
-        private async Task<Dictionary<string, (string varientId, decimal price)>> getAllProductForCustomerTypeMatrix(Tenant tenant, int customerPriority)
+        private async Task<List<(string varientId, decimal price)>> getAllProductForCustomerTypeMatrix(Tenant tenant, int customerPriority)
         {
             IDBRepository<Product> productRepository = new DBRepository<Product>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             IDBRepository<DiscountGroup> discountGroupRepository = new DBRepository<DiscountGroup>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-            Dictionary<string, (string varientId, decimal price)> productsWithPrice = new Dictionary<string, (string varientId, decimal price)>();
+            List<(string varientId, decimal price)> productsWithPrice = new List<(string varientId, decimal price)>();
 
             var discountMatrixQuery = await discountGroupRepository.GetMultiple(x => x.CustomerPriority_Id == customerPriority);
 
             if (!discountMatrixQuery.Any())
             {
-                return new Dictionary<string, (string varientId, decimal price)>();
+                return new List<(string varientId, decimal price)>();
             }
 
             List<int> productGroupIds = discountMatrixQuery.Select(x => x.Group_Id).ToList();
@@ -598,8 +611,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     decimal salePrice = calculateSalePrice(product.SalesPrice ?? 0, discountValue);
 
                     string shopifyProductVarientId = $"gid://shopify/ProductVariant/{product.ShopifyVarientId}";
-                    string shopifyProductId = $"gid://shopify/Product/{product.ShopifyId}";
-                    productsWithPrice[shopifyProductId] = (shopifyProductVarientId, salePrice);
+                    // string shopifyProductId = $"gid://shopify/Product/{product.ShopifyId}";
+                    productsWithPrice.Add((shopifyProductVarientId, salePrice));
                 }
             }
             return productsWithPrice;
@@ -743,14 +756,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             }
         }
 
-        private async Task<bool> syncProductFixedPriceListToShopify(CustomerPriority customerPriority, Dictionary<string, (string varientId, decimal price)> productList, Dictionary<long, long> deletableProducts, Tenant tenant)
+        private async Task<bool> syncProductFixedPriceListToShopify(CustomerPriority customerPriority, List<(string variantId, decimal price)> productList, Dictionary<long, long> deletableProducts, Tenant tenant)
         {
             long priceListId = customerPriority.ShopifyPriceListId ?? 0;
             long publicationId = customerPriority.ShopifyPublicationId ?? 0;
 
             IShopifyHelperServices _shopifyHelperServices = new ShopifyHelperServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-            if (productList == null) productList = new Dictionary<string, (string varientId, decimal price)> ();
-            List<string> productsIdsToAdd = productList.Select(x => x.Key).ToList();
+            if (productList == null) productList = new List<(string varientId, decimal price)> ();
 
             var query = @"
                     mutation priceListFixedPricesUpdate($priceListId: ID!, $pricesToAdd: [PriceListPriceInput!]!, $variantIdsToDelete: [ID!]!) {
@@ -766,15 +778,17 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                       }
                     }";
 
-            var pricesToAdd = productList.Select(item => new
-            {
-                price = new
+            var pricesToAdd = productList
+                .Select(v => new
                 {
-                    amount = item.Value.price,
-                    currencyCode = "NOK"
-                },
-                variantId = item.Value.varientId
-            }).ToList();
+                    price = new
+                    {
+                        amount = v.price,
+                        currencyCode = "NOK"
+                    },
+                    variantId = v.variantId
+                })
+                .ToList();
 
             var pricesToDeleteProductVariant = deletableProducts != null ? deletableProducts.Select(shopifyId => $"gid://shopify/ProductVariant/{shopifyId.Value}").ToList() : new List<string>();
 
