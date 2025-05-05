@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Dapper;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -17,5 +19,12 @@ namespace Avalia.Urdal.API.Services
         Task<bool> addHistoryForHourPricing(ServiceContractHourPricing obj, ServiceContractHourPricing beforeObj, string action);
         Task<ServiceContract> cloneServiceContract(int id);
         Task<bool> UpdateFacilityRelatedModule(int id);
+
+        Task<int> GetNextServiceContractNumber();
+        Task<DynamicParameters> ConstructPaginationParams(ServiceContractPaginationRequest paginationRequest);
+
+        Task<string> ExportAsXlsx(IEnumerable<ServiceContractPaginationModel> serviceContracts);
+
+        Task<List<ServiceContractHistory>> GetServiceContractHisory(int id);
     }
 }
