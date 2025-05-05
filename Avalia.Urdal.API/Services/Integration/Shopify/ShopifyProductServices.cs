@@ -386,7 +386,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 long productId = shopifyProductId;
 
                 ProductVariant defaultProductVariant = await getProductDefaultVarient(productId);
-                if (defaultProductVariant != null && digitoolProduct.ShopifyVarientId == null)
+                if (defaultProductVariant != null)
                 {
                     digitoolProduct.ShopifyVarientId = await addOrUpdateVariantProps(productId, defaultProductVariant, digitoolProduct, "Standard", false);
                 }

@@ -239,22 +239,23 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         productId = variant.VariantProductShopifyId;
                     }
                     
-                    var nosoProductObj = await _productRepository.GetSingle(x => x.ShopifyId == lineItem.ProductId);
-                    if (nosoProductObj == null)
+                    var digitoolProductObj = await _productRepository.GetSingle(x => x.ShopifyId == productId);
+                    if (digitoolProductObj == null)
                     {
-                        var productObj = await productService.GetAsync(lineItem.ProductId ?? 0);    
+                        var productObj = await productService.GetAsync(productId ?? 0);
                         if (productObj != null)
                         {
-                            nosoProductObj = await _shopifyProductServices.SyncProductFromShopify(productObj);
+                            digitoolProductObj = await _shopifyProductServices.SyncProductFromShopify(productObj);
                         }
                     }
 
 
-                    if (nosoProductObj != null && nosoProductObj.Id > 0)
+                    if (digitoolProductObj != null && digitoolProductObj.Id > 0)
                     {
-                        orderProduct.ProductId = nosoProductObj.Id;
-                        orderProduct.ProductNumber = nosoProductObj.Number;
-                        orderProduct.Cost = nosoProductObj.CostPrice ?? 0;
+                        orderProduct.Product_Text = digitoolProductObj.Name;
+                        orderProduct.ProductId = digitoolProductObj.Id;
+                        orderProduct.ProductNumber = digitoolProductObj.Number;
+                        orderProduct.Cost = digitoolProductObj.CostPrice ?? 0;
                     }
                 }
 
