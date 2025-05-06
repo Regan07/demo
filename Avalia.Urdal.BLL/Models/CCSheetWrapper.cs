@@ -20,6 +20,7 @@ namespace Avalia.Urdal.BLL.Models
 
         public string Comments { get; set; }
         public User ModifiedBy { get; set; }
+        public DateTime ModifiedOn { get; set; }
         public string ProductGroupIds { get; set; }
         public List<string> ProductGroupNames { get; set; }
 
