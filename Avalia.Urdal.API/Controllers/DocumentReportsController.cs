@@ -188,22 +188,32 @@ namespace Avalia.Urdal.API.Controllers
         {
             int dmsType = await moduleFolderServices.GetDMSType();
             string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+            var documentNames = new List<string>();
             if (model.Documents.Any())
             {
+                documentNames = model.Documents.Select(x => x.name).Where(x => !string.IsNullOrEmpty(x)).ToList();
                 for (int i = 0; i < model.Documents.Count; i++)
                 {
-                    var filePrefix = GenerateFilePrefix(i);
-                    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                    try
                     {
-                        await sharePointGraphServices.DownloadFile(model.Documents[i], filePath, filePrefix);
-                    }
-                    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
-                    {
-                        var fileFullPath = model.Documents[i];
-                        var fileName = Path.GetFileName(fileFullPath);
-                        var fileDirectory = fileFullPath.Replace(fileName, "");
+                        var fileRef = model.Documents[i].id;
+                        var filePrefix = GenerateFilePrefix(i);
+                        if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                        {
+                            await sharePointGraphServices.DownloadFile(fileRef, filePath, filePrefix);
+                        }
+                        else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                        {
+                            var fileFullPath = fileRef;
+                            var fileName = Path.GetFileName(fileFullPath);
+                            var fileDirectory = fileFullPath.Replace(fileName, "");
 
-                        await azureStorageServices.DownloadFile(fileDirectory, fileName, filePath, filePrefix);
+                            await azureStorageServices.DownloadFile(fileDirectory, fileName, filePath, filePrefix);
+                        }
+                    }
+                    catch
+                    {
+                        // document might deleted from dms
                     }
                 }
             }
@@ -220,14 +230,23 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
                 {
-                    firstPageTemplate.HtmlContent = @"<html>
+                    var firstPageContent = @"<html>
                                                     <head>
                                                         <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
                                                     </head>
                                                     <body>" + firstPageTemplate.HtmlContent +
                                                     @"</body>
                                                 </html>";
-                    pdfPath = generatePdfReport(pdfPath, firstPageTemplate.HtmlContent, false);
+
+                    var documentNamesHtmlContent = string.Empty;
+                    if (documentNames != null && documentNames.Any())
+                    {
+                        documentNamesHtmlContent = string.Join("<br>", documentNames);
+
+                        firstPageContent = firstPageContent.Replace("{DocumentNames}", documentNamesHtmlContent);
+                    }
+
+                    pdfPath = generatePdfReport(pdfPath, firstPageContent, false);
                 }
             }
 

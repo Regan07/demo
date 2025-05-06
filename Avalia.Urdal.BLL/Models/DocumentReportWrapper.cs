@@ -16,7 +16,8 @@ namespace Avalia.Urdal.BLL.Models
 
     public class DocumentQuickReportRequestModel
     {
-        public List<string> Documents { get; set; }
+        //public List<string> Documents { get; set; }
+        public List<DocumentReportDocuments> Documents { get; set; }
         public int? FirstPageTemplateId { get; set; }
         public int? Module { get; set; }
         public int? RecordId { get; set; }
