@@ -3520,7 +3520,7 @@ namespace Avalia.Urdal.API.Services
                                                     order.StartAt = "00:00";
                                                 }
 
-                                                var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{order.StartAt}:00");
+                                                var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{order.StartAt}:00", "yyyy-MM-ddTHH:mm:ss");
                                                 orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
                                             }
 
