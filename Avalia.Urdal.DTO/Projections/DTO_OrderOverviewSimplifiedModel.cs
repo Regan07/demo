@@ -163,4 +163,28 @@ namespace Avalia.Urdal.DTO.Projections
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? Qty { get; set; }
     }
+
+    public class DTO_OrderOverviewForProductUsage : DTO_IdEntity
+    {
+        public virtual int Order_Id { get; set; }
+        public virtual int? Product_Id { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Qty { get; set; }
+        public virtual int? Order_Index { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int? Created_By { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Net_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? Base_Price { get; set; }
+
+        [JsonConverter(typeof(NumericConverter<decimal>))]
+        public virtual decimal? DB { get; set; }
+    }
 }

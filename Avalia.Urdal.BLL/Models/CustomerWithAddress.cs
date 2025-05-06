@@ -42,6 +42,8 @@ namespace Avalia.Urdal.BLL.Models
     {
         public string Name { get; set; }
         public bool IsCustomer { get; set; }
+        public bool IsLead { get; set; }
+
     }
 
     public class LeadPhoneNumber

@@ -598,6 +598,292 @@ namespace Avalia.Urdal.API.Services
             return stocks;
         }
 
+        public async Task<List<PackageProductWithSupplierName>> GetLowStockProposalData(List<int> supplierIds, int warehouseId)
+        {
+            var warehouseObj = await _warehouseManipulations.GetSingle(x => x.Id == warehouseId);
+
+            if (warehouseObj == null)
+            {
+                throw new Exception("Warehouse not found...");
+            }
+
+            var productDefaultWarehouses = await _productWarehouseLocationsManipulations.GetMultiple(x => x.WarehouseId == warehouseObj.Id);
+
+            var productIdsFromDefaultWarehoseLocations = productDefaultWarehouses.Select(x => x.ProductId).ToList();
+
+            var getProductSuppliers = await _dBProcedureRepository.GetAllMainProductSuppliers(warehouseId);
+            var getAllProductSuppliers = CommonHelper.Clone(getProductSuppliers);
+            if (supplierIds != null && supplierIds.Any())
+            {
+                getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();
+            }
+
+            var allProducts = await _productManipulations.GetMultiple(x => x.StockItem == true && productIdsFromDefaultWarehoseLocations.Contains(x.Id));
+
+            var allWorkflows = await _productWorkFlowRepository.GetAll();
+
+            List<int> allProductIds = new List<int>();
+            List<int> totalProductIds = new List<int>();
+
+            totalProductIds = allProducts.Select(x => x.Id).ToList(); // getProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
+
+            if (getProductSuppliers != null && getProductSuppliers.Any())
+            {
+                allProductIds = getProductSuppliers.Select(x => x.ProductId ?? 0).ToList();
+            }
+
+            List<int> productsWithNoSupplier = new List<int>();
+            if (((supplierIds != null && supplierIds.Any() && supplierIds.Contains(-100)) || (supplierIds == null || supplierIds != null && supplierIds.Count == 0)))
+            {
+                var suppliersIds = getAllProductSuppliers.Select(x => (int)x.ProductId).ToList();
+                productsWithNoSupplier = totalProductIds.Where(x => !suppliersIds.Contains(x)).ToList();
+            }
+            IEnumerable<DTO_OrderOverviewSimplifiedModelForLowStock> orderMaterials = new List<DTO_OrderOverviewSimplifiedModelForLowStock>();
+            if (allProductIds.Any() || productsWithNoSupplier.Any())
+            {
+                var orderMaterialsList = await _dBProcedureRepository.GetMaterialsForLowStockProposal();
+                orderMaterials = orderMaterialsList.Where(x => (allProductIds.Contains((int)x.Product_Id) || productsWithNoSupplier.Contains((int)x.Product_Id)));
+            }
+            IEnumerable<UnitMatrix> productUnitMatices = new List<UnitMatrix>();
+            if (allProductIds.Any() || productsWithNoSupplier.Any())
+            {
+                var productUnitMaticesList = await _unitMatrixManipulations.GetAll();
+                productUnitMatices = productUnitMaticesList.Where(x => (allProductIds.Contains((int)x.ProductId) || productsWithNoSupplier.Contains((int)x.ProductId)));
+
+            }
+
+            var getAllSupplierProducts = new List<Product>();
+            if ((allProductIds != null && allProductIds.Any()) || (productsWithNoSupplier != null && productsWithNoSupplier.Any()))
+            {
+                getAllSupplierProducts = allProducts.Where(x => (x.StockItem != null && (bool)x.StockItem)
+                    && (allProductIds.Contains(x.Id) || productsWithNoSupplier.Contains(x.Id)) && ((x.IsPackage) || !x.IsPackage)).ToList();
+            }
+
+            var allOrderItems = await _dBProcedureRepository.GetWarehouseOrderItems();
+
+            var productUnits = await _unitManipulations.GetAll();
+
+            var getStockData = await _stockManipulations.GetMultiple(x => (allProductIds.Contains(x.ProductId) || productsWithNoSupplier.Contains(x.ProductId)));
+
+            var onOrderQuantities = allOrderItems.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty * (x.UnitQty ?? 0) - ((x.ReceivedQty ?? 0 * (x.UnitQty ?? 0)))));
+
+            List<PackageProductWithSupplierName> getProductWithMinStock = new List<PackageProductWithSupplierName>();
+
+            // Pre-cache data to avoid repetitive LINQ queries
+            var stockDataLookup = new Dictionary<int, List<Stock>>();
+            if (getStockData != null && getStockData.Any())
+            {
+                stockDataLookup = getStockData.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
+            }
+
+            var productUnitMatrixesLookup = new Dictionary<int?, List<UnitMatrix>>();
+            if (productUnitMatices != null && productUnitMatices.Any())
+            {
+                productUnitMatrixesLookup = productUnitMatices.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.ToList());
+            }
+            var onOrderQuantitiesLookup = onOrderQuantities.ToDictionary(x => x.Key, x => x.Value);
+
+            var orderMaterialsLookup = new Dictionary<int?, List<DTO_OrderOverviewSimplifiedModelForLowStock>>();
+            if (orderMaterials != null && orderMaterials.Any())
+            {
+                orderMaterialsLookup = orderMaterials.GroupBy(x => x.Product_Id).ToDictionary(g => g.Key, g => g.ToList());
+            }
+
+            var allWorkflowsLookup = new Dictionary<int, ProductWorkFlow>();
+            if (allWorkflows != null && allWorkflows.Any())
+            {
+                allWorkflowsLookup = allWorkflows.ToDictionary(x => x.Id, x => x);
+            }
+
+            var productUnitsLookup = new Dictionary<int, ProductUnit>();
+            if (productUnits != null && productUnits.Any())
+            {
+                productUnitsLookup = productUnits.ToDictionary(x => x.Id, x => x);
+            }
+
+            var productSuppliersLookup = new Dictionary<int?, DTO_ProductSupplierSimplifiedModelForLowStock>();
+            if (getProductSuppliers != null && getProductSuppliers.Any())
+            {
+                productSuppliersLookup = getProductSuppliers.GroupBy(x => x.ProductId).ToDictionary(g => g.Key, g => g.FirstOrDefault());
+            }
+
+            // Process each product
+            foreach (var product in getAllSupplierProducts)
+            {
+                decimal availableStockCount = 0;
+                decimal onStockCount = 0;
+                decimal onOrderQty = 0;
+                decimal minStock = 0;
+
+                // Get stock data
+                if (stockDataLookup.TryGetValue(product.Id, out var stockObjs))
+                {
+                    availableStockCount = stockObjs.Sum(x => x.OnStock);
+                    onStockCount = stockObjs.Sum(x => x.OnStock);
+                }
+
+                // Get on order quantity
+                onOrderQty = onOrderQuantitiesLookup.TryGetValue(product.Id, out var orderedQty) ? orderedQty : 0;
+
+                // Create package product
+                var packageProduct = new PackageProductWithSupplierName { UnitMatrices = new List<UnitMatrixViewModel>() };
+
+                // Get unit matrices
+                if (productUnitMatrixesLookup.TryGetValue(product.Id, out var unitMatrixes))
+                {
+                    foreach (var item in unitMatrixes)
+                    {
+                        var matrixViewModel = _mapper.Map<UnitMatrixViewModel>(item);
+                        if (productUnitsLookup.TryGetValue(matrixViewModel.UnitId ?? 0, out var productUnitObj))
+                        {
+                            matrixViewModel.ProductUnit_Name = productUnitObj.Name;
+                        }
+                        packageProduct.UnitMatrices.Add(matrixViewModel);
+                    }
+                }
+
+                // Process supplier unit
+                var unitObj = packageProduct.UnitMatrices.FirstOrDefault(x => x.IsSupplier == true);
+                if (unitObj != null)
+                {
+                    decimal qty = unitObj.Qty ?? 0;
+                    decimal minqty = unitObj.MinQty ?? 0;
+                    minStock = qty * minqty;
+                }
+
+                // Get customer order quantity
+                decimal onCustomerOrderQty = 0;
+                if (orderMaterialsLookup.TryGetValue(product.Id, out var productOrders))
+                {
+                    onCustomerOrderQty = GetOnCustomerStockValuePerProduct(product.Id, productOrders);
+                }
+
+                // Calculate final stock
+                decimal finalStockValue = availableStockCount;
+                if (onCustomerOrderQty != 0 || onOrderQty != 0)
+                {
+                    availableStockCount -= onCustomerOrderQty;
+                    finalStockValue = (finalStockValue + onOrderQty) - onCustomerOrderQty;
+                }
+
+                // Check stock against minimum stock
+                if (minStock != 0 && finalStockValue < minStock)
+                {
+                    var workflow = allWorkflowsLookup.TryGetValue(product.Workflow_Id ?? 0, out var isGenerateWIN) ? isGenerateWIN.Is_Generate_WIN : false;
+
+                    var productObj = _mapper.Map<ProductWithWorkflowWIN>(product);
+                    productObj.MinQty = unitObj?.MinQty;
+                    productObj.OrderQty = unitObj?.OrderQty;
+                    productObj.UnitId = unitObj?.UnitId;
+                    productObj.UnitQty = unitObj?.Qty;
+                    productObj.UnitMatrixId = unitObj?.Id;
+                    productObj.ProductWorkflow_Is_Generate_Win = workflow == true;
+
+                    packageProduct.Product = productObj;
+                    packageProduct.OnOrderQty = onOrderQty;
+                    packageProduct.OnCustomerOrder = onCustomerOrderQty;
+                    packageProduct.Product.Available = availableStockCount;
+                    packageProduct.OnStockQty = onStockCount;
+
+                    // Get supplier data
+                    if (productSuppliersLookup.TryGetValue(product.Id, out var supplier))
+                    {
+                        packageProduct.SupplierDiscount = supplier.Discounted ?? 0;
+                        packageProduct.CostPriceNok = supplier.RealCostNOK ?? 0;
+                        packageProduct.SupplierArticleNumber = supplier.ArticleNumber;
+                        packageProduct.SupplierCurrency = supplier.CurrencyName;
+                        packageProduct.SupplierCurrencyId = supplier.CurrencyId;
+                        packageProduct.SupplierId = supplier.SupplierId;
+                        packageProduct.SupplierName = supplier.SupplierName;
+                        packageProduct.SupplierNumber = supplier.SupplierNumber;
+                        packageProduct.DefaultLocation = supplier.DefaultLocation;
+                    }
+                    else
+                    {
+                        packageProduct.SupplierName = "No supplier";
+                    }
+
+                    getProductWithMinStock.Add(packageProduct);
+                }
+            }
+            getProductWithMinStock = getProductWithMinStock.OrderBy(x => x.SupplierName).ToList();
+
+            return getProductWithMinStock;
+        }
+
+        public string ConstructLowStockProposalXlsx(List<PackageProductWithSupplierName> lowStockProposal)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Low_Stock_Proposal_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Low_stock_proposal");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Supplier number";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Product Number";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Description";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Location";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Supplier product number";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "On stock";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Available";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "Minimum";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = "Order qty";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "On order qty";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+
+
+                foreach (var lowStockObj in lowStockProposal)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = lowStockObj.SupplierNumber;
+                    worksheet.Cells[$"B{row}"].Value = lowStockObj.Product.Number;
+                    worksheet.Cells[$"C{row}"].Value = lowStockObj.Product.Name;
+                    worksheet.Cells[$"D{row}"].Value = lowStockObj.DefaultLocation;
+                    worksheet.Cells[$"E{row}"].Value = lowStockObj.SupplierArticleNumber;
+                    worksheet.Cells[$"F{row}"].Value = lowStockObj.OnStockQty;
+                    worksheet.Cells[$"G{row}"].Value = lowStockObj.Product.Available;
+                    worksheet.Cells[$"H{row}"].Value = lowStockObj.Product.MinQty;
+                    worksheet.Cells[$"I{row}"].Value = lowStockObj.Product.OrderQty;
+                    worksheet.Cells[$"J{row}"].Value = lowStockObj.OnOrderQty;
+                }
+
+                for (int i = 1; i <= 10; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        public decimal GetOnCustomerStockValuePerProduct(int productId, IEnumerable<DTO_OrderOverviewSimplifiedModelForLowStock> orderMaterials)
+        {
+            //logic is taken from stockservices.cs
+            decimal onCustomerOrder = 0;
+            if (orderMaterials.Any())
+            {
+                var getCustomerOrderMaterials = orderMaterials.Where(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null && x.IsPackedAndStockAdjusted != true);
+                var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+
+                onCustomerOrder = qty;
+            }
+            return onCustomerOrder;
+        }
+
         public async Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel)
         {
             InventoryResponseModel inventoryRecord = new InventoryResponseModel();
