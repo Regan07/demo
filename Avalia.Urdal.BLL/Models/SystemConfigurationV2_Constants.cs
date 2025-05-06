@@ -10,5 +10,19 @@ namespace Avalia.Urdal.BLL.Models
     {
         public const string SHOW_EQUIPMENT_ON_RESOURCE_PLANNER = "show_eq_on_resource_planner";
         public const string ENABLE_SIMPLIFIED_PRODUCT_PAGINATION = "EnableSimplifiedProductPagination";
+
+        public const string MAKE_TIMETELLER_CUSTOMER_REFNR_REQUIRED_IN_CHECKLIST = "Make_Timeteller_Customer_Refnr_Required_In_Checklist";
+        public const string MAKE_TIMETELLER_REQUIRED_IN_CHECKLIST = "Make_Timeteller_Required_In_Checklist";
+
+        public const string CONSIDER_ORDER_AS_OFFER = "Consider_Order_As_Offer";
+        public const string ALLOW_TO_SET_OWN_CONTROL_NUMBER = "Allow_To_Set_Own_Control_Number";
+
+        public const string MAKE_RESPONSIBLE_MANDATORY_WHEN_ORDER_STARTDATE_ENDDATE_ARE_FILLED = "Make_Responsible_Mandatory_When_Order_Startdate_Enddate_Are_Filled";
+        public const string ORDER_PDF_SHOW_PRICES_CHECKED_DEFAULT = "order_pdf_show_prices_checked_default";
+        
+        public const string SHOW_SUPPLIER_NUMBER_INSTEAD_PRODUCT_NUMBER_SUPPLIER_PDF = "Show_Supplier_Number_Instead_Product_Number_Supplier_Pdf";
+        public const string DISABLE_HIDE_LOCATION_ON_SUPPLIER_ORDER_PDF = "Disable_Hide_Location_On_Supplier_Order_Pdf";
+
+        public const string MAKE_PRODUCT_NUMBER_NOT_REQUIRED = "Make_Product_Number_Not_Required";
     }
 }
