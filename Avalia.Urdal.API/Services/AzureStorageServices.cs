@@ -217,7 +217,7 @@ namespace Avalia.Urdal.API.Services
                         };
 
 
-                        
+
 
                         var openDocumentObj = openDocuments.FirstOrDefault(x => !string.IsNullOrEmpty(x.AzurePath) && x.AzurePath == fullPath);
                         if (openDocumentObj != null)
@@ -278,7 +278,7 @@ namespace Avalia.Urdal.API.Services
 
                 return folderItems;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 return null;
             }
@@ -324,7 +324,7 @@ namespace Avalia.Urdal.API.Services
 
                 return result;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 return null;
             }
@@ -332,55 +332,48 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ShareDirectoryClient> FindOrCreateFolder(string path, string folderName, string oldNameInCaseToRename)
         {
-            try
+            var setting = await getSetting();
+
+            if (string.IsNullOrEmpty(path))
             {
-                var setting = await getSetting();
+                path = string.Empty;
+            }
 
-                if (string.IsNullOrEmpty(path))
+            if (!string.IsNullOrEmpty(folderName))
+            {
+                folderName = getSafeName(folderName);
+            }
+
+            ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
+            await shareDirectoryClient.CreateIfNotExistsAsync();
+
+            if (string.IsNullOrEmpty(folderName)) return shareDirectoryClient;
+
+            if (!string.IsNullOrEmpty(oldNameInCaseToRename))
+            {
+                //need to rename
+                var existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
+                var isFolderExists = await existingFolder.ExistsAsync();
+                if (isFolderExists.Value)
                 {
-                    path = string.Empty;
-                }
 
-                if (!string.IsNullOrEmpty(folderName))
-                {
-                    folderName = getSafeName(folderName);
-                }
+                    //check if there exists already a folder with name that we are trying to rename to now
+                    var existingFolderWithTargetName = shareDirectoryClient.GetSubdirectoryClient(folderName);
+                    var isTargetFolderExists = await existingFolderWithTargetName.ExistsAsync();
 
-                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
-                await shareDirectoryClient.CreateIfNotExistsAsync();
-
-                if (string.IsNullOrEmpty(folderName)) return shareDirectoryClient;
-
-                if (!string.IsNullOrEmpty(oldNameInCaseToRename))
-                {
-                    //need to rename
-                    var existingFolder = shareDirectoryClient.GetSubdirectoryClient(oldNameInCaseToRename);
-                    var isFolderExists = await existingFolder.ExistsAsync();
-                    if (isFolderExists.Value)
+                    if (!isTargetFolderExists.Value)
                     {
-
-                        //check if there exists already a folder with name that we are trying to rename to now
-                        var existingFolderWithTargetName = shareDirectoryClient.GetSubdirectoryClient(folderName);
-                        var isTargetFolderExists = await existingFolderWithTargetName.ExistsAsync();
-
-                        if (!isTargetFolderExists.Value)
-                        {
-                            // If there another folder exist with name of "folderName", it will throw the following issue
-                            // "The specified resource already exists."
-                            existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
-                            return existingFolder;
-                        }
+                        // If there another folder exist with name of "folderName", it will throw the following issue
+                        // "The specified resource already exists."
+                        existingFolder = await existingFolder.RenameAsync(Path.Combine(path, folderName));
+                        return existingFolder;
                     }
                 }
+            }
 
-                var newSubFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
-                await newSubFolder.CreateIfNotExistsAsync();
-                return newSubFolder;
-            }
-            catch(Exception ex)
-            {
-                return null;
-            }
+            var newSubFolder = shareDirectoryClient.GetSubdirectoryClient(folderName);
+            await newSubFolder.CreateIfNotExistsAsync();
+            return newSubFolder;
         }
 
         public async Task<ShareDirectoryClient> RenameFolder(string path, string folderName, string newFolderName)
@@ -501,7 +494,7 @@ namespace Avalia.Urdal.API.Services
 
                 return file;
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 return null;
             }

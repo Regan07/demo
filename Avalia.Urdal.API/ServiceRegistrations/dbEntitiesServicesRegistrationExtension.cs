@@ -64,6 +64,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OpenDocument>, DBRepository<OpenDocument>>();
             services.AddScoped<IPDOData<OpenDocument>, PDOData<OpenDocument>>();
 
+            services.AddScoped<IDBRepository<OrderNotificationScheduledJob>, DBRepository<OrderNotificationScheduledJob>>();
+            services.AddScoped<IPDOData<OrderNotificationScheduledJob>, PDOData<OrderNotificationScheduledJob>>();
+
             services.AddScoped<IDBRepository<VismaSignTrack>, DBRepository<VismaSignTrack>>();
             services.AddScoped<IPDOData<VismaSignTrack>, PDOData<VismaSignTrack>>();
 
