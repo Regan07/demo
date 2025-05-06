@@ -2,5 +2,5 @@
            ([KeyName]
            ,[Value])
      VALUES
-           ('Make_Timeteller_Customer_Refnr_Required_In_Checklist', 'false')
+           ('Make_Timeteller_Required_In_Checklist', 'false')
 GO
