@@ -131,6 +131,10 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return createKid_CustomerNum6_InvoiceNum7_CheckDigit_14Digits(invoiceNumber, customerAccNo);
                 }
+                else if(systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_GRONN_ENERGI)
+                {
+                    return createKidForGronnEnergiTemplate(invoiceNumber, customerAccNo);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
@@ -413,6 +417,36 @@ namespace Avalia.Urdal.API.Helpers
             var value = checkKidDigit(kidNumber);
             kidNumber = kidNumber + value;
             return kidNumber;
+        }
+
+        private static string createKidForGronnEnergiTemplate(string invoiceNumber, string customerNumber)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            if (customerNumber == null)
+            {
+                customerNumber = string.Empty;
+            }
+
+            int customerAccLength = 6;
+            customerNumber = customerNumber.PadLeft(customerAccLength, '0');
+            if (customerNumber.Length > customerAccLength)
+            {
+                customerNumber = customerNumber.Substring(0, customerAccLength);
+            }
+
+            int invoiceNumLength = 6;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
+            if (invoiceNumber.Length > invoiceNumLength)
+            {
+                invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
+            }
+            invoiceNumber = $"079{customerNumber}{invoiceNumber}";//as informed by Kent in #26125
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
         }
 
         private static string create_9_DIGITSKid(string invoiceNumber)
