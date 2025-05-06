@@ -22,6 +22,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using GoApi.Invoices;
 using System.Text;
 using Avalia.Urdal.DTO.Projections;
+using OfficeOpenXml;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -238,6 +239,21 @@ namespace Avalia.Urdal.API.Services
             return await createOrUpdateProject(order);
         }
 
+        public async Task DeleteProject(Order order)
+        {
+            var api = await Authenticate();
+
+            long projectPoId = CommonHelper.ParseStringToLong(order.PowerOfficeId ?? string.Empty);
+            if (projectPoId != 0)
+            {
+                var newProject = api.Project.Get(projectPoId);
+                if (newProject != null)
+                {
+                    await api.Project.DeleteAsync(newProject);
+                }
+            }
+        }
+
         public async Task<string> CreateOrUpdateContactPerson(Contact contact)
         {
             var result = await createOrUpdateContactPerson(contact);
@@ -441,6 +457,129 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
+        public async Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours)
+        {
+            var api = await Authenticate();
+            var poClient = api.Client.Get();
+
+            string tempPath = CommonHelper.GetTempFolderPath();
+
+            if (hours == null || hours.Count == 0)
+            {
+                throw new Exception("No hours records found!");
+            }
+
+            string filePath = Path.Combine(tempPath, "SalaryBasis_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx");
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+
+            var usersIntegrationReferences = await _userIntegrationReferenceRepository.GetAll();
+            var powerOfficeDepartments = await _powerOfficeDepartmentCodeRepository.GetAll();
+            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithPowerOfficeDepartment>();
+            var hourCostMatrices = await _hourCostMatrixRepository.GetAll();
+
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Eksempelfil lønnsgrunnlag");
+                int row = 0;
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "[SalaryBasis]";
+
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "EmployeeNo";
+
+                worksheet.Cells[$"B{row}"].Value = "DepartmentCode";
+
+                worksheet.Cells[$"C{row}"].Value = "ProjectCode";
+
+                worksheet.Cells[$"D{row}"].Value = "PayItemCode";
+
+                worksheet.Cells[$"E{row}"].Value = "Rate";
+
+                worksheet.Cells[$"F{row}"].Value = "Amount";
+
+                worksheet.Cells[$"G{row}"].Value = "Quantity";
+
+                worksheet.Cells[$"H{row}"].Value = "Comment";
+
+                worksheet.Cells[$"I{row}"].Value = "PersonType";
+
+                foreach (HourReportsByEmployee hourReport in hours)
+                {
+                    var userObj = allUsers.FirstOrDefault(x => x.Id == hourReport.EmployeeId);
+                    if (userObj == null)
+                    {
+                        throw new Exception("User is not found!");
+                    }
+                    var userIntegrationRefObj = usersIntegrationReferences.FirstOrDefault(x => x.UserId == hourReport.EmployeeId);
+                    if (userIntegrationRefObj == null || string.IsNullOrEmpty(userIntegrationRefObj.PowerOfficeId))
+                    {
+                        throw new Exception($"PowerOffice code not found for the user {hourReport.EmployeeName}");
+                    }
+                    string userDepartmentCode = string.Empty;
+                    if (userObj.PowerOfficeDepartmentCodeId != null)
+                    {
+                        var powerOfficeDepartmentObj = powerOfficeDepartments.FirstOrDefault(x => x.Id == userObj.PowerOfficeDepartmentCodeId);
+                        if (powerOfficeDepartmentObj != null)
+                        {
+                            userDepartmentCode = powerOfficeDepartmentObj.Code;
+                        }
+                    }
+                    if (string.IsNullOrEmpty(userDepartmentCode))
+                    {
+                        throw new Exception($"PO deparment code is not found for the user {hourReport.EmployeeName}");
+                    }
+
+                    string userPONumber = userIntegrationRefObj.PowerOfficeId;
+
+                    foreach (var hourReportPerOrder in hourReport.Orders)
+                    {
+                        foreach (var hourEntry in hourReportPerOrder.Hours)
+                        {
+                            row++;
+
+                            worksheet.Cells[$"A{row}"].Value = userPONumber;
+
+                            worksheet.Cells[$"B{row}"].Value = userDepartmentCode;
+
+                            worksheet.Cells[$"C{row}"].Value = hourEntry.OrderNumber;
+
+                            worksheet.Cells[$"D{row}"].Value = hourEntry.WorkType_Ext_Salary_Code;
+
+                            //Rate
+                            decimal? costPrice = 0;
+                            var hourCostMartix = hourCostMatrices.FirstOrDefault(x => x.UserId == hourEntry.User_Id && x.WorktypeId == hourEntry.Work_Id);
+                            if (hourCostMartix != null)
+                            {
+                                costPrice = hourCostMartix.CostPrice;
+                            }
+                            worksheet.Cells[$"E{row}"].Value = costPrice;
+
+                            //Amount
+                            decimal? sumCostPrice = (hourEntry.Amount ?? 0) * (costPrice ?? 0);
+                            worksheet.Cells[$"F{row}"].Value = sumCostPrice;
+
+                            //Quantity
+                            worksheet.Cells[$"G{row}"].Value = hourEntry.Amount ?? 0;
+
+                            //Comments
+                            worksheet.Cells[$"H{row}"].Value = hourEntry.Comments;
+
+                        }
+                    }
+                }
+
+                package.Save(); //Save the workbook.
+            }
+
+            return filePath;
+        }
+
         #region PrivateMethods
 
         private async Task<bool> Test()
@@ -533,6 +672,7 @@ namespace Avalia.Urdal.API.Services
                         var customerObj = api.Customer.Get(poId);
                         if (customerObj != null)
                         {
+
                             //then this customer
                             isCustomer = true;
                             customerObj = await mapCustomer(customer, customerObj);
@@ -1273,6 +1413,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var api = await Authenticate();
 
+
                     if (equipment.PowerOffice_Dimension_Id != null && equipment.PowerOffice_Dimension_Id != 0)
                     {
                         //check if the dimension exists
@@ -1289,6 +1430,17 @@ namespace Avalia.Urdal.API.Services
                             //if it throws error it means the dimension must be missing
 
                         }
+                    }
+
+                    //check if the dimension already exists, if yes take it
+                    var existingDimensionObj = api.CustomDimensionValues.Get().FirstOrDefault(x => x.Name == equipmentNumber);
+                    if (existingDimensionObj != null)
+                    {
+                        //save the dimension id on the equipment
+                        equipment.PowerOffice_Dimension_Id = existingDimensionObj.Id;
+                        await _equipmentRepository.Update(equipment);
+
+                        return existingDimensionObj.Code;
                     }
 
                     //if above code did not return the code, then create the dimension

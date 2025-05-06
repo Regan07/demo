@@ -319,12 +319,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
+        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters, bool forReports = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
-               await _con.OpenAsync();
-                var results = await _con.QueryAsync<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
+                await _con.OpenAsync();
+                string procedureName = "P_PaginateCustomers";
+                if (forReports) procedureName = "P_PaginateCustomersForReport";
+
+                var results = await _con.QueryAsync<CustomerPaginationModel>(procedureName, parameters, commandType: CommandType.StoredProcedure);
                 return results.ToList();
             }
         }
@@ -1856,7 +1859,7 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             }
         }
 
-        public async Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers()
+        public async Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers(int warehouseId = 0)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -1864,9 +1867,12 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 
                 DynamicParameters parameters = new DynamicParameters();
                 string query = @"SELECT [ProductSupplier].[Id]
-                                  ,[ProductId]
+                                  ,ProductSupplier.[ProductId]
                                   ,[SupplierId]
+                                  ,[ArticleNumber]
 								  ,CST.Name as SupplierName
+                                  ,CST.Custom_Number as SupplierNumber
+                                  ,WL.Name as DefaultLocation
                                   ,[IsMain]
                                   ,ProductSupplier.[Discounted]
                                   ,ProductSupplier.[CurrencyId]
@@ -1874,9 +1880,12 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
 								  ,CUR.Name as CurrencyName
                               FROM [ProductSupplier]
 							  LEFT JOIN Customer CST ON CST.Id = [SupplierId]
+                              LEFT JOIN [ProductWarehouseLocation] PWL ON PWL.[ProductId] = ProductSupplier.[ProductId] AND PWL.WarehouseId = @warehouseId
+							  LEFT JOIN WarehouseLocation WL ON WL.Id = PWL.LocationId
 							  LEFT JOIN CurrencyList CUR ON CUR.Id = ProductSupplier.[CurrencyId]
                               WHERE IsMain = 1";
 
+                parameters.Add("@warehouseId", warehouseId);
                 var result = await _con.QueryAsync<DTO_ProductSupplierSimplifiedModelForLowStock>(query, parameters, commandType: CommandType.Text);
                 return result.ToList();
             }
@@ -1921,6 +1930,15 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
             {
                 await _con.OpenAsync();
                 return await _con.QueryAsync<CCSheetCountHistoryModel>("P_GetCCSheetCountHistories", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<WarehouseTransactionResponse>> GetWarehouseTransactionReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+                return await _con.QueryAsync<WarehouseTransactionResponse>("P_GetWarehouseTransactionRecords", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

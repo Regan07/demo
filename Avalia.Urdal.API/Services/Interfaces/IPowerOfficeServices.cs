@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> DeleteCustomers(List<DAL.Models.Customer> customer);
 
         Task<string> CreateOrUpdateProject(Order order);
+        Task DeleteProject(Order order);
 
         Task<string> CreateOrUpdateContactPerson(Contact contact);
         Task<bool> DeleteContactPerson(Contact contact);
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath);
         Task<string> PrepareHourReportHLTFile(List<HourReportsByEmployee> hours);
+        Task<string> PrepareHourReportEXCELFile(List<HourReportsByEmployee> hours);
 
         Task<Invoice> BulkSync_CreateOutgoingInvoiceAndReverse(Invoice invoiceObj);
     }
