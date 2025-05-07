@@ -2022,16 +2022,18 @@ namespace Avalia.Urdal.API.Services
                 item.QtyAlias = item.Qty ?? 0;
             }
 
-            var unPackedRows = records;
-            if (unPackedRows != null && unPackedRows.Any())
+            var packedRows = records;
+            // Do it if only full credit!
+            if (packedRows != null && packedRows.Any())
             {
-                List<PackingListSaveModel> unPackedProducts = new List<PackingListSaveModel>();
-                foreach (var item in unPackedRows)
+                // call reverse packinglist to put back the stock!
+                List<PackingListSaveModel> packedProducts = new List<PackingListSaveModel>();
+                foreach (var item in packedRows)
                 {
-                    unPackedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
+                    packedProducts.Add(new PackingListSaveModel() { OrderLineId = item.Id, Qty = item.Qty ?? 0, PackQty = item.Qty ?? 0 });
                 }
-                int orderId = unPackedRows.FirstOrDefault().Order_Id;
-                await _orderOverviewServices.SavePackingList(orderId, 0, unPackedProducts);
+                int orderId = packedRows.FirstOrDefault().Order_Id;
+                await _orderOverviewServices.SavePackingList(orderId, 0, packedProducts);
             }
 
             // Stock handling for Drain & Fill!
@@ -2053,12 +2055,6 @@ namespace Avalia.Urdal.API.Services
                     drainFillObj.IsInvoiced = true;
                     await _drainFillRepository.Update(drainFillObj);
                 }
-            }
-
-            if (packedRows != null && packedRows.Any())
-            {
-                int orderId = packedRows.FirstOrDefault().Order_Id;
-                await generateCertificateAndShareToContacts(orderId, invoiceId);
             }
         }
 
