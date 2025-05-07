@@ -74,7 +74,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
                 string queryToSelectOrderMeta = @"Update [Order] Set UnInvoicedRowsCount = (SELECT COUNT(*) FROM  [OrderOverview] 
 					                                    WHERE 
-						                                    Order_Id = @orderId
+						                                    Order_Id = [Order].Id
 						                                    AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
 						                                    AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
 					                                    )  WHERE 
