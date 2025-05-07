@@ -77,8 +77,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IOrderProductServices _orderProductServices;
+        private readonly ICertificateServices _certificateServices;
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentsRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentsRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
 
         public InvoiceServices(
             IAuthServices authServices,
@@ -127,7 +129,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<PaymentMethodBankDetail> paymentMethodBankRepository,
             IDBRepository<PaymentMethod> paymentMethodRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
-            IOrderProductServices orderProductServices
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
+            IOrderProductServices orderProductServices,
+            ICertificateServices certificateServices
            )
         {
             _authServices = authServices;
@@ -176,6 +180,8 @@ namespace Avalia.Urdal.API.Services
             _paymentMethodRepository = paymentMethodRepository;
             _productWorkflowRepository = productWorkflowRepository;
             _customerRepository = customerRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
+            _certificateServices = certificateServices;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -2046,6 +2052,29 @@ namespace Avalia.Urdal.API.Services
 
                     drainFillObj.IsInvoiced = true;
                     await _drainFillRepository.Update(drainFillObj);
+                }
+            }
+
+            if (packedRows != null && packedRows.Any())
+            {
+                int orderId = packedRows.FirstOrDefault().Order_Id;
+                await generateCertificateAndShareToContacts(orderId, invoiceId);
+            }
+        }
+
+        private async Task generateCertificateAndShareToContacts(int orderId, int invoiceId)
+        {
+            // generate the certificate and share it to customer contacts!
+            var systemConfig = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.ENABLE_CERTIFICATE_GENERATION);
+            bool certificateEnabled = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
+            if (certificateEnabled)
+            {
+                var systemConfigForCertificate = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.AUTO_SEND_CERTIFICATE_WHEN_INVOICED);
+                bool autoSendCertificate = bool.TryParse(systemConfigForCertificate?.Value, out var parsed1) && parsed1;
+
+                if (autoSendCertificate)
+                {
+                    await _certificateServices.AutoAddProductToCertificate(orderId, invoiceId, "no");
                 }
             }
         }
