@@ -1030,7 +1030,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var firstInspctionChecklist = currentInspectionChecklists.First();
                             if (firstInspctionChecklist != null && !string.IsNullOrEmpty(firstInspctionChecklist.Name))
                             {
-                                singleInspectionChecklistName = firstInspctionChecklist.Name + ".pdf";
+                                singleInspectionChecklistName = CommonHelper.getSafeName(firstInspctionChecklist.Name) + ".pdf";
                             }
                         }
 

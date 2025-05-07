@@ -673,7 +673,7 @@ namespace Avalia.Urdal.API.Services
                     line.Price = new StralforsPrice()
                     {
                         PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(lineSumExVat) },
-                        BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(lineQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
+                        BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(lineQty < 1 ? 1 : lineQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
                     };
                     line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = lineSumExVat };
                     line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = lineIncVat };
