@@ -192,13 +192,20 @@ namespace Avalia.Urdal.API.Services
 
                 decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
                 sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+                sumExVat = invoiceParams.IsEinvoice ? Math.Abs(sumExVat) : sumExVat;
+
                 decimal sumMva = getInvoice.GetInvoiceMVA.Value;
                 sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
+                sumMva = invoiceParams.IsEinvoice ? Math.Abs(sumMva) : sumMva;
+
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
                 var invoiceTotalAndRoundValue = _pricesCalculationServices.CalculateInvoiceGrandTotalAndRound(getInvoice.InvoiceEHF.DontDoTotalRounding, getTotalAmount);
+
                 decimal totalSumRoundedValue = invoiceTotalAndRoundValue.GrandTotal;// Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
                 totalSumRoundedValue = Math.Round(totalSumRoundedValue, 2, MidpointRounding.AwayFromZero);
+                totalSumRoundedValue = invoiceParams.IsEinvoice ? Math.Abs(totalSumRoundedValue) : totalSumRoundedValue;
+
                 decimal roundValue = invoiceTotalAndRoundValue.RoundingValue;// Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
                 roundValue = Math.Round(roundValue, 2, MidpointRounding.AwayFromZero);
 
@@ -544,8 +551,11 @@ namespace Avalia.Urdal.API.Services
                     {
                         var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
                         getPrice = Math.Round((decimal)getPrice, 2, MidpointRounding.AwayFromZero);
+                        getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
+
                         var getMVAAmount = (getPrice * taxTag.Key) / 100;
                         getMVAAmount = Math.Round((decimal)getMVAAmount, 2, MidpointRounding.AwayFromZero);
+                        getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs((decimal)getMVAAmount) : getMVAAmount;
 
                         string taxCode = "S";
                         if (taxTag.Key == 0)
@@ -570,7 +580,7 @@ namespace Avalia.Urdal.API.Services
                     tt.TaxSubtotal = lts;
                 }
                 invoice.TaxTotal = new List<StralforsTaxTotal>() { tt };
-
+                
                 // LegalMonetaryTotal
                 StralforsLegalMonetaryTotal lmt = new StralforsLegalMonetaryTotal();
                 lmt.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = sumExVat };
@@ -612,13 +622,24 @@ namespace Avalia.Urdal.API.Services
                 {
                     var lineSumExVat = invoiceItem.Sum_Ex_Vat.Value;
                     lineSumExVat = Math.Round(lineSumExVat, 2, MidpointRounding.AwayFromZero);
+                    lineSumExVat = invoiceParams.IsEinvoice ? Math.Abs(lineSumExVat) : lineSumExVat;
+
                     var lineQty = invoiceItem.Qty ?? 0;
                     lineQty = Math.Round(lineQty, 2, MidpointRounding.AwayFromZero);
+                    lineQty = invoiceParams.IsEinvoice ? Math.Abs(lineQty) : lineQty;
+
                     var vat = invoiceItem.Vat ?? 0;
+                    vat = invoiceParams.IsEinvoice ? Math.Abs(vat) : vat;
+
                     var getPrice = (decimal)invoiceItem.Sum_Ex_Vat;
+                    getPrice = invoiceParams.IsEinvoice ? Math.Abs(getPrice) : getPrice;
+
                     var getMVAAmount = (getPrice * vat) / 100;
+                    getMVAAmount = invoiceParams.IsEinvoice ? Math.Abs(getMVAAmount) : getMVAAmount;
+
                     var lineIncVat = getPrice + getMVAAmount;
                     lineIncVat = Math.Round(lineIncVat, 2, MidpointRounding.AwayFromZero);
+
                     string taxCode = "S";
                     if (vat == 0)
                     {
@@ -630,9 +651,9 @@ namespace Avalia.Urdal.API.Services
                     line.InvoicedQuantity = new StralforsInvoicedQuantity()
                     {
                         UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK",
-                        Value = (decimal)invoiceItem.Qty
+                        Value = lineQty
                     };
-                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = (decimal)invoiceItem.Sum_Ex_Vat };
+                    line.LineExtensionAmount = new StralforsLineExtensionAmount() { CurrencyId = currency, Value = lineSumExVat };
                     line.Item = new StralforsItem()
                     {
                         Description = (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? invoiceItem.Comments.Trim() : null,

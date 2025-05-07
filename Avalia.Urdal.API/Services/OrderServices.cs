@@ -3473,7 +3473,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (order != null)
             {
-               var smsSettings = await _smsSettingRepository.GetMultiple(x => x.IsActive == true);
+                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.IsActive == true);
                 if (smsSettings != null && smsSettings.Any())
                 {
                     foreach (var setting in smsSettings)
@@ -3549,7 +3549,7 @@ namespace Avalia.Urdal.API.Services
                                             }
 
                                             //
-                                            if (!string.IsNullOrEmpty(setting.TimeValue))
+                                            if (string.IsNullOrEmpty(setting.TimeValue))
                                             {
                                                 setting.TimeValue = "00:00";
                                             }
@@ -3562,12 +3562,12 @@ namespace Avalia.Urdal.API.Services
 
                                             if (setting.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_ON_HOUR)
                                             {
-                                                if (!string.IsNullOrEmpty(order.StartAt))
+                                                if (string.IsNullOrEmpty(order.StartAt))
                                                 {
                                                     order.StartAt = "00:00";
                                                 }
 
-                                                var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{order.StartAt}:00");
+                                                var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{order.StartAt}:00", "yyyy-MM-ddTHH:mm:ss");
                                                 orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
                                             }
 

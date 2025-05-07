@@ -738,6 +738,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@projectLeadIds", projectLeadIds);
 
+            //var domainValue = _authServices.GetDomain();
+            //parameters.Add("@tenantDomain", domainValue);
+
             return parameters;
         }
 
