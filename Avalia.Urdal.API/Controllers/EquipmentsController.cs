@@ -1007,6 +1007,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("check_equipment_have_prooducts")]
+        public async Task<ActionResult<bool>> CheckEquipmentHaveProducts(
+            [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
+            [FromBody] List<int> equipmentIds
+            )
+        {
+            var equipmentHasProduct = false;
+
+            if (equipmentIds != null && equipmentIds.Any())
+            {
+                var equipmentProduct = await equipmentProductRepository.GetSingle(x => equipmentIds.Contains(x.Equipment_Id));
+                if (equipmentProduct != null)
+                {
+                    equipmentHasProduct = true;
+                }
+            }
+
+            return equipmentHasProduct;
+        }
+
+        [HttpPost]
         [Route("copy_equipments")]
         public async Task<ActionResult<List<int>>> CopyEquipments(
             [FromServices] IModuleFolderServices sharePointFolderServices,
