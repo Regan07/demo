@@ -89,6 +89,7 @@ BEGIN
 		    Equipment.Location,
 		    Equipment.Info,
 		    Equipment.IsActive,
+		    Equipment.Unit_Placement,
 		    Equipment.IsServiceAgreement,
 		    Equipment.AirVolume_Supply,
 		    Equipment.AirVolume_Deduction,
@@ -265,6 +266,7 @@ BEGIN
 			Target.Info = Source.Info,
 			
 			Target.IsActive = Source.IsActive,
+			Target.Unit_Placement = Source.Unit_Placement,
 			Target.IsServiceAgreement = Source.IsServiceAgreement,
 			
 			Target.AirVolume_Supply = Source.AirVolume_Supply,
@@ -332,7 +334,7 @@ BEGIN
 			CategoryId, Checklist_Id, Machine, Comment,
 			
 			Type_Id, Location, Info, 
-			IsActive, IsServiceAgreement, 
+			IsActive, IsServiceAgreement, Unit_Placement,
 			AirVolume_Supply, AirVolume_Deduction, Customer_Id, 
 			
 			Building_Id, FollowUp, Year, 
@@ -360,7 +362,7 @@ BEGIN
 			Source.CategoryId, Source.Checklist_Id, Source.Machine, Comment,
 			
 			Source.Type_Id, Source.Location, Source.Info, 
-			Source.IsActive, Source.IsServiceAgreement, 
+			Source.IsActive, Source.IsServiceAgreement,  Source.Unit_Placement,
 			Source.AirVolume_Supply, Source.AirVolume_Deduction, Source.Customer_Id, 
 			
 			Source.Building_Id, Source.FollowUp, Source.Year, 

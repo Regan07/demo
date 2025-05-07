@@ -85,6 +85,8 @@ BEGIN
 		EquipmentPaginationView.Info,
 		EquipmentPaginationView.IsActive,
 
+		EquipmentPaginationView.Unit_Placement,
+
 		EquipmentPaginationView.IsServiceAgreement,
 		EquipmentPaginationView.AirVolume_Supply,
 		EquipmentPaginationView.AirVolume_Deduction,
@@ -244,6 +246,7 @@ BEGIN
         Machine,
         Comment,
 		IsActive,
+		Unit_Placement,
 		Location,
 		Info,
         Refrigerant_Name,
@@ -388,6 +391,7 @@ BEGIN
                 Machine,
                 Comment,
 				IsActive,
+				Unit_Placement,
 				Location,
 				Info,
                 Refrigerant_Name,
