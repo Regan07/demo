@@ -11,6 +11,8 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -60,12 +62,17 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OfferEquipment>> Post(
             [FromServices] IOfferOrderOverviewService offerOverviewServices,
             [FromServices] IAuthServices authServices,
-            OfferEquipment obj)
+            OfferEquipment obj, bool dont_add_orderlines = false)
         {
             var newObj = await _dBRepository.Add(obj);
             //include the equipment products to orderoverview
-            var userId = authServices.GetUserId();
-            await offerOverviewServices.AddProductsToOfferFromEquipment(newObj.Equipment_Id, newObj.Offer_Id, userId);
+
+            if (!dont_add_orderlines)
+            {
+                //include the equipment products to orderoverview
+                var userId = authServices.GetUserId();
+                await offerOverviewServices.AddProductsToOfferFromEquipment(newObj.Equipment_Id, newObj.Offer_Id, userId);
+            }
 
             return newObj;
         }
