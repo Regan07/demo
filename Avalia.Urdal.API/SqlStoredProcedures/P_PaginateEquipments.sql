@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateEquipments]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateEquipments]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -355,17 +355,7 @@ BEGIN
 	 FROM 
      (
         SELECT *, 
-		ROW_NUMBER() OVER (
-		  ORDER BY 
-			CASE 
-			  WHEN @sortcolumn = ''Building_Zip'' AND ISNUMERIC(Building_Zip) = 1 THEN TRY_CAST(Building_Zip AS INT)
-			  WHEN @sortcolumn = ''Building_Zip'' THEN NULL
-			  ELSE NULL
-			END ' + @sortOrder + N',
-			CASE 
-			  WHEN @sortcolumn <> ''Building_Zip'' THEN ' + QUOTENAME(@sortcolumn) + N'
-			END ' + @sortOrder + N'
-		) AS RowNum 
+		ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum
 		
 		FROM 
             (SELECT
