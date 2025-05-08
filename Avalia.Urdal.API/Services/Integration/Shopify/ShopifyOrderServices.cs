@@ -17,10 +17,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IDBRepository<DAL.Models.Order> _orderRepository;
         private readonly IDBRepository<OrderOverview> _orderMaterialRepository;
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
-        private readonly IDBRepository<CustomerPriority> _customerPriorityRepository;
 
         private readonly IDBRepository<DAL.Models.Customer> _customerRepository;
-        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<CustomerShipment> _customerShipmentRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
 
@@ -35,7 +33,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 IDBRepository<OrderOverview> orderMaterialRepository,
                 IDBRepository<OrderProduct> orderProductRepository,
                 IDBRepository<DAL.Models.Customer> customerRepository,
-                IDBRepository<Contact> contactRepository,
                 IDBRepository<CustomerShipment> customerShipmentRepository,
                 IDBRepository<CustomerAddress> customerAddressRepository,
                 IShopifyIncomingCustomerServices shopifyIncomingCustomerServices,
@@ -50,7 +47,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             _orderProductRepository = orderProductRepository;
 
             _customerRepository = customerRepository;
-            _contactRepository = contactRepository;
             _customerShipmentRepository = customerShipmentRepository;
             _customerAddressRepository = customerAddressRepository;
 
@@ -71,31 +67,31 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                 if (isDelete)
                 {
-                    var nosoOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shopifyOrder.Id);
-                    if (nosoOrder != null)
+                    var digitoolOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shopifyOrder.Id);
+                    if (digitoolOrder != null)
                     {
-                        await _orderRepository.Delete(nosoOrder);
+                        await _orderRepository.Delete(digitoolOrder);
                     }
                 }
                 else
                 {
-                    var nosoOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shopifyOrder.Id);
-                    if (nosoOrder == null)
+                    var digitoolOrder = await _orderRepository.GetSingle(x => x.ShopifyId != null && x.ShopifyId == shopifyOrder.Id);
+                    if (digitoolOrder == null)
                     {
-                        nosoOrder = new DAL.Models.Order();
+                        digitoolOrder = new DAL.Models.Order();
                     }
 
-                    nosoOrder.ShopifyId = shopifyOrder.Id;
-                    nosoOrder.Created_On = shopifyOrder.CreatedAt != null ? shopifyOrder.CreatedAt.Value.DateTime : DateTime.Now;
+                    digitoolOrder.ShopifyId = shopifyOrder.Id;
+                    digitoolOrder.Created_On = shopifyOrder.CreatedAt != null ? shopifyOrder.CreatedAt.Value.DateTime : DateTime.Now;
 
-                    nosoOrder.Updated_On = shopifyOrder.UpdatedAt != null ? shopifyOrder.UpdatedAt.Value.DateTime : DateTime.Now;
+                    digitoolOrder.Updated_On = shopifyOrder.UpdatedAt != null ? shopifyOrder.UpdatedAt.Value.DateTime : DateTime.Now;
 
-                    nosoOrder.ShopifyOrderName = shopifyOrder.Name;
-                    nosoOrder.StandardOrderText = shopifyOrder.Note;
+                    digitoolOrder.ShopifyOrderName = shopifyOrder.Name;
+                    digitoolOrder.StandardOrderText = shopifyOrder.Note;
 
-                    if (nosoOrder.OrderDate == null && shopifyOrder.CreatedAt != null)
+                    if (digitoolOrder.OrderDate == null && shopifyOrder.CreatedAt != null)
                     {
-                        nosoOrder.OrderDate = shopifyOrder.CreatedAt.Value.DateTime;
+                        digitoolOrder.OrderDate = shopifyOrder.CreatedAt.Value.DateTime;
                     }
 
                     var shopifyShippingMethod = string.Empty;
@@ -109,50 +105,50 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         var customerShipping = await _customerShipmentRepository.GetSingle(x => x.Name == shopifyShippingMethod);
                         if (customerShipping != null)
                         {
-                            nosoOrder.ShipmentId = customerShipping.Id;
+                            digitoolOrder.ShipmentId = customerShipping.Id;
                         }
                     }
 
-                    if (nosoOrder.Id == 0)
+                    if (digitoolOrder.Id == 0)
                     {
-                        nosoOrder.ShopifyShippingMethod = shopifyShippingMethod;
-                        //nosoOrder.PaymentMethod1 = "direct";
-                        nosoOrder.PaymentMethod = Constants.PAYMENTMETHOD1_SHOPIFY;
-                        nosoOrder = await _orderServices.CreateOrder(nosoOrder, 0, 0, null, false);
+                        digitoolOrder.ShopifyShippingMethod = shopifyShippingMethod;
+                        digitoolOrder.PaymentMethod = Constants.PAYMENTMETHOD1_SHOPIFY;
+                        digitoolOrder = await _orderServices.CreateOrder(digitoolOrder, 0, 0, null, false);
                     }
 
                     var customerName = string.Empty;
 
-                    // order customer id and contact id udpated inside sync customer from shopify
-                    await _shopifyIncomingCustomerServices.SyncCustomerFromShopify(nosoOrder, shopifyOrder.Customer, shopifyOrder.BillingAddress);
-                    nosoOrder = await _orderRepository.GetById(nosoOrder.Id);
+                    // order customer id and contact id updated inside sync customer from shopify
+                    await _shopifyIncomingCustomerServices.SyncCustomerFromShopify(digitoolOrder, shopifyOrder.Customer, shopifyOrder.BillingAddress);
 
-                    var customerObj = await _customerRepository.GetById(nosoOrder.CustomerId);
+                    digitoolOrder = await _orderRepository.GetById(digitoolOrder.Id);
+
+                    var customerObj = await _customerRepository.GetById(digitoolOrder.CustomerId);
 
                     if (customerObj != null)
                     {
-                        if (string.IsNullOrEmpty(nosoOrder.Your_Reference))
+                        if (string.IsNullOrEmpty(digitoolOrder.Your_Reference))
                         {
-                            nosoOrder.Your_Reference = customerName;
+                            digitoolOrder.Your_Reference = customerName;
                         }
 
-                        if (customerObj.PaymentTerm != null && customerObj.PaymentTerm > 0 && (nosoOrder.Payment_Term == null || nosoOrder.Payment_Term == 0))
+                        if (customerObj.PaymentTerm != null && customerObj.PaymentTerm > 0 && (digitoolOrder.Payment_Term == null || digitoolOrder.Payment_Term == 0))
                         {
-                            nosoOrder.Payment_Term = customerObj.PaymentTerm;
+                            digitoolOrder.Payment_Term = customerObj.PaymentTerm;
                         }
                     }
 
                     if (shopifyOrder.FinancialStatus == "paid")
                     {
-                        nosoOrder.Payment_Term = 0;
+                        digitoolOrder.Payment_Term = 0;
                     }
                     else
                     {
-                        nosoOrder.Payment_Term = 14; // requested by vitali
+                        digitoolOrder.Payment_Term = 14; // requested by vitali
 
                         if (customerObj.PaymentTerm != null)
                         {
-                            nosoOrder.Payment_Term = customerObj.PaymentTerm;
+                            digitoolOrder.Payment_Term = customerObj.PaymentTerm;
                         }
                     }
 
@@ -168,13 +164,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                             if (selectedShippingAddress != null)
                             {
-                                nosoOrder.DeliveryAddress = selectedShippingAddress.Id;
+                                digitoolOrder.DeliveryAddress = selectedShippingAddress.Id;
                             }
                         }
                     }
 
                     // update the order again
-                    nosoOrder = await _orderRepository.Update(nosoOrder);
+                    digitoolOrder = await _orderRepository.Update(digitoolOrder);
 
                     var fulFilmentOrders = await fulfillmentService.ListAsync(shopifyOrder.Id ?? 0);
 
@@ -182,7 +178,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     {
                         foreach (var lineItem in shopifyOrder.LineItems)
                         {
-                            await SyncOrderItemFromShopify(lineItem, nosoOrder, fulFilmentOrders.ToList());
+                            await SyncOrderItemFromShopify(lineItem, digitoolOrder, fulFilmentOrders.ToList());
                         }
                     }
 
@@ -190,11 +186,11 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     {
                         foreach (var shippingline in shopifyOrder.ShippingLines)
                         {
-                            await SyncOrderItemFromShopifyShippingLine(shippingline, nosoOrder);
+                            await SyncOrderItemFromShopifyShippingLine(shippingline, digitoolOrder);
                         }
                     }
 
-                    return nosoOrder;
+                    return digitoolOrder;
                 }
             }
 
@@ -226,7 +222,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     var nosoProductObj = await _productRepository.GetSingle(x => x.ShopifyId == lineItem.ProductId);
                     if (nosoProductObj == null)
                     {
-                        var productObj = await productService.GetAsync(lineItem.ProductId ?? 0);    
+                        var productObj = await productService.GetAsync(lineItem.ProductId ?? 0);
                         if (productObj != null)
                         {
                             nosoProductObj = await _shopifyProductServices.SyncProductFromShopify(productObj);
