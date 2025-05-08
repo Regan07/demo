@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _loggerManager = loggerManager;
         }
 
+        [AutomaticRetry(Attempts = 0)]
         public async Task SendOrderNotification(string dbName, int orderId, int smsSettingId)
         {
             try

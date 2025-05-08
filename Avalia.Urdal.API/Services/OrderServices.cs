@@ -3571,19 +3571,21 @@ namespace Avalia.Urdal.API.Services
                                                 orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
                                             }
 
-                                            //
-                                            var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
-
-                                            var newHangfireJob = new OrderNotificationScheduledJob()
+                                            if (orderNotifyTime < DateTime.Now.AddMinutes(-5))
                                             {
-                                                OrderId = order.Id,
-                                                NotificationSettingId = setting.Id,
-                                                HangfireJobId = jobId,
-                                            };
+                                                //
+                                                var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
 
-                                            await _orderNotificationBackgroundJobRepo.Add(newHangfireJob);
+                                                var newHangfireJob = new OrderNotificationScheduledJob()
+                                                {
+                                                    OrderId = order.Id,
+                                                    NotificationSettingId = setting.Id,
+                                                    HangfireJobId = jobId,
+                                                };
+
+                                                await _orderNotificationBackgroundJobRepo.Add(newHangfireJob);
+                                            }
                                         }
-
                                     }
                                     break;
                                 }

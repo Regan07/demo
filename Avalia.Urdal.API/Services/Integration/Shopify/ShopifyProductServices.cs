@@ -118,7 +118,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 {
                     nosoProductObj.Barcode = productVariant.Barcode;
                     nosoProductObj.Weight = productVariant.Weight ?? 0;
-                    // it should be udpated from the supplier
                     // nosoProductObj.SalesPrice = (float)(productVariant.Price ?? 0);
                 }
 
