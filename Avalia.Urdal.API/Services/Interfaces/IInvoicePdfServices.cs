@@ -18,5 +18,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> Test_AppendTenantNameToInvoiceFileName(string fileName);
 
         Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId);
+        Task<string> AppendTenantNameToInvoiceFileName(string fileName, Invoice invoiceObj);
     }
 }
