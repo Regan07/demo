@@ -77,6 +77,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 						                                    Order_Id = @orderId
 						                                    AND ([OrderOverview].Invoice_Id is null OR [OrderOverview].Invoice_Id = 0)
 						                                    AND (([OrderOverview].Is_Excluded is null OR [OrderOverview].Is_Excluded = 0) AND ([OrderOverview].Is_Excluded_From_Invoice is null OR [OrderOverview].Is_Excluded_From_Invoice = 0))
+                                                            AND (([Order].IsFixedPriceOrder = 1 AND [OrderOverview].IsFixedPriceRow = 1) OR ([Order].IsFixedPriceOrder is null OR [Order].IsFixedPriceOrder = 0))
 					                                    )  WHERE 
 						                                    Id = @orderId";
                 DynamicParameters parameters = new DynamicParameters();
