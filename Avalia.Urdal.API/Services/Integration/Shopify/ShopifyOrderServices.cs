@@ -121,7 +121,8 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     {
                         digitoolOrder.ShopifyShippingMethod = shopifyShippingMethod;
                         digitoolOrder.PaymentMethod = Constants.PAYMENTMETHOD1_SHOPIFY;
-                        digitoolOrder = await _orderServices.CreateOrder(digitoolOrder, 0, 0, null, false);
+                        var orderModelForCreate = JsonConvert.DeserializeObject<CreateOrderModel>(JsonConvert.SerializeObject(digitoolOrder));
+                        digitoolOrder = await _orderServices.CreateOrder(orderModelForCreate, 0, 0, null, false);
                     }
 
                     var customerName = string.Empty;
@@ -233,7 +234,13 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     var variant = await _dbProcedureRepo.GetProductForVariant(lineItem.VariantId ?? 0);
                     if (variant != null)
                     {
-                        var productObj = await productService.GetAsync(lineItem.ProductId ?? 0);
+                        productId = variant.VariantProductShopifyId;
+                    }
+
+                    var digitoolProductObj = await _productRepository.GetSingle(x => x.ShopifyId == productId);
+                    if (digitoolProductObj == null)
+                    {
+                        var productObj = await productService.GetAsync(productId ?? 0);
                         if (productObj != null)
                         {
                             digitoolProductObj = await _shopifyProductServices.SyncProductFromShopify(productObj);
