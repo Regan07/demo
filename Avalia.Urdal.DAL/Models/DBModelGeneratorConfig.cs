@@ -8742,6 +8742,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Title { get; set; }
+        public virtual int? ProductGroupId { get; set; }
         public virtual bool? IsPublished { get; set; }
         public virtual DateTime? PublishedAt { get; set; }
         public virtual string ImagePath { get; set; }
