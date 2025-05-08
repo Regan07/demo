@@ -21,5 +21,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify.Interfaces
         Task ImportAllShopifyCollections();
         Task<List<ShopifyVariantModel>> GetShopifyProductVariants(int sourceProductId);
         Task<bool> SyncShopifyProductVariants(int sourceProductId, Dictionary<int, string> incomingVariants);
+        Task CheckIfProductsShouldBeSyncedToCollections(int oldGroupId, int updatedGroupId, long? shopifyId);
     }
 }

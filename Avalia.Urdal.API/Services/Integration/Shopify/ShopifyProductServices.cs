@@ -211,7 +211,101 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             {
                 customCollection = await customCollectionService.CreateAsync(customCollection);
             }
+
             return customCollection;
+        }
+
+        public async Task CheckIfProductsShouldBeSyncedToCollections(int oldGroupId, int updatedGroupId, long? shopifyId)
+        {
+            if (oldGroupId == updatedGroupId) return;
+
+            if (oldGroupId != 0)
+            {
+                // Remove old products from the collection
+                var removableProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(x => x.Group_Id == oldGroupId && x.ShopifyId != null && x.ShopifyId != 0);
+                if (removableProducts != null)
+                {
+                    var listOfProductIds = removableProducts.Select(x => $"gid://shopify/Product/{x.ShopifyId}").ToList();
+                    await removeProductsFromCollection(shopifyId, listOfProductIds);
+                }
+            }
+
+            if (updatedGroupId != 0)
+            {
+                // Add new set of products to the updated group collection
+                var addProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(x => x.Group_Id == updatedGroupId && x.ShopifyId != null && x.ShopifyId != 0);
+                if (addProducts != null)
+                {
+                    var listOfProductIds = addProducts.Select(x => $"gid://shopify/Product/{x.ShopifyId}").ToList();
+                    await addProductsToCollection(shopifyId, listOfProductIds);
+                }
+            }
+        }
+
+
+        private async Task addProductsToCollection(long? shopifyId, List<string> listOfProductIds)
+        {
+            var query = @"
+                mutation collectionAddProducts($id: ID!, $productIds: [ID!]!) {
+                        collectionAddProducts(id: $id, productIds: $productIds) {
+                        collection {
+                            id
+                        }
+                        userErrors {
+                            field
+                            message
+                        }
+                        }
+                    }";
+
+            var variables = new
+            {
+                id = $"gid://shopify/Collection/{shopifyId}",
+                productIds = listOfProductIds.ToArray()
+            };
+
+            var payload = new
+            {
+                query,
+                variables
+            };
+
+            var jsonPayload = JsonConvert.SerializeObject(payload);
+            // Send the request
+            var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
+        }
+
+        private async Task removeProductsFromCollection(long? shopifyId, List<string> listOfProductIds)
+        {
+            var query = @"
+                mutation collectionRemoveProducts($id: ID!, $productIds: [ID!]!) {
+                    collectionRemoveProducts(id: $id, productIds: $productIds) {
+                    job {
+                        done
+                        id
+                    }
+                    userErrors {
+                        field
+                        message
+                    }
+                    }
+                }";
+
+            var variables = new
+            {
+                id = $"gid://shopify/Collection/{shopifyId}",
+                productIds = listOfProductIds.ToArray()
+            };
+
+            var payload = new
+            {
+                query,
+                variables
+            };
+
+            var jsonPayload = JsonConvert.SerializeObject(payload);
+            // Send the request
+            var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
         }
 
         private async Task SetProductCollection(DAL.Models.Product nosoProduct)
@@ -327,15 +421,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                         {
                             errors.Add(ex.Message);
                         }
-                    }
-                    try
-                    {
-                        //sync collection
-                        await SetProductCollection(nosoProduct);
-                    }
-                    catch (Exception ex)
-                    {
-                        errors.Add(ex.Message);
                     }
                     nosoProduct = await _productRepository.Update(nosoProduct);
                 }
