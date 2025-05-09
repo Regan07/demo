@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Hangfire.Storage;
+using HtmlAgilityPack;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
@@ -19,6 +20,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web;
 using System.Xml.Linq;
@@ -42,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
         private string _accessToken;
 
         public StralforsServices(
@@ -59,7 +62,8 @@ namespace Avalia.Urdal.API.Services
             ISmtpMailboxServices smtpMailboxServices,
             ILoggerManager logger,
             IDocumentManagementServices documentManagementServices,
-            IPricesCalculationServices pricesCalculationServices)
+            IPricesCalculationServices pricesCalculationServices,
+            IDefaultMailContentServices defaultMailContentServices)
         {
             _authServices = authServices;
             _configuration = configuration;
@@ -77,7 +81,7 @@ namespace Avalia.Urdal.API.Services
             _documentManagementServices = documentManagementServices;
             _currencyRepository = currencyRepository;
             _accessToken = null;
-
+            _defaultMailContentServices = defaultMailContentServices;
         }
         public async Task<List<string>> GetInvoiceChannels()
         {
@@ -120,7 +124,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     throw new Exception("No EHF content found!");
                 }
-                
+
                 if (getInvoice.InvoiceEHF.InvoiceCurrencyId != null && getInvoice.InvoiceEHF.InvoiceCurrencyId != 0)
                 {
                     var currencyListObj = await _currencyListRepository.GetById((int)getInvoice.InvoiceEHF.InvoiceCurrencyId);
@@ -694,20 +698,23 @@ namespace Avalia.Urdal.API.Services
                     if (invoiceParams.IsEinvoice)
                     {
                         if (channels.Contains("eInvoice")) allowedChannels.Add("eInvoice");
+                        if (channels.Contains("eMail")) allowedChannels.Add("eMail");
                         if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
                     }
                     else
                     {
                         if (channels.Contains("EDI")) allowedChannels.Add("EDI");
+                        if (channels.Contains("eMail")) allowedChannels.Add("eMail");
                         if (channels.Contains("WeMailNO")) allowedChannels.Add("WeMailNO");
                     }
                 }
 
-
+                var tenantCompanyName = !string.IsNullOrEmpty(commonSetting.PartyName) ? commonSetting.PartyName.Trim() : null;
                 var channelMetadata = new StralforsChannelMetadata();
                 foreach (var channel in allowedChannels)
                 {
-                    SetProperty(channelMetadata, channel, loadChannel(channel, customer, customerAddress));
+                    var channelObj = await loadChannel(channel, customer, customerAddress, tenantCompanyName, getInvoice.InvoiceEHF.Id, invoice.Id);
+                    SetProperty(channelMetadata, channel, channelObj);
                 }
 
                 documentHeader.ChannelPriority = allowedChannels;
@@ -913,7 +920,7 @@ namespace Avalia.Urdal.API.Services
             return messages;
         }
 
-        private static dynamic loadChannel(string name, Customer customer, CustomerAddress customerAddress)
+        private async Task<dynamic> loadChannel(string name, Customer customer, CustomerAddress customerAddress, string companyName, int invoiceId, string invoiceNumber)
         {
             StralforsAdditionalLookupParameters alp = new StralforsAdditionalLookupParameters();
 
@@ -944,7 +951,20 @@ namespace Avalia.Urdal.API.Services
                         channel.Color = true;
                         return channel;
                     }
-                case "eMail": return new StralforsEMail();
+                case "eMail":
+                    {
+                        string[] content = await getInvoiceEMail(invoiceId);
+                        StralforsEMail channel = new StralforsEMail();
+                        StralforsTemplate template = new StralforsTemplate();
+                        template.StandardId = 1;
+
+                        channel.Subject = $"Faktura {invoiceNumber} fra {companyName}";
+                        channel.EmailBody = content[0] ?? string.Empty;
+                        channel.EmailSignatureText = content[1] ?? string.Empty;
+                        channel.UseLayoutAsAttachment = true;
+                        channel.Template = template;
+                        return channel;
+                    }
                 case "eInvoice":
                     {
                         StralforsEInvoice channel = new StralforsEInvoice();
@@ -1079,6 +1099,51 @@ namespace Avalia.Urdal.API.Services
             {
                 _loggerManager.LogError(ex.ToString());
             }
+        }
+
+        private async Task<string[]> getInvoiceEMail(int id)
+        {
+            MailContentGetModel mailBodyModel = new MailContentGetModel();
+            mailBodyModel.RecordId = id;
+            mailBodyModel.Action = "invoice_send_invoice";
+            mailBodyModel.Module = (int)ModuleIdConstants.INVOICE;
+            string body = await _defaultMailContentServices.GetBodyContent(mailBodyModel, true);
+
+            MailContentGetModel mailSignatureModel = new MailContentGetModel();
+            mailSignatureModel.Action = Constants.STANDARD_FOOTER;
+            string signature = await _defaultMailContentServices.GetBodyContent(mailSignatureModel, true);
+
+            return new string[] { body, signature };
+        }
+
+        private string ToPlainText(string html)
+        {
+            if (string.IsNullOrWhiteSpace(html))
+                return string.Empty;
+
+            var doc = new HtmlDocument();
+            doc.LoadHtml(html);
+
+            // 1) Replace all <br> with "\n"
+            var brs = doc.DocumentNode.SelectNodes("//br") ?? Enumerable.Empty<HtmlNode>();
+            foreach (var br in brs)
+                br.ParentNode.ReplaceChild(doc.CreateTextNode(Environment.NewLine), br);
+
+            // 2) Insert newline after each </p> (and other block tags if you like)
+            var blocks = doc.DocumentNode.SelectNodes("//p") ?? Enumerable.Empty<HtmlNode>();
+            foreach (var p in blocks)
+                p.ParentNode.InsertAfter(doc.CreateTextNode(Environment.NewLine), p);
+
+            // 3) Extract the raw text
+            var text = doc.DocumentNode.InnerText;
+
+            // 4) Decode HTML entities
+            text = WebUtility.HtmlDecode(text);
+
+            // 5) Normalize multiple newlines (optional)
+            text = Regex.Replace(text, @"\n{2,}", "\n\n");
+
+            return text.Trim();
         }
     }
 }

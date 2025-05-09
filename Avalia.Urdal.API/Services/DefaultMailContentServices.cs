@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Services
             _moduleFolderServices = moduleFolderServices;
             _authServices = authServices;
         }
-        public async Task<string> GetBodyContent(MailContentGetModel obj)
+        public async Task<string> GetBodyContent(MailContentGetModel obj, bool removeFooter = false)
         {
             var body = string.Empty;
             var lang = _authServices.GetSystemLang();
@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (body.Contains(footerPlaceholder))
                 {
-                    body = body.Replace(footerPlaceholder, standardFooterContent);
+                    body = body.Replace(footerPlaceholder, removeFooter ? string.Empty : standardFooterContent);
                 }
                 body = await ReplacePlaceHoldersValues(body, obj.Module, obj.RecordId, obj.UserId);
             }
