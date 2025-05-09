@@ -563,6 +563,7 @@ namespace Avalia.Urdal.API.Services
                 CustomerAddress customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
 
                 List<string> customerDetailfields = new List<string>();
+                string t_custEmail = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
                 string t_custAddress = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
                 string t_custZip = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
                 string t_custCity= TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
@@ -584,6 +585,13 @@ namespace Avalia.Urdal.API.Services
                         if (string.IsNullOrEmpty(customerData.City)) customerDetailfields.Add(t_custCity);
                         if (string.IsNullOrEmpty(customerData.PostCode)) customerDetailfields.Add(t_custZip);
                     }
+
+                    string customerEmail = !string.IsNullOrEmpty(customerData.Invoice_Email) ? customerData.Invoice_Email.Trim() : null;
+                    if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+                    {
+                        customerEmail = !string.IsNullOrEmpty(customerData.Email) ? customerData.Email.Trim() : null;
+                    }
+                    if (string.IsNullOrEmpty(customerEmail)) customerDetailfields.Add(t_custEmail);
 
                     if (customerDetailfields.Count() > 0)
                     {
