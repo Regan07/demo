@@ -883,100 +883,100 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return content;
         }
 
-        [AutomaticRetry(Attempts = 0)]
-        public async Task BulkDocumentsHeaderFooterUpdate(string dbName, int userId, BackgroundJobBulkDocHFUpdateModel model)
-        {
-            var tenant = await getTenantByDbName(dbName);
-            if (tenant != null)
-            {
-                NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
-                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-                var user = await userRepo.GetById(userId);
-                if (user != null)
-                {
-                    try
-                    {
-                        var dmsType = getDMSType(tenant);
-                        IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+        //[AutomaticRetry(Attempts = 0)]
+        //public async Task BulkDocumentsHeaderFooterUpdate(string dbName, int userId, BackgroundJobBulkDocHFUpdateModel model)
+        //{
+        //    var tenant = await getTenantByDbName(dbName);
+        //    if (tenant != null)
+        //    {
+        //        NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+        //        IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+        //        var user = await userRepo.GetById(userId);
+        //        if (user != null)
+        //        {
+        //            try
+        //            {
+        //                var dmsType = getDMSType(tenant);
+        //                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
-                        var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+        //                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
 
-                        if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
-                        {
-                            if (sharePointSetting == null)
-                            {
-                                throw new Exception("No sharepoint setting found!");
-                            }
+        //                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+        //                {
+        //                    if (sharePointSetting == null)
+        //                    {
+        //                        throw new Exception("No sharepoint setting found!");
+        //                    }
 
-                            var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+        //                    var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
 
-                            if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
-                            {
-                                throw new Exception("No super admin sharepoint token found! Please contact the administrator");
-                            }
-                            if (model.Items != null && model.Items.Any() && !string.IsNullOrEmpty(model.TemplateId))
-                            {
-                                var templateFilePathFromSP = await downloadFile(dmsType, tenant, model.TemplateId, null, sharePointSetting, _sharePointSettingRepository, null);
+        //                    if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
+        //                    {
+        //                        throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+        //                    }
+        //                    if (model.Items != null && model.Items.Any() && !string.IsNullOrEmpty(model.TemplateId))
+        //                    {
+        //                        var templateFilePathFromSP = await downloadFile(dmsType, tenant, model.TemplateId, null, sharePointSetting, _sharePointSettingRepository, null);
 
-                                if (File.Exists(templateFilePathFromSP))
-                                {
-                                    var templateFileName = Path.GetFileName(templateFilePathFromSP);
-                                    string[] docs = new string[] { ".doc", ".docx" };
-                                    if (docs.Contains(Path.GetExtension(templateFileName)))
-                                    {
-                                        string templateFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+        //                        if (File.Exists(templateFilePathFromSP))
+        //                        {
+        //                            var templateFileName = Path.GetFileName(templateFilePathFromSP);
+        //                            string[] docs = new string[] { ".doc", ".docx" };
+        //                            if (docs.Contains(Path.GetExtension(templateFileName)))
+        //                            {
+        //                                string templateFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
 
-                                        var parameters = new List<SharePointPropertySaveModel>();
-                                        Dictionary<string, object> properties = prepareSharePointProperties(sharePointSetting, parameters);
+        //                                var parameters = new List<SharePointPropertySaveModel>();
+        //                                Dictionary<string, object> properties = prepareSharePointProperties(sharePointSetting, parameters);
 
-                                        foreach (var item in model.Items)
-                                        {
-                                            if (item.Status != Constants.BG_JOB_STATUS_COMPLETED)
-                                            {
-                                                var itemUpdated = UpdateDocHeaderFooterFromTemplate(tenant, user.UserName, item, templateFilePath, properties).Result;
-                                                item.Status = itemUpdated.Status;
-                                                item.FileName = itemUpdated.FileName;
+        //                                foreach (var item in model.Items)
+        //                                {
+        //                                    if (item.Status != Constants.BG_JOB_STATUS_COMPLETED)
+        //                                    {
+        //                                        var itemUpdated = UpdateDocHeaderFooterFromTemplate(tenant, user.UserName, item, templateFilePath, properties).Result;
+        //                                        item.Status = itemUpdated.Status;
+        //                                        item.FileName = itemUpdated.FileName;
 
-                                                // update each documents progress
-                                                job.Model = JsonConvert.SerializeObject(model);
-                                                backgroundJobRepository.Update(job);
+        //                                        // update each documents progress
+        //                                        job.Model = JsonConvert.SerializeObject(model);
+        //                                        backgroundJobRepository.Update(job);
 
-                                                Thread.Sleep(5000);//sleep for 5 secs
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+        //                                        Thread.Sleep(5000);//sleep for 5 secs
+        //                                    }
+        //                                }
+        //                            }
+        //                        }
+        //                    }
 
-                            if (model.Items != null && model.Items.Any())
-                            {
-                                if (model.Items.All(x => x.Status != Constants.BG_JOB_STATUS_COMPLETED))
-                                {
-                                    job.Status = Constants.BG_JOB_STATUS_FAILED;
-                                }
-                                else if (model.Items.Any(x => x.Status != Constants.BG_JOB_STATUS_COMPLETED))
-                                {
-                                    job.Status = Constants.BG_JOB_STATUS_PARTIALLY_COMPLETED;
-                                }
-                                else
-                                {
-                                    job.Status = Constants.BG_JOB_STATUS_COMPLETED;
-                                }
-                            }
-                        }
+        //                    if (model.Items != null && model.Items.Any())
+        //                    {
+        //                        if (model.Items.All(x => x.Status != Constants.BG_JOB_STATUS_COMPLETED))
+        //                        {
+        //                            job.Status = Constants.BG_JOB_STATUS_FAILED;
+        //                        }
+        //                        else if (model.Items.Any(x => x.Status != Constants.BG_JOB_STATUS_COMPLETED))
+        //                        {
+        //                            job.Status = Constants.BG_JOB_STATUS_PARTIALLY_COMPLETED;
+        //                        }
+        //                        else
+        //                        {
+        //                            job.Status = Constants.BG_JOB_STATUS_COMPLETED;
+        //                        }
+        //                    }
+        //                }
 
 
-                        job.CompletedAt = DateTime.Now;
-                        backgroundJobRepository.Update(job);
-                    }
-                    catch(Exception ex)
-                    {
+        //                job.CompletedAt = DateTime.Now;
+        //                backgroundJobRepository.Update(job);
+        //            }
+        //            catch(Exception ex)
+        //            {
 
-                    }
-                }
+        //            }
+        //        }
 
-            }
-        }
+        //    }
+        //}
 
         [AutomaticRetry(Attempts = 0)]
         public async Task CreateExpenseReportPdfAndSend(string dbName, int userId, BackgroundJobExpensesReportShareModel model)
@@ -1347,53 +1347,53 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return null;
         }
 
-        private async Task<BackgroundJobDocItem> UpdateDocHeaderFooterFromTemplate(Tenant tenant, string userName, BackgroundJobDocItem item,
-                                                                                        string TemplatePath, Dictionary<string, object> properties)
-        {
-            try
-            {
-                SpireDocServices spireDocServices = new SpireDocServices();
-                var fileName = await sharePointGraphServices.GetFilePath(item.SharepointId);
-                item.FileName = Path.GetFileName(fileName);
-                string[] docs = new string[] { ".doc", ".docx" };
+        //private async Task<BackgroundJobDocItem> UpdateDocHeaderFooterFromTemplate(Tenant tenant, string userName, BackgroundJobDocItem item,
+        //                                                                                string TemplatePath, Dictionary<string, object> properties)
+        //{
+        //    try
+        //    {
+        //        SpireDocServices spireDocServices = new SpireDocServices();
+        //        var fileName = await sharePointGraphServices.GetFilePath(item.SharepointId);
+        //        item.FileName = Path.GetFileName(fileName);
+        //        string[] docs = new string[] { ".doc", ".docx" };
 
-                if (docs.Contains(Path.GetExtension(fileName)))
-                {
-                    item.Status = Constants.BG_JOB_STATUS_FAILED;
-                    string tempPath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
-                    string filePath = string.Empty;
+        //        if (docs.Contains(Path.GetExtension(fileName)))
+        //        {
+        //            item.Status = Constants.BG_JOB_STATUS_FAILED;
+        //            string tempPath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+        //            string filePath = string.Empty;
 
-                    try
-                    {
-                        filePath = await downloadFile(item.SharepointId, tempPath);
-                    }
-                    catch (Exception ex)
-                    {
-                        _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - DownloadFile()" + ex.ToString());
-                    }
-                    if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
-                    {
-                        spireDocServices.ReplaceHeaderFooterFromAnotherDoc(TemplatePath, filePath);
-                        try
-                        {
-                            await sharePointGraphServices.UploadFileVersion(item.SharepointId, filePath, properties);
-                            item.Status = Constants.BG_JOB_STATUS_COMPLETED;
-                        }
-                        catch (Exception ex)
-                        {
-                            _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - UploadFileVersion()" + ex.ToString());
-                        }
-                    }
+        //            try
+        //            {
+        //                filePath = await downloadFile(item.SharepointId, tempPath);
+        //            }
+        //            catch (Exception ex)
+        //            {
+        //                _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - DownloadFile()" + ex.ToString());
+        //            }
+        //            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+        //            {
+        //                spireDocServices.ReplaceHeaderFooterFromAnotherDoc(TemplatePath, filePath);
+        //                try
+        //                {
+        //                    await sharePointGraphServices.UploadFileVersion(item.SharepointId, filePath, properties);
+        //                    item.Status = Constants.BG_JOB_STATUS_COMPLETED;
+        //                }
+        //                catch (Exception ex)
+        //                {
+        //                    _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - UploadFileVersion()" + ex.ToString());
+        //                }
+        //            }
 
-                }
-            }
-            catch (Exception ex)
-            {
-                _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - " + ex.ToString());
-            }
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - " + ex.ToString());
+        //    }
 
-            return item;
-        }
+        //    return item;
+        //}
 
         private async Task<string> getSharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository)
         {
