@@ -720,7 +720,6 @@ namespace Avalia.Urdal.API.Controllers
 
             var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
-            var laksTenant = domain == "lakkspesialisten_no";
 
             var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id > 0);
             var reportLogoUrl = string.Empty;
@@ -773,7 +772,7 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Tittel";
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
-                    if (havingProjectModule && !laksTenant)
+                    if (havingProjectModule && systemConfigObj.HideProjBookedLinkInExprtsRpt != true)
                     {
                         columnIndex = columnIndex + 1;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Prosjekt";
@@ -796,7 +795,7 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Betalt med";
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
-                    if (!laksTenant)
+                    if (systemConfigObj.HideProjBookedLinkInExprtsRpt != true)
                     {
                         columnIndex = columnIndex + 1;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Booking";
@@ -814,7 +813,7 @@ namespace Avalia.Urdal.API.Controllers
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Title;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
 
-                        if (havingProjectModule && !laksTenant)
+                        if (havingProjectModule && systemConfigObj.HideProjBookedLinkInExprtsRpt != true)
                         {
                             columnIndex = columnIndex + 1;
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Project_Name;
@@ -846,7 +845,7 @@ namespace Avalia.Urdal.API.Controllers
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ExpensePaymentType_Name;// GetPaidWithValue(item.PaidWith);
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
 
-                        if (!laksTenant)
+                        if (systemConfigObj.HideProjBookedLinkInExprtsRpt != true)
                         {
                             columnIndex = columnIndex + 1;
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Booked;
@@ -865,13 +864,13 @@ namespace Avalia.Urdal.API.Controllers
                     // sum row 
                     row++;
 
-                    var sumCell = !laksTenant ? worksheet.Cells[$"A{row}:H{row}"] : worksheet.Cells[$"A{row}:F{row}"];
+                    var sumCell = systemConfigObj.HideProjBookedLinkInExprtsRpt != true ? worksheet.Cells[$"A{row}:H{row}"] : worksheet.Cells[$"A{row}:F{row}"];
                     Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                     sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
 
                     var sumRowColumn = havingProjectModule ? "F" : "E";
-                    if (laksTenant) sumRowColumn = "E";
+                    if (systemConfigObj.HideProjBookedLinkInExprtsRpt == true) sumRowColumn = "E";
 
                     worksheet.Cells[$"{sumRowColumn}{row}"].Value = groupedRecords.Sum(x => x.TotalPrice);
                     worksheet.Cells[$"{sumRowColumn}{row}"].Style.Numberformat.Format = "# ###.00";
