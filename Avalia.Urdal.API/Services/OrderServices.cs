@@ -4038,6 +4038,8 @@ namespace Avalia.Urdal.API.Services
                 if (destOrder == null)
                 {
                     newOrder = await _ordersRepository.Add(item);
+
+                    await AddHistory(newOrder, $"Copied from order {currentOrder.Number}");
                 }
                 else
                 {
