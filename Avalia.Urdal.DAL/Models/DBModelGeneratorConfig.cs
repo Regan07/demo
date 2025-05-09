@@ -7150,6 +7150,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderLineDescription { get; set; }
         public virtual string ShopifyDescription { get; set; }
         public virtual bool? IsActiveOnShopify { get; set; }
+        public virtual bool? IsNegativeStockNotAllowed { get; set; }
     }
 
     /// <summary>

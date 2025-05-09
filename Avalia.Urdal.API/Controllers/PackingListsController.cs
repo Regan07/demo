@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_packing/{order_id}")]
-        public async Task<PackingList> SavePacking(int order_id, [FromBody] List<PackingListSaveModel> models)
+        public async Task<PackingListResponse> SavePacking(int order_id, [FromBody] List<PackingListSaveModel> models)
         {
             return await _orderOverviewServices.SavePackingList(order_id, 0, models);
         }
