@@ -915,13 +915,14 @@ namespace Avalia.Urdal.DAL
             {
                await _con.OpenAsync();
 
-                string _query = string.Empty;
-                _query = @"select ordImage.*,usr.Name  from OrderImage(nolock) as ordImage
-                    inner join
-                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
+                string _query = @"select 
+		                        Img.*,
+		                        [User].Name 
+		                    from OrderImage as Img
+		                        left join [User] on [User].Id = Img.Created_By
+                            Where Order_Id = @Order_Id";
                 DynamicParameters parameters = new DynamicParameters();
 
-                _query = _query + " and Order_Id=@Order_Id ";
                 parameters.Add("@Order_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
@@ -937,7 +938,7 @@ namespace Avalia.Urdal.DAL
                 }
                 if (filter.Created_By > 0)
                 {
-                    _query = _query + " and Created_By=@Created_By ";
+                    _query = _query + " and Created_By = @Created_By ";
                     parameters.Add("@Created_By", filter.Created_By);
                 }
                 return await _con.QueryAsync<OrderImageModel>(_query, parameters, commandType: CommandType.Text);
@@ -950,13 +951,14 @@ namespace Avalia.Urdal.DAL
             {
                await _con.OpenAsync();
 
-                string _query = string.Empty;
-                _query = @"select ordImage.*,usr.Name  from EquipmentImage(nolock) as ordImage
-                    inner join
-                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
-                DynamicParameters parameters = new DynamicParameters();
+                string _query = @"select 
+		                        Img.*,
+		                        [User].Name 
+		                    from EquipmentImage as Img
+		                        left join [User] on [User].Id = Img.Created_By
+                            Where Equipment_Id = @Equipment_Id";
 
-                _query = _query + " and Equipment_Id=@Equipment_Id ";
+                DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@Equipment_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
@@ -985,13 +987,15 @@ namespace Avalia.Urdal.DAL
             {
                await _con.OpenAsync();
 
-                string _query = string.Empty;
-                _query = @"select ordImage.*,usr.Name  from OfferImage(nolock) as ordImage
-                    inner join
-                    [User](nolock) as usr on usr.Id = ordImage.Created_By ";
-                DynamicParameters parameters = new DynamicParameters();
+                string _query = @"select 
+		                        Img.*,
+		                        [User].Name 
+		                    from OfferImage as Img
+		                        left join [User] on [User].Id = Img.Created_By
+                            Where Offer_Id = @Offer_Id";
 
-                _query = _query + " and Offer_Id=@Offer_Id ";
+
+                DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@Offer_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
@@ -1001,13 +1005,14 @@ namespace Avalia.Urdal.DAL
                 }
                 if (!string.IsNullOrEmpty(filter.FromDate) && !string.IsNullOrEmpty(filter.ToDate))
                 {
-                    _query = _query + " and Created_On  between @FromDate AND @ToDate ";
+                    _query = _query + " and Created_On between @FromDate AND @ToDate ";
                     parameters.Add("@FromDate", filter.FromDate);
                     parameters.Add("@ToDate", filter.ToDate);
                 }
+
                 if (filter.Created_By > 0)
                 {
-                    _query = _query + " and Created_By=@Created_By ";
+                    _query = _query + " and Created_By = @Created_By ";
                     parameters.Add("@Created_By", filter.Created_By);
                 }
                 return await _con.QueryAsync<OfferImageModel>(_query, parameters, commandType: CommandType.Text);
