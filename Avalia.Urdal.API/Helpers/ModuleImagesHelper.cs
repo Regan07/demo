@@ -33,6 +33,57 @@ namespace Avalia.Urdal.API.Helpers
             return path;
         }
 
+        public static void CompressImageByHeight(string sourceFilePath, int maxHeight = 0, long compressionQuality = 75L)
+        {
+            string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
+            System.IO.File.Copy(sourceFilePath, srcImgFromTemp, true);
+            byte[] bytes = System.IO.File.ReadAllBytes(sourceFilePath);
+            var encoder = GetEncoderInfoFromExtension(Path.GetExtension(sourceFilePath));
+
+            if (encoder != null)
+            {
+                using (MemoryStream ms = new MemoryStream(bytes))
+                {
+                    var scaleImage = Image.FromStream(ms);
+
+                    int newWidth = (int)scaleImage.Width;
+                    int newHeight = (int)scaleImage.Height;
+
+                    /*if (newHeight > 1000)
+                    {
+                        maxHeight = 1000;
+                    }*/
+
+                    if (maxHeight > 0)
+                    {
+
+                        double aspectRatio = (double)scaleImage.Width / scaleImage.Height;
+                        newWidth = (int)(maxHeight * aspectRatio);
+                        newHeight = maxHeight;
+                    }
+
+                    using (Bitmap resizedImage = new Bitmap(newWidth, newHeight))
+                    {
+                        using (Graphics graphics = Graphics.FromImage(resizedImage))
+                        {
+                            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                            graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            graphics.DrawImage(scaleImage, 0, 0, newWidth, newHeight);
+
+
+                            // Create an EncoderParameters object to specify the quality
+                            EncoderParameters myEncoderParameters = new EncoderParameters(1);
+                            EncoderParameter myEncoderParameter = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressionQuality);
+                            myEncoderParameters.Param[0] = myEncoderParameter;
+
+                            // Save the compressed image to the output path
+                            resizedImage.Save(sourceFilePath, encoder, myEncoderParameters);
+                        }
+                    }
+                }
+            }
+        }
+
         public static void CompressImage(string sourceFilePath, int maxFileSize = 1737598) // 2 MB
         {
             try
