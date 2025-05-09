@@ -239,7 +239,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     // sharepoint
                     IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                    IDBRepository<CommonSetting> commonSettingRepository = new DBRepository<CommonSetting>(configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
                     var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    var commonSettingObj = await commonSettingRepository.GetSingle(x => x.Id != 0);
 
                     if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.AccessToken) && !string.IsNullOrEmpty(result.SharePoint_Id))
                     {

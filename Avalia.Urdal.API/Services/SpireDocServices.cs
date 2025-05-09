@@ -39,6 +39,131 @@ namespace Avalia.Urdal.API.Services
             _hostingEnvironment = hostingEnvironment;
         }
 
+        public bool ReplaceHeaderFooterFromAnotherDoc(string sourcePath, string targetPath, bool replaceHeader = true, bool replaceFooter = true)
+        {
+            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+            // Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+
+            Document sourceDocument = new Document(sourcePath);
+            Section sourceSection = sourceDocument.Sections[0];
+
+            Document targetDocument = new Document(targetPath);
+            Section targetSection = targetDocument.Sections[0];
+
+            targetSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter = false;
+            targetSection.PageSetup.DifferentFirstPageHeaderFooter = false;
+
+            if (replaceHeader)
+            {
+                // Removes all child objects in odd Headers.
+                targetSection.HeadersFooters.Header.ChildObjects.Clear();
+
+                HeaderFooter sourceDefaultHeader = sourceSection.HeadersFooters.Header;
+                HeaderFooter sourceFirstPageHeader = sourceSection.HeadersFooters.FirstPageHeader;
+                HeaderFooter sourceOddHeader = sourceSection.HeadersFooters.OddHeader;
+                HeaderFooter sourceEvenHeader = sourceSection.HeadersFooters.EvenHeader;
+
+                HeaderFooter targetFirstPageHeader = targetSection.HeadersFooters.FirstPageHeader;
+                HeaderFooter targetOddHeader = targetSection.HeadersFooters.OddHeader;
+                HeaderFooter targetEvenHeader = targetSection.HeadersFooters.EvenHeader;
+
+                if (sourceSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter)
+                {
+                    // Specify that the current section has a different header/footer for the odd & even pages.
+                    targetSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter = true;
+
+                    foreach (DocumentObject obj in sourceOddHeader.ChildObjects)
+                    {
+                        targetOddHeader.ChildObjects.Add(obj.Clone());
+                    }
+
+                    foreach (DocumentObject obj in sourceEvenHeader.ChildObjects)
+                    {
+                        targetEvenHeader.ChildObjects.Add(obj.Clone());
+                    }
+
+                }
+                else
+                {
+                    foreach (Section section in targetDocument.Sections)
+                    {
+                        foreach (DocumentObject obj in sourceDefaultHeader.ChildObjects)
+                        {
+                            section.HeadersFooters.Header.ChildObjects.Add(obj.Clone());
+                        }
+                    }
+                }
+
+                if (sourceSection.PageSetup.DifferentFirstPageHeaderFooter)
+                {
+                    // Specify that the current section has a different header/footer for the first page.
+                    targetSection.PageSetup.DifferentFirstPageHeaderFooter = true;
+
+                    foreach (DocumentObject obj in sourceFirstPageHeader.ChildObjects)
+                    {
+                        targetFirstPageHeader.ChildObjects.Add(obj.Clone());
+                    }
+                }
+            }
+
+            if (replaceFooter)
+            {
+
+                targetSection.HeadersFooters.Footer.ChildObjects.Clear();
+
+                HeaderFooter sourceDefaultFooter = sourceSection.HeadersFooters.Footer;
+                HeaderFooter sourceFirstPageFooter = sourceSection.HeadersFooters.FirstPageFooter;
+                HeaderFooter sourceOddFooter = sourceSection.HeadersFooters.OddFooter;
+                HeaderFooter sourceEvenFooter = sourceSection.HeadersFooters.EvenFooter;
+
+                HeaderFooter targetFirstPageFooter = targetSection.HeadersFooters.FirstPageFooter;
+                HeaderFooter targetOddFooter = targetSection.HeadersFooters.OddFooter;
+                HeaderFooter targetEvenFooter = targetSection.HeadersFooters.Footer;
+
+                if (sourceSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter)
+                {
+                    // Specify that the current section has a different header/footer for the odd & even pages.
+                    targetSection.PageSetup.DifferentOddAndEvenPagesHeaderFooter = true;
+
+                    foreach (DocumentObject obj in sourceOddFooter.ChildObjects)
+                    {
+                        targetOddFooter.ChildObjects.Add(obj.Clone());
+                    }
+
+                    foreach (DocumentObject obj in sourceEvenFooter.ChildObjects)
+                    {
+                        targetEvenFooter.ChildObjects.Add(obj.Clone());
+                    }
+
+                }
+                else
+                {
+                    foreach (Section section in targetDocument.Sections)
+                    {
+                        foreach (DocumentObject obj in sourceDefaultFooter.ChildObjects)
+                        {
+                            section.HeadersFooters.Footer.ChildObjects.Add(obj.Clone());
+                        }
+                    }
+                }
+
+                if (sourceSection.PageSetup.DifferentFirstPageHeaderFooter)
+                {
+                    // Specify that the current section has a different header/footer for the first page.
+                    targetSection.PageSetup.DifferentFirstPageHeaderFooter = true;
+
+                    foreach (DocumentObject obj in sourceFirstPageFooter.ChildObjects)
+                    {
+                        targetFirstPageFooter.ChildObjects.Add(obj.Clone());
+                    }
+                }
+            }
+
+            targetDocument.SaveToFile(targetPath, Spire.Doc.FileFormat.Docx2013);
+
+            return true;
+        }
+
         public List<string> ExtractPlaceHolders(string docPath)
         {
             var extension = Path.GetExtension(docPath).ToLower();
