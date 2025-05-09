@@ -40,5 +40,8 @@
 {"title":"Order type","name":"Ordertype"},
 {"title":"Overviews","name":"overviewItems"},
 {"title":"ServiceReportWithChecklistDownloadLink","name":"ServiceReportWithChecklistDownloadLink"},
-{"title":"Faktura nummer","name":"Invoice_Number"}
+{"title":"Faktura nummer","name":"Invoice_Number"},
+{"title":"Building address","name":"building_address"},
+{"title":"Building city","name":"building_city"},
+{"title":"Building zip","name":"building_zip"}
 ]
