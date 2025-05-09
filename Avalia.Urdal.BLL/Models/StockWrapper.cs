@@ -243,4 +243,17 @@ namespace Avalia.Urdal.BLL.Models
         public decimal Qty { get; set; }
         public int SupplierId { get; set; }
     }
+
+    public class NonNegativeProductInfo
+    {
+        public int OrderOverviewId { get; set; }
+        public int OrderOverviewIndex { get; set; }
+        public int ProductId { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductDescription { get; set; }
+        public decimal? Qty { get; set; }
+        public decimal? OnStock { get; set; }
+        public string Warehouse { get; set; }
+        public string Location { get; set; }
+    }
 }
