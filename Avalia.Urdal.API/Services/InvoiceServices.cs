@@ -586,16 +586,21 @@ namespace Avalia.Urdal.API.Services
                         if (string.IsNullOrEmpty(customerData.PostCode)) customerDetailfields.Add(t_custZip);
                     }
 
-                    string customerEmail = !string.IsNullOrEmpty(customerData.Invoice_Email) ? customerData.Invoice_Email.Trim() : null;
+                    string customerEmail = customerData.Invoice_Email;
                     if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
                     {
-                        customerEmail = !string.IsNullOrEmpty(customerData.Email) ? customerData.Email.Trim() : null;
+                        customerEmail = customerData.Email;
                     }
                     if (string.IsNullOrEmpty(customerEmail)) customerDetailfields.Add(t_custEmail);
+                    else
+                    {
+                        var validEmail = CommonHelper.IsValidEmail(customerEmail);
+                        if (!validEmail) customerDetailfields.Add(t_custEmail);
+                    }
 
                     if (customerDetailfields.Count() > 0)
                     {
-                        t_errCustomerDetails = t_errCustomerDetails.Replace("{customer_name}", customerData.Name );
+                        t_errCustomerDetails = t_errCustomerDetails.Replace("{customer_name}", customerData.Name);
                         t_errCustomerDetails = t_errCustomerDetails.Replace("{fields}", string.Join(", ", customerDetailfields));
                         result.Add(t_errCustomerDetails);
                     }
