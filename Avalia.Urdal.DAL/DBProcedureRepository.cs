@@ -1995,5 +1995,67 @@ AND OutlookEventReference.RecordId = (SELECT TOP(1) Appointment.Id from Appointm
         }
 
         #endregion
+
+        #region ShopifyVariants
+        public async Task<List<ShopifyVariantModelWithSourceData>> GetShopifyVariantsForProduct(int productId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"SELECT [ShopifyProductVariant].[Id]
+                              ,[SourceProductId]
+	                          ,SourceProduct.ShopifyId as SourceProductShopifyId
+                              ,[VariantLabel]
+                              ,[ProductId]
+	                          ,VariantProduct.SalesPrice as VariantSalesPrice
+                              ,VariantProduct.ShopifyId as VariantProductShopifyId
+                              ,[VariantId]
+                              ,[ShopifyProductVariant].[CreatedOn]
+                              ,[ShopifyProductVariant].[CreatedBy]
+                              ,[ShopifyProductVariant].[UpdatedOn]
+                              ,[ShopifyProductVariant].[UpdatedBy]
+                          FROM [Urdal].[dbo].[ShopifyProductVariant]
+                          LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
+                          LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
+                          WHERE [ShopifyProductVariant].ProductId = @productId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@productId", productId);
+                var result = await _con.QueryAsync<ShopifyVariantModelWithSourceData>(_query, parameters, commandType: CommandType.Text);
+                return result.ToList();
+            }
+        }
+
+        public async Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                await _con.OpenAsync();
+
+                string _query = string.Empty;
+                _query = @"SELECT TOP(1) [ShopifyProductVariant].[Id]
+                              ,[SourceProductId]
+	                          ,SourceProduct.ShopifyId as SourceProductShopifyId
+                              ,[VariantLabel]
+                              ,[ProductId]
+	                          ,VariantProduct.SalesPrice as VariantSalesPrice
+                              ,VariantProduct.ShopifyId as VariantProductShopifyId
+                              ,[VariantId]
+                              ,[ShopifyProductVariant].[CreatedOn]
+                              ,[ShopifyProductVariant].[CreatedBy]
+                              ,[ShopifyProductVariant].[UpdatedOn]
+                              ,[ShopifyProductVariant].[UpdatedBy]
+                          FROM [Urdal].[dbo].[ShopifyProductVariant]
+                          LEFT JOIN [Product] SourceProduct ON SourceProduct.Id = [ShopifyProductVariant].[SourceProductId]
+                          LEFT JOIN [Product] VariantProduct ON VariantProduct.Id = [ShopifyProductVariant].[ProductId]
+                          WHERE [ShopifyProductVariant].VariantId = @variantId";
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@variantId", variantId);
+                var result = await _con.QueryAsync<ShopifyVariantModelWithSourceData>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+        #endregion
     }
 }

@@ -3,14 +3,18 @@ using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json.Linq;
 using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.DAL.DBBackgroundActions
 {
@@ -36,9 +40,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             await DoEquipmentDatesUpdate(dbName, connectionStringId, obj);
 
             //product pagination handling
-            //DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
-
-            DoProductStockHistoryHandling(dbName, connectionStringId, obj, dbOperationType);
+            DoProductPaginationView(dbName, connectionStringId, obj, dbOperationType);
 
             //equipment pagination handling
             DoEquipmentPaginationView(dbName, connectionStringId, obj, dbOperationType);
@@ -46,7 +48,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
 
         public void DoDBAuditLogs<T>(string dbName, string connectionStringId, int userId, T oldObject, T newObject)
         {
-            if(oldObject != null && newObject != null)
+            if (oldObject != null && newObject != null)
             {
                 int recordId = GetIntPropertyValue(oldObject, "Id");
                 if (recordId > 0)
@@ -69,7 +71,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                         {
                             int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
                             int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
-                            DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.ReceivedDate));
+                            DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
                             if (historyId != 0 && productId != 0)
                             {
                                 Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
@@ -122,6 +124,17 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
                             {
                                 Hangfire.BackgroundJob.Enqueue(() => orderDBActionsServices.UpdateProjectStatusWhenOrderStatusIsUpdated(dbName, connectionStringId, orderId));//update project status!
                             }
+                        }
+                    }
+                    break;
+                case nameof(ProductStockHistory):
+                    {
+                        int historyId = GetIntPropertyValue(obj, nameof(ProductStockHistory.Id));
+                        int productId = GetIntPropertyValue(obj, nameof(ProductStockHistory.ProductId));
+                        DateTime dateVal = GetDateTimePropertyValue(obj, nameof(ProductStockHistory.Date));
+                        if (historyId != 0 && productId != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => stockDBActionsServices.AddStockTransaction(dbName, connectionStringId, productId, dateVal));
                         }
                     }
                     break;
@@ -200,6 +213,29 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
+        private void DoProductPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
+        {
+            ProductDBActionsServices productDBActionsServices = new ProductDBActionsServices(_configuration, _connectionStringProvider);
+            switch (typeof(T).Name)
+            {
+                case nameof(Product):
+                case nameof(ProductSupplier):
+                case nameof(Customer):
+                case nameof(SalesAccount):
+                case nameof(CostAccount):
+                case nameof(ProductGroup):
+                    {
+                        int record = GetIntPropertyValue(obj, nameof(DAL.Models.Product.Id));
+                        if (record != 0)
+                        {
+                            Hangfire.BackgroundJob.Enqueue(() => productDBActionsServices.ProductPaginate_InsertChangeLogAndTriggerUpdateProcedure(record, typeof(T).Name, dbOperationType, connectionStringId, dbName));
+                        }
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
         private void DoEquipmentPaginationView<T>(string dbName, string connectionStringId, T obj, char dbOperationType)
         {
             EquipmentDBActionsServices equipmentDBActionsServices = new EquipmentDBActionsServices(_configuration, _connectionStringProvider);

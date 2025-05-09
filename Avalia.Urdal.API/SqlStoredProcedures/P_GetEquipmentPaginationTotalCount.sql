@@ -253,7 +253,6 @@ BEGIN
 		Status_Name,
         FollowUp,
         Customer_District_Address
-
         FROM EquipmentRecords
     )
 	SELECT count(*) FROM 

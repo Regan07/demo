@@ -11,5 +11,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         string ConvertFileToPdf(string filePath, string pdfPath);
         bool ReplaceHeaderFooterFromAnotherDoc(string sourcePath, string targetPath, bool replaceHeader = true, bool replaceFooter = true);
         bool UpdateDocumentWithValues(string filePath, Dictionary<string, object> properties, List<SharePointField> sharePointFields);
+        string ConvertPdfToPdf_A(string filePath);
     }
 }

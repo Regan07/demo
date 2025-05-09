@@ -17,4 +17,10 @@ namespace Avalia.Urdal.BLL.Models
         public string CustomerName { get; set; }
         public string CustomerLang { get; set; }
     }
+
+    public class CertificateProductViewModel : CertificateProduct
+    {
+        public string Product_Number { get; set; }
+        public string Product_Name { get; set; }
+    }
 }

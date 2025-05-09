@@ -1814,11 +1814,20 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'hls', N'HLS', N'HLS', N'HLS', N'HLS')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'hermeticallySealed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'hermeticallySealed', N'Hermetically sealed', N'Hermetisk lukket', N'Hermetically sealed', N'Hermetically sealed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'facilityOverview')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'facilityOverview', N'Facility overview', N'Anleggsoversikt', N'Facility overview', N'Facility overview')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'recalculatePrice')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'recalculatePrice', N'Recalculate fixed price', N'Beregn fastpris', N'Recalculate fixed price', N'Recalculate fixed price')
 END;
-
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'recalculatePriceTip')
 BEGIN

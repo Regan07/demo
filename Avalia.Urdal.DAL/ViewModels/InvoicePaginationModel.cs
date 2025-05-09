@@ -51,7 +51,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class InvoiceReportModelPerInvoiceRow : InvoiceReportPaginationModel
     {
         public string Product_Number { get; set; }
-        public string Product_Name { get; set;}
+        public string Product_Name { get; set; }
         public decimal? Product_Qty { get; set; }
         public decimal? Product_Sum_Ex_Vat { get; set; }
         public decimal? Product_Sum_Inc_Vat { get; set; }

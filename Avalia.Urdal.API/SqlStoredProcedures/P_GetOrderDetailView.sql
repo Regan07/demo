@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderDetailView]
+CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderDetailView]
 	-- Add the parameters for the stored procedure here
 	@id int
 AS
@@ -49,6 +49,8 @@ BEGIN
 		OrderStatusList.Name as StatusName,
 		OrderStatusList.Color as StatusColor,
 		OrderStatusList.IsClosed as Status_IsClosed,
+		OrderStatusList.IsLocked as Status_IsLocked,
+		OrderStatusList.RestrictEditing as Status_RestrictEditing,
 		OrderStatusList.RestrictInvoiceCreation as Status_RestrictInvoiceCreation,
 
 		OrderStandard.Name as StandardName,

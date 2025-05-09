@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿using System.Text.Json;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
@@ -7,7 +8,6 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
-using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -21,13 +21,8 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Xml;
-using ProcessDrive.Libs.PDOData.Models;
-using Microsoft.IdentityModel.Tokens;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
-using PdfSharp.Charting;
-using System.Text.Json;
-using System.Collections;
 using OfficeOpenXml.Drawing;
 using AutoMapper;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
@@ -150,10 +145,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DrainFill> drainFillRepository,
             IDBRepository<WarehouseOrderItem> warehouseOrderItemRepository,
             IDBRepository<Department> departmentRepository,
-            IDBRepository<CodeGeneratedMaterial> codeGeneratedRepository,
-            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
+            IDBRepository<CodeGeneratedMaterial> codeGeneratedRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             ILoggerManager logger,
             IAuthServices authServices,
             IMapper mapper,
@@ -351,9 +346,27 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null && orderObj.CustomerId != 0)
                 {
                     var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    int customerSaleTypeId = 0;
                     if (customerObj != null && customerObj.SaleTypeId != null)
                     {
-                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                        customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                    }
+
+                    if (orderObj.InvoiceTo != 0)
+                    {
+                        if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                        {
+                            var invoiceCustomerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
+                            if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                            {
+                                customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                            }
+                        }
+                    }
+
+                    if (customerSaleTypeId != 0)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
                     }
 
                     // update customer state!
@@ -747,7 +760,6 @@ namespace Avalia.Urdal.API.Services
                 }
             }
         }
-
         public void GetAllChildrenForParent(List<OrderOverview> orderOverviews, OrderOverview parentRow, List<OrderOverview> childRecords)
         {
             var directChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentRow.Id) || (x.MainPackageId != null && x.MainPackageId == parentRow.Id));
@@ -1544,9 +1556,27 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null && orderObj.CustomerId != 0)
                 {
                     var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    int customerSaleTypeId = 0;
                     if (customerObj != null && customerObj.SaleTypeId != null)
                     {
-                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                        customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                    }
+
+                    if (orderObj.InvoiceTo != 0)
+                    {
+                        if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                        {
+                            var invoiceCustomerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
+                            if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                            {
+                                customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                            }
+                        }
+                    }
+
+                    if (customerSaleTypeId != 0)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
                     }
                 }
 
@@ -1773,7 +1803,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private async Task addOrUpdateAdditionalRateTaxProductRow(OrderOverview parentOrderOverview, Order orderObj, List<int> taxRateProductIds, CustomerSaleType customerSaleTypeObj, decimal? exchangeRate,
-            IEnumerable<OrderHourPricing> fixedSalePriceItems)
+           IEnumerable<OrderHourPricing> fixedSalePriceItems)
         {
             if(taxRateProductIds != null && taxRateProductIds.Any())
             {
@@ -1876,27 +1906,8 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.CostEarning_Percentage = 0;
                         orderOverview.Discount = 0;
                     }
-                    ////if it is not a rate then set discount #8869
-                    //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
-                    //{
-                    //    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
-                    //    if (customerObj.Supply_Discount_Rate != null)
-                    //    {
-                    //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
-                    //    }
-                    //    else
-                    //    {
-                    //        orderOverview.Discount = 0;
-                    //    }
-                    //}
-                    //else
-                    //{
-                    //    orderOverview.Discount = 0;
-                    //}
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
 
-                    //calculate the cost earning if it is missing
-                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
+                    
 
                     //when fixed price is set, set no earning marging and discount
                     orderOverview.CostEarning_Percentage = 0;
@@ -1912,6 +1923,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview = await getSalePriceFromNetPriceUnderCustomer(orderObj, orderOverview, taxProductObj);
                     }
+
+                    //calculate the cost earning if it is missing
+                    orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                     ////if it is not a rate then set discount #8869
                     //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
@@ -1962,7 +1976,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
             }
-            
+
         }
 
         public async Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building, bool setCostAsZero = false)
@@ -2225,9 +2239,28 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null && orderObj.CustomerId != 0)
                 {
                     var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+
+                    int customerSaleTypeId = 0;
                     if (customerObj != null && customerObj.SaleTypeId != null)
                     {
-                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                        customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                    }
+
+                    if (orderObj.InvoiceTo != 0)
+                    {
+                        if (orderObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                        {
+                            var invoiceCustomerObj = await _customersRepository.GetById(orderObj.InvoiceTo);
+                            if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                            {
+                                customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                            }
+                        }
+
+                    }
+                    if (customerSaleTypeId != 0)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
 
                         if (customerSaleTypeObj != null)
                         {
@@ -2765,19 +2798,19 @@ namespace Avalia.Urdal.API.Services
             // Currency logic should work only when we add Product
             if ((orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0) && (orderOverview.Id == 0 || previousCurrencyExchangeRate != 0) && activeCurrencyExchangeRate != 0)
             {
-                // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
-                if (previousCurrencyExchangeRate != 0)
-                {
-                    costPrice *= previousCurrencyExchangeRate;
-                    salePrice *= previousCurrencyExchangeRate;
-                }
-                costPrice /= activeCurrencyExchangeRate;
-                salePrice /= activeCurrencyExchangeRate;
+                    // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
+                    if (previousCurrencyExchangeRate != 0)
+                    {
+                        costPrice *= previousCurrencyExchangeRate;
+                        salePrice *= previousCurrencyExchangeRate;
+                    }
+                    costPrice /= activeCurrencyExchangeRate;
+                    salePrice /= activeCurrencyExchangeRate;
 
-                costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
-                salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
-                orderOverview.Net_Price = costPrice;
-                orderOverview.Base_Price = salePrice;
+                    costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
+                    salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
+                    orderOverview.Net_Price = costPrice;
+                    orderOverview.Base_Price = salePrice;
             }
 
             orderOverview.Cost = orderOverview.Qty * costPrice;
@@ -3340,9 +3373,27 @@ namespace Avalia.Urdal.API.Services
                     if (order != null && order.CustomerId != 0)
                     {
                         var customerObj = await _customersRepository.GetById(order.CustomerId);
+                        int customerSaleTypeId = 0;
                         if (customerObj != null && customerObj.SaleTypeId != null)
                         {
-                            customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                            customerSaleTypeId = customerObj.SaleTypeId ?? 0;
+                        }
+
+                        if (order.InvoiceTo != 0)
+                        {
+                            if (order.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                            {
+                                var invoiceCustomerObj = await _customersRepository.GetById(order.InvoiceTo);
+                                if (invoiceCustomerObj != null && invoiceCustomerObj.SaleTypeId != null)
+                                {
+                                    customerSaleTypeId = invoiceCustomerObj.SaleTypeId ?? 0;
+                                }
+                            }
+                        }
+
+                        if (customerSaleTypeId != 0)
+                        {
+                            customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerSaleTypeId);
                         }
                     }
 
@@ -3898,6 +3949,8 @@ namespace Avalia.Urdal.API.Services
                                                    && (x.Is_Rate == null || !(bool)x.Is_Rate)
                                                    && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                    || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON
                                                    || x.Entry_Type == 0)
                                                    && (x.Created_On != null && x.Created_On.Value <= createdDate));
 
@@ -4884,6 +4937,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var orderMaterials = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == materialObj.Order_Id);
                 GetAllChildrenForParent(orderMaterials.ToList(), materialObj, childRecords);
+
                 string contentComments = string.Empty;
                 var contents = childRecords.Take(count).ToList();
                 if (contents.Any())
@@ -4897,12 +4951,15 @@ namespace Avalia.Urdal.API.Services
                         {
                             unitName = unitObj.Name;
                         }
+
                         contentComments += $"{CommonHelper.FormatNumberToNorwegianFormat(item.Qty ?? 0)} {unitObj?.Name} {item.Description}";
+
                         if (i < contents.Count - 1)
                         {
                             contentComments += "\n";
                         }
                     }
+
                     materialObj.Comments += string.IsNullOrEmpty(materialObj.Comments) ? contentComments : $"\n{contentComments}";
                     await _orderOverviewRepository.Update(materialObj);
                     return true;
@@ -5087,7 +5144,7 @@ namespace Avalia.Urdal.API.Services
                 int? packageId = orderOverview.PackageId != null && orderOverview.PackageId != 0 ? orderOverview.PackageId : 0;
                 int? mainPackageId = orderOverview.MainPackageId != null && orderOverview.MainPackageId != 0 ? orderOverview.MainPackageId : 0;
 
-                int contentId = packageId != 0 ? packageId ?? 0 : mainPackageId ?? 0;
+                int contentId = packageId != 0 ? packageId ?? 0: mainPackageId ?? 0;
                 if (contentId > 0)
                 {
                     var parentModel = orderOverviews.Find(x => x.Id == contentId);
@@ -5102,7 +5159,7 @@ namespace Avalia.Urdal.API.Services
                             var currentPackageChildren = orderOverviews.Where(x => (x.PackageId != null && x.PackageId == parentModel.Id) || (x.MainPackageId != null && x.MainPackageId == parentModel.Id)).ToList();
 
                             orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, exchangeRate); // update current children!
-
+                        
                             orderOverview.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(orderOverview);
 
                             if (currentPackageChildren != null && currentPackageChildren.Any())
@@ -5159,7 +5216,7 @@ namespace Avalia.Urdal.API.Services
 
                 // Update the calculation on the direct nested packages and its contents!
                 await calculateForNestedPackages(orderObj, orderOverview, exchangeRate);
-
+                
                 // to update the price details from current to upwards!
                 await UpdateCalculationOnRelatedParentData(orderObj, orderOverview);
             }
@@ -5940,55 +5997,55 @@ namespace Avalia.Urdal.API.Services
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number;
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Description;
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.To_Invoice ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Net_Price ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Base_Price ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Discount ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Sum_Ex_Vat ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Vat ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Price ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round((item.DG ?? 0), 2, MidpointRounding.AwayFromZero);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = (item.Invoice_Id != null && item.Invoice_Id > 0);
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Invoiced;
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Is_Excluded;
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Comments;
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CreatedByName;
-
+                    
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Created_On != null ? item.Created_On.Value.ToString("dd.MM.yyyy") : string.Empty;
 
@@ -6056,8 +6113,7 @@ namespace Avalia.Urdal.API.Services
                         type = "Tillegg"; // Addon
                     }
                 }
-            }
-            else
+            } else
             {
                 if (item.PackageId != null && item.PackageId > 0)
                 {

@@ -104,6 +104,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISmsServices, SmsServices>();
             services.AddScoped<IOutlookServices, OutlookServices>();
             services.AddScoped<IDnbCurrencyServices, DnbCurrencyServices>();
+            services.AddScoped<INorgesBankCurrencyServices, NorgesBankCurrencyServices>();
 
             services.AddScoped<IUniMicroServices, UniMicroServices>();
             services.AddScoped<IFikenServices, FikenServices>();
@@ -118,6 +119,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //document management related
             services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
             services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
+
+            services.AddScoped<IMailServices, MailServices>();
+            services.AddScoped<IMailGraphServices, MailGraphServices>();
+
             services.AddScoped<IAzureStorageServices, AzureStorageServices>();
             services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IModuleFolderServices, ModuleFolderServices>();
@@ -190,6 +195,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IServiceContractServices, ServiceContractServices>();
 
             services.AddScoped<IDigiQuipServices, DigiQuipServices>();
+            services.AddScoped<IHubspotServices, HubspotServices>();
             services.AddScoped<IModuleServices, ModuleServices>();
 
             //Hangfire services

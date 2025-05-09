@@ -34,11 +34,13 @@ namespace Avalia.Urdal.API.Controllers
     public class EquipmentsController : ControllerBase
     {
         private readonly IDBRepository<Equipment> _dBRepository;
+        private readonly IConnectionStringProvider _connectionStringProvider;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+
         private readonly IDBRepository<EquipmentHistory> _equipmentHistoriesRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
-        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         
@@ -63,13 +65,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IBookingServices _bookingServices;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
+            IConnectionStringProvider connectionStringProvider,
             IAuthServices authServices,
             IMapper mapper,
+            IDBProcedureRepository dBProcedureRepository,
+
             IDBRepository<EquipmentHistory> equipmentHistoriesRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
-            IDBProcedureRepository dBProcedureRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             IDBRepository<EquipmentModel> equipmentModelRepository,
+            
             IDBRepository<Order> orderRepository,
             IDBRepository<User> userRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
@@ -79,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productRepository,
             IDBRepository<EquipmentProduct> equipmentProductRepository,
+            
             IDBRepository<Offer> offerRepository,
             IDBRepository<OfferEquipment> offerEquipmentsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository,
@@ -90,6 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             IBookingServices bookingServices)
         {
             _authServices = authServices;
+            _connectionStringProvider = connectionStringProvider;
             _dBRepository = dBRepository;
             _mapper = mapper;
             _equipmentHistoriesRepository = equipmentHistoriesRepository;
@@ -247,7 +254,9 @@ namespace Avalia.Urdal.API.Controllers
                     ongoingOrder.Type_Id = defaultOrderType.Id;
                 }
 
-                ongoingOrder = await orderServices.CreateOrder(ongoingOrder, equipmentObj.Id, 0, null, false);
+                var orderSaveModel = JsonConvert.DeserializeObject<CreateOrderModel>(JsonConvert.SerializeObject(ongoingOrder));
+
+                ongoingOrder = await orderServices.CreateOrder(orderSaveModel, equipmentObj.Id, 0, null, false);
                 
                 var equipmentSosLog = new EquipmentSosLog()
                 {
@@ -269,7 +278,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_total_eq_count_by_customer/{customer_id}")]
         public async Task<int> GetCountByCustomer(int customer_id)
         {
-            return await _dBRepository.GetTotalCount(x => x.Customer_Id != null && x.Customer_Id == customer_id);
+            return await _dBRepository.GetTotalCount(x => x.IsActive == true && x.Customer_Id != null && x.Customer_Id == customer_id);
         }
 
         [HttpGet]
@@ -372,7 +381,7 @@ namespace Avalia.Urdal.API.Controllers
                 model.InspectionDetails = await _inspectionServices.ReadEquipmentInspectionDetails(obj.Id);
 
                 var defaultInspectionType = await inspectionControlTypeRepository.GetSingle(x => x.IsDefault == true);
-                model.DefaultControlTypeId = defaultInspectionType != null ? defaultInspectionType.Id : 0; 
+                model.DefaultControlTypeId = defaultInspectionType != null ? defaultInspectionType.Id : 0;
 
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
@@ -693,7 +702,7 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = await getpaginateParameters(paginationRequest);
 
             PaginationResponse<EquipmentPaginationModel> equipmentPaginateResponse = new PaginationResponse<EquipmentPaginationModel>();
-            equipmentPaginateResponse.items = await dBProcedureRepository.PaginateEquipments(parameters);
+            equipmentPaginateResponse.items = await _dBProcedureRepository.PaginateEquipments(parameters);
 
             PaginationResponse<EquipmentViewWithChecklists> paginationResponse = new PaginationResponse<EquipmentViewWithChecklists>();
             List<EquipmentViewWithChecklists> listOfEquipmentViewWithChecklists = new List<EquipmentViewWithChecklists>();
@@ -783,6 +792,7 @@ namespace Avalia.Urdal.API.Controllers
             paginationResponse.total = 0; //equipmentPaginateResponse.items != null && equipmentPaginateResponse.items.Any() ? equipmentPaginateResponse.items.FirstOrDefault().Total : 
             return paginationResponse;
         }
+
 
         [HttpPost]
         [Route("get_equipments_by_barcode")]
@@ -2022,8 +2032,6 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@status", paginationRequest.Status ?? -1);
             parameters.Add("@number", string.IsNullOrEmpty(paginationRequest.Number) ? string.Empty : paginationRequest.Number);
-
-
 
             // InspectionStatuses filter
             var InspectionStatuses = string.Empty;

@@ -3014,16 +3014,25 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'autoSetWhenDueDateIsPassed', N'Auto set when due date is in past', N'Auto set when due date is in past', N'Auto set when due date is in past', N'Auto set when due date is in past')
 END;
 
---
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'createOneOrderPerCustomer')
+-----------
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'unInvoicedRowExistsWarningMsg')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'createOneOrderPerCustomer', N'Create one order per customer', N'Opprett 1 ordre per kunde', N'Create one order per customer', N'Create one order per customer')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'unInvoicedRowExistsWarningMsg', N'Uninvoiced amounts!', N'Ufakturerte beløp!', N'Uninvoiced amounts!', N'Uninvoiced amounts!')
 END;
 
+--
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'createOneOrderPerCustomerInfo')
+-----------
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'duedate')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'createOneOrderPerCustomerInfo', N'If checked, then multiple equipment will be related to one order for each customer. If unchecked then system will create one order for each equipment', N'Kryss av for å opprette en ordre per kunde og relatere flere utstyr til samme ordre. Fjern avkrysning for å oprette en ordre per utstyr.', N'If checked, then multiple equipment will be related to one order for each customer. If unchecked then system will create one order for each equipment', N'If checked, then multiple equipment will be related to one order for each customer. If unchecked then system will create one order for each equipment')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'duedate', N'Due date', N'Due date', N'Due date', N'Due date')
+END;
+---
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'fgas' AND [Key] = 'contactPerson')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'fgas', N'contactPerson', N'Contact person', N'Kontaktperson', N'Contact person', N'Contact person')
 END;
 
 
@@ -3050,12 +3059,12 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'repairedApprovedWithRemarksAbbr')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'repairedApprovedWithRemarksAbbr', N'RAwR', N'GmU', N'RAwR', N'RAwR')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'repairedApprovedWithRemarksAbbr', N'RAwR', N'RAwR', N'RAwR', N'RAwR')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'overdueAbbr')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'overdueAbbr', N'O', N'P', N'O', N'O')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'overdueAbbr', N'O', N'IK', N'O', N'O')
 END;
 -----------
 

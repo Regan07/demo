@@ -161,7 +161,7 @@ namespace Avalia.Urdal.BLL.Models
         public List<string> Exdate { get; set; }
         public string Duration { get; set; }
     }
-    
+
     public class TaskView : ToDo
     {
         public string EmployeeColor { get; set; }

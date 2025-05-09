@@ -203,7 +203,7 @@ namespace Avalia.Urdal.API.Controllers
                 Secure = true,     // Only send over HTTPS
                 SameSite = (SameSiteMode)_cookieConfiguration.SameSite, // Prevent CSRF attacks
                 Expires = DateTime.UtcNow.AddDays(6), // Set expiration
-                Path = "/"
+                Path = "/",
             };
             return cookieOptions;
         }
@@ -372,7 +372,7 @@ namespace Avalia.Urdal.API.Controllers
                     tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                     if (tenant == null)
                     {
-                        logger.LogInfo($"Tenant found for user: {JsonConvert.SerializeObject(systemUser)}, customerSubdomain : {customerSubDomain}, customerDomain: {customerDomain}, listOfDomains = {JsonConvert.SerializeObject(listOfDomains)}");
+                        logger.LogInfo($"Tenant found for user: {JsonConvert.SerializeObject(systemUser)}, sp_username: {sp_user.UserPrincipalName}, customerSubdomain : {customerSubDomain}, customerDomain: {customerDomain}, listOfDomains = {JsonConvert.SerializeObject(listOfDomains)} ");
                         throw new Exception("No tenant found!");
                     }
                     checkIfTenantIsActive(tenant);
@@ -624,6 +624,7 @@ namespace Avalia.Urdal.API.Controllers
                     isSharePointUserFromAnotherDomain,
                     permissions,
                     EmployeesIdWhomIamHR,
+                    user.HR_ResponsibleIds,
                     checklistApiConfig
                 });
 
@@ -930,6 +931,7 @@ namespace Avalia.Urdal.API.Controllers
                     isSharePointUserFromAnotherDomain,
                     permissions,
                     EmployeesIdWhomIamHR,
+                    user.HR_ResponsibleIds,
                     checklistApiConfig
                 });
             }

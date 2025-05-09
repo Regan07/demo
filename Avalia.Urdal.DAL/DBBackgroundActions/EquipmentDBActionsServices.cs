@@ -70,6 +70,7 @@ namespace Avalia.Urdal.DAL.DBBackgroundActions
             }
         }
 
+
         [AutomaticRetry(Attempts = 1)]
         public async Task EquipmentPaginate_InsertChangeLogAndTriggerUpdateProcedure(int recordId, string tableName, char dbOperationType, string connectionStringId, string dbName)
         {

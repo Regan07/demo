@@ -237,6 +237,7 @@ namespace Avalia.Urdal.API.Controllers
             newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
             newObj = await _toDoList.Update(newObj);
 
+            newObj = await _toDoList.Update(newObj);
             //if(newObj.AssignedTo != null)
             //{
             //    //notify assigned to

@@ -15,7 +15,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Barcode { get; set; }
     }
 
-    public class DTO_EquipmentSimplifiedModelWithMachine: DTO_EquipmentSimplifiedModel
+    public class DTO_EquipmentSimplifiedModelWithMachine : DTO_EquipmentSimplifiedModel
     {
     }
 

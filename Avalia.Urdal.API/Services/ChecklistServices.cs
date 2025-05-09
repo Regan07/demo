@@ -86,7 +86,6 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<InspectionChecklist> inspectionChecklistRepository,
                                         IDBRepository<ListConfiguration> listConfigurationRepository,
                                         IDBRepository<Translation> translationRepository,
-                                        IDBRepository<EquipmentRefrigerantDetail> refrigerantRepository,
                                         IDBRepository<SystemConfiguration> systemConfigRepository,
                                         IChecklistApiConfiguration checklistApiConfiguration,
                                         IDBRepository<EquipmentCategory> equipmentCategoryRepository,
@@ -97,7 +96,8 @@ namespace Avalia.Urdal.API.Services
                                         ICacheServices<EquipmentCategory> equipmentCategoryCacheServices,
                                         ICacheServices<EquipmentType> equipmentTypeCacheServices,
                                         ICacheServices<EquipmentFabricate> equipmentFabricateCacheServices,
-                                        ICacheServices<EquipmentModel> equipmentModelCacheServices)
+                                        ICacheServices<EquipmentModel> equipmentModelCacheServices,
+                                        IDBRepository<EquipmentRefrigerantDetail> refrigerantRepository)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -116,7 +116,6 @@ namespace Avalia.Urdal.API.Services
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _translationRepository = translationRepository;
             _systemConfigRepository = systemConfigRepository;
-            _refrigerantRepository = refrigerantRepository;
             _checklistApiConfiguration = checklistApiConfiguration;
             _equipmentCategoryRepository = equipmentCategoryRepository;
             _equipmentTypeRepository = equipmentTypeRepository;
@@ -127,6 +126,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentTypeCacheServices = equipmentTypeCacheServices;
             _equipmentFabricateCacheServices = equipmentFabricateCacheServices;
             _equipmentModelCacheServices = equipmentModelCacheServices;  
+            _refrigerantRepository = refrigerantRepository;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -199,7 +199,8 @@ namespace Avalia.Urdal.API.Services
 
                                 // check if the equipment has circles registered!
                                 var refrigerants = await _refrigerantRepository.GetMultiple(x => x.EquipmentId == equipmentChecklist.Equipment_Id);
-                                equipmentChecklist.CircleCount = refrigerants.Count();
+                                int circleCount = refrigerants.Count();
+                                equipmentChecklist.CircleCount = circleCount == 0 ? 1 : circleCount;
 
                                 await _equipmentChecklistRepository.Add(equipmentChecklist);
                             }

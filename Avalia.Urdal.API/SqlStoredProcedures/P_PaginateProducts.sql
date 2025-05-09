@@ -94,7 +94,7 @@ BEGIN
       ,[BatchRequired],
       [Barcode],
 	  ProductGroup.Name as ProductGroupName,
-	  ProductGroup.Number as ProductGroupNumber,
+	  ProductGroup.Number as ProductGroupNumber,\
 	  ProductUnit.Name as SaleUnitName,
 	  AlternativeProductNumber_1,
 	  AlternativeProductNumber_2,

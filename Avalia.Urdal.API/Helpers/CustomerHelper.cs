@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.BLL.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -8,7 +9,7 @@ namespace Avalia.Urdal.API.Helpers
 {
     public class CustomerHelper
     {
-        public static int GetNextCustomerNumber(string tenantDomain, List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords)
+        public static int GetNextCustomerNumber(string tenantDomain, List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords, AutoGenerateNumber autoGenerateNumber)
         {
             int numStarts = 200000;
 
@@ -66,12 +67,38 @@ namespace Avalia.Urdal.API.Helpers
             {
                 maxNumber = numStarts;
             }
+            
+            if (autoGenerateNumber != null && autoGenerateNumber.LastUsedCustomerNumber != null && autoGenerateNumber.LastUsedCustomerNumber > 0)
+            {
+                // Find next available number
+                if (maxNumber < autoGenerateNumber.LastUsedCustomerNumber)
+                {
+                    maxNumber = (int)autoGenerateNumber.LastUsedCustomerNumber;
+                };
+            }
+
             if (maxNumber >= numStarts)
             {
                 maxNumber = maxNumber + 1;
             }
 
             return maxNumber;
+        }
+
+        public static List<string> GetParsedEnabledIntegrations(EnabledIntegration integrationsObj)
+        {
+            List<string> _enabledIntegrations = new List<string>();
+            if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
+            {
+                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
+            }
+
+            if (_enabledIntegrations == null)
+            {
+                _enabledIntegrations = new List<string>();
+            }
+
+            return _enabledIntegrations;
         }
     }
 }

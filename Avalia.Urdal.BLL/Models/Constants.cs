@@ -219,6 +219,7 @@ namespace Avalia.Urdal.BLL.Models
                                                             "subash@processdrive.com",
                                                             "sumaiya@processdrive.com",
                                                             "moses@processdrive.com",
+                                                            "gopinath@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
                                                             "vitali@avalia.no",
@@ -480,7 +481,7 @@ namespace Avalia.Urdal.BLL.Models
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
 
         //MS consents
-        public const string MS_CONSENTS = "all_basics,outlook_sync,mail";
+        public const string MS_CONSENTS = "all_basics,outlook_sync,mail_send";
 
         // Customer history types
         public const string CUSTOMER_CREATED = "customer_created";
@@ -520,6 +521,11 @@ namespace Avalia.Urdal.BLL.Models
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_DENIED = "denied";
         public const string VISMA_LAKKS_CONTACT_SYNC_STATUS_FAILED = "failed";
 
+        //Customer paymentmethod
+        public const int SERVICECONTRACT_STATUS_ACTIVE = 1;
+        public const int SERVICECONTRACT_STATUS_INACTIVE = 0;
+        public const int SERVICECONTRACT_STATUS_ENDED= 2;
+
         // Order material code generator prints
         public static string MATERIAL_LABEL = "common";
         public static string MATERIAL_HOSE_LABEL = "hose";
@@ -555,17 +561,18 @@ namespace Avalia.Urdal.BLL.Models
         // ENABLE/DISABLE MODULE
         public static string ENABLEHOSE_GENERATION = "EnableHoseGeneration";
         public static string PRINT_ONLY_PACKAGE_FOR_PACKING = "PrintOnlyPackageForPacking";
+        public static string AUTO_SEND_CERTIFICATE_WHEN_INVOICED = "AutoSendCertificateWhenInvoiced";
+        public static string ENABLE_CERTIFICATE_GENERATION = "EnableCertificateGeneration";
         public static string SHOULD_STOP_COSTANDSALEPRICE_CALCULATION_FOR_OPENSTRUCTURE_PACKAGE = "ShouldStopCostAndSalePriceCalculationForOpenStructure";
         public static string SENDNOTIFICATION_ABOUT_SALEORDER = "SendNotificationAboutSaleOrderPicking";
         public static List<string> HOSE_CODE_TYPES = new List<string>() { "hose", "sleeve", "coupling" };
 
-        //Customer paymentmethod
-        public const int SERVICECONTRACT_STATUS_ACTIVE = 1;
-        public const int SERVICECONTRACT_STATUS_INACTIVE = 0;
-        public const int SERVICECONTRACT_STATUS_ENDED= 2;
-
         //Offer History Type
         public const string OFFER_HISTORY_TYPE_MAIL = "Mail";
         public const string OFFER_HISTORY_TYPE_SMS = "Sms";
+
+        //Order earning and discount and saletypefrom!
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_CUSTOMER = "customer";
+        public const string ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER = "invoiceto_customer";
     }
 }

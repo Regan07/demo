@@ -117,12 +117,18 @@ namespace Avalia.Urdal.BLL.Models
         public string UnitName { get; set; }
         public decimal? MinQty { get; set; }
         public decimal? OrderQty { get; set; }
-        public bool HavingDefaultWarehouseLocations { get; set; }
+        // public bool HavingDefaultWarehouseLocations { get; set; }
     }
 
     public class CurrencyWithRateSet : CurrencyList
     {
         public bool HasRate { get; set; }
         // public decimal? Rate { get; set; }
+    }
+
+    public class ShopifyVariantModel : ShopifyProductVariant
+    {
+        public string ProductName { get; set; }
+        public string ProductNumber { get; set; }
     }
 }

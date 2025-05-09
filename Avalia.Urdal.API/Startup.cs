@@ -74,15 +74,14 @@ namespace Avalia.Urdal.API
                 options.Providers.Add<GzipCompressionProvider>();
             });
 
-            //CORS
+            // CORS
             services.AddCors(options =>
             {
                 options.AddPolicy("CORS",
-                     builder => builder.WithOrigins(Configuration["WebUrl"], Configuration["PwaUrl"], "digitool.no", "novapdigital.no")
+                     builder => builder.WithOrigins(Configuration["WebUrl"].TrimEnd('/'), Configuration["PwaUrl"].TrimEnd('/'), "digitool.no", "novapdigital.no")
                     .AllowAnyMethod()
-                    .AllowCredentials()
-                    .SetIsOriginAllowed((host) => true)
-                    .AllowAnyHeader());
+                    .AllowAnyHeader()
+                    .AllowCredentials());
             });
 
             services.Configure<FormOptions>(options =>
@@ -216,6 +215,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IAzureReceiptProcessConfiguration>(Configuration.GetSection("AzureReceiptProcessConfiguration").Get<AzureReceiptProcessConfiguration>());
             services.AddSingleton<ICompelloEInvoiceConfiguration>(Configuration.GetSection("CompelloEInvoiceConfiguration").Get<CompelloEInvoiceConfiguration>());
             services.AddSingleton<IDnbAPIConfiguration>(Configuration.GetSection("DnbAPIConfiguration").Get<DnbAPIConfiguration>());
+            services.AddSingleton<INorgesBankAPIConfiguration>(Configuration.GetSection("NorgesBankAPIConfiguration").Get<NorgesBankAPIConfiguration>());
             services.AddSingleton<IDBServerOptions>(Configuration.GetSection("DBServerOptions").Get<DBServerOptions>());
             services.AddSingleton<IDigiQuipAppSettings>(Configuration.GetSection("DigiQuipAppSettings").Get<DigiQuipAppSettings>());
             services.AddSingleton<ILakksVismaSyncOrderlinesConfig>(Configuration.GetSection("LakksVismaSyncOrderlinesConfig").Get<LakksVismaSyncOrderlinesConfig>());
@@ -297,8 +297,8 @@ namespace Avalia.Urdal.API
 
 
             app.UseHttpsRedirection();
-            app.UseRouting();
             app.UseCors("CORS");
+            app.UseRouting();
             app.UseMiddleware<QueryTokenMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();

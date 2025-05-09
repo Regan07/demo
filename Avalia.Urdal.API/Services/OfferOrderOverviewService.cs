@@ -37,11 +37,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<OfferHourPricing> _offerHourPricingRepository;
-        private readonly IDBRepository<CustomerNetPrice> _customerNetPriceRepository;
-        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<SalesAccount> _saleAccountRepository;
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
+        private readonly IDBRepository<CustomerNetPrice> _customerNetPriceRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
         private readonly IDBRepository<CodeGeneratedMaterial> _codeGeneratedRepository;
         private readonly IAuthServices _authServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
@@ -67,11 +67,11 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<ProductPackage> productPackagesRepository,
             IDBRepository<OfferHourPricing> offerHourPricingRepository,
-            IDBRepository<CustomerNetPrice> customerNetPriceRepository,
-            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<SalesAccount> saleAccountRepository,
             IDBRepository<ServiceContract> serviceContractRepository,
             IDBRepository<ServiceContractFixedPriceAgreement> serviceContractFixedPriceAgreementRepository,
+            IDBRepository<CustomerNetPrice> customerNetPriceRepository,
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
             IDBRepository<CodeGeneratedMaterial> codeGeneratedRepository,
             IAuthServices authServices,
             IOrderOverviewServices orderOverviewServices)
@@ -95,13 +95,12 @@ namespace Avalia.Urdal.API.Services
             _offerAttachmentRepository = offerAttachmentRepository;
             _productSupplierRepository = productSupplierRepository;
             _offerHourPricingRepository = offerHourPricingRepository;
-            _customerNetPriceRepository = customerNetPriceRepository;
-            _systemConfigV2Repository = systemConfigV2Repository;
             _saleAccountRepository = saleAccountRepository;
             _serviceContractRepository = serviceContractRepository;
             _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
+            _customerNetPriceRepository = customerNetPriceRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
             _codeGeneratedRepository = codeGeneratedRepository;
-
             _productPackagesRepository = productPackagesRepository;
             _authServices = authServices;
             _orderOverviewServices = orderOverviewServices;
@@ -1851,6 +1850,8 @@ namespace Avalia.Urdal.API.Services
                                                    && (x.Is_Rate == null || !(bool)x.Is_Rate)
                                                    && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT
                                                    || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX
+                                                   || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON
                                                    || x.Entry_Type == 0)
                                                    && x.Created_On.Value <= createdDate);
 

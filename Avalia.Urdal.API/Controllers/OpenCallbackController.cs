@@ -216,6 +216,20 @@ namespace Avalia.Urdal.API.Controllers
         {
             _logger.LogInfo("receive_lead_from_mailparser event is called, Domain : " + domain);
             _logger.LogInfo("receive_lead_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
+
+            if (Request.Headers != null && Request.Headers.ContainsKey(Constants.OPEN_API_HEADER))
+            {
+                var headerValue = Request.Headers[Constants.OPEN_API_HEADER];
+                if (headerValue != _configuration["OpenApiSecrectKey"])
+                {
+                    return Unauthorized();
+                }
+            }
+            else
+            {
+                return Unauthorized();
+            }
+
             if (domain == "avalia")
             {
                 domain = "avalia_no";

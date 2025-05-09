@@ -1,0 +1,2 @@
+﻿ALTER TABLE PowerOfficeConfiguration
+	ADD CreateOnlyDraftInvoiceOnPO bit;

@@ -90,15 +90,14 @@ namespace Avalia.Urdal.API.Controllers
                     FilterName = "Default",
                     IsDefault = true
                 };
-
+                
                 newUserPref = await _commonManipulations.Add(newUserPref);
                 results.Add(newUserPref);
-            }
-            else
+            } else
             {
                 results = objs.ToList();
             }
-
+            
             return results;
         }
 

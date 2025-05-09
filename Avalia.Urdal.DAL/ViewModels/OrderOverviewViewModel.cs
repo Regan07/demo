@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DAL.ViewModels
     public class OrderOverviewViewModel : OrderOverview
     {
         public string Invoiced { get; set; }
+        public DateTime? InvoiceDate { get; set; }
         public string CreatedByInitial { get; set; }
         public string CreatedByName { get; set; }
         public string ModifiedByInitial { get; set; }
@@ -48,12 +49,13 @@ namespace Avalia.Urdal.DAL.ViewModels
         public virtual decimal? ProductCostPrice { get; set; }
         public string CurrencyName { get; set; }
         public string FieldOfExpertise_Name { get; set; }
-        
+       
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public decimal? Product_Available { get; set; }
         public string PackingListData { get; set; }
         public decimal? TotalPackedQty { get; set; }
         public List<OrderOverviewWithPackModel> PackingListDataModel { get; set; }
+        public Hour? Hour { get; set; }
     }
 
     public class OrderOverviewViewModelForRentalApprovalPage : OrderOverviewViewModel

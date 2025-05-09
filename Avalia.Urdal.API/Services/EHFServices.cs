@@ -117,7 +117,6 @@ namespace Avalia.Urdal.API.Services
                 {
                     projectAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.ProjectAddressData);
                 }
-                
 
                 string ourReferenceName = null;
                 string ourReferenceEmail = null;

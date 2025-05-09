@@ -323,6 +323,18 @@ namespace Avalia.Urdal.BLL.Models
         public string WarehouseName { get; set; }
     }
 
+    public class BatchExistsWrapper
+    {
+        public int OrderId { get; set; }
+        public int ProductId { get; set; }
+        public string BatchNumber { get; set; }
+        public int? WarehouseId { get; set; }
+        public string WarehouseName { get; set; }
+        public int? LocationId { get; set; }
+        public string LocationName { get; set; }
+        public decimal? OnStock { get; set; }
+    }
+
     public class StockPickReportForMail : StockPickReportProduct
     {
         public int SaleOrderId { get; set; }
@@ -335,17 +347,5 @@ namespace Avalia.Urdal.BLL.Models
         public int SaleOrderStatus { get; set; }
         public string WarehouseResponsibleMail { get; set; }
         public string WarehouseNotificationMail { get; set; }
-    }
-
-    public class BatchExistsWrapper
-    {
-        public int OrderId { get; set; }
-        public int ProductId { get; set; }
-        public string BatchNumber { get; set; }
-        public int? WarehouseId { get; set; }
-        public string WarehouseName { get; set; }
-        public int? LocationId { get; set; }
-        public string LocationName { get; set; }
-        public decimal? OnStock { get; set; }
     }
 }

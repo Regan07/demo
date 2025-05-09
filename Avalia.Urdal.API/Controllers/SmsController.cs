@@ -72,6 +72,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             var smsSentTracks = await _smsSentTrackRepository.GetAllWithProjection<DTO_SmsSentTrackSimplifiedModel>();
 
+            smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateSent);
+
             return smsSentTracks;
         }
 
@@ -236,7 +238,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (smsSentTracks != null && smsSentTracks.Any())
                 {
-                    smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateOn);
+                    smsSentTracks = smsSentTracks.OrderByDescending(x => x.DateSent);
                     foreach (var smsTrack in smsSentTracks)
                     {
                         if (!string.IsNullOrEmpty(smsTrack.SmsModel))
@@ -246,6 +248,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
+
             }
             return result;
         }

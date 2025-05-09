@@ -173,8 +173,8 @@ namespace Avalia.Urdal.BLL.Models
         public int? Customer_CustomFieldId { get; set; }
         public List<int> Customer_Ids_For_CP { get; set; }//for customer portal
         public int? FabricateId { get; set; }
-        public List<int> FabricateIds { get; set; }
         public List<int> Responsible_Ids { get; set; }
+        public List<int> FabricateIds { get; set; }
         public int? ModelId { get; set; }
         public List<int> ModelIds { get; set; }
         public int? OrderEquipmentStatusId { get; set; }

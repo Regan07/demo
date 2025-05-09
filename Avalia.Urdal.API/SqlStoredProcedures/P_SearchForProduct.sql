@@ -110,6 +110,7 @@ BEGIN
 	LEFT JOIN [Customer] Supplier ON Supplier.Id = RS.ActualSupplierId AND Supplier.IsSupplier = 1
     WHERE Product.IsActive = 1 
         AND Product.Is_Rate = 0 
+        AND (Product.NotASaleProduct is NULL OR Product.NotASaleProduct = 0)
         AND (@id = 0 OR Product.Id = @id)
 		AND CTE_UnitMatrix.ProductId is not null
         AND (@excludeProductId = 0 OR Product.Id != @excludeProductId)

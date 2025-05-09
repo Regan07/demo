@@ -197,5 +197,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<Dictionary<string, string>> GetPlaceHolders(IEnumerable<Placeholder> placeholders, string paramName, int paramIdValue);
 
         Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters);
+        Task<List<ShopifyVariantModelWithSourceData>> GetShopifyVariantsForProduct(int productId);
+        Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId);
     }
 }

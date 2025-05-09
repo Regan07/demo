@@ -23,20 +23,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
     public class BookingRecurringJobServices : IBookingRecurringJobServices
     {
         private readonly IConfiguration _configuration;
-        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly ILoggerManager _loggerManager;
 
         public BookingRecurringJobServices(IConfiguration configuration,
-                                            IDBBackgroundActionsManager backgroundActionsManager,
                                             IConnectionStringProvider connectionStringProvider,
+                                            IDBBackgroundActionsManager backgroundActionsManager,
                                             ISmtpConfiguration smtpConfiguration,
                                             ILoggerManager loggerManager)
         {
             _configuration = configuration;
-            _backgroundActionsManager = backgroundActionsManager;
             _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
             _smtpConfiguration = smtpConfiguration;
             _loggerManager = loggerManager;
         }

@@ -15,6 +15,11 @@ namespace Avalia.Urdal.BLL.Models
         public string Fabricate_Name { get; set; }
     }
 
+    public class CreateOrderModel : Order
+    {
+        public List<int> EquipmentIds { get; set; }
+    }
+
     public class CreateOrderFromEquipmentsModel
     {
         public List<int> EquipmentIds { get; set; }

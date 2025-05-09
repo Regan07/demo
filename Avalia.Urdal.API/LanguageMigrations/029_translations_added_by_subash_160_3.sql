@@ -1956,14 +1956,19 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'notValidBatch', N'Batchnumber is not valid!', N'Batchnummer er ugyldig!', N'Batchnumber is not valid!', N'Batchnumber is not valid!')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'packAll')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'qtyAndToInvoiceMismatch')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'packAll', N'Pack all', N'Pack all', N'Pack all', N'Pack all')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'qtyAndToInvoiceMismatch', N'Qty and InvoiceQty mismatch', N'Qty and InvoiceQty mismatch', N'Qty and InvoiceQty mismatch', N'Qty and InvoiceQty mismatch')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderOverview' AND [Key] = 'returnAll')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'qtyAndInvoiceQtyWarning')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderOverview', N'returnAll', N'Return all', N'Return all', N'Return all', N'Return all')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'qtyAndInvoiceQtyWarning', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?', N'Orderlines will be split where Qty and InvoiceQty have mismatch. Would you like to continue?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overview' AND [Key] = 'qtyAndInvoiceQtyWarningAtPackage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'qtyAndInvoiceQtyWarningAtPackage', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed!', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed', N'Qty and InvoiceQty mismatch found under contents!, fix it fully to proceed', N'OQty and InvoiceQty mismatch found under contents!, fix it fully to proceed')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'printOnlyPackageForPacking')

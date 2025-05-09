@@ -29,6 +29,8 @@ using Avalia.Urdal.DAL.AdminModels;
 using Microsoft.VisualStudio.Web.CodeGeneration;
 using Spire.Pdf.Fields;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.DAL.ViewModels;
+using Microsoft.SharePoint.Client.RecordsRepository;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -131,8 +133,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<Shipment> shipmentRepository,
             [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Offer> _offerRepo,
+            [FromServices] ICurrencyServices _currencyServices,
+            [FromServices] IDBRepository<DAL.Models.Hour> _hourRepo,
             [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
@@ -234,9 +239,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (orderObj.ShipmentId != null)
+                reportInfo.ShipmentMethodName = "";
+                if (orderObj.ShipmentId != null && orderObj.ShipmentId > 0)
                 {
-                    var shipmentObj = await _shipmentRepository.GetById(orderObj.ShipmentId ?? 0);
+                    var shipmentObj = await shipmentRepository.GetById(orderObj.ShipmentId ?? 0);
                     if (shipmentObj != null)
                     {
                         reportInfo.ShipmentMethodName = shipmentObj.Name ?? string.Empty;
@@ -247,6 +253,7 @@ namespace Avalia.Urdal.API.Controllers
                     reportInfo.ShipmentMethodName = " ";
                 }
 
+                reportInfo.DeliveryTermName = string.Empty;
                 if (orderObj.DeliveryTerms_Id != null)
                 {
                     var deliveryTermObj = await _deliveryTermsRepository.GetById(orderObj.DeliveryTerms_Id ?? 0);
@@ -354,6 +361,18 @@ namespace Avalia.Urdal.API.Controllers
                 overviews = overviews.Where(x => (x.PackageId == null || x.PackageId == 0)
                                                     && (x.MainPackageId == null || x.MainPackageId == 0));
 
+                if (overviews.Any())
+                {
+                    foreach (var item in overviews)
+                    {
+                        if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR && item.Entry_Id > 0)
+                        {
+                            DAL.Models.Hour hour = await _hourRepo.GetById(item.Entry_Id);
+                            item.Hour = hour;
+                        }
+                    }
+                }
+
                 reportInfo.OrderOverviews = overviews.ToList();
 
                 // Get order equipment rental list!
@@ -378,6 +397,11 @@ namespace Avalia.Urdal.API.Controllers
                 reportInfo.CommonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
 
                 reportInfo.CurrencyName = reportInfo.OrderOverviews != null && reportInfo.OrderOverviews.Any() ? reportInfo.OrderOverviews.FirstOrDefault().CurrencyName : " ";
+
+                if (string.IsNullOrEmpty(reportInfo.CurrencyName) || reportInfo.CurrencyName == " ")
+                {
+                    reportInfo.CurrencyName = await _currencyServices.GetDefaultCurrency();
+                }
             }
             return reportInfo;
         }
@@ -611,6 +635,8 @@ namespace Avalia.Urdal.API.Controllers
             string powerMecFooterInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecFooterWebsiteInfo", lang, translations);
             string powerMecOrderThankInfo = TranslationHelper.GetTextByTranslationKey("message.invoice.powermecShippingInfo", lang, translations);
 
+            footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
+            footerText = footerText.Replace("{{party_name}}", commonSettingForInvoiceRendering.PartyName);
 
             footerText = footerText.Replace("{{powermec_footer_website_info}}", powerMecFooterInfo);
             footerText = footerText.Replace("{{party_name}}", commonSettingForInvoiceRendering.PartyName);

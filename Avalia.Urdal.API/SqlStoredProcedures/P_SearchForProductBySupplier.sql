@@ -11,6 +11,7 @@ BEGIN
 	-- interfering with SELECT statements.
 	SET NOCOUNT ON;
 
+    -- Insert statements for procedure here
 	DECLARE @InvoiceCurrencyId INT;
     DECLARE @ExchangeRate DECIMAL(18, 4) = 1;
     DECLARE @Today DATE = GETDATE();

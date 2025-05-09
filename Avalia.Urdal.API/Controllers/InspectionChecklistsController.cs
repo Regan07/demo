@@ -260,6 +260,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
                     checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                    checklistWrapper.IsPdfLandscape = checklistTemplate.IsPdfLandscape;
                 }
 
                 inspectionChecklistViews.Add(checklistWrapper);
@@ -304,6 +305,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklistWrapper.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                         checklistWrapper.IncludeFillAndDrain = checklistTemplate.IncludeFillAndDrain;
                         checklistWrapper.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklistWrapper.IsPdfLandscape = checklistTemplate.IsPdfLandscape;
                     }
 
                     inspectionChecklistViews.Add(checklistWrapper);

@@ -80,5 +80,4 @@ namespace Avalia.Urdal.BLL.Models
         Backlog,
         Picked
     }
-
 }

@@ -257,8 +257,15 @@ namespace Avalia.Urdal.API.Controllers
                         if (unitObj != null)
                         {
                             decimal qty = unitObj.Qty ?? 1;
-                            productObj.MinQty = unitObj.MinQty;
-                            productObj.OrderQty = unitObj.OrderQty;
+                            // productObj.MinQty = unitObj.MinQty;
+                            // productObj.OrderQty = unitObj.OrderQty;
+                            var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == getProduct.Id && unitObj.UnitId == x.UnitId);
+                            if (defaultWarehouseLocation != null)
+                            {
+                                productObj.OrderQty = defaultWarehouseLocation.OrderQty;
+                                productObj.MinQty = defaultWarehouseLocation.MinQty;
+                            }
+
                             productObj.UnitId = unitObj.UnitId;
                             productObj.UnitQty = unitObj.Qty;
                             productObj.UnitMatrixId = unitObj.Id;
@@ -483,8 +490,14 @@ namespace Avalia.Urdal.API.Controllers
                     if (unitObj != null)
                     {
                         decimal qty = unitObj.Qty ?? 1;
-                        supplierProductPackage.MinQty = unitObj.MinQty;
-                        supplierProductPackage.OrderQty = unitObj.OrderQty;
+                        // supplierProductPackage.MinQty = unitObj.MinQty;
+                        // supplierProductPackage.OrderQty = unitObj.OrderQty;
+                        var defaultWarehouseLocation = productDefaultWarehouses.FirstOrDefault(x => x.ProductId == supplierProductPackage.ProductId && unitObj.UnitId == x.UnitId);
+                        if (defaultWarehouseLocation != null)
+                        {
+                           supplierProductPackage.OrderQty = defaultWarehouseLocation.OrderQty;
+                           supplierProductPackage.MinQty = defaultWarehouseLocation.MinQty;
+                        }
                         supplierProductPackage.UnitId = unitObj.UnitId;
                         supplierProductPackage.UnitQty = unitObj.Qty;
                         supplierProductPackage.UnitMatrixId = unitObj.Id;

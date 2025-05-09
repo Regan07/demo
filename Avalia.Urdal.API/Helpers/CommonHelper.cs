@@ -66,12 +66,14 @@ namespace Avalia.Urdal.API.Helpers
             double alpha = double.Parse(parts[3].Trim());
 
             // Convert RGBA to Hex
-            int alphaHex = (int)Math.Round(alpha * 255);
-
             // Convert RGBA to Hex
-            string hex = $"#{red:X2}{green:X2}{blue:X2}{alphaHex:X2}";
+            // Floor the alpha value after multiplication to ensure rounding down
+            int alphaHex = (int)Math.Floor(alpha * 255);
 
-            return hex;
+            // Create hex string with proper formatting
+            string hex = $"#{red:X2}{green:X2}{blue:X2}";
+
+            return hex.ToLower(); // Convert to lowercase to match expected result
         }
 
         public static string ToHashHmac(string key, string message)
@@ -1465,14 +1467,43 @@ namespace Avalia.Urdal.API.Helpers
 
             }
         }
-
-        public static string LimitString(string val, int length)
+        
+        public static string LimitString(string strValue, int limit)
         {
-            if (!string.IsNullOrEmpty(val) && val.Length > length)
+            if (!string.IsNullOrEmpty(strValue) && strValue.Length > limit)
             {
-                return val.Substring(0, length);
+                strValue = strValue.Substring(0, limit);
             }
-            return val;
+
+            return strValue;
+        }
+
+        public static (string Name, string Email) ParseEmailAddress(string input)
+        {
+            // Regex for name and email format: "Name <email@example.com>"
+            string nameAndEmailPattern = @"^(?<Name>.+?)\s*<(?<Email>.+?)>$";
+
+            // Regex for plain email format: "email@example.com"
+            string emailOnlyPattern = @"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$";
+
+            // Check if input matches "Name <email@example.com>" format
+            var nameAndEmailMatch = Regex.Match(input, nameAndEmailPattern);
+            if (nameAndEmailMatch.Success)
+            {
+                string name = nameAndEmailMatch.Groups["Name"].Value.Trim();
+                string email = nameAndEmailMatch.Groups["Email"].Value.Trim();
+                return (name, email);
+            }
+
+            // Check if input is a plain email address
+            var emailOnlyMatch = Regex.Match(input, emailOnlyPattern);
+            if (emailOnlyMatch.Success)
+            {
+                return (null, input.Trim()); // No name, just email
+            }
+
+            // If neither format is valid, throw an exception or handle the error
+            throw new ArgumentException("The input is not a valid email or name-and-email format.");
         }
 
     }

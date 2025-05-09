@@ -22,6 +22,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<AutoGenerateNumber> _autoGenerateNumberRepository;
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<User> _userRepository;
@@ -40,6 +41,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Translation> translationRepository,
             IDBRepository<CustomerBuilding> customerBuildingsRepository,
             IDBRepository<CustomerPriority> customerPriortyRepository,
+            IDBRepository<AutoGenerateNumber> autoGenerateNumberRepository,
             IDBRepository<User> userRepository,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
@@ -58,6 +60,7 @@ namespace Avalia.Urdal.API.Services
             _syncForIntegrations = syncForIntegrations;
             _customerPriortyRepository = customerPriortyRepository;
             _userRepository = userRepository;
+            _autoGenerateNumberRepository = autoGenerateNumberRepository;
             _contactRepository = contactRepository;
             _productDiscountEarningRepository = productDiscountEarningRepository;
             _hourDiscountEarningRepository = hourDiscountEarningRepository;
@@ -100,6 +103,9 @@ namespace Avalia.Urdal.API.Services
             }
 
             newObj = await _customerRepository.Update(newObj);
+            
+            //
+            await UpdateLastCustomerNumberOnAutoGenerateNumberTable(newObj.Custom_Number ?? 0);
 
             createBuiliding = createBuiliding || newObj.CustomerType == "private" || newObj.IsPrivateCustomer == true; // #25291
 
@@ -495,9 +501,30 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<int> GetNextCustomerNumber()
         {
-            var allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            return CustomerHelper.GetNextCustomerNumber(_authServices.GetDomain(), enabledIntegrations, allRecords);
+            var allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+            return CustomerHelper.GetNextCustomerNumber(_authServices.GetDomain(), enabledIntegrations, allRecords, autoGenerateNumberObj);
+        }
+
+        public async Task<AutoGenerateNumber> UpdateLastCustomerNumberOnAutoGenerateNumberTable(int customerNumber)
+        {
+            var autoGenerateNumberObj = await _autoGenerateNumberRepository.GetSingle(x => x.Id != 0);
+
+            if (autoGenerateNumberObj == null) autoGenerateNumberObj = new AutoGenerateNumber() { LastUsedCustomerNumber = 0 };
+
+            autoGenerateNumberObj.LastUsedCustomerNumber = customerNumber;
+
+            if (autoGenerateNumberObj.Id == 0)
+            {
+                autoGenerateNumberObj = await _autoGenerateNumberRepository.Add(autoGenerateNumberObj);
+            }
+            else
+            {
+                autoGenerateNumberObj = await _autoGenerateNumberRepository.Update(autoGenerateNumberObj);
+            }
+
+            return autoGenerateNumberObj;
         }
 
         public void UpdateDiscountAndEarning(string moduleType)

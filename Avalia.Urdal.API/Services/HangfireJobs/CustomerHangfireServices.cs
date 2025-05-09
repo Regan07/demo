@@ -85,7 +85,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             parameters.Add("@customerTypes", customerTypes);
 
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
-            parameters.Add("@status", paginationRequest.Status ?? -1);
+            if (paginationRequest.Status == null) paginationRequest.Status = -1;
+            parameters.Add("@status", paginationRequest.Status);
 
             parameters.Add("@meetingstatusid", paginationRequest.MeetingStatusId ?? 0);
             parameters.Add("@meetingtypeid", paginationRequest.MeetingTypeId ?? 0);

@@ -10,10 +10,11 @@ namespace Avalia.Urdal.BLL.Models
         public ChecklistAPI_HtmlContentModel ChecklistAPI_HtmlContentModel { get; set; }
         public string ChecklistApi_ChecklistId { get; set; }
         public bool IsPdfForPrint { get; set; }
+        public int ModuleId { get; set; }
+        public int RecordId { get; set; }
 
         //
         public string ModuleName { get; set; }
-        public int ModuleId { get; set; }
         public int ModuleChecklistId { get; set; }
     }
 

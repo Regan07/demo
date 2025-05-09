@@ -120,7 +120,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<int> GetNoOfCircles(int equipmentId)
         {
             var refrigerants = await _refrigerantRepository.GetMultiple(x => x.EquipmentId == equipmentId);
-            return refrigerants.Count();
+            int circles = refrigerants.Count();
+            return circles == 0 ? 1 : circles;
         }
 
         [HttpGet]
@@ -912,7 +913,7 @@ namespace Avalia.Urdal.API.Controllers
                         //}
 
                         columnIndex = columnIndex + 1;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Info;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Machine;
 
                         columnIndex = columnIndex + 1;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Refrigerant_Name;

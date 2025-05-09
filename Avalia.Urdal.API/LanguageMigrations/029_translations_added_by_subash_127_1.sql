@@ -1694,3 +1694,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'suppl
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrder', N'supplierInvoices', N'Supplier invoices', N'Supplier invoices', N'Supplier invoices', N'Supplier invoices')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'supplierOrder' AND [Key] = 'supplierInvoices')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'supplierOrder', N'supplierInvoices', N'Supplier invoices', N'Supplier invoices', N'Supplier invoices', N'Supplier invoices')
+END;

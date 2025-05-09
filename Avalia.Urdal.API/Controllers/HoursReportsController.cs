@@ -1723,6 +1723,12 @@ namespace Avalia.Urdal.API.Controllers
                 departmentIds = JsonConvert.SerializeObject(filter.DepartmentIds);
             }
 
+            string employeeDepartmentIds = string.Empty;
+            if (filter.EmployeeDepartmentIds != null && filter.EmployeeDepartmentIds.Count > 0)
+            {
+                employeeDepartmentIds = JsonConvert.SerializeObject(filter.EmployeeDepartmentIds);
+            }
+
             DynamicParameters parameters = new DynamicParameters();
             string type = Constants.HOUR_TYPE_WORKING;
             if (includeNonWorking)
@@ -1741,6 +1747,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@employees", employees);
             parameters.Add("@customers", customers);
             parameters.Add("@departmentIds", departmentIds);
+            parameters.Add("@employeeDepartmentIds", employeeDepartmentIds);
 
             hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
 
@@ -1754,10 +1761,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            // if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
-            // {
-            //     hours = hours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING || filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
-            // }
+            //if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Any())
+            //{
+            //    hours = hours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING || filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+            //}
 
             hours = hours.OrderByDescending(x => x.Start_Date).ToList();
 

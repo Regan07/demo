@@ -60,6 +60,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalRepository;
         private readonly IDBRepository<PackingListItem> _packingListItemsRepository;
         private readonly IDBRepository<DAL.Models.DeliveryTerm> _deliveryTermRepository;
         private readonly IDBRepository<PaymentMethodBankDetail> _paymentMethodBankRepository;
@@ -76,8 +77,10 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IOrderProductServices _orderProductServices;
+        private readonly ICertificateServices _certificateServices;
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentsRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentsRepository;
+        private readonly IDBRepository<SystemConfiguration_V2> _systemConfigV2Repository;
 
         public InvoiceServices(
             IAuthServices authServices,
@@ -121,11 +124,14 @@ namespace Avalia.Urdal.API.Services
             IEHFServices ehfServices,
             IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentsRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentsRepository,
+            IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
             IDBRepository<DAL.Models.DeliveryTerm> deliveryTermRepository,
             IDBRepository<PaymentMethodBankDetail> paymentMethodBankRepository,
             IDBRepository<PaymentMethod> paymentMethodRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
-            IOrderProductServices orderProductServices
+            IDBRepository<SystemConfiguration_V2> systemConfigV2Repository,
+            IOrderProductServices orderProductServices,
+            ICertificateServices certificateServices
            )
         {
             _authServices = authServices;
@@ -164,6 +170,7 @@ namespace Avalia.Urdal.API.Services
             _currencyRepository = currencyRepository;
             _productInvoiceAttachmentsRepository = productInvoiceAttachmentsRepository;
             _invoiceAttachmentsRepository = invoiceAttachmentsRepository;
+            _orderRentalApprovalRepository = orderRentalApprovalRepository;
             _packingListItemsRepository = packingListItemsRepository;
             _orderProductServices = orderProductServices;
             _deliveryTermRepository = deliveryTermRepository;
@@ -173,6 +180,8 @@ namespace Avalia.Urdal.API.Services
             _paymentMethodRepository = paymentMethodRepository;
             _productWorkflowRepository = productWorkflowRepository;
             _customerRepository = customerRepository;
+            _systemConfigV2Repository = systemConfigV2Repository;
+            _certificateServices = certificateServices;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, bool isVipps, DateTime? invoiceDate = null)
@@ -2049,6 +2058,23 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        private async Task generateCertificateAndShareToContacts(int orderId, int invoiceId)
+        {
+            // generate the certificate and share it to customer contacts!
+            var systemConfig = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.ENABLE_CERTIFICATE_GENERATION);
+            bool certificateEnabled = bool.TryParse(systemConfig?.Value, out var parsed) && parsed;
+            if (certificateEnabled)
+            {
+                var systemConfigForCertificate = await _systemConfigV2Repository.GetSingle(x => x.KeyName == Constants.AUTO_SEND_CERTIFICATE_WHEN_INVOICED);
+                bool autoSendCertificate = bool.TryParse(systemConfigForCertificate?.Value, out var parsed1) && parsed1;
+
+                if (autoSendCertificate)
+                {
+                    await _certificateServices.AutoAddProductToCertificate(orderId, invoiceId, "no");
+                }
+            }
+        }
+
         // IMPORTANT!: UPON UPDATING ANYTHING TO THIS METHOD MAKE SURE TO MOVE IT TO
         // PACKING PROCESS method: ReversePackingList in OrderOverviewSerives.cs
         public async Task PutBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice, List<int> invoiceItemsIds)
@@ -2431,6 +2457,26 @@ namespace Avalia.Urdal.API.Services
                             child.Invoice_Item_Id = null;
                             await _orderOverviewRepository.Update(child);
                         }
+                    }
+                }
+            }
+
+            //check if rows were created from Rental and set the last approval to false, so that they can change needed things and approve it again
+            if(records.Any(x => x.EquipmentRentalId != null && x.EquipmentRentalId > 0))
+            {
+                var groupedByEquipmentRentalIdList = records.GroupBy(x => x.EquipmentRentalId);
+                foreach (var groupedByEquipmentRentalId in groupedByEquipmentRentalIdList)
+                {
+                    var allApprovals = await _orderRentalApprovalRepository.GetMultiple(x => x.OrderRentalEquipmentId == groupedByEquipmentRentalId.Key);
+                    OrderRentalApproval rentalApproval = null;
+                    if (allApprovals != null && allApprovals.Any() && !allApprovals.Any(x => x.IsApproved == false))
+                    {
+                        rentalApproval = allApprovals.OrderByDescending(x => x.EndDate).FirstOrDefault();
+                    }
+                    if(rentalApproval != null)
+                    {
+                        rentalApproval.IsApproved = false;
+                        await _orderRentalApprovalRepository.Update(rentalApproval);
                     }
                 }
             }
@@ -3666,6 +3712,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = responsibleName;
 
                     columnIndex += 1;
@@ -4205,16 +4252,14 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"E{row}"].Value = orderNumber;
                             worksheet.Cells[$"F{row}"].Value = invoice.Invoice_Date != null ? invoice.Invoice_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                             worksheet.Cells[$"G{row}"].Value = invoice.Due_Date != null ? invoice.Due_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
-
                             worksheet.Cells[$"H{row}"].Value = invoice.Total_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Total_Sum);
                             worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                            worksheet.Cells[$"I{row}"].Value = invoice.Grand_Total == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.Grand_Total);
+                            worksheet.Cells[$"I{row}"].Value = invoice.Total_Sum == null ? string.Empty : invoice.Grand_Total;
                             worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                            worksheet.Cells[$"J{row}"].Value = invoice.DG_Percentage == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Percentage);
+                            worksheet.Cells[$"J{row}"].Value = invoice.DG_Percentage == null ? string.Empty : invoice.DG_Percentage;
                             worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                            worksheet.Cells[$"K{row}"].Value = invoice.DG_Sum == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)invoice.DG_Sum);
+                            worksheet.Cells[$"K{row}"].Value = invoice.DG_Sum == null ? string.Empty : invoice.DG_Sum;
                             worksheet.Cells[$"K{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-
                             string completionType = string.Empty;
                             switch (invoice.Completion_Type)
                             {
@@ -4240,12 +4285,12 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
                         var sumUVat = invoices.Sum(x => x.Total_Sum);
                         var sumWVat = invoices.Sum(x => x.Grand_Total);
-                        worksheet.Cells[$"H{row}"].Value = sumUVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumUVat);
+                        worksheet.Cells[$"H{row}"].Value = sumUVat == null ? string.Empty : sumUVat;
                         worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-                        worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : CommonHelper.FormatNumberToNorwegianFormat((double)sumWVat);
+                        worksheet.Cells[$"I{row}"].Value = sumWVat == null ? string.Empty : sumWVat;
                         worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                        for (int i = 1; i <= 11; i++)
+                        for (int i = 1; i <= 12; i++)
                         {
                             worksheet.Column(i).Width = 20;
                         }

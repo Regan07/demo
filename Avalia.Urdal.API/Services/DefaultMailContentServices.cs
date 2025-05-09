@@ -14,20 +14,29 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DefaultMailContent> _defaultMailContentManipulations;
         private readonly IDBRepository<DefaultSmsContent> _defaultSmsContentManipulations;
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IAuthServices _authServices;
         public DefaultMailContentServices(
             IDBRepository<DefaultMailContent> defaultMailContentManipulations,
             IDBRepository<DefaultSmsContent> defaultSmsContentManipulations,
-            IModuleFolderServices moduleFolderServices
+            IModuleFolderServices moduleFolderServices,
+            IAuthServices authServices
             )
         {
             _defaultSmsContentManipulations = defaultSmsContentManipulations;
             _defaultMailContentManipulations = defaultMailContentManipulations;
             _moduleFolderServices = moduleFolderServices;
+            _authServices = authServices;
         }
         public async Task<string> GetBodyContent(MailContentGetModel obj, bool removeFooter = false)
         {
             var body = string.Empty;
-            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
+            var lang = _authServices.GetSystemLang();
+            if (!string.IsNullOrEmpty(obj.Lang))
+            {
+                lang = obj.Lang;
+            }
+
+            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(lang));
             var standardFooter = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
             var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
             if (defaultMailContent != null)
@@ -59,7 +68,12 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GetMailSubjectContent(MailContentGetModel obj)
         {
             var subject = string.Empty;
-            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
+            var lang = _authServices.GetSystemLang();
+            if (!string.IsNullOrEmpty(obj.Lang))
+            {
+                lang = obj.Lang;
+            }
+            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action) && x.Language.Equals(lang));
             if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
             {
                 subject = await ReplacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId);

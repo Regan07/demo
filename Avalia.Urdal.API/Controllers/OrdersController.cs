@@ -81,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderServices _orderServices;
         private readonly INotificationHangfireServices _notificationHangfireServices;
         private readonly IPdfMergerServices _pdfMergerServices;
+        private readonly IMailServices _mailServices;
 
         private readonly IMapper _mapper;
         private int userId = 0;
@@ -125,7 +126,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<ModuleAttachmentFile> moduleAttachmentFileRepository,
             IDBRepository<Inspection> inspectionRepository,
-            IDBRepository<PackingListItem> packingListItemRepository
+            IDBRepository<PackingListItem> packingListItemRepository,
+            IMailServices mailServices
            )
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
@@ -170,6 +172,8 @@ namespace Avalia.Urdal.API.Controllers
             _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _inspectionRepository = inspectionRepository;
             _packingListItemRepository = packingListItemRepository;
+
+            _mailServices = mailServices;
         }
 
         [HttpGet]
@@ -710,7 +714,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module,
+        public async Task<ActionResult<Order>> Post(CreateOrderModel obj, int equipment_id, int building_id, string from_module,
                                                     bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = false)
         {
             var newObj = await _orderServices.CreateOrder(obj, equipment_id, building_id, from_module, isfromequipmentrental, isfrompartialcredit, clonedorder, selectedequipments, includeEquipmentProducts);
@@ -1332,6 +1336,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var oldOrder = CommonHelper.Clone(obj);
 
+                var orderObjForValidation = JsonConvert.SerializeObject(order);
+                DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo modelObj = JsonConvert.DeserializeObject<DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo>(orderObjForValidation);
+                // check if Order customer and Invoice customer are different!
+                bool areDifferent = await isCustomerAndInvoiceToDifferent(modelObj);
+
                 var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
                 var oldProjectId = obj.Project_Id;
                 int oldCustomerId = obj.CustomerId;
@@ -1501,20 +1510,6 @@ namespace Avalia.Urdal.API.Controllers
                     // move the order folder to new customer
                     await _moduleFolderServices.MoveFolderToCustomerFolder(newObj.CustomerId, newObj.SharePoint_Id, (int)ModuleIdConstants.ORDER);
 
-                    if (updateSettingIfCustomerChanged)
-                    {
-                        // var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == newObj.Id);
-                        var customerObj = await _customerRepository.GetById(newObj.CustomerId);
-                        if (customerObj != null)
-                        {
-                            newObj.HasFixedPrice = customerObj.HasFixedPrice;
-                            newObj.IsHourlyBased = customerObj.IsHourlyBased;
-                            newObj = await _dBRepository.Update(newObj);
-                        }
-                        await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-                        await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, newObj.CustomerId);
-                    }
-
                     //then need to change customer in all tasks of this order
                     var tasks = await tasksRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == newObj.Id);
                     if (tasks != null)
@@ -1525,6 +1520,22 @@ namespace Avalia.Urdal.API.Controllers
                             await tasksRepository.Update(item);
                         }
                     }
+                }
+                
+                if (areDifferent)
+                {
+                    if (newObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER)
+                    {
+                        await updatePriceSettingForSelectedCustomer(newObj, newObj.InvoiceTo);
+                    }
+                    else if (oldCustomerId != newObj.CustomerId && updateSettingIfCustomerChanged)
+                    {
+                        await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
+                    }
+                }
+                else if (oldCustomerId != newObj.CustomerId && updateSettingIfCustomerChanged)
+                {
+                    await updatePriceSettingForSelectedCustomer(newObj, newObj.CustomerId);
                 }
 
                 if (oldOrder.Bank_Guarantee_Date != newObjClone.Bank_Guarantee_Date)
@@ -1545,8 +1556,6 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
-        
 
         private async Task<Order> udpateMainStatusByParticipantOrResponsible(Order oldOrder, Order newObj, bool orderStatusFollowsResponsibleStatus)
         {
@@ -1625,6 +1634,45 @@ namespace Avalia.Urdal.API.Controllers
             newObj = await _dBRepository.Update(newObj);
 
             return newObj;
+        }
+        private async Task updatePriceSettingForSelectedCustomer(Order newObj, int customerId)
+        {
+            var customerObj = await _customerRepository.GetById(customerId);
+            if (customerObj != null)
+            {
+                newObj.HasFixedPrice = customerObj.HasFixedPrice;
+                newObj.IsHourlyBased = customerObj.IsHourlyBased;
+                newObj = await _dBRepository.Update(newObj);
+            }
+            await _orderServices.CloneEarningAndDiscountsFromCustomer(newObj.Id, customerId);
+            await _orderServices.CloneFixedPricingFromCustomerIntoOrder(newObj.Id, customerId);
+        }
+
+        private async Task<bool> isCustomerAndInvoiceToDifferent(DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo toBeUpdatedObj)
+        {
+            var oldOrder = await _dBRepository.GetSingle(x => x.Id == toBeUpdatedObj.Id);
+            if (oldOrder == null)
+            {
+                return toBeUpdatedObj.InvoiceTo != 0 && toBeUpdatedObj.CustomerId != toBeUpdatedObj.InvoiceTo;
+            }
+            // Compare the new and old values
+            bool isInvoiceToChanged = oldOrder.InvoiceTo != toBeUpdatedObj.InvoiceTo;
+            bool isCustomerIdMismatch = toBeUpdatedObj.CustomerId != toBeUpdatedObj.InvoiceTo;
+
+            if (oldOrder.InvoiceTo != 0 && toBeUpdatedObj.InvoiceTo == 0)
+            {
+                if (toBeUpdatedObj.OrderEarningAndDiscountAndSaleTypeFrom == Constants.ORDER_EARNINGANDDISCOUNT_SALETYPE_FROM_INVOICETO_CUSTOMER) return true;
+                else return false;
+            }
+            return isInvoiceToChanged && isCustomerIdMismatch;
+        }
+
+        [HttpPost]
+        [Route("is_customer_invoiceto_vary")]
+        public async Task<ActionResult<bool>> IsCustomerInvoiceToVary(DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo orderObj)
+        {
+            bool result = await isCustomerAndInvoiceToDifferent(orderObj);
+            return Ok(result);
         }
 
         [HttpPut]
@@ -2270,7 +2318,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} Ordrerapport";
-            var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            var mailId = _mailServices.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments, true);
 
             ////add history
             //string receipents = shareReportModel.To != null ? JsonConvert.SerializeObject(shareReportModel.To) : null;
@@ -2688,7 +2736,7 @@ namespace Avalia.Urdal.API.Controllers
                     fromUser = smtpConfiguration.From;
                 }
 
-                string mailId = await MailSender.SendMailByApiKey(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
+                string mailId = await _mailServices.SendMail(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments, true);
 
                 // obj.Status = Constants.CUSTOMER_OFFER_STATUS_SENT;
 

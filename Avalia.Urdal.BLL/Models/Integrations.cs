@@ -20,5 +20,6 @@
         public const string CORDEL = "cordel";
         public const string SHOPIFY = "shopify";
         public const string DIGIQUIP = "digiquip";
+        public const string HUBSPOT = "hubspot";
     }
 }

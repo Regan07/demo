@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateOrdersForPWA]
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_PaginateOrdersForPWA]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -140,7 +140,7 @@ BEGIN
 				((ResponsibleFilter IN (select * FROM SplitString(@responsibleid, '',''))) OR  (ParticipantCount > 0))
 				AND (@orderlistType != ''user'' OR (@orderlistType = ''user'' AND IsUserIncluded = 1))
 				AND (@orderlistType != ''my_order'' OR (@orderlistType = ''my_order'' AND IsMyOrder = 1))
-				AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND Status = 1))
+				AND (@orderlistType != ''unassigned'' OR (@orderlistType = ''unassigned'' AND (Status = 1 OR ResponsibleOrParticipantExists = 0)))
 				AND (
 						@orderlistType != ''all''
 						OR  (@orderlistType = ''all''
@@ -186,6 +186,12 @@ BEGIN
 							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
 			(select TOP(1) * FROM SplitString(@responsibleid, '','') Intersect (Select * FROM SplitString(SUBSTRING([Order].Participant, 2, LEN([Order].Participant) - 2), '',''))) AS ParticipantCount,
             IIF(@responsibleid = '''', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+			CASE 
+				WHEN ISJSON([Order].Responsible_Status) = 1
+						OR (ISJSON([Order].Participant_Status) = 1 AND EXISTS (SELECT 1  FROM OPENJSON([Order].Participant_Status)))
+				THEN 1
+				ELSE 0
+			END AS ResponsibleOrParticipantExists,
 			Booking.Id As BookingId,
 			LastCustomerBooking.Id As CustomerBookingId,
 			IIF(Booking.Id is not null and LastCustomerBooking.Id is not null, (

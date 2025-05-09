@@ -1570,6 +1570,7 @@ namespace Avalia.Urdal.API.Services
             return supplierOrderExchangeRate;
         }
 
+
         public async Task<bool> CreateSupplierOrderFromSaleOrder(List<OverviewBackOrder> orderlines, bool includeComments = false, bool isFromBackOrder = false)
         {
             List<int> orderItemIds = orderlines.Select(x => x.OrderItemId).ToList();

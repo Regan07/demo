@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
+CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderPaginationTotalCountForPWA]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
@@ -82,6 +82,13 @@ BEGIN
 							OR (@user_id = CurrentUserParticipantStatus.UserId), 1, 0) As IsUserIncluded,
 		IIF((@user_id = [Order].Responsible_Id AND ResponsibleStatus.UserState = 2)
 							OR (@user_id = CurrentUserParticipantStatus.UserId AND CurrentUserParticipantStatus.UserState = 2), 1, 0) As IsMyOrder,
+		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
+		CASE 
+			WHEN ISJSON([Order].Responsible_Status) = 1
+					OR (ISJSON([Order].Participant_Status) = 1 AND EXISTS (SELECT 1  FROM OPENJSON([Order].Participant_Status)))
+			THEN 1
+			ELSE 0
+		END AS ResponsibleOrParticipantExists,
 		IIF(Booking.Id is not null and LastCustomerBooking.Id is not null, (
 			Case
 				When LastCustomerBooking.Accepted is null Then 1
@@ -186,7 +193,7 @@ BEGIN
 		-- new filter approach
 		AND (@orderlistType != 'user' OR (@orderlistType = 'user' AND IsUserIncluded = 1))
 		AND (@orderlistType != 'my_order' OR (@orderlistType = 'my_order' AND IsMyOrder = 1))
-		AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND Status = 1))
+		AND (@orderlistType != 'unassigned' OR (@orderlistType = 'unassigned' AND (Status = 1 OR ResponsibleOrParticipantExists = 0)))
 		AND (@latestbookingstatus = '' OR (LatestBookingStatus in (SELECT value FROM OPENJSON(@latestbookingstatus))))  -- booking status filter (multiple)
 		AND (
 				@orderlistType != 'all'

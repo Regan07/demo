@@ -151,4 +151,11 @@ namespace Avalia.Urdal.DTO.Projections
         [JsonConverter(typeof(NumericConverter<decimal>))]
         public virtual decimal? To_Invoice { get; set; }
     }
+
+    public class DTO_OrderSimplifiedModelWithCustomerAndInvoiceTo : DTO_IdEntity
+    {
+        public virtual int CustomerId { get; set; }
+        public virtual string OrderEarningAndDiscountAndSaleTypeFrom { get; set; }
+        public virtual int InvoiceTo { get; set; }
+    }
 }

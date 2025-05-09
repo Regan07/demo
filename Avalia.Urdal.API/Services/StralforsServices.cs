@@ -859,6 +859,8 @@ namespace Avalia.Urdal.API.Services
                     token = await GetBearerToken();
                 }
 
+                _logger.LogInfo("accesstoken: " + token);
+
                 HttpClient httpClient = new HttpClient(handler);
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{token}");
 

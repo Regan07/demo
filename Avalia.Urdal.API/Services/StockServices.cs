@@ -62,7 +62,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<StockSnapshotPrice> _stockSnapshotPricesManipulations;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
-        private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
 
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IMapper _mapper;
@@ -71,6 +70,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IWarehouseServices _warehouseServices;
+        private readonly IFIFOCostCalculationServices _fifoCostCalculationServices;
 
         public StockServices(IDBRepository<WarehouseOrder> orderManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
@@ -149,9 +149,9 @@ namespace Avalia.Urdal.API.Services
             _stockSnapshotPricesManipulations = stockSnapshotPricesManipulations;
 
             _dBProcedureRepository = dBProcedureRepository;
+            _fifoCostCalculationServices = fifoCostCalculationServices;
             _productWorkFlowRepository = productWorkFlowRepository;
             _systemConfigSettings = systemConfigSettings;
-            _fifoCostCalculationServices = fifoCostCalculationServices;
         }
 
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
@@ -1581,6 +1581,7 @@ namespace Avalia.Urdal.API.Services
                                 if (orderOverviewObj.Order_Id == item.SaleOrderId)
                                 {
                                     // orderOverviewObj.Qty = (decimal)(item.Qty * (item.UnitQty ?? 0)); // since they can receive more if needed!
+
                                     if (item.DiscountedNOK != null)
                                     {
                                         var productObj = allProducts.FirstOrDefault(x => x.Id == orderOverviewObj.Product_Id);
@@ -1678,6 +1679,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<List<WarehouseOrderItem>> ManageSupplierOrder(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, bool isFromPWA, bool orderItemCostUpdated = false)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
+            var oldStatus = _warehouseServices.FindOrderStatusTextByValue(order.Status);
             if (isFromPWA) order.Status = Constants.ORDER_STATE_PARTIALLY_RECEIVED;
 
             var supplierOrderItemIds = orderItems.Select(x => x.Id);
@@ -2094,6 +2096,16 @@ namespace Avalia.Urdal.API.Services
                         supplierOrderItem.ModifiedBy = _authServices.GetUserId();
                         await _orderItemsManipulations.Update(supplierOrderItem);
                     }
+                }
+            }
+            if (isFromPWA)
+            {
+                var newStatus = _warehouseServices.FindOrderStatusTextByValue(order.Status);
+                var newStatusTransaltion = _warehouseServices.FindOrderStatusTranslationByValue(order.Status);
+                if (oldStatus != newStatus && order.Status != Constants.ORDER_STATE_RECEIVED)
+                {
+                    string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
+                    await _warehouseServices.AddWarehouseOrderTrackingActivity(order.Id, action, null, null, newStatusTransaltion);
                 }
             }
 

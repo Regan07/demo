@@ -94,10 +94,10 @@ namespace Avalia.Urdal.BLL
             CreateMap<UnitMatrix, UnitMatrixViewModel>();
             CreateMap<OrderOverviewViewModel, OrderOverviewViewModelForRentalApprovalPage>();
             CreateMap<CommonSetting, CommonSettingForInvoiceRendering>();
-            CreateMap<TripletexSupplierProduct, TripletexSupplierProductWithReSaleProduct>();
             CreateMap<Hour, HourView>();
-            CreateMap<InvoicePaginationModel, InvoiceReportModelPerInvoiceRow>();
+            CreateMap<TripletexSupplierProduct, TripletexSupplierProductWithReSaleProduct>();
             CreateMap<ToDo, TaskView>();
+            CreateMap<InvoicePaginationModel, InvoiceReportModelPerInvoiceRow>();
             CreateMap<InvoiceItem, InvoiceItemForNordea>();
             CreateMap<WarehouseReceivedOrder, WarehouseReceivedOrderWrapperForCost>();
             CreateMap<OrderOverview, ToPickProducts>();
@@ -111,6 +111,7 @@ namespace Avalia.Urdal.BLL
             CreateMap<StockPickReport, StockPickReportForMail>();
             CreateMap<StockPickReportProduct, StockPickReportForMail>();
             CreateMap<Contact, ContactSimplifiedModel>();
+            CreateMap<ShopifyProductVariant, ShopifyVariantModel>();
         }
     }
 }

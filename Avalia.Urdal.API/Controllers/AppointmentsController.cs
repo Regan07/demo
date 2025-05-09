@@ -808,8 +808,6 @@ namespace Avalia.Urdal.API.Controllers
                         var orderTextProps = new List<string>() { appointment.Order_Number != null && appointment.Order_Number > 0 ? appointment.Order_Number.ToString() : string.Empty, appointment.Order_Name };
                         orderTextProps = orderTextProps.Where(x => !string.IsNullOrEmpty(x)).ToList();
 
-                        var orderText = string.Empty;
-
                         worksheet.Cells[$"K{row}"].Value = string.Join(" - ", orderTextProps.ToArray());
                     }
                 }

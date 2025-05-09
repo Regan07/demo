@@ -406,7 +406,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
         }
-
         [AutomaticRetry(Attempts = 0)]
         public async Task SendToDoNotificationMail(string dbName, int id)
         {
