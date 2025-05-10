@@ -510,7 +510,7 @@ namespace Avalia.Urdal.API.Controllers
                         //add to orderoverview
                         if (newObj.IncludeFillAndDrain == true)
                         {
-                            var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id);
+                            var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == newObj.Id && x.ModuleId != null && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
                             foreach (var drainFillObj in drainFillObjs)
                             {
                                 if (drainFillObj != null && newObj.Order_Id != null)
