@@ -211,11 +211,6 @@ namespace Avalia.Urdal.BLL.Models
         public string Telephone { get; set; }
         public string Telefax { get; set; }
         public string ElectronicMail { get; set; }
-
-        public bool ShouldSerializeElectronicMail()
-        {
-            return !string.IsNullOrEmpty(ElectronicMail);
-        }
     }
 
     public class StralforsContractDocumentReference
