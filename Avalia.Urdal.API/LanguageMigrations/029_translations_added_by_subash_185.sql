@@ -2125,3 +2125,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overv
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packingProcessed', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'defaultLocation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'defaultLocation', N'The product has different default location: {locationName}', N'Standard location er {locationName}', N'The product has different default location: {locationName}', N'The product has different default location: {locationName}')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'availableInMultipleLocations')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'availableInMultipleLocations', N'Product has stock in multiple locations', N'Produktet finnes i flere lokasjoner', N'Product has stock in multiple locations', N'Product has stock in multiple locations')
+END;
