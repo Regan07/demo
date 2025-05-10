@@ -179,7 +179,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
             var domain = _authServices.GetDomain();
-            if (domain == "urdklima.no")
+            if (domain == "urdklima.no" || domain == "urdklima_no")
             {
                 footerFileFolderPath = "InvoicePDFTemplates";
                 orderConfirmationFooterFileName = "PdfFooterTemplate_UrdKlima.txt";

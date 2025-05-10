@@ -324,7 +324,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var domain = _authServices.GetDomain();
-            if (domain == "urdklima.no")
+            if (domain == "urdklima.no" || domain == "urdklima_no")
             {
                 offerTemplateFooterFileName = "/InvoicePDFTemplates/PdfFooterTemplate_UrdKlima.txt";
             }
