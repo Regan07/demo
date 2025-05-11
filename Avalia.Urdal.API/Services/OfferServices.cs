@@ -350,6 +350,11 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
 
+            //
+            footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
+            footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url ?? string.Empty);
+            footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix ?? string.Empty);
+
             if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
             {
                 footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
