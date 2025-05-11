@@ -1111,7 +1111,7 @@ namespace Avalia.Urdal.API.Services
             mailSignatureModel.Action = Constants.STANDARD_FOOTER;
             string signature = await _defaultMailContentServices.GetBodyContent(mailSignatureModel, true);
 
-            return new string[] { body, signature };
+            return new string[] { ToPlainText(body), ToPlainText(signature) };
         }
 
         private string ToPlainText(string html)
