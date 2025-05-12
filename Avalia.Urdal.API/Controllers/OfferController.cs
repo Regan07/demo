@@ -1080,7 +1080,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var attachments = new List<AttachmentModel>();
-                string pdfPath = await GeneratePdfWithContent(obj, model.HtmlContent);
+                string pdfPath = await offerServices.GenerateOfferPdfWithContent(obj, model.HtmlContent);
                 AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
                 attachments.Add(attachmentModel);
 
@@ -1124,8 +1124,10 @@ namespace Avalia.Urdal.API.Controllers
         
         [HttpPost]
         [Route("get_offer_preview/{id}")]
-        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview([FromServices] IAuthServices authServices,
-                                                                               [FromBody] HtmlContentModel htmlContent, int id)
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IOfferServices offerServices,
+            [FromBody] HtmlContentModel htmlContent, int id)
         {
             var offerObj = await _offerRepository.GetById(id);
             if (offerObj == null)
@@ -1135,7 +1137,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = $"Tilbud{(offerObj.Number != null ? ("_" + offerObj.Number) : string.Empty)}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
 
-            string pdfPath = await GeneratePdfWithContent(offerObj, htmlContent.Content);
+            string pdfPath = await offerServices.GenerateOfferPdfWithContent(offerObj, htmlContent.Content);
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}OfferPreview/{authServices.GetDomain()}/";
@@ -1178,7 +1180,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_pdf/{id}")]
-        public async Task<ActionResult<string>> GeneratePdf([FromBody] HtmlContentModel htmlContent, int id)
+        public async Task<ActionResult<string>> GeneratePdf(
+            [FromServices] IOfferServices offerServices,
+            [FromBody] HtmlContentModel htmlContent, int id)
         {
             var offerObj = await _offerRepository.GetById(id);
 
@@ -1189,7 +1193,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 //need to upload the file to sharepoint/azure
-                var filePath = await GeneratePdfWithContent(offerObj, htmlContent.Content);
+                var filePath = await offerServices.GenerateOfferPdfWithContent(offerObj, htmlContent.Content);
 
                 await uploadOfferConfirmationOnDMS(offerObj, filePath);
 
@@ -1461,25 +1465,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(string content, string fileName, string headerString = "", string footerHtml = "")//, CommonSetting commonSetting
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + fileName;
-
-            string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"],
-                PageHeaderHtml = headerString,
-                PageFooterHtml = footerHtml
-            });
-
-            return filePath;
-        }
-
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
@@ -1694,162 +1679,6 @@ namespace Avalia.Urdal.API.Controllers
                 .ToList();
             }
             return offerPerProdctReportViewModels;
-        }
-        private async Task<string> GeneratePdfWithContent(Offer obj, string htmlContent)
-        {
-            var lang = _authServices.GetSystemLang();
-
-            if (obj != null && obj.Customer_Id > 0)
-            {
-                var customerbj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
-                if (customerbj != null && !string.IsNullOrEmpty(customerbj.Language))
-                {
-                    lang = customerbj.Language;
-                }
-            }
-
-
-            var translations = await _translationRepository.GetAll();
-
-            string offerNumber = string.Empty;
-            if (obj.Number != null)
-            {
-                offerNumber = obj.Number.ToString();
-            }
-
-            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id != 0);
-            if (commonSetting == null)
-            {
-                commonSetting = new CommonSetting();
-            }
-            /*Adding Terms content header part*/
-
-            string offerTemplateHeaderFileName = "offerHeader.txt";
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
-            {
-                offerTemplateHeaderFileName = "offerHeader_scanlift.txt";
-            }
-            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
-            {
-                offerTemplateHeaderFileName = "offerHeader_Andheim.txt";
-            }
-            else if (systemConfig != null && systemConfig.Offer_Report_Pdf_Template_File_Id == 9)
-            {
-                offerTemplateHeaderFileName = "offerHeader_Ejwiig.txt";
-            }
-            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/" + offerTemplateHeaderFileName;
-            string headerString = string.Empty;
-            if (System.IO.File.Exists(headerTemplatepath))
-            {
-                headerString = System.IO.File.ReadAllText(headerTemplatepath);
-            }
-            if (!string.IsNullOrEmpty(headerString))
-            {
-                string label = string.Empty;
-                string customerName = string.Empty;
-                string customerOrLead = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
-
-                if (obj.LeadId != null && obj.LeadId > 0)
-                {
-                    var leadObj = await _leadRepository.GetById(obj.LeadId ?? 0);
-                    if (leadObj != null)
-                    {
-                        customerName = leadObj.Name;
-                    }
-                    customerOrLead = TranslationHelper.GetTextByTranslationKey("message.common.lead", lang, translations);
-                }
-                else
-                {
-                    var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
-                    if (customerObj != null)
-                    {
-                        customerName = customerObj.Name;
-                    }
-                    customerOrLead = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
-                }
-                
-                headerString = headerString.Replace("{{customer_or_lead}}", customerOrLead);
-                headerString = headerString.Replace("{{number_label}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.offerNumber", lang, translations));
-                headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
-                headerString = headerString.Replace("{{customer_name}}", customerName);
-                headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
-            }
-
-            string offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterPageInfo.txt";
-            if (systemConfig != null)
-            {
-                if (systemConfig.Offer_Report_Pdf_Template_File_Id == 4)
-                {
-                    offerTemplateFooterFileName = "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
-                }
-                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
-                {
-                    offerTemplateFooterFileName = "/OfferTemplates/OfferPdfFooterForAndheim.txt";
-                }
-                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 10)
-                {
-                    offerTemplateFooterFileName = "/OrderPDFTemplates/DFWiigConfirmationReportFooterTemplate.txt";
-                }
-                else if (systemConfig.Offer_Report_Pdf_Template_File_Id == 11) // NOSO
-                {
-                    offerTemplateFooterFileName = "/OrderPDFTemplates/NosoConfimationReportFooterTemplate.txt";
-                }
-
-                var domain = _authServices.GetDomain();
-                if (domain == "urdklima.no")
-                {
-                    offerTemplateFooterFileName = "/InvoicePDFTemplates/PdfFooterTemplate_UrdKlima.txt";
-                }
-            }
-            
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + offerTemplateFooterFileName;
-            var footerText = string.Empty;
-            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
-            {
-                footerText = sr.ReadToEnd();
-            }
-
-
-            var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
-            if (generalSetting == null)
-            {
-                generalSetting = new CommonSetting();
-            }
-
-            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
-            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
-            footerText = footerText.Replace("{{post_address}}", generalSetting.Post_Address);
-            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
-            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
-
-            if (systemConfig.Offer_Report_Pdf_Template_File_Id == 7)
-            {
-               footerText = footerText.Replace("{{organization_number}}", $"{generalSetting.OrganizationNumber} {generalSetting.OrganizationNumberPostFix}");
-            }
-
-            //
-            footerText = footerText.Replace("{{lang_visitingAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.visitingAddress", lang, translations));
-            footerText = footerText.Replace("{{lang_postalAddress}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.postalAddress", lang, translations));
-            footerText = footerText.Replace("{{lang_telePhone}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.telePhone", lang, translations));
-            //
-            footerText = footerText.Replace("{{lang_orgNumber}}", TranslationHelper.GetTextByTranslationKey("message.customer.organizationNumberShort", lang, translations));
-            footerText = footerText.Replace("{{lang_companyRegNumber}}", TranslationHelper.GetTextByTranslationKey("message.offerReport.companyRegNo", lang, translations));
-            footerText = footerText.Replace("{{lang_emailLabel}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.emailLabel", lang, translations));
-            footerText = footerText.Replace("{{lang_page}}", TranslationHelper.GetTextByTranslationKey("message.invoicePdf.page", lang, translations));
-
-            if (systemConfig != null) // Ejwiig template!
-            {
-                if (systemConfig.Offer_Report_Pdf_Template_File_Id == 9) // Ejwiig template!
-                {
-                    footerText = string.Empty;
-                }
-            }
-
-            string fileName = $"{TranslationHelper.GetTextByTranslationKey("message.file.offer", lang, translations)}_{offerNumber}.pdf";
-
-            return GeneratePdfReport(htmlContent, fileName, headerString, footerText);
         }
     }
 }
