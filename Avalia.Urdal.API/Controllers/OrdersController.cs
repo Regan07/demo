@@ -2255,6 +2255,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("pdf_share/{order_id}")]
         public async Task<ActionResult<bool>> Share(
             [FromServices] IMailShareHangfireServices mailShareHangfireServices,
+             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromBody] ShareAttachment share, int order_id)
         {
             var getOrder = await _dBRepository.GetById(order_id);
@@ -2280,6 +2281,8 @@ namespace Avalia.Urdal.API.Controllers
                 ReportType = share.ReportType
             };
 
+            //calling this to do the mail sending validation
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists, false, share);
 

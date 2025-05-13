@@ -44,4 +44,10 @@ namespace Avalia.Urdal.BLL.Models
         public bool Status { get; set; }
         public string Text { get; set; }
     }
+
+    public class StralforsValidationErrorList
+    {
+        public bool Disabled { get; set; }
+        public List<string> Messages { get; set; }
+    }
 }

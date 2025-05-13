@@ -2450,6 +2450,93 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         }
                     }
                 }
+
+                if(integrations.Contains(Integrations.POWEROFFICE))
+                {
+                    if (equipment_ids != null && equipment_ids.Count > 0)
+                    {
+                        if (equipment_ids.Count == 1)
+                        {
+                            PowerOfficeServices powerOfficeServices = new PowerOfficeServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+                            IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                            int equipmentId = equipment_ids.FirstOrDefault();
+                            var equipment = await _equipmentsRepository.GetById(equipmentId);
+                            if (equipment != null && equipment.SyncToPO != null && equipment.SyncToPO == true)
+                            {
+                                try
+                                {
+                                    var poId = await powerOfficeServices.CreateOrUpdateProjectFromEquipment(equipment);
+                                    if(!string.IsNullOrEmpty(poId))
+                                    {
+                                        equipment.PowerOfficeProjectId = poId;
+                                        await _equipmentsRepository.Update(equipment);
+                                    }
+                                }
+                                catch(Exception ex)
+                                {
+                                    equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                                    await _equipmentsRepository.Update(equipment);
+                                }
+                            }
+                        }
+                        else
+                        {
+                            //if multiple, then run it under hangfire
+                            Hangfire.BackgroundJob.Enqueue(() => Hangfire_SyncEquipmentsToPowerOffice(dbName, equipment_ids));
+                        }
+                    }
+                }
+            }
+        }
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task Hangfire_SyncEquipmentsToPowerOffice(string dbName, List<int> equipment_ids)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant == null)
+            {
+                return;
+            }
+
+            if (equipment_ids != null && equipment_ids.Count > 0)
+            {
+                IDBRepository<Equipment> _equipmentsRepository = new DBRepository<Equipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                var allEquipments = await _equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
+
+                if (allEquipments.Any())
+                {
+                    PowerOfficeServices powerOfficeServices = new PowerOfficeServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger, tenant);
+
+                    int count = 0;
+                    foreach (var equipment in allEquipments)
+                    {
+                        try
+                        {
+                            if(equipment.SyncToPO != null && equipment.SyncToPO == true)
+                            {
+                                var poId = await powerOfficeServices.CreateOrUpdateProjectFromEquipment(equipment);
+                                if (!string.IsNullOrEmpty(poId))
+                                {
+                                    equipment.PowerOfficeProjectId = poId;
+                                    await _equipmentsRepository.Update(equipment);
+                                }
+                                count++;
+                            }
+                            
+                        }
+                        catch (Exception ex)
+                        {
+                            equipment.IntegrationErrorMessage = CommonHelper.LimitString(ex.Message, 2000);
+                            await _equipmentsRepository.Update(equipment);
+                        }
+                        if (count % 3 == 0)
+                        {
+                            Thread.Sleep(1000); // Sleep for 1000 ms = 1 second
+                        }
+                    }
+                }
             }
         }
 
