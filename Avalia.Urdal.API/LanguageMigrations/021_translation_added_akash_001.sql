@@ -41,6 +41,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'hidden', N'Hidden', N'Hidden', N'Hidden', N'Hidden')
 END;
 
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'syncToPO')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'syncToPO', N'Sync to PO', N'Sync to PO', N'Sync to PO', N'Sync to PO')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'vatnr2')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'vatnr2', N'VAT-No', N'MVA-No.', N'VAT-No', N'Momsnr.')

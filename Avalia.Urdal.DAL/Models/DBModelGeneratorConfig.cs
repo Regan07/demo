@@ -4923,6 +4923,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string DigiQuipId { get; set; }
         public virtual string QrCodeSource { get; set; }
+        public virtual bool? SyncToPO { get; set; }
+        public virtual string PowerOfficeProjectId { get; set; }
     }
 
     /// <summary>
@@ -6201,6 +6203,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DimensionOrdinal { get; set; }
         public virtual bool? SyncCostAccountOnInvoice { get; set; }
         public virtual bool? SetEquipmentSerialNumberForDimSetting { get; set; }
+        public virtual bool? SyncEquipmentAsProject { get; set; }
     }
 
     /// <summary>
