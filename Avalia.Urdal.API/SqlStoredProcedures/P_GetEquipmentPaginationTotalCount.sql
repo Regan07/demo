@@ -43,7 +43,10 @@
     @equipmentareaid int,
     @servicecontractid int,
 	@customerpriorityid int,
-    @number varchar(100)
+    @number varchar(100),
+	@inspectionTypeColumnIdForSort int,
+	@inspectionTypeColumnNameForSort varchar(max)
+
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
