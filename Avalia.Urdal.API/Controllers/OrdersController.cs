@@ -1672,7 +1672,6 @@ namespace Avalia.Urdal.API.Controllers
             newObj = await _dBRepository.Update(newObj);
 
             return newObj;
->>>>>>> digitool_live
         }
 
         [HttpPut]
