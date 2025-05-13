@@ -632,6 +632,9 @@ namespace Avalia.Urdal.API.Services
                     lineQty = Math.Round(lineQty, 2, MidpointRounding.AwayFromZero);
                     lineQty = invoiceParams.IsEinvoice ? Math.Abs(lineQty) : lineQty;
 
+                    var baseQty = Math.Abs(invoiceItem.Qty ?? 0);
+                    baseQty = baseQty < 1 ? 1 : baseQty;
+
                     var vat = invoiceItem.Vat ?? 0;
                     vat = invoiceParams.IsEinvoice ? Math.Abs(vat) : vat;
 
@@ -677,7 +680,7 @@ namespace Avalia.Urdal.API.Services
                     line.Price = new StralforsPrice()
                     {
                         PriceAmount = new StralforsPriceAmount() { CurrencyId = currency, Value = Math.Abs(lineSumExVat) },
-                        BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(lineQty < 1 ? 1 : lineQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
+                        BaseQuantity = new StralforsBaseQuantity() { Value = Math.Abs(baseQty), UnitCode = !string.IsNullOrEmpty(invoiceItem.UnitName) ? GetUnitValue(invoiceItem.UnitName) : "STK" }
                     };
                     line.TaxExclusiveAmount = new StralforsTaxExclusiveAmount() { CurrencyId = currency, Value = lineSumExVat };
                     line.TaxInclusiveAmount = new StralforsTaxInclusiveAmount() { CurrencyId = currency, Value = lineIncVat };
