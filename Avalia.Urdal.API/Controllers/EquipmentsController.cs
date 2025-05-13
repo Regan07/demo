@@ -1971,6 +1971,21 @@ namespace Avalia.Urdal.API.Controllers
 
             if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "number";
 
+            int insoectionTypeColumnIdForSort = 0;
+            string insoectionTypeColumnNameForSort = "";
+            if (paginationRequest.sortBy.StartsWith("inspectionControlType_"))
+            {
+                var controlTypeSortingInfo = paginationRequest.sortBy.Split("_");
+                if (controlTypeSortingInfo.Length == 3)
+                {
+                    insoectionTypeColumnIdForSort = CommonHelper.ParseStringToInt(controlTypeSortingInfo[1]);
+                    insoectionTypeColumnNameForSort = controlTypeSortingInfo[2];
+                    paginationRequest.sortBy = "controltype_sort_date";
+                }
+            }
+            parameters.Add("@inspectionTypeColumnIdForSort", insoectionTypeColumnIdForSort);
+            parameters.Add("@inspectionTypeColumnNameForSort", insoectionTypeColumnNameForSort);
+
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 

@@ -43,7 +43,9 @@
 	@equipmentareaid int,
 	@servicecontractid int,
 	@customerpriorityid int,
-	@number varchar(100)
+	@number varchar(100),
+	@inspectionTypeColumnIdForSort int,
+	@inspectionTypeColumnNameForSort varchar(max)
 AS
 BEGIN
     
@@ -51,7 +53,29 @@ BEGIN
     DECLARE @CommonSearchQuery_1 NVARCHAR(MAX)
     DECLARE @CommonSearchQuery_2 NVARCHAR(MAX)
 
- 
+	-- Step 1: Always create the temp table structure
+	IF OBJECT_ID('tempdb..#SortControlTypeDate') IS NOT NULL
+		DROP TABLE #SortControlTypeDate;
+
+	CREATE TABLE #SortControlTypeDate (
+		Id INT,
+		EquipmentId INT,
+		[Date] DATETIME
+	);
+
+	-- Step 2: Conditionally fill the temp table
+	IF @inspectionTypeColumnIdForSort IS NOT NULL AND @inspectionTypeColumnIdForSort > 0
+	BEGIN
+		INSERT INTO #SortControlTypeDate (Id, EquipmentId, [Date])
+		SELECT 
+			Id,
+			EquipmentId,
+			IIF (@inspectionTypeColumnNameForSort = 'lastvisit', CalculatedLastVisitDate, CalculatedNextVisitDate)
+		FROM 
+			[EquipmentInspectionDetail]
+		WHERE 
+			[ControlTypeId] = @inspectionTypeColumnIdForSort;
+	END
 
     SET NOCOUNT ON;
     -- Insert statements for procedure here
@@ -148,6 +172,8 @@ BEGIN
         OrderCustomer.Name as RentedOrderCustomerName,
 		OrderCustomer.Id as RentedOrderCustomerId,
 
+		#SortControlTypeDate.[Date] as controltype_sort_date,
+
 		EquipmentStatusList.Id AS EquipmentStatusId,
 		EquipmentStatusList.Name AS EquipmentStatus,
 		-- IIF(EC.Equipment_Id IS NOT NULL, 1, 0)  AS IsChecklistCreated,
@@ -174,7 +200,7 @@ BEGIN
 		ServiceContract.Name AS ServiceContractName
 
     FROM EquipmentPaginationView
-    
+    LEFT JOIN #SortControlTypeDate ON #SortControlTypeDate.EquipmentId = EquipmentPaginationView.EquipmentId
 	LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = EquipmentPaginationView.EquipmentId) END)
     LEFT JOIN Refrigerant ON Refrigerant.Id = (
 		Select TOP(1) EquipmentRefrigerantDetail.Refrigerant_Id FROM EquipmentRefrigerantDetail WHERE
@@ -293,6 +319,8 @@ BEGIN
 		EquipmentAreaName,
 		EquipmentAreaId,
 		ServiceContractId,
+
+		controltype_sort_date,
 
         IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
         IIF((Select COUNT(*) FROM [Order] where [Order].Id IN (Select OrderBuilding.Order_Id FROM OrderBuilding Where OrderBuilding.Building_Id = Building_Id) AND [Order].StartDate >= CONVERT(DATETIME, @fromdate, 102) AND [Order].StartDate <= CONVERT(DATETIME, @tilldate, 102)) > 0, 2,
@@ -432,6 +460,7 @@ BEGIN
 				EquipmentAreaId,
 				ServiceContractId,
                 BookingId,
+				controltype_sort_date,
                 CustomerBookingId,
                 LatestBookingStatus,
 				ServiceContractNumber,
