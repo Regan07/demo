@@ -91,6 +91,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ServiceContract> _serviceContractRepository;
         private readonly IDBRepository<ServiceContractFixedPriceAgreement> _serviceContractFixedPriceAgreementRepository;
         private readonly IDBRepository<PackingList> _packingListsRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
+        private readonly IDBRepository<Event> _deviationsRepository;
 
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -159,6 +161,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
             IDBRepository<CustomerNetPrice> customerNetpricesRepository,
             IDBRepository<PackingList> packingListsRepository,
+            IDBRepository<Hour> hoursRepository,
+            IDBRepository<Event> deviationsRepository,
             IShopifyPickingServices shopifyPickingServices,
             IRedisConnectionManager redisConnectionManager,
             IDBProcedureRepository dBProcedureRepository,
@@ -221,6 +225,8 @@ namespace Avalia.Urdal.API.Services
             _serviceContractRepository = serviceContractRepository;
             _serviceContractFixedPriceAgreementRepository = serviceContractFixedPriceAgreementRepository;
             _packingListsRepository = packingListsRepository;
+            _hoursRepository = hoursRepository;
+            _deviationsRepository = deviationsRepository;
             _shopifyPickingServices = shopifyPickingServices;
             _redisConnectionManager = redisConnectionManager;
             _dBProcedureRepository = dBProcedureRepository;
@@ -292,6 +298,8 @@ namespace Avalia.Urdal.API.Services
             _drainFillRepository = new DBRepository<DrainFill>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _warehouseOrderItemRepository = new DBRepository<WarehouseOrderItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _codeGeneratedRepository = new DBRepository<CodeGeneratedMaterial>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _hoursRepository = new DBRepository<Hour>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _deviationsRepository = new DBRepository<Event>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -6825,6 +6833,211 @@ namespace Avalia.Urdal.API.Services
             }
 
             return filePath;
+        }
+
+        public async Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate)
+        {
+            int userId = _authServices.GetUserId();
+            List<OrderOverview> result = new List<OrderOverview>();
+            var existingItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+            var orderObj = await _ordersRepository.GetById(order_id);
+            if (items != null && items.Any())
+            {
+                var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+
+                int orderIndex = 0;
+                foreach (var orderviewItem in items)
+                {
+                    var item = CommonHelper.Clone(orderviewItem);
+                    if (!singleRecordUpdate)
+                    {
+                        orderIndex++;
+                        item.Order_Index = orderIndex;
+                    }
+
+                    item.Order_Id = order_id;
+
+                    // #21078 preventing invalid warehouse & location combination saved on order overview
+                    if ((item.LocationId != null && item.LocationId > 0)
+                            && (item.WarehouseId != null && item.WarehouseId > 0))
+                    {
+                        var locationObj = allWarehouseLocations.FirstOrDefault(x => x.Id == item.LocationId);
+                        if (locationObj != null)
+                        {
+                            if (locationObj.WarehouseId != item.WarehouseId)
+                            {
+                                item.LocationId = 0;
+                            }
+                        }
+                    }
+
+                    if (item.Id == 0)
+                    {
+                        item.Created_By = userId;
+                        item.Created_On = DateTime.Now;
+                        item.Modified_On = DateTime.Now;
+                        item.Modified_By = userId;
+                        if (item.KickBack == null)
+                        {
+                            item.KickBack = 0;
+                        }
+
+                        item = DoAllSummingForOrderOverview(item);
+
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(item);
+
+                        await _orderOverviewRepository.Add(item);
+                    }
+                    else
+                    {
+                        var existingObj = existingItems.FirstOrDefault(x => x.Id == item.Id);
+                        if (existingObj != null)
+                        {
+                            item.Created_On = existingObj.Created_On;
+                            item.Created_By = existingObj.Created_By;
+                            item.Tripletex_Id = existingObj.Tripletex_Id;
+                            item.Tripletex_Url = existingObj.Tripletex_Url;
+                        }
+                        item.Modified_On = DateTime.Now;
+                        item.Modified_By = userId;
+
+                        item = DoAllSummingForOrderOverview(item);
+
+                        //calculate the cost earning 
+                        item.CostEarning_Percentage = GetCostMarginFromCostAndSalePrice(item);
+
+                        if (item.IsPackage == true)
+                        {
+                            var allOverviewRecords = existingItems;
+                            if (allOverviewRecords == null)
+                            {
+                                allOverviewRecords = new List<OrderOverview>();
+                            }
+                            // update order index for rest of the rows!
+                            await UpdateOrderIndexWhenContentAdded(order_id, item, allOverviewRecords.ToList());
+                        }
+
+
+                        await _orderOverviewRepository.Update(item);
+
+                        if (singleRecordUpdate)
+                        {
+                            if (item.IsPackage == true)
+                            {
+                                await UpdateDataOnChildrenAndNestedChildren(orderObj, item);
+                            }
+                            else
+                            {
+                                await UpdateCalculationOnRelatedParentData(orderObj, item);
+                            }
+                        }
+                    }
+                }
+            }
+
+            var updatedItems = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+            result = updatedItems.ToList();
+
+            await _syncForIntegrations.SyncOrderProducts(orderObj);
+            await SyncHourEntries(result);
+            await SyncDeviationEntries(result);
+            if (orderObj != null && orderObj.IsFixedPriceOrder == true)
+            {
+                await AddAllRowsToFixedPriceRow(result);
+            }
+            await MakeSureTheProductExistsInStock(result);
+            return result;
+        }
+
+        public async Task SyncHourEntries(List<OrderOverview> items)
+        {
+            if (items != null && items.Any())
+            {
+                var hourItems = items.FindAll(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                if (hourItems.Any())
+                {
+                    int userId = _authServices.GetUserId();
+                    var hourEntryIds = hourItems.Select(x => x.Entry_Id).ToList();
+                    var hours = await _hoursRepository.GetMultiple(x => hourEntryIds.Contains(x.Id));
+                    foreach (var item in hourItems)
+                    {
+                        var hourObj = hours.FirstOrDefault(x => x.Id == item.Entry_Id);
+                        if (hourObj != null)
+                        {
+                            bool needtoUpdate = false;
+                            if (hourObj.Comments != item.Comments)
+                            {
+                                hourObj.Comments = item.Comments;
+                                needtoUpdate = true;
+                            }
+                            if (hourObj.InternalComments != item.InternalComments)
+                            {
+                                hourObj.InternalComments = item.InternalComments;
+                                needtoUpdate = true;
+                            }
+                            if (item.Qty == null)
+                            {
+                                item.Qty = 0;
+                            }
+                            if (item.To_Invoice == null)
+                            {
+                                item.To_Invoice = 0;
+                            }
+                            var totalHours = item.Qty + (hourObj.Break_Hr != null ? (decimal)hourObj.Break_Hr : 0);
+                            if (hourObj.Amount != totalHours)
+                            {
+                                hourObj.Amount = totalHours;
+
+                                if (hourObj.Start_Date != null && hourObj.End_Date != null)
+                                {
+                                    hourObj.End_Date = hourObj.Start_Date.Value.AddHours((double)hourObj.Amount);
+                                }
+
+                                needtoUpdate = true;
+                            }
+                            if (hourObj.To_Invoice != item.To_Invoice)
+                            {
+                                hourObj.To_Invoice = item.To_Invoice ?? 0;
+                                needtoUpdate = true;
+                            }
+                            if (needtoUpdate)
+                            {
+                                hourObj.FieldOfExpertiseId = item.FieldOfExpertiseId;
+
+                                hourObj.Updated_By = userId;
+                                hourObj.Updated_At = DateTime.Now;
+                                await _hoursRepository.Update(hourObj);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task SyncDeviationEntries(List<OrderOverview> items)
+        {
+            if (items != null && items.Count > 0)
+            {
+                var deviationItems = items.FindAll(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON);
+                if (deviationItems.Count > 0)
+                {
+                    var deviationIds = deviationItems.Select(x => x.Entry_Id).ToList();
+                    var deviations = await _deviationsRepository.GetMultiple(x => deviationIds.Contains(x.Id));
+                    foreach (var item in deviationItems)
+                    {
+                        var deviationObj = deviations.FirstOrDefault(x => x.Id == item.Entry_Id);
+                        if (deviationObj != null)
+                        {
+                            deviationObj.Title = item.Description;
+                            deviationObj.Description = item.Comments;
+                            deviationObj.InternalCost = item.Net_Price;
+                            deviationObj.CustomerCost = item.Base_Price;
+                            await _deviationsRepository.Update(deviationObj);
+                        }
+                    }
+                }
+            }
         }
     }
 }

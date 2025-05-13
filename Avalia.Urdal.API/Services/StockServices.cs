@@ -1420,6 +1420,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 OpenOrder openOrder = new OpenOrder();
                                 openOrder.OrderId = orderObj.Id;
+                                openOrder.IsSaleOrder = true;
+                                openOrder.OrderOverviewIds = groupedByOrder.Select(x => x.Id).ToList();
                                 openOrder.Type = Constants.CUSTOMER_ORDER_TYPE_ORDER;
                                 openOrder.OrderNumber = orderObj.Number.ToString();
                                 var getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
@@ -1430,6 +1432,8 @@ namespace Avalia.Urdal.API.Services
                                 openOrder.Qty = qty;
                                 openOrder.OrderDate = orderObj.StartDate;
                                 openOrder.EstimateDeliveryDate = orderObj.EndDate;
+                                openOrder.ProductCostPrice = productObj.CostPrice;
+                                openOrder.ProductSalesPrice = productObj.SalesPrice;
 
                                 openOrders.Add(openOrder);
                             }
@@ -1462,6 +1466,8 @@ namespace Avalia.Urdal.API.Services
                                 openOrder.OrderDate = orderObj.OrderDate;
                                 openOrder.EstimateDeliveryDate = orderObj.Estimated_Date;
                                 openOrder.Type = orderObj.Type;
+                                openOrder.ProductCostPrice = productObj.CostPrice;
+                                openOrder.ProductSalesPrice = productObj.SalesPrice;
 
                                 openOrders.Add(openOrder);
                             }

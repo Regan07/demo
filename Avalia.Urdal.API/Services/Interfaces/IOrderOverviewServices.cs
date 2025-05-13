@@ -76,5 +76,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> QuickPickHandler(QuickPickModel quickPickModel);
         bool IsWINPackage(SystemConfiguration systemConfig, DTO_ProductSimplifiedModelWithPriceAndVat productObj, List<ProductWorkFlow> allWorkflows);
         Task<bool> ShouldStopPriceCalculationForOpenPackage();
+        Task SyncHourEntries(List<OrderOverview> items);
+        Task SyncDeviationEntries(List<OrderOverview> items);
+        Task<List<OrderOverview>> BulkAddOrUpdateOrderOverview(int order_id, List<OrderOverview> items, bool singleRecordUpdate);
     }
 }
