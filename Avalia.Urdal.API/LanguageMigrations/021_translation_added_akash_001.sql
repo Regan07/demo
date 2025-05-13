@@ -109,6 +109,11 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'progress', N'Progress', N'Fremgang', N'Progress', N'Progress')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'preDateLastWeek')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'preDateLastWeek', N'Last week', N'Last week', N'Last week', N'Last week')
+END;
+
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'showInvoicedStateWithUninvoicedLinesOnly')
 BEGIN
