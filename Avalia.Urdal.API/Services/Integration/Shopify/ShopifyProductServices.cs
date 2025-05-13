@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Integration.Shopify.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.BLL.Models;
@@ -8,6 +9,7 @@ using Avalia.Urdal.DAL.DBBackgroundActions;
 using Avalia.Urdal.DAL.DBBackgroundActions.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -29,30 +31,48 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
         private readonly IDBRepository<ShopifyCollection> _shopifyCollectionRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountRepository;
         private readonly IDBRepository<ProductGroup> _productGroupRepository;
+        private readonly IDBRepository<ShopifyProductVariant> _shopifyProductVariantRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
 
         private readonly IShopifyHelperServices _shopifyHelperServices;
         private readonly IWebHostEnvironment _hostingEnvirontment;
         private readonly IConfiguration _configuration;
+        private readonly IMapper _mapper;
+        private readonly IAuthServices _authServices;
+        private readonly IConnectionStringProvider _connectionStringProvider;
+        private readonly IDBBackgroundActionsManager _backgroundActionsManager;
+        private readonly ILoggerManager _logger;
 
         public ShopifyProductServices(IDBRepository<DAL.Models.Product> productRepository,
             IDBRepository<ShopifyCollection> shopifyCollectionRepository,
             IDBRepository<SalesAccount> saleAccountRepository,
             IDBRepository<ProductGroup> productGroupRepository,
+            IDBRepository<ShopifyProductVariant> shopifyProductVariantRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IShopifyHelperServices shopifyHelperServices,
             IConfiguration configuration,
-            IWebHostEnvironment hostingEnvirontment)
+            IWebHostEnvironment hostingEnvirontment,
+            IMapper mapper,
+            IAuthServices authServices,
+            IConnectionStringProvider connectionStringProvider,
+            IDBBackgroundActionsManager backgroundActionsManager,
+            ILoggerManager logger)
         {
             _productRepository = productRepository;
             _shopifyCollectionRepository = shopifyCollectionRepository;
             _saleAccountRepository = saleAccountRepository;
             _productGroupRepository = productGroupRepository;
+            _shopifyProductVariantRepository = shopifyProductVariantRepository;
             _tenantsRepository = tenantsRepository;
 
             _shopifyHelperServices = shopifyHelperServices;
             _hostingEnvirontment = hostingEnvirontment;
             _configuration = configuration;
+            _mapper = mapper;
+            _authServices = authServices;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
+            _logger = logger;
         }
 
         public ShopifyProductServices(Tenant tenant,
@@ -60,17 +80,22 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                                     IDBBackgroundActionsManager backgroundActionsManager,
                                     IConfiguration configuration,
                                     IWebHostEnvironment hostingEnvirontment,
+                                    IMapper mapper,
                                     IShopifyHelperServices shopifyHelperServices)
         {
             _productRepository = new DBRepository<Product>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _shopifyCollectionRepository = new DBRepository<ShopifyCollection>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _saleAccountRepository = new DBRepository<SalesAccount>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _productGroupRepository = new DBRepository<ProductGroup>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
+            _shopifyProductVariantRepository = new DBRepository<ShopifyProductVariant>(configuration, backgroundActionsManager, connectionStringProvider, tenant);
             _tenantsRepository = new AdminDBRepository<Tenant>(configuration);
 
             _shopifyHelperServices = shopifyHelperServices;
             _hostingEnvirontment = hostingEnvirontment;
             _configuration = configuration;
+            _mapper = mapper;
+            _connectionStringProvider = connectionStringProvider;
+            _backgroundActionsManager = backgroundActionsManager;
         }
 
         public async Task<DAL.Models.Product> SyncProductFromShopify(ShopifySharp.Product shopifyProduct)
@@ -185,7 +210,101 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             {
                 customCollection = await customCollectionService.CreateAsync(customCollection);
             }
+
             return customCollection;
+        }
+
+        public async Task CheckIfProductsShouldBeSyncedToCollections(int oldGroupId, int updatedGroupId, long? shopifyId)
+        {
+            if (oldGroupId == updatedGroupId) return;
+
+            if (oldGroupId != 0)
+            {
+                // Remove old products from the collection
+                var removableProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(x => x.Group_Id == oldGroupId && x.ShopifyId != null && x.ShopifyId != 0);
+                if (removableProducts != null)
+                {
+                    var listOfProductIds = removableProducts.Select(x => $"gid://shopify/Product/{x.ShopifyId}").ToList();
+                    await removeProductsFromCollection(shopifyId, listOfProductIds);
+                }
+            }
+
+            if (updatedGroupId != 0)
+            {
+                // Add new set of products to the updated group collection
+                var addProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedWithShopify_Id>(x => x.Group_Id == updatedGroupId && x.ShopifyId != null && x.ShopifyId != 0);
+                if (addProducts != null)
+                {
+                    var listOfProductIds = addProducts.Select(x => $"gid://shopify/Product/{x.ShopifyId}").ToList();
+                    await addProductsToCollection(shopifyId, listOfProductIds);
+                }
+            }
+        }
+
+
+        private async Task addProductsToCollection(long? shopifyId, List<string> listOfProductIds)
+        {
+            var query = @"
+                mutation collectionAddProducts($id: ID!, $productIds: [ID!]!) {
+                        collectionAddProducts(id: $id, productIds: $productIds) {
+                        collection {
+                            id
+                        }
+                        userErrors {
+                            field
+                            message
+                        }
+                        }
+                    }";
+
+            var variables = new
+            {
+                id = $"gid://shopify/Collection/{shopifyId}",
+                productIds = listOfProductIds.ToArray()
+            };
+
+            var payload = new
+            {
+                query,
+                variables
+            };
+
+            var jsonPayload = JsonConvert.SerializeObject(payload);
+            // Send the request
+            var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
+        }
+
+        private async Task removeProductsFromCollection(long? shopifyId, List<string> listOfProductIds)
+        {
+            var query = @"
+                mutation collectionRemoveProducts($id: ID!, $productIds: [ID!]!) {
+                    collectionRemoveProducts(id: $id, productIds: $productIds) {
+                    job {
+                        done
+                        id
+                    }
+                    userErrors {
+                        field
+                        message
+                    }
+                    }
+                }";
+
+            var variables = new
+            {
+                id = $"gid://shopify/Collection/{shopifyId}",
+                productIds = listOfProductIds.ToArray()
+            };
+
+            var payload = new
+            {
+                query,
+                variables
+            };
+
+            var jsonPayload = JsonConvert.SerializeObject(payload);
+            // Send the request
+            var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
         }
 
         private async Task SetProductCollection(DAL.Models.Product nosoProduct)
@@ -239,7 +358,7 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             }
         }
 
-        public async Task<ShopifySharp.Product> AddOrUpdateProduct(string tenantName, DAL.Models.Product nosoProduct)
+        public async Task<ShopifySharp.Product> AddOrUpdateProduct(string tenantName, Product nosoProduct, bool updateVariant)
         {
             List<string> errors = new List<string>();
             ShopifySharp.Product product = new ShopifySharp.Product();
@@ -291,23 +410,16 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
                 if (product != null && product.Id != null && nosoProduct.Id > 0)
                 {
-                    try
+                    if (updateVariant)
                     {
-                        await SyncProductvarient(product, nosoProduct);
-                    }
-                    catch (Exception ex)
-                    {
-                        errors.Add(ex.Message);
-                    }
-
-                    try
-                    {
-                        //sync collection
-                        await SetProductCollection(nosoProduct);
-                    }
-                    catch (Exception ex)
-                    {
-                        errors.Add(ex.Message);
+                        try
+                        {
+                            nosoProduct = await SyncProductvarient(product.Id ?? 0, nosoProduct);
+                        }
+                        catch (Exception ex)
+                        {
+                            errors.Add(ex.Message);
+                        }
                     }
                     nosoProduct = await _productRepository.Update(nosoProduct);
                 }
@@ -322,80 +434,177 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             nosoProduct.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
             nosoProduct = await _productRepository.Update(nosoProduct);
 
+
+            // get all the list where this product is added as variant and update the price!
+            await updateVariantPrice(nosoProduct.Id, nosoProduct.SalesPrice ?? 0);
             return product;
         }
 
-        public async Task SyncProductvarient(ShopifySharp.Product product, DAL.Models.Product nosoProduct)
+        private async Task updateVariantPrice(int digitoolProductId, decimal salesPrice)
         {
-            var config = await _shopifyHelperServices.GetConfiguration();
-            ProductVariantService productVariantServices = new ProductVariantService(config.ShopUrl, config.AccessToken);
-            InventoryItemService inventoryItemServices = new InventoryItemService(config.ShopUrl, config.AccessToken);
-
-            ProductVariant productVariant = await getProductDefaultVarient(product.Id ?? 0);
-            var option1Text = "Default Title";
-            if (productVariant != null)
+            var listOfVariants = await _shopifyProductVariantRepository.GetMultiple(x => x.ProductId == digitoolProductId);
+            if (listOfVariants != null && listOfVariants.Any())
             {
-                // map varient
-                productVariant.ProductId = product.Id;
-                productVariant.Title = nosoProduct.Name;
-                productVariant.Barcode = nosoProduct.Barcode;
-                productVariant.Weight = (decimal)(nosoProduct.Weight ?? 0);
-                productVariant.Price = (decimal)(nosoProduct.SalesPrice ?? 0);
-                // it should be unique we can't same more than one wit same name
+                var config = await _shopifyHelperServices.GetConfiguration();
+                var productVariantService = new ProductVariantService(config.ShopUrl, config.AccessToken);
 
-
-                // Inventory adjustment should happen only, InventoryItem API levels
-                productVariant.InventoryQuantity = null;
-                productVariant.InventoryManagement = null;
-                productVariant.InventoryPolicy = null;
-
-                if (nosoProduct.VATId != null && nosoProduct.VATId != 0)
+                foreach (var variant in listOfVariants)
                 {
-                    productVariant.Taxable = true;
-                    // the documentation says : This parameter applies only to the stores that have the Avalara AvaTax app installed. Specifies the Avalara tax code for the product variant
-                    // productVariant.TaxCode = 
-                }
-
-                if (productVariant.Id != null && productVariant.Id > 0)
-                {
-                    productVariant = productVariantServices.UpdateAsync((long)productVariant.Id, productVariant).Result;
-                }
-                else
-                {
-                    productVariant = productVariantServices.CreateAsync((long)product.Id, productVariant).Result;
-                }
-
-                if (productVariant != null && productVariant.InventoryItemId != null)
-                {
-                    InventoryItem inventoryItem = new InventoryItem();
-                    try
+                    var variantObj = await productVariantService.GetAsync(variant.VariantId ?? 0);
+                    if (variantObj != null)
                     {
-                        inventoryItem = await inventoryItemServices.GetAsync(productVariant.InventoryItemId ?? 0);
+                        variantObj.Price = salesPrice;
+                        await productVariantService.UpdateAsync(variant.VariantId ?? 0, variantObj);
                     }
-                    catch
-                    {
-                        inventoryItem = new InventoryItem();
-                    }
-
-                    inventoryItem.Tracked = true;
-                    inventoryItem.SKU = nosoProduct.Number;
-                    inventoryItem.Cost = (decimal)(nosoProduct.CostPrice ?? 0);
-
-
-                    if (inventoryItem.Id != null && inventoryItem.Id > 0)
-                    {
-                        await inventoryItemServices.UpdateAsync((long)inventoryItem.Id, inventoryItem);
-                    }
-
-                    // update stock data!
-                    await UpdateStockValue(nosoProduct);
                 }
-
-                nosoProduct.ShopifyVarientId = productVariant?.Id;
             }
         }
 
-        public async Task UpdateStockValue(DAL.Models.Product productModel)
+        public async Task<Product> SyncProductvarient(long shopifyProductId, Product digitoolProduct)
+        {
+            List<string> errors = new List<string>();
+
+            List<int> variantProductIds = new List<int>();
+            try
+            {
+                long productId = shopifyProductId;
+
+                ProductVariant defaultProductVariant = await getProductDefaultVarient(productId);
+                if (defaultProductVariant != null)
+                {
+                    digitoolProduct.ShopifyVarientId = await addOrUpdateVariantProps(productId, defaultProductVariant, digitoolProduct, "Standard", false);
+                }
+
+                List<ShopifyVariantModel> shopifyProductVariants = await GetShopifyProductVariants(digitoolProduct.Id);
+                if (shopifyProductVariants != null && shopifyProductVariants.Any())
+                {
+                    var productIds = shopifyProductVariants.Select(x => x.ProductId).ToList();
+
+                    var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+                    foreach (var variant in shopifyProductVariants)
+                    {
+                        var variantDigitoolProduct = products.FirstOrDefault(x => x.Id == variant.ProductId);
+                        if (variantDigitoolProduct != null)
+                        {
+                            ProductVariant shopifyProductVariant = new ProductVariant();
+                            shopifyProductVariant.Id = variant.VariantId;
+                            long variantId = await addOrUpdateVariantProps(productId, shopifyProductVariant, variantDigitoolProduct, variant.VariantLabel, true);
+                            variant.VariantId = variantId;
+                            await _shopifyProductVariantRepository.Update(variant);
+                        }
+                        variantProductIds.Add(variant.ProductId);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                errors.Add(ex.Message);
+            }
+
+            var integrationErrors = _shopifyHelperServices.UpdateErrors(errors, digitoolProduct.IntegrationErrorMessage);
+
+            digitoolProduct.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
+
+            IShopifyFixedPriceFromDiscountMatrixHangfireServices _shopifyFixedPriceServices = new ShopifyFixedPriceFromDiscountMatrixHangfireServices(_configuration, _connectionStringProvider, _backgroundActionsManager, _logger);
+            List<int> toBeUpdatedProductIds = variantProductIds;
+            if (toBeUpdatedProductIds != null && toBeUpdatedProductIds.Count() > 0)
+            {
+                var dbName = _authServices.GetDbName();
+                Hangfire.BackgroundJob.Enqueue(() => _shopifyFixedPriceServices.AddOrUpdateProductsToCatalog(dbName, toBeUpdatedProductIds));
+            }
+
+            return await _productRepository.Update(digitoolProduct);
+        }
+
+        private async Task<long> addOrUpdateVariantProps(long productId, ProductVariant shopifyProductVariant, Product digitoolProduct, string variantLabel, bool hasOwnVariants)
+        {
+            if (shopifyProductVariant == null) return 0;
+
+            var config = await _shopifyHelperServices.GetConfiguration();
+            var productService = new ProductService(config.ShopUrl, config.AccessToken);
+            var productVariantService = new ProductVariantService(config.ShopUrl, config.AccessToken);
+            var inventoryItemService = new InventoryItemService(config.ShopUrl, config.AccessToken);
+
+            var shopifyProduct = await productService.GetAsync(productId);
+
+            var shopifyOptions = shopifyProduct.Options;
+            if (shopifyOptions.Count() == 1)
+            {
+                var existingVariants = await productVariantService.ListAsync(productId);
+                if (existingVariants != null && hasOwnVariants)
+                {
+                    if (shopifyProduct.Options.ElementAt(0).Name == "Title")
+                    {
+                        shopifyProduct.Options.ElementAt(0).Name = "Type";
+                        await productService.UpdateAsync(productId, shopifyProduct);
+                    }
+
+                    // Also update the existing variant (usually "Default Title")
+                    var defaultVariant = existingVariants.Items.FirstOrDefault(x => x.Option1 == "Default Title");
+                    if (defaultVariant != null)
+                    {
+                        defaultVariant.Option1 = "Standard";
+                        await productVariantService.UpdateAsync(defaultVariant.Id ?? 0, defaultVariant);
+                    }
+
+                    shopifyProductVariant.Option1 = variantLabel;
+                }
+            }
+
+            shopifyProductVariant.ProductId = productId;
+            shopifyProductVariant.Title = digitoolProduct.Name;
+            shopifyProductVariant.Barcode = digitoolProduct.Barcode;
+            shopifyProductVariant.Weight = (decimal)(digitoolProduct.Weight ?? 0);
+            shopifyProductVariant.Price = (decimal)(digitoolProduct.SalesPrice ?? 0);
+
+            shopifyProductVariant.InventoryQuantity = null;
+            shopifyProductVariant.InventoryManagement = null;
+            shopifyProductVariant.InventoryPolicy = null;
+
+            if (digitoolProduct.VATId != null && digitoolProduct.VATId != 0)
+            {
+                shopifyProductVariant.Taxable = true;
+            }
+
+            if (shopifyProductVariant.Id != null && shopifyProductVariant.Id > 0)
+            {
+                shopifyProductVariant = await productVariantService.UpdateAsync((long)shopifyProductVariant.Id, shopifyProductVariant);
+            }
+            else
+            {
+                shopifyProductVariant = await productVariantService.CreateAsync(productId, shopifyProductVariant);
+            }
+
+            if (shopifyProductVariant != null && shopifyProductVariant.InventoryItemId != null)
+            {
+                InventoryItem inventoryItem;
+
+                try
+                {
+                    inventoryItem = await inventoryItemService.GetAsync(shopifyProductVariant.InventoryItemId.Value);
+                }
+                catch
+                {
+                    inventoryItem = new InventoryItem();
+                }
+
+                inventoryItem.Tracked = true;
+                inventoryItem.SKU = digitoolProduct.Number;
+                inventoryItem.Cost = (decimal)(digitoolProduct.CostPrice ?? 0);
+
+                if (inventoryItem.Id != null && inventoryItem.Id > 0)
+                {
+                    await inventoryItemService.UpdateAsync((long)inventoryItem.Id, inventoryItem);
+                }
+
+                await UpdateStockValue(digitoolProduct);
+            }
+
+            return shopifyProductVariant?.Id ?? 0;
+        }
+
+
+        public async Task UpdateStockValue(Product productModel)
         {
             if (productModel.ShopifyId != null)
             {
@@ -445,14 +654,11 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             ProductVariantService productVariantServices = new ProductVariantService(config.ShopUrl, config.AccessToken);
 
             ProductVariant productVariant = null;
-
-            var option1Text = "DefaultVarient";
-            var option2Text = "Default Title";
-
+            var option1Text = "Default Title";
             var existingVarients = await productVariantServices.ListAsync(productId);
             if (existingVarients != null && existingVarients.Items.Any())
             {
-                var existingVarient = existingVarients.Items.FirstOrDefault(x => x.Option1 == option1Text || x.Option1 == option2Text);
+                var existingVarient = existingVarients.Items.FirstOrDefault(x => x.Option1 == option1Text);
 
                 if (existingVarient != null)
                 {
@@ -462,6 +668,102 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
 
             return productVariant;
         }
+
+        public async Task<List<ShopifyVariantModel>> GetShopifyProductVariants(int sourceProductId)
+        {
+            var existingVariants = await _shopifyProductVariantRepository.GetMultiple(x => x.SourceProductId == sourceProductId);
+            if (existingVariants == null) return null;
+
+            List<ShopifyVariantModel> result = new List<ShopifyVariantModel>();
+            var productsIds = existingVariants.Select(x => x.ProductId);
+            var productsList = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithName>(x => productsIds.Contains(x.Id));
+
+            foreach (var item in existingVariants)
+            {
+                ShopifyVariantModel model = new ShopifyVariantModel();
+                model = _mapper.Map<ShopifyVariantModel>(item);
+
+                var productModel = productsList.FirstOrDefault(x => x.Id == model.ProductId);
+                if (productModel != null)
+                {
+                    model.ProductNumber = productModel.Number;
+                    model.ProductName = productModel.Name;
+                    result.Add(model);
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<bool> SyncShopifyProductVariants(int sourceProductId, Dictionary<int, string> incomingVariants)
+        {
+            var existingVariants = await _shopifyProductVariantRepository.GetMultiple(x => x.SourceProductId == sourceProductId);
+
+            var existingMap = existingVariants.ToDictionary(x => x.ProductId, x => x);
+
+            var incomingProductIds = incomingVariants.Keys.ToHashSet();
+            var existingProductIds = existingMap.Keys.ToHashSet();
+
+            var toAdd = incomingProductIds.Except(existingProductIds);
+            var toDelete = existingProductIds.Except(incomingProductIds);
+            var toUpdate = incomingProductIds.Intersect(existingProductIds);
+
+            var digitoolProduct = await _productRepository.GetById(sourceProductId);
+
+            foreach (var productId in toAdd)
+            {
+                var newVariant = new ShopifyProductVariant
+                {
+                    SourceProductId = sourceProductId,
+                    VariantLabel = incomingVariants[productId],
+                    ProductId = productId,
+                    CreatedOn = DateTime.Now,
+                    CreatedBy = _authServices.GetUserId(),
+                    UpdatedOn = DateTime.Now,
+                    UpdatedBy = _authServices.GetUserId()
+                };
+                await _shopifyProductVariantRepository.Add(newVariant);
+            }
+
+            foreach (var productId in toUpdate)
+            {
+                var existing = existingMap[productId];
+                existing.VariantLabel = incomingVariants[productId];
+                existing.UpdatedOn = DateTime.Now;
+                existing.UpdatedBy = _authServices.GetUserId();
+                await _shopifyProductVariantRepository.Update(existing);
+            }
+
+            foreach (var productId in toDelete)
+            {
+                var variantToRemove = existingMap[productId];
+                await _shopifyProductVariantRepository.Delete(variantToRemove);
+
+                // Variants to be deleted on Shopify!
+                var getVariantId = variantToRemove.VariantId;
+                if (getVariantId > 0)
+                {
+                    await deleteVariantFromShopify(digitoolProduct.ShopifyId ?? 0, getVariantId ?? 0);
+                }
+            }
+
+            // sync it to shopify!
+            if (digitoolProduct != null)
+            {
+                await SyncProductvarient(digitoolProduct.ShopifyId ?? 0, digitoolProduct);
+            }
+            return true;
+        }
+
+        private async Task deleteVariantFromShopify(long productId, long variantId)
+        {
+            var config = await _shopifyHelperServices.GetConfiguration();
+            var productService = new ProductService(config.ShopUrl, config.AccessToken);
+            var productVariantService = new ProductVariantService(config.ShopUrl, config.AccessToken);
+
+            await productVariantService.DeleteAsync(productId, variantId);
+        }
+
         public async Task<bool> DeleteProduct(long productId)
         {
             try

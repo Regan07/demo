@@ -8578,6 +8578,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Title { get; set; }
+        public virtual int? ProductGroupId { get; set; }
         public virtual bool? IsPublished { get; set; }
         public virtual DateTime? PublishedAt { get; set; }
         public virtual string ImagePath { get; set; }
@@ -9022,6 +9023,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CheckpointId { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ShopifyProductVariant table.
+    /// </summary>
+    [Table("ShopifyProductVariant", Schema = "dbo")]
+    public partial class ShopifyProductVariant
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int SourceProductId { get; set; }
+        public virtual string VariantLabel { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual long? VariantId { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
     }
 
     /// <summary>
