@@ -732,6 +732,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@projectLeadIds", projectLeadIds);
 
+            //var domainValue = _authServices.GetDomain();
+            //parameters.Add("@tenantDomain", domainValue);
+
             return parameters;
         }
 
@@ -1183,7 +1186,14 @@ namespace Avalia.Urdal.API.Controllers
                 if (recordsCount.InvoiceEHF != null)
                 {
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
-                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
+
+                    var type = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
+                    if (useStralforsApi)
+                    {
+                        type = invoiceParams.IsEinvoice ? Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA : Constants.INVOICE_COMPLETION_TYPE_STRALFORS_EHF;
+                    }
+
+                    await _invoiceServices.AddInvoiceSendActivity(invoiceObj, type, subject, null, Path.GetFileName(pdfPath));
                 }
 
                 if (invoiceObj != null)

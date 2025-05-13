@@ -2633,7 +2633,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "")
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true)
         {
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
             if (blacklistedCustomer)
@@ -2990,9 +2990,12 @@ namespace Avalia.Urdal.API.Services
                             orderEquipment.Equipment_Id = equipment.Id;
                             orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
-                            //include the equipment products to orderoverview
-                            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                            await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                            if (includeEquipmentProducts && !equipment.AvailableForRental)
+                            {
+                                //include the equipment products to orderoverview
+                                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                            }
                         }
                     }
                 }
@@ -3048,15 +3051,23 @@ namespace Avalia.Urdal.API.Services
             }
             if (equipment_id > 0 && clonedorder == 0)
             {
-                //add orderequipment relation
-                OrderEquipment orderEquipment = new OrderEquipment();
-                orderEquipment.Order_Id = newObj.Id;
-                orderEquipment.Equipment_Id = equipment_id;
-                orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+                var equipment = await _equipmentRepository.GetSingle(x => x.Id == equipment_id);
 
-                //include the equipment products to orderoverview
-                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                if (equipment != null)
+                {
+                    //add orderequipment relation
+                    OrderEquipment orderEquipment = new OrderEquipment();
+                    orderEquipment.Order_Id = newObj.Id;
+                    orderEquipment.Equipment_Id = equipment_id;
+                    orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+
+                    if(includeEquipmentProducts && !equipment.AvailableForRental)
+                    {
+                        //include the equipment products to orderoverview
+                        var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                        await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                    }
+                }
             }
 
             if (building_id > 0 && clonedorder == 0)
@@ -3426,7 +3437,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (order != null)
             {
-               var smsSettings = await _smsSettingRepository.GetMultiple(x => x.IsActive == true);
+                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.IsActive == true);
                 if (smsSettings != null && smsSettings.Any())
                 {
                     foreach (var setting in smsSettings)
@@ -3502,7 +3513,7 @@ namespace Avalia.Urdal.API.Services
                                             }
 
                                             //
-                                            if (!string.IsNullOrEmpty(setting.TimeValue))
+                                            if (string.IsNullOrEmpty(setting.TimeValue))
                                             {
                                                 setting.TimeValue = "00:00";
                                             }
@@ -3515,28 +3526,30 @@ namespace Avalia.Urdal.API.Services
 
                                             if (setting.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_ON_HOUR)
                                             {
-                                                if (!string.IsNullOrEmpty(order.StartAt))
+                                                if (string.IsNullOrEmpty(order.StartAt))
                                                 {
                                                     order.StartAt = "00:00";
                                                 }
 
-                                                var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{order.StartAt}:00");
+                                                var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{order.StartAt}:00", "yyyy-MM-ddTHH:mm:ss");
                                                 orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
                                             }
 
-                                            //
-                                            var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
-
-                                            var newHangfireJob = new OrderNotificationScheduledJob()
+                                            if (orderNotifyTime < DateTime.Now.AddMinutes(-5))
                                             {
-                                                OrderId = order.Id,
-                                                NotificationSettingId = setting.Id,
-                                                HangfireJobId = jobId,
-                                            };
+                                                //
+                                                var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
 
-                                            await _orderNotificationBackgroundJobRepo.Add(newHangfireJob);
+                                                var newHangfireJob = new OrderNotificationScheduledJob()
+                                                {
+                                                    OrderId = order.Id,
+                                                    NotificationSettingId = setting.Id,
+                                                    HangfireJobId = jobId,
+                                                };
+
+                                                await _orderNotificationBackgroundJobRepo.Add(newHangfireJob);
+                                            }
                                         }
-
                                     }
                                     break;
                                 }
@@ -3989,6 +4002,8 @@ namespace Avalia.Urdal.API.Services
                 if (destOrder == null)
                 {
                     newOrder = await _ordersRepository.Add(item);
+
+                    await AddHistory(newOrder, $"Copied from order {currentOrder.Number}");
                 }
                 else
                 {

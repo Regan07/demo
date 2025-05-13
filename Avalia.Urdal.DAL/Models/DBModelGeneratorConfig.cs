@@ -520,6 +520,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CustomerFolderProperty { get; set; }
         public virtual string Lead_Base_Folder_Id { get; set; }
         public virtual string ServiceContract_Base_Folder { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual string ErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -2936,6 +2939,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Default_Sender_Email_For_Inspection_And_Checklist { get; set; }
         public virtual string Email_For_Inspection_And_Checklist { get; set; }
         public virtual bool? Show_Last_Inspection_Report_On_QrDetailPage { get; set; }
+        public virtual bool? Show_All_Files_To_CustomerPortal { get; set; }
     }
 
     /// <summary>
@@ -4919,6 +4923,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IntegrationErrorMessage { get; set; }
         public virtual string DigiQuipId { get; set; }
         public virtual string QrCodeSource { get; set; }
+        public virtual bool? SyncToPO { get; set; }
+        public virtual string PowerOfficeProjectId { get; set; }
     }
 
     /// <summary>
@@ -6197,6 +6203,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DimensionOrdinal { get; set; }
         public virtual bool? SyncCostAccountOnInvoice { get; set; }
         public virtual bool? SetEquipmentSerialNumberForDimSetting { get; set; }
+        public virtual bool? SyncEquipmentAsProject { get; set; }
     }
 
     /// <summary>
@@ -7150,6 +7157,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderLineDescription { get; set; }
         public virtual string ShopifyDescription { get; set; }
         public virtual bool? IsActiveOnShopify { get; set; }
+        public virtual bool? IsNegativeStockNotAllowed { get; set; }
     }
 
     /// <summary>
@@ -8577,6 +8585,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Title { get; set; }
+        public virtual int? ProductGroupId { get; set; }
         public virtual bool? IsPublished { get; set; }
         public virtual DateTime? PublishedAt { get; set; }
         public virtual string ImagePath { get; set; }
@@ -9021,6 +9030,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CheckpointId { get; set; }
         public virtual DateTime CreatedAt { get; set; }
         public virtual decimal ReadingValue { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ShopifyProductVariant table.
+    /// </summary>
+    [Table("ShopifyProductVariant", Schema = "dbo")]
+    public partial class ShopifyProductVariant
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int SourceProductId { get; set; }
+        public virtual string VariantLabel { get; set; }
+        public virtual int ProductId { get; set; }
+        public virtual long? VariantId { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
     }
 
     /// <summary>

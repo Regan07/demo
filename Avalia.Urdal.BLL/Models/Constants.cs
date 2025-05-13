@@ -133,6 +133,9 @@ namespace Avalia.Urdal.BLL.Models
         public const int INVOICE_COMPLETION_TYPE_AVALIA_PRINT_SERVICE = 7;
         public const int INVOICE_COMPLETION_TYPE_COMPLETED = 8;
         public const int INVOICE_ERROR = 9;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_EFAKTURA = 10;
+        public const int INVOICE_COMPLETION_TYPE_STRALFORS_EHF = 11;
+
 
         public const int CHECKLIST_STATUS_NOT_COMPLETED = 1;
         public const int CHECKLIST_STATUS_COMPLETED = 2;
@@ -352,6 +355,7 @@ namespace Avalia.Urdal.BLL.Models
         public const int KID_TEMPLATE_NOSO = 10;
         public const int KID_9DIGIT = 11;
         public const int KID_14DIGIT_6CUSTOMERNR_7INVOICENUMBER_1CHECKDIGIT = 12;
+        public const int KID_TEMPLATE_GRONN_ENERGI = 13;
 
         // background jobs
         public const string BG_JOB_STATUS_NEW = "new";

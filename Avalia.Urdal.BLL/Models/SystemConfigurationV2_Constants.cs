@@ -24,5 +24,6 @@ namespace Avalia.Urdal.BLL.Models
         public const string DISABLE_HIDE_LOCATION_ON_SUPPLIER_ORDER_PDF = "Disable_Hide_Location_On_Supplier_Order_Pdf";
 
         public const string MAKE_PRODUCT_NUMBER_NOT_REQUIRED = "Make_Product_Number_Not_Required";
+        public const string SET_SYNCTOPO_FLASG_AS_TRUE_WHILE_EQUIP_CREATE = "set_synctopo_flag_as_true_while_equip_create";
     }
 }

@@ -16,6 +16,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<string> CreateOrUpdateProject(Order order);
         Task DeleteProject(Order order);
+        Task<string> CreateOrUpdateProjectFromEquipment(Equipment equipment);
 
         Task<string> CreateOrUpdateContactPerson(Contact contact);
         Task<bool> DeleteContactPerson(Contact contact);
