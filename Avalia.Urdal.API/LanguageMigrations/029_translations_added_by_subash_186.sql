@@ -2125,3 +2125,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'overv
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'overview', N'packingProcessed', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.', N'All other items have been processed, except for the ones mentioned above.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'openOrder' AND [Key] = 'updatePrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'openOrder', N'updatePrice', N'Update prices in open orders', N'Oppdater priser i åpne ordre', N'Update prices in open orders', N'Update prices in open orders')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'openOrder' AND [Key] = 'costPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'openOrder', N'costPrice', N'Cost price', N'Kostpris', N'Cost price', N'Cost price')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'openOrder' AND [Key] = 'salesPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'openOrder', N'salesPrice', N'Sales price', N'Salgs pris', N'Sales price', N'Sales price')
+END;
