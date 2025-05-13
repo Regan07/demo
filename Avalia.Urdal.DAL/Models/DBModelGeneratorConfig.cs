@@ -8999,6 +8999,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string DocumentKey { get; set; }
         public virtual string DocumentName { get; set; }
+        public virtual string Prefix { get; set; }
         public virtual int Type { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
