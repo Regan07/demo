@@ -211,5 +211,4 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual long? ShopifyId { get; set; }
         public virtual long? ShopifyVarientId { get; set; }
     }
-
 }

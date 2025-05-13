@@ -181,7 +181,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         #region LowStockProposal
         Task<List<DTO_WarehouseOrderItemSimplifiedModel>> GetWarehouseOrderItems();
-        Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers();
+        Task<List<DTO_ProductSupplierSimplifiedModelForLowStock>> GetAllMainProductSuppliers(int warehouseId = 0);
         Task<List<DTO_OrderOverviewSimplifiedModelForLowStock>> GetMaterialsForLowStockProposal();
         #endregion
 
@@ -197,5 +197,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<Dictionary<string, string>> GetPlaceHolders(IEnumerable<Placeholder> placeholders, string paramName, int paramIdValue);
 
         Task<IEnumerable<CCSheetCountHistoryModel>> GetCCSheetCountHistory(DynamicParameters parameters);
+        Task<List<ShopifyVariantModelWithSourceData>> GetShopifyVariantsForProduct(int productId);
+        Task<ShopifyVariantModelWithSourceData> GetProductForVariant(long variantId);
     }
 }

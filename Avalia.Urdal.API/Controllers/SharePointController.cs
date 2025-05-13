@@ -181,10 +181,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_all_folder_items_and_fields/{id}")]
-        public async Task<ActionResult<SharePointItemsAndFields>> GetAllFolderItemsAndFields(string id, bool fromCustomerPortal)
+        public async Task<ActionResult<SharePointItemsAndFields>> GetAllFolderItemsAndFields(
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepo,
+            string id, bool fromCustomerPortal)
         {
+
             SharePointItemsAndFields result = new SharePointItemsAndFields();
-            result.Items = await _sharePointGraphServices.GetFolderItems(id, null, null, fromCustomerPortal);
+            var accessToParent = false;
+
+            var commonSettingObj = await commonSettingRepo.GetSingle(x => x.Id != 0);
+            if (commonSettingObj != null && commonSettingObj.Show_All_Files_To_CustomerPortal == true)
+            {
+                accessToParent = true;
+            }
+
+            result.Items = await _sharePointGraphServices.GetFolderItems(id, null, null, fromCustomerPortal, accessToParent);
             result.Fields = await _sharePointGraphServices.GetSelectedFields();
             return result;
         }
@@ -194,6 +205,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<SharePointItem>>> GetSubfolderFolderItems(
             [FromBody] SharePointParentIds sharePointParentIds,
             [FromServices] IDBRepository<OpenDocument> orderDocupmentRepository,
+            [FromServices] IDBRepository<CommonSetting> commonSettingRepo,
             string id, string sortColumn, string sortOrder, bool fromCustomerPortal)
         {
             var sharepointIds = new List<string>();
@@ -203,9 +215,19 @@ namespace Avalia.Urdal.API.Controllers
                 sharepointIds.Add(id);
             }
 
-            var openDocuments = await orderDocupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInCustomerPortal == true);
-            var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
-            var accessToParent = sharepointIds != null && sharepointIds.Any(id => openDocumentSharepointIds.Contains(id));
+            var accessToParent = true;
+
+            var commonSettingObj = await commonSettingRepo.GetSingle(x => x.Id != 0);
+            if (commonSettingObj != null && commonSettingObj.Show_All_Files_To_CustomerPortal == true)
+            {
+                accessToParent = true;
+            }
+            else
+            {
+                var openDocuments = await orderDocupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePointId) && sharepointIds.Contains(x.SharePointId) && x.ShowInCustomerPortal == true);
+                var openDocumentSharepointIds = openDocuments.Select(x => x.SharePointId).ToList();
+                accessToParent = sharepointIds != null && sharepointIds.Any(id => openDocumentSharepointIds.Contains(id));
+            }
 
             return await _sharePointGraphServices.GetFolderItems(id, sortColumn, sortOrder, fromCustomerPortal, accessToParent);
         }

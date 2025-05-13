@@ -711,9 +711,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "")
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = false)
         {
-            var newObj = await _orderServices.CreateOrder(obj, equipment_id, building_id, from_module, isfromequipmentrental, isfrompartialcredit, clonedorder, selectedequipments);
+            var newObj = await _orderServices.CreateOrder(obj, equipment_id, building_id, from_module, isfromequipmentrental, isfrompartialcredit, clonedorder, selectedequipments, includeEquipmentProducts);
 
             return newObj;
         }
@@ -2207,6 +2207,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("pdf_share/{order_id}")]
         public async Task<ActionResult<bool>> Share(
             [FromServices] IMailShareHangfireServices mailShareHangfireServices,
+             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromBody] ShareAttachment share, int order_id)
         {
             var getOrder = await _dBRepository.GetById(order_id);
@@ -2232,6 +2233,8 @@ namespace Avalia.Urdal.API.Controllers
                 ReportType = share.ReportType
             };
 
+            //calling this to do the mail sending validation
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             var result = await mailShareHangfireServices.ConstructSendOrderConfirmationInMail(dbName, userId, lang, order_id, model, webRootPath, include_checklists, false, share);
 

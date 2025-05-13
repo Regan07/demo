@@ -2096,12 +2096,32 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'customerNotes', N'Customer notes', N'Customer notes', N'Customer notes', N'Customer notes')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'certificateLogo')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'costPerUnit')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'certificateLogo', N'Certificate logo', N'Certificate logo', N'Certificate logo', N'Certificate logo')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'costPerUnit', N'Cost per unit', N'Cost per unit', N'Cost per unit', N'Cost per unit')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'certificate')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'costPerUnit')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'certificate', N'Certificate', N'Certificate', N'Certificate', N'Certificate')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'costPerUnit', N'Cost per unit', N'Cost per unit', N'Cost per unit', N'Cost per unit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'shopifyVariants')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'shopifyVariants', N'Shopify variants', N'Shopify variants', N'Shopify variants', N'Shopify variants')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'shopifyVariants')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'shopifyVariants', N'Shopify variants', N'Shopify variants', N'Shopify variants', N'Shopify variants')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'variantLabel')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'variantLabel', N'Variant label', N'Variant label', N'Variant label', N'Variant label')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'shopify' AND [Key] = 'variantProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'shopify', N'variantProduct', N'Variant product', N'Variant product', N'Variant product', N'Variant product')
 END;

@@ -23,6 +23,9 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Interfaces;
 using Avalia.Urdal.DAL.ViewModels;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.Text;
+using System.Diagnostics.Eventing.Reader;
+using Avalia.Urdal.API.Services.HangfireJobs;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -103,6 +106,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Stock> _stocksRepository;
         private readonly IDBRepository<OrderType> _orderTypeListRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<OrderNotificationScheduledJob> _orderNotificationBackgroundJobRepo;
         private readonly IChecklistApiServices _checklistApiServices;
 
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -196,6 +200,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Stock> stocksRepository,
             IDBRepository<OrderType> orderTypeListRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<OrderNotificationScheduledJob> orderNotificationBackgroundJobRepo,
             ISyncForIntegrations syncForIntegrations,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
@@ -308,6 +313,7 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _packingListItemRepository = packingListItemRepository;
             _currencyRepository = currencyRepository;
+            _orderNotificationBackgroundJobRepo = orderNotificationBackgroundJobRepo;
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -2627,7 +2633,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "")
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, int clonedorder = 0, string selectedequipments = "", bool includeEquipmentProducts = true)
         {
             var blacklistedCustomer = await checkCustomerBlackListed(obj.CustomerId);
             if (blacklistedCustomer)
@@ -2984,9 +2990,12 @@ namespace Avalia.Urdal.API.Services
                             orderEquipment.Equipment_Id = equipment.Id;
                             orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
-                            //include the equipment products to orderoverview
-                            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                            await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                            if (includeEquipmentProducts && !equipment.AvailableForRental)
+                            {
+                                //include the equipment products to orderoverview
+                                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                            }
                         }
                     }
                 }
@@ -3042,15 +3051,23 @@ namespace Avalia.Urdal.API.Services
             }
             if (equipment_id > 0 && clonedorder == 0)
             {
-                //add orderequipment relation
-                OrderEquipment orderEquipment = new OrderEquipment();
-                orderEquipment.Order_Id = newObj.Id;
-                orderEquipment.Equipment_Id = equipment_id;
-                orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+                var equipment = await _equipmentRepository.GetSingle(x => x.Id == equipment_id);
 
-                //include the equipment products to orderoverview
-                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
-                await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                if (equipment != null)
+                {
+                    //add orderequipment relation
+                    OrderEquipment orderEquipment = new OrderEquipment();
+                    orderEquipment.Order_Id = newObj.Id;
+                    orderEquipment.Equipment_Id = equipment_id;
+                    orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
+
+                    if(includeEquipmentProducts && !equipment.AvailableForRental)
+                    {
+                        //include the equipment products to orderoverview
+                        var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
+                        await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
+                    }
+                }
             }
 
             if (building_id > 0 && clonedorder == 0)
@@ -3420,11 +3437,12 @@ namespace Avalia.Urdal.API.Services
         {
             if (order != null)
             {
-                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.ByHourOrTime == action && x.IsActive == true);
+                var smsSettings = await _smsSettingRepository.GetMultiple(x => x.IsActive == true);
                 if (smsSettings != null && smsSettings.Any())
                 {
                     foreach (var setting in smsSettings)
                     {
+                        var dbName = _authServices.GetDbName();
                         var settingOrderStatusIds = new List<int>();
                         if (!string.IsNullOrEmpty(setting.OrderStatusIds))
                         {
@@ -3439,121 +3457,106 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         if ((!settingOrderStatusIds.Any() || (order.Status != null && order.Status > 0 && settingOrderStatusIds.Contains(order.Status ?? 0)))
-                                            && order.Type_Id == setting.OrderType)
+                                                                && order.Type_Id == setting.OrderType)
                         {
-                            switch (action)
+                            switch (setting.ByHourOrTime)
                             {
                                 case Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION:
                                     {
-                                        await sendSmsNotficationForSmsSetting(order, setting);
+                                        if (action == Constants.SMS_SETTING_NOTIFY_AT_ORDER_CREATION)
+                                        {
+                                            var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
+                                        }
                                     }
                                     break;
                                 case Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE:
                                     {
-                                        var oldStartAt = oldOrder.StartAt ?? string.Empty;
-                                        var newStartAt = order.StartAt ?? string.Empty;
-
-                                        var oldEndAt = oldOrder.EndAt ?? string.Empty;
-                                        var newEndAt = order.EndAt ?? string.Empty;
-
-                                        var oldStartDate = oldOrder.StartDate != null ? oldOrder.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
-                                        var newStartDate = order.StartDate != null ? order.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
-
-                                        var oldEndDate = oldOrder.EndDate != null ? oldOrder.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
-                                        var newEndDate = order.EndDate != null ? order.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
-
-                                        if (oldStartDate != newStartDate 
-                                                || oldEndDate != newEndDate
-                                                || oldStartAt != newStartAt 
-                                                || oldEndAt != newEndAt)
+                                        if (action == Constants.SMS_SETTING_NOTIFY_AT_ORDER_DATE_TIME_CHANGE)
                                         {
-                                            await sendSmsNotficationForSmsSetting(order, setting);
+                                            var oldStartAt = oldOrder.StartAt ?? string.Empty;
+                                            var newStartAt = order.StartAt ?? string.Empty;
+
+                                            var oldEndAt = oldOrder.EndAt ?? string.Empty;
+                                            var newEndAt = order.EndAt ?? string.Empty;
+
+                                            var oldStartDate = oldOrder.StartDate != null ? oldOrder.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                                            var newStartDate = order.StartDate != null ? order.StartDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                                            var oldEndDate = oldOrder.EndDate != null ? oldOrder.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+                                            var newEndDate = order.EndDate != null ? order.EndDate.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                                            if (oldStartDate != newStartDate
+                                                    || oldEndDate != newEndDate
+                                                    || oldStartAt != newStartAt
+                                                    || oldEndAt != newEndAt)
+                                            {
+                                                var jobId = Hangfire.BackgroundJob.Enqueue(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id));
+                                                // await sendSmsNotficationForSmsSetting(order, setting);
+                                            }
                                         }
                                     }
                                     break;
+                                case Constants.SMS_SETTING_NOTIFY_ON_TIME:
+                                case Constants.SMS_SETTING_NOTIFY_ON_HOUR:
+                                    {
+                                        if (order.StartDate != null)
+                                        {
+                                            // delete the existing jobs
+                                            var existingJobs = await _orderNotificationBackgroundJobRepo.GetMultiple(x => x.NotificationSettingId == setting.Id && x.OrderId == order.Id);
+                                            if (existingJobs != null && existingJobs.Any()) 
+                                            {
+                                                foreach(var job in existingJobs)
+                                                {
+                                                    Hangfire.BackgroundJob.Delete(job.HangfireJobId);
+                                                    await _orderNotificationBackgroundJobRepo.Delete(job);
+                                                }
+                                            }
+
+                                            //
+                                            if (string.IsNullOrEmpty(setting.TimeValue))
+                                            {
+                                                setting.TimeValue = "00:00";
+                                            }
+
+                                            setting.HourValue = setting.HourValue ?? 1;
+
+                                            var orderDateStr = order.StartDate.Value.ToString("yyyy-MM-dd");
+
+                                            DateTime orderNotifyTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{setting.TimeValue}:00", "yyyy-MM-ddTHH:mm:ss");
+
+                                            if (setting.ByHourOrTime == Constants.SMS_SETTING_NOTIFY_ON_HOUR)
+                                            {
+                                                if (string.IsNullOrEmpty(order.StartAt))
+                                                {
+                                                    order.StartAt = "00:00";
+                                                }
+
+                                                var orderDateWithTime = (DateTime)CommonHelper.ParseStringToDate($"{orderDateStr}T{order.StartAt}:00", "yyyy-MM-ddTHH:mm:ss");
+                                                orderNotifyTime = orderDateWithTime.AddHours((double)setting.HourValue * -1);
+                                            }
+
+                                            if (orderNotifyTime < DateTime.Now.AddMinutes(-5))
+                                            {
+                                                //
+                                                var jobId = Hangfire.BackgroundJob.Schedule(() => _notificationHangfireServices.SendOrderNotification(dbName, order.Id, setting.Id), orderNotifyTime);
+
+                                                var newHangfireJob = new OrderNotificationScheduledJob()
+                                                {
+                                                    OrderId = order.Id,
+                                                    NotificationSettingId = setting.Id,
+                                                    HangfireJobId = jobId,
+                                                };
+
+                                                await _orderNotificationBackgroundJobRepo.Add(newHangfireJob);
+                                            }
+                                        }
+                                    }
+                                    break;
+                                }
+
                             }
+
                         }
-
-                    }
-                }
-            }
-        }
-
-        private async Task sendSmsNotficationForSmsSetting(Order order, SmsSetting setting)
-        {
-            var phone = string.Empty;
-            var email = string.Empty;
-
-            if (!string.IsNullOrEmpty(order.CustomerPhone))
-            {
-                var dialCode = string.IsNullOrEmpty(order.CustomerPhone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : order.CustomerPhone_Dialcode;
-                phone = $"{dialCode}{order.CustomerPhone}";
-            }
-
-            if (!string.IsNullOrEmpty(order.CustomerEmail))
-            {
-                email = order.CustomerEmail;
-            }
-
-            // if phone or email not exist on order, then get from the order respective customer
-            if (string.IsNullOrEmpty(phone) || string.IsNullOrEmpty(email))
-            {
-                var orderCustomer = await _customersRepository.GetById(order.CustomerId);
-                if (orderCustomer != null)
-                {
-                    if (string.IsNullOrEmpty(phone) && !string.IsNullOrEmpty(orderCustomer.Phone))
-                    {
-                        var dialCode = string.IsNullOrEmpty(orderCustomer.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : orderCustomer.Phone_Dialcode;
-                        phone = $"{dialCode}{orderCustomer.Phone}";
-                    }
-
-                    if (string.IsNullOrEmpty(email) && !string.IsNullOrEmpty(orderCustomer.Email))
-                    {
-                        email = orderCustomer.Email;
-                    }
-                }
-
-            }
-
-            if (!string.IsNullOrEmpty(phone) || !string.IsNullOrEmpty(email))
-            {
-                string body = setting.SmsContent;
-                string subject = setting.MailSubject;
-                if (string.IsNullOrEmpty(body)) body = string.Empty;
-                if (string.IsNullOrEmpty(subject)) subject = string.Empty;
-
-                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues((int)ModuleIdConstants.ORDER, order.Id, new Dictionary<string, string>());
-                foreach (var item in moduleFieldValues)
-                {
-                    body = body.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                    subject = subject.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty);
-                }
-
-                if (string.IsNullOrEmpty(setting.NotifyBy)) setting.NotifyBy = Constants.SMS_SETTING_NOTIFY_BY_SMS;
-
-
-
-                if (!string.IsNullOrEmpty(phone) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
-                {
-                    SmsSendModel smsSendModel = new SmsSendModel()
-                    {
-                        PhoneNumbers = new List<string>() { phone },
-                        SmsContent = body,
-                        ModuleId = (int)ModuleIdConstants.ORDER,
-                        RecordId = order.Id
-                    };
-
-                    await _smsServices.SendMessage(new List<SmsSendModel>() { smsSendModel });
-                }
-
-                if (!string.IsNullOrEmpty(email) && (setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_EMAIL || setting.NotifyBy == Constants.SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL))
-                {
-                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-
-                    var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, null);
-
-                    //log the mail sent history
-                    await _mailHistoryTrackingServices.LogTracking((int)ModuleIdConstants.ORDER, order.Id, _smtpConfiguration.From, new List<string>() { email }, null, null, subject, body, mailId, 0);
                 }
             }
         }
@@ -3999,6 +4002,8 @@ namespace Avalia.Urdal.API.Services
                 if (destOrder == null)
                 {
                     newOrder = await _ordersRepository.Add(item);
+
+                    await AddHistory(newOrder, $"Copied from order {currentOrder.Number}");
                 }
                 else
                 {

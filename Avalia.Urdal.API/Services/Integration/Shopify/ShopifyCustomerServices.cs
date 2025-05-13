@@ -80,12 +80,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                     foreach (var contact in customerContacts)
                     {
                         await SyncContact(contact);
-                        //long contactShopifyId = await SyncCustomerToShopifyFromContact(contact);
-
-                        //if (contactShopifyId > 0 && customerObj.ShopifyId > 0)
-                        //{
-                        //    await _shopifyCustomerHelperServices.AssignCustomerAsCompanyContact(contactShopifyId, customerObj.ShopifyId ?? 0);
-                        //}
                     }
                 }
             }
@@ -357,7 +351,6 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
                 companyId = $"gid://shopify/Company/{companyId}",
                 input = new
                 {
-                    // customerSince = input.CustomerSince,
                     name = input.Name,
                     note = string.Empty // input.Note
                 }
@@ -406,7 +399,81 @@ namespace Avalia.Urdal.API.Services.Integration.Shopify
             var integrationErrors = _shopifyHelperServices.UpdateErrors(errors, input.IntegrationErrorMessage);
             input.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
             await _customerRepository.Update(input);
+
+            await updateCompanyShippingAddress(input);
         }
+
+        private async Task updateCompanyShippingAddress(Customer customerObj)
+        {
+            string graphqlQuery = $"query {{ companyLocations(first: 25, query: \"company_id:{customerObj.ShopifyId}\") {{ edges {{ node {{ id name }} }} }} }}";
+
+            var payload = new
+            {
+                query = graphqlQuery
+            };
+
+            var jsonPayload = JsonConvert.SerializeObject(payload);
+
+            // Send the request
+            var response = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
+            List<string> companyLocations = new List<string>();
+            if (response != null)
+            {
+                var responseObject = JsonConvert.DeserializeObject<ShopifyGraphQlResponse<ShopifyCompanyLocations>>(JsonConvert.SerializeObject(response));
+
+                if (responseObject != null && responseObject.data != null && responseObject.data.companyLocations != null)
+                {
+                    ShopifyCompanies shopifyCompanies = responseObject.data.companyLocations;
+                    var listOfLocations = shopifyCompanies.edges;
+                    if (listOfLocations != null && listOfLocations.Any() && listOfLocations.Count() == 1)
+                    {
+                        var companyLocationId = listOfLocations[0].node.id;
+                        await updateCustomerShippingAddress(companyLocationId, customerObj);
+                    }
+                }
+            }
+        }
+
+        private async Task updateCustomerShippingAddress(string locationId, Customer customerObj)
+        {
+            List<string> errors = new List<string>();
+            var mutation = @"
+                            mutation companyLocationAssignAddress($address: CompanyAddressInput!, $addressTypes: [CompanyAddressType!]!, $locationId: ID!) {
+                                  companyLocationAssignAddress(address: $address, addressTypes: $addressTypes, locationId: $locationId) {
+                                    addresses {
+                                        address1
+                                        city
+                                        zip
+                                    }
+                                    userErrors {
+                                      field
+                                      message
+                                    }
+                                  }
+                                }";
+
+            var variables = new
+            {
+                address = new {
+                    address1 = customerObj.Address,
+                    city = customerObj.City,
+                    zip = customerObj.PostCode,
+                },
+                addressTypes = new[] { "SHIPPING" },
+                locationId = locationId
+            };
+
+            var payload = new
+            {
+                query = mutation,
+                variables
+            };
+
+            var jsonPayload = JsonConvert.SerializeObject(payload);
+
+           var result = await _shopifyHelperServices.SendGraphQLRequestAsync(jsonPayload);
+        }
+
 
         public async Task UpdateCustomerOnShopifyFromContact(long customerId, Contact contact)
         {

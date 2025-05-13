@@ -1007,6 +1007,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("check_equipment_have_prooducts")]
+        public async Task<ActionResult<bool>> CheckEquipmentHaveProducts(
+            [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
+            [FromBody] List<int> equipmentIds
+            )
+        {
+            var equipmentHasProduct = false;
+
+            if (equipmentIds != null && equipmentIds.Any())
+            {
+                var equipmentProduct = await equipmentProductRepository.GetSingle(x => equipmentIds.Contains(x.Equipment_Id));
+                if (equipmentProduct != null)
+                {
+                    equipmentHasProduct = true;
+                }
+            }
+
+            return equipmentHasProduct;
+        }
+
+        [HttpPost]
         [Route("copy_equipments")]
         public async Task<ActionResult<List<int>>> CopyEquipments(
             [FromServices] IModuleFolderServices sharePointFolderServices,
@@ -2271,6 +2292,21 @@ namespace Avalia.Urdal.API.Controllers
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == serviceContractObj.CustomerId);
+                } else
+                {
+                    var inactiveStatusIds = new[] { Constants.SERVICECONTRACT_STATUS_INACTIVE, Constants.SERVICECONTRACT_STATUS_ENDED };
+                    var inactiveServiceContracts = await _serviceContractRepository.GetMultiple(x => inactiveStatusIds.Contains((int)x.Status));
+                    var inactiveServiceContractsIds = inactiveServiceContracts.Select(x => x.Id).ToArray();
+
+                    if (inactiveServiceContractsIds != null && inactiveServiceContractsIds.Any())
+                    {
+                        var equipmentsInactiveSc = await _dBRepository.GetMultiple(x => inactiveServiceContractsIds.Contains((int)x.ServiceContractId));
+                        if (equipmentsInactiveSc != null && equipmentsInactiveSc.Any())
+                        {
+                            equipments = equipments.Concat(equipmentsInactiveSc).ToArray();
+                        }
+                    }
+                    
                 }
                 foreach (var item in equipments)
                 {

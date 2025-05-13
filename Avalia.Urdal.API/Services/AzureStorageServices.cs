@@ -22,6 +22,7 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<AzureStorageSetting> _azureStorageSettingsRepository;
         private readonly IDBRepository<OpenDocument> _openDocumentRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepo;
 
         private readonly IDBRepository<ProductOfferAttachment> _productOfferAttachmentRepository;
         private readonly IDBRepository<ProductInvoiceAttachment> _productInvoiceAttachmentRepository;
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         public AzureStorageServices(
             IDBRepository<AzureStorageSetting> azureStorageSettingsRepository,
             IDBRepository<OpenDocument> openDocumentRepository,
+            IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<ProductOfferAttachment> productOfferAttachmentRepository,
             IDBRepository<ProductInvoiceAttachment> productInvoiceAttachmentRepository,
             IDBRepository<OfferAttachmentFile> offerAttachmentFileRepository,
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             _moduleAttachmentFileRepository = moduleAttachmentFileRepository;
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _authServices = authServices;
+            _commonSettingRepo = commonSettingRepo;
             _mapper = mapper;
             _logger = logger;
             _serviceScopeFactory = serviceScopeFactory;
@@ -238,6 +241,11 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     var accessToParent = parentPaths != null && parentPaths.Any(path => openDocumentPaths.Contains(path));
+                    var commonSettingObj = await _commonSettingRepo.GetSingle(x => x.Id != 0);
+                    if (commonSettingObj != null && commonSettingObj.Show_All_Files_To_CustomerPortal == true)
+                    {
+                        accessToParent = true;
+                    } 
 
                     if (!accessToParent)
                     {
