@@ -1136,6 +1136,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<DocumentFileName>, DBRepository<DocumentFileName>>();
             services.AddScoped<IPDOData<DocumentFileName>, PDOData<DocumentFileName>>();
+
+            services.AddScoped<IDBRepository<ShopifyProductVariant>, DBRepository<ShopifyProductVariant>>();
+            services.AddScoped<IPDOData<ShopifyProductVariant>, PDOData<ShopifyProductVariant>>();
         }
     }
 }

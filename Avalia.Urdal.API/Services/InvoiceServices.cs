@@ -563,6 +563,7 @@ namespace Avalia.Urdal.API.Services
                 CustomerAddress customerAddressData = JsonConvert.DeserializeObject<CustomerAddress>(invoice.CustomerAddressData);
 
                 List<string> customerDetailfields = new List<string>();
+                string t_custEmail = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
                 string t_custAddress = TranslationHelper.GetTextByTranslationKey("message.employee.address", lang, translations);
                 string t_custZip = TranslationHelper.GetTextByTranslationKey("message.customer.zip", lang, translations);
                 string t_custCity= TranslationHelper.GetTextByTranslationKey("message.customer.city", lang, translations);
@@ -585,9 +586,21 @@ namespace Avalia.Urdal.API.Services
                         if (string.IsNullOrEmpty(customerData.PostCode)) customerDetailfields.Add(t_custZip);
                     }
 
+                    string customerEmail = customerData.Invoice_Email;
+                    if (string.IsNullOrEmpty(customerEmail) || string.IsNullOrWhiteSpace(customerEmail))
+                    {
+                        customerEmail = customerData.Email;
+                    }
+                    if (string.IsNullOrEmpty(customerEmail)) customerDetailfields.Add(t_custEmail);
+                    else
+                    {
+                        var validEmail = CommonHelper.IsValidEmail(customerEmail);
+                        if (!validEmail) customerDetailfields.Add(t_custEmail);
+                    }
+
                     if (customerDetailfields.Count() > 0)
                     {
-                        t_errCustomerDetails = t_errCustomerDetails.Replace("{customer_name}", customerData.Name );
+                        t_errCustomerDetails = t_errCustomerDetails.Replace("{customer_name}", customerData.Name);
                         t_errCustomerDetails = t_errCustomerDetails.Replace("{fields}", string.Join(", ", customerDetailfields));
                         result.Add(t_errCustomerDetails);
                     }

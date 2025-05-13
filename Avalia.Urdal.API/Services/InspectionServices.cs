@@ -476,7 +476,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddProductsToOverviewWhenChecklistCompleted(Inspection inspectionObj, InspectionChecklist inspectionChecklist)
         {
-            if (inspectionObj != null && inspectionChecklist != null && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
+            if (inspectionObj != null && inspectionChecklist != null && inspectionChecklist.IncludeFillAndDrain == true && inspectionObj.OrderId != null && inspectionObj.OrderId > 0 && inspectionObj.EquipmentId != null && inspectionObj.EquipmentId > 0)
             {
                 var userObj = await _usersRepository.GetById(inspectionChecklist.Updated_By);
                 if (userObj == null)
@@ -490,7 +490,7 @@ namespace Avalia.Urdal.API.Services
                     var equipmentObj = await _equipmentRepository.GetById(inspectionObj.EquipmentId ?? 0);
                     if (equipmentObj != null)
                     {
-                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == inspectionChecklist.Id);
+                        var drainFillObjs = await _drainFillRepository.GetMultiple(x => x.ChecklistId == inspectionChecklist.Id && x.ModuleId != null && x.ModuleId == (int)ModuleIdConstants.INSPECTION);
                         if (drainFillObjs != null && drainFillObjs.Any())
                         {
                             foreach (var drainFillObj in drainFillObjs)

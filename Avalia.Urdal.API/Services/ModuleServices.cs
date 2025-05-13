@@ -34,10 +34,13 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
-        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
-        private readonly IDBRepository<OfferEquipment> _offerEquipmentRepository;
         private readonly IDBRepository<EquipmentRefrigerantDetail> _equipmentRefrigerentDetailRepository;
         private readonly IDBRepository<Refrigerant> _refrigerentRepository;
+
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+        private readonly IDBRepository<OfferEquipment> _offerEquipmentRepository;
+        private readonly IDBRepository<OrderBuilding> _orderBuildingRepository;
+        private readonly IDBRepository<OfferBuilding> _offerBuildingRepository;
 
         private readonly IDBRepository<Building> _buildingsRepository;
         private readonly IDBRepository<Order> _ordersRepository;
@@ -93,11 +96,15 @@ namespace Avalia.Urdal.API.Services
 
             IDBRepository<EquipmentModel> equipmentModelRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
-            IDBRepository<OrderEquipment> orderEquipmentRepository,
-            IDBRepository<OfferEquipment> offerEquipmentRepository,
             IDBRepository<EquipmentRefrigerantDetail> equipmentRefrigerentDetailRepository,
             IDBRepository<Refrigerant> refrigerentRepository,
-            
+
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<OfferEquipment> offerEquipmentRepository,
+            IDBRepository<OrderBuilding> orderBuildingRepository,
+            IDBRepository<OfferBuilding> offerBuildingRepository,
+
+
             IDBRepository<Building> buildingsRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderStatusList> orderStatusListRepository,
@@ -155,10 +162,13 @@ namespace Avalia.Urdal.API.Services
 
             _equipmentModelRepository = equipmentModelRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
-            _orderEquipmentRepository = orderEquipmentRepository;
-            _offerEquipmentRepository = offerEquipmentRepository;
             _equipmentRefrigerentDetailRepository = equipmentRefrigerentDetailRepository;
             _refrigerentRepository = refrigerentRepository;
+
+            _orderEquipmentRepository = orderEquipmentRepository;
+            _offerEquipmentRepository = offerEquipmentRepository;
+            _orderBuildingRepository = orderBuildingRepository;
+            _offerBuildingRepository = offerBuildingRepository;
 
             _buildingsRepository = buildingsRepository;
             _ordersRepository = ordersRepository;
@@ -227,10 +237,13 @@ namespace Avalia.Urdal.API.Services
 
             _equipmentModelRepository = new DBRepository<EquipmentModel>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _equipmentFabricateRepository = new DBRepository<EquipmentFabricate>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
-            _offerEquipmentRepository = new DBRepository<OfferEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _equipmentRefrigerentDetailRepository = new DBRepository<EquipmentRefrigerantDetail>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _refrigerentRepository = new DBRepository<Refrigerant>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            _orderEquipmentRepository = new DBRepository<OrderEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _offerEquipmentRepository = new DBRepository<OfferEquipment>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _orderBuildingRepository = new DBRepository<OrderBuilding>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            _offerBuildingRepository = new DBRepository<OfferBuilding>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
             _buildingsRepository = new DBRepository<Building>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
             _ordersRepository = new DBRepository<Order>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
@@ -580,6 +593,27 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             moduleFieldValues["overviewItems"] = orderItemHtml;
+
+                            // Building address
+                            string buildingAddress = string.Empty;
+                            string buildingCity = string.Empty;
+                            string buildingZip = string.Empty;
+
+                            var orderBuildings = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == obj.Id);
+                            if (orderBuildings != null && orderBuildings.Any())
+                            {
+                                var buildingIds = orderBuildings.Select(x => x.Building_Id).ToList();
+                                var buildingObj = await _buildingsRepository.GetSingle(x => buildingIds.Contains(x.Id));
+                                if (buildingObj != null)
+                                {
+                                    buildingAddress = buildingObj.Address ?? string.Empty; // string.Join(", ", buildingStrings);
+                                    buildingCity = buildingObj.City ?? string.Empty;
+                                    buildingZip = buildingObj.Zip ?? string.Empty;
+                                }
+                            }
+                            moduleFieldValues["building_address"] = buildingAddress;
+                            moduleFieldValues["building_zip"] = buildingZip;
+                            moduleFieldValues["building_city"] = buildingCity;
 
                         }
                     }
@@ -1046,6 +1080,27 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 moduleFieldValues["overviewItems"] = orderItemHtml;
+
+                                // Building address
+                                string buildingAddress = string.Empty;
+                                string buildingCity = string.Empty;
+                                string buildingZip = string.Empty;
+
+                                var orderBuildings = await _offerBuildingRepository.GetMultiple(x => x.Offer_Id == obj.Id);
+                                if (orderBuildings != null && orderBuildings.Any())
+                                {
+                                    var buildingIds = orderBuildings.Select(x => x.Building_Id).ToList();
+                                    var buildingObj = await _buildingsRepository.GetSingle(x => buildingIds.Contains(x.Id));
+                                    if (buildingObj != null)
+                                    {
+                                        buildingAddress = buildingObj.Address ?? string.Empty; // string.Join(", ", buildingStrings);
+                                        buildingCity = buildingObj.City ?? string.Empty;
+                                        buildingZip = buildingObj.Zip ?? string.Empty;
+                                    }
+                                }
+                                moduleFieldValues["building_address"] = buildingAddress;
+                                moduleFieldValues["building_zip"] = buildingZip;
+                                moduleFieldValues["building_city"] = buildingCity;
                             }
                         }
                     }

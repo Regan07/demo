@@ -21,6 +21,9 @@ using AutoMapper;
 using Shark.PdfConvert;
 using System.Text;
 using Avalia.Urdal.DTO;
+using System.Drawing.Imaging;
+using System.Drawing;
+using System.Threading;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -179,7 +182,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
             var domain = _authServices.GetDomain();
-            if (domain == "urdklima.no")
+            if (domain == "urdklima.no" || domain == "urdklima_no")
             {
                 footerFileFolderPath = "InvoicePDFTemplates";
                 orderConfirmationFooterFileName = "PdfFooterTemplate_UrdKlima.txt";
@@ -880,6 +883,419 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return content;
         }
 
+        //[AutomaticRetry(Attempts = 0)]
+        //public async Task BulkDocumentsHeaderFooterUpdate(string dbName, int userId, BackgroundJobBulkDocHFUpdateModel model)
+        //{
+        //    var tenant = await getTenantByDbName(dbName);
+        //    if (tenant != null)
+        //    {
+        //        NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+        //        IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+        //        var user = await userRepo.GetById(userId);
+        //        if (user != null)
+        //        {
+        //            try
+        //            {
+        //                var dmsType = getDMSType(tenant);
+        //                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+        //                var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+        //                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+        //                {
+        //                    if (sharePointSetting == null)
+        //                    {
+        //                        throw new Exception("No sharepoint setting found!");
+        //                    }
+
+        //                    var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
+        //                    if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
+        //                    {
+        //                        throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+        //                    }
+        //                    if (model.Items != null && model.Items.Any() && !string.IsNullOrEmpty(model.TemplateId))
+        //                    {
+        //                        var templateFilePathFromSP = await downloadFile(dmsType, tenant, model.TemplateId, null, sharePointSetting, _sharePointSettingRepository, null);
+
+        //                        if (File.Exists(templateFilePathFromSP))
+        //                        {
+        //                            var templateFileName = Path.GetFileName(templateFilePathFromSP);
+        //                            string[] docs = new string[] { ".doc", ".docx" };
+        //                            if (docs.Contains(Path.GetExtension(templateFileName)))
+        //                            {
+        //                                string templateFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+
+        //                                var parameters = new List<SharePointPropertySaveModel>();
+        //                                Dictionary<string, object> properties = prepareSharePointProperties(sharePointSetting, parameters);
+
+        //                                foreach (var item in model.Items)
+        //                                {
+        //                                    if (item.Status != Constants.BG_JOB_STATUS_COMPLETED)
+        //                                    {
+        //                                        var itemUpdated = UpdateDocHeaderFooterFromTemplate(tenant, user.UserName, item, templateFilePath, properties).Result;
+        //                                        item.Status = itemUpdated.Status;
+        //                                        item.FileName = itemUpdated.FileName;
+
+        //                                        // update each documents progress
+        //                                        job.Model = JsonConvert.SerializeObject(model);
+        //                                        backgroundJobRepository.Update(job);
+
+        //                                        Thread.Sleep(5000);//sleep for 5 secs
+        //                                    }
+        //                                }
+        //                            }
+        //                        }
+        //                    }
+
+        //                    if (model.Items != null && model.Items.Any())
+        //                    {
+        //                        if (model.Items.All(x => x.Status != Constants.BG_JOB_STATUS_COMPLETED))
+        //                        {
+        //                            job.Status = Constants.BG_JOB_STATUS_FAILED;
+        //                        }
+        //                        else if (model.Items.Any(x => x.Status != Constants.BG_JOB_STATUS_COMPLETED))
+        //                        {
+        //                            job.Status = Constants.BG_JOB_STATUS_PARTIALLY_COMPLETED;
+        //                        }
+        //                        else
+        //                        {
+        //                            job.Status = Constants.BG_JOB_STATUS_COMPLETED;
+        //                        }
+        //                    }
+        //                }
+
+
+        //                job.CompletedAt = DateTime.Now;
+        //                backgroundJobRepository.Update(job);
+        //            }
+        //            catch(Exception ex)
+        //            {
+
+        //            }
+        //        }
+
+        //    }
+        //}
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task CreateExpenseReportPdfAndSend(string dbName, int userId, BackgroundJobExpensesReportShareModel model)
+        {
+            var tenant = await getTenantByDbName(dbName);
+            if (tenant != null)
+            {
+                NotificationSaverServices notificationSaverServices = new NotificationSaverServices(_configuration, _connectionStringProvider, _backgroundActionsManager, tenant);
+                IDBRepository<User> userRepo = new DBRepository<User>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+                var user = await userRepo.GetById(userId);
+
+                try
+                {
+                    if (user != null)
+                    {
+
+                        //add notification
+                        await notificationSaverServices.AddNotification("Expense report preparation initialized", user.Id, 0, 0, Constants.NOTIFICATION_STATUS_INFO, null);
+
+                        string tempDir = CommonHelper.GetTempFolderPath();
+                        var records = await getExpensesForReport(tenant, model.Ids);
+                        records = records.Where(x => !string.IsNullOrEmpty(x.Sharepoint_Id)).ToList();
+
+                        string reportTempDir = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+
+                        string fileName = $"{model.HtmlContentModel.VisibleFileName}.pdf";
+                        string filePath = Path.Combine(reportTempDir, fileName);
+
+                        string htmlContent = CommonHelper.Base64Decode(model.HtmlContentModel.Content);
+
+
+                        var attachmentSection = await constructReceiptSection(tenant, user.UserName, records, reportTempDir);
+
+                        htmlContent = htmlContent.Replace("{{attachments_section}}", attachmentSection.HtmlContent);
+
+                        if (!Directory.Exists(reportTempDir))
+                        {
+                            Directory.CreateDirectory(reportTempDir);
+                        }
+
+                        PdfConvert.Convert(new PdfConversionSettings
+                        {
+                            Title = $"Rapport Utlegg",
+                            Content = htmlContent,
+                            OutputPath = filePath,
+                            PdfToolPath = _configuration["WkHtmlExePath"],
+                            PageHeaderHtml = string.Empty,
+                            PageFooterHtml = string.Empty
+                        });
+
+                        reportTempDir = reportTempDir + "\\";
+                        var finalPdfPath = _pdfMergerServices.MergeDocuments(reportTempDir, fileName);
+
+
+                        string body = getFileShareMailTemplate($"Hi {user.Name}, <br/> Please find attached the expense report generated on {DateTime.Now.ToString("dd.MM.yyyy HH:mm")}");
+                        string subject = "Rapport Utlegg";
+
+                        AttachmentModel attachment = new AttachmentModel();
+                        attachment.OriginalFileName = Path.GetFileName(finalPdfPath);
+                        attachment.PhysicalPath = finalPdfPath;
+
+                        ISmtpMailboxServices _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+                        var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
+                        var mailId = await MailSender.SendMailByApiKey(smtpConfiguration, smtpConfiguration.From, new List<string>() { user.UserName }, null, null, subject, body, new List<AttachmentModel>() { attachment });
+
+
+                        //copy the file into temp storage
+                        string tempFolderBasePath = $"TempStore/{tenant.Domain}/";
+                        var tempFolderPath = $"{_configuration["FilesStorageLocation"]}{tempFolderBasePath}";
+
+                        if (!System.IO.Directory.Exists(tempFolderPath))
+                        {
+                            System.IO.Directory.CreateDirectory(tempFolderPath);
+                        }
+
+                        string tempFilePath = Path.Combine(tempFolderPath, Path.GetFileName(filePath));
+
+                        //copy the file to temppath
+                        File.Copy(finalPdfPath, tempFilePath, true);
+
+                        string fileUrl = $"file/download_from_tempstore?domain={tenant.Domain}&fileName=" + Path.GetFileName(filePath);
+
+                        //add notification
+                        await notificationSaverServices.AddNotification("Expense report prepared and mail sent", userId, 0, 0, Constants.NOTIFICATION_STATUS_DOWNLOAD_READY, fileUrl);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    //add notification
+                    await notificationSaverServices.AddNotification("Expense report generation failed", userId, 0, 0, Constants.NOTIFICATION_STATUS_ERROR, ex.Message);
+                }
+            }
+        }
+
+
+        private async Task<BackgroundJobExpensesAttachementSection> constructReceiptSection(Tenant tenant, string userName, List<ExpensesReportResult> expenses, string reportTempDir)
+        {
+            string attachmentSection = string.Empty;
+            var pdfFilePaths = new List<string>();
+            var result = new BackgroundJobExpensesAttachementSection()
+            {
+                HtmlContent = string.Empty,
+                PdfAttachments = new List<string>()
+            };
+
+            var dmsType = getDMSType(tenant);
+
+            ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            var sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                if (sharePointSetting == null)
+                {
+                    throw new Exception("No sharepoint setting found!");
+                }
+
+                var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+
+                if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
+                {
+                    throw new Exception("No super admin sharepoint token found! Please contact the administrator");
+                }
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+
+            }
+
+            if (expenses != null && expenses.Any())
+            {
+                // SharePointGraphServices sharePointGraphServices = new SharePointGraphServices(tenant);
+                int receiptIndex = 1;
+                for (int i = 0; i < expenses.Count; i++)
+                {
+                    try
+                    {
+                        var attachmentPath = await downloadFile(dmsType, tenant, expenses[i].Sharepoint_Id, expenses[i].AzureSharePath, sharePointSetting, _sharePointSettingRepository, azureStorageServices);
+
+                        if (File.Exists(attachmentPath))
+                        {
+                            if (Path.GetExtension(attachmentPath) == ".pdf")
+                            {
+                                result.PdfAttachments.Add(attachmentPath);
+                            }
+                            else
+                            {
+                                attachmentSection = attachmentSection + getHtmlForReceipt(expenses[i], attachmentPath, receiptIndex);
+
+                                try
+                                {
+                                    File.Delete(attachmentPath);
+                                }
+                                catch (Exception ex)
+                                {
+
+                                }
+                            }
+                            receiptIndex++;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log.Info("constructReceiptSection () - DownloadFile()" + ex.ToString());
+                    }
+                }
+                attachmentSection = $"<div class='container' style='page-break-before: always;'>{attachmentSection}</div>";
+            }
+
+            result.HtmlContent = attachmentSection;
+            return result;
+        }
+        private string getHtmlForReceipt(ExpensesReportResult expense, string attachmentPath, int receiptIndex)
+        {
+            string pageBreakStyle = receiptIndex % 2 == 0 ? "page-break-after: always;" : "";
+            CompressImageByHeight(attachmentPath, 1000, 50L);
+
+            string base64 = $"data:image/jpg;base64,{ImageToBase64(attachmentPath)}";
+            string htmlContent = $"<div class='row mb1 custom-border' style='margin-right: 7px; margin-left: 7px;{pageBreakStyle}'>"
+                    + @"<div class='col-xs-8 img-row-custom-height' style='page-break-inside: avoid;'>"
+                         + @"<div style = 'background-image: url(""" + base64 + @""")' class='my-1 img-responsive img-custom-styles'></div></div>"
+                         + $"<div class='col-xs-4 mt-20'>"
+                          + $"  <p> Title: <strong>{expense.Title}</ strong > </p> "
+                          + $"  <p> Date: <strong>{expense.Date.Value.ToString("dd.MM.yyyy")}</ strong > </p>"
+                      + @"</div> </div>";
+
+            return htmlContent;
+        }
+
+        public static void CompressImageByHeight(string sourceFilePath, int maxHeight = 0, long compressionQuality = 75L)
+        {
+            string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
+            File.Copy(sourceFilePath, srcImgFromTemp, true);
+            byte[] bytes = System.IO.File.ReadAllBytes(sourceFilePath);
+            var encoder = GetEncoderInfoFromExtension(Path.GetExtension(sourceFilePath));
+
+            if (encoder != null)
+            {
+                using (MemoryStream ms = new MemoryStream(bytes))
+                {
+                    var scaleImage = Image.FromStream(ms);
+
+                    int newWidth = (int)scaleImage.Width;
+                    int newHeight = (int)scaleImage.Height;
+
+                    /*if (newHeight > 1000)
+                    {
+                        maxHeight = 1000;
+                    }*/
+
+                    if (maxHeight > 0)
+                    {
+
+                        double aspectRatio = (double)scaleImage.Width / scaleImage.Height;
+                        newWidth = (int)(maxHeight * aspectRatio);
+                        newHeight = maxHeight;
+                    }
+
+                    using (Bitmap resizedImage = new Bitmap(newWidth, newHeight))
+                    {
+                        using (Graphics graphics = Graphics.FromImage(resizedImage))
+                        {
+                            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.HighQuality;
+                            graphics.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                            graphics.DrawImage(scaleImage, 0, 0, newWidth, newHeight);
+
+
+                            // Create an EncoderParameters object to specify the quality
+                            EncoderParameters myEncoderParameters = new EncoderParameters(1);
+                            EncoderParameter myEncoderParameter = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressionQuality);
+                            myEncoderParameters.Param[0] = myEncoderParameter;
+
+                            // Save the compressed image to the output path
+                            resizedImage.Save(sourceFilePath, encoder, myEncoderParameters);
+                        }
+                    }
+                }
+            }
+        }
+        public static string ImageToBase64(string imagePath)
+        {
+            byte[] imageBytes = File.ReadAllBytes(imagePath); // Read the image file as a byte array
+            string base64String = Convert.ToBase64String(imageBytes); // Convert the byte array to a Base64-encoded string
+
+            return base64String;
+        }
+        private static ImageCodecInfo GetEncoderInfoFromExtension(string fileExtension)
+        {
+            // Map file extensions to ImageFormat types
+            ImageFormat format;
+
+            switch (fileExtension)
+            {
+                case ".jpg":
+                case ".jpeg":
+                    format = ImageFormat.Jpeg;
+                    break;
+                case ".png":
+                    format = ImageFormat.Png;
+                    break;
+                // Add support for more image formats as needed
+                default:
+                    return null; // Unsupported format
+            }
+
+            // Get the ImageCodecInfo for the specified format
+            return ImageCodecInfo.GetImageEncoders().FirstOrDefault(codec => codec.FormatID == format.Guid);
+        }
+
+
+        private async Task<List<ExpensesReportResult>> getExpensesForReport(Tenant tenant, List<int> ids)
+        {
+            List<ExpensesReportResult> results = new List<ExpensesReportResult>();
+
+            IDBRepository<Expense> expenseRepo = new DBRepository<Expense>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+            IDBRepository<ExpenseItem> expenseItemRepo = new DBRepository<ExpenseItem>(_configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
+
+            if (ids != null && ids.Any())
+            {
+                var getAllExpenses = await expenseRepo.GetMultiple(x => ids.Contains(x.Id));
+
+                var expenseIds = getAllExpenses.Select(x => x.Id).ToList();
+                var allExpenseItems = await expenseItemRepo.GetMultiple(x => expenseIds.Contains(x.Expense_Id));
+
+                if (getAllExpenses != null && getAllExpenses.Any())
+                {
+                    foreach (var expense in getAllExpenses)
+                    {
+                        ExpensesReportResult reportItem = new ExpensesReportResult();
+                        reportItem.Id = expense.Id;
+                        reportItem.Sharepoint_Id = expense.Sharepoint_Id;
+                        reportItem.Title = expense.Title;
+                        reportItem.Project_Id = expense.Project_Id ?? 0;
+                        reportItem.Order_Id = expense.Order_Id;
+                        reportItem.CreatedBy = expense.CreatedBy ?? 0;
+                        reportItem.PaidWith = expense.PaidWith;
+                        reportItem.ReceiptLink = expense.Sharepoint_Link;
+                        reportItem.Date = expense.Date;
+                        reportItem.TotalPrice = 0;
+
+                        var expenseItems = allExpenseItems.Where(x => x.Expense_Id == expense.Id);
+                        if (expenseItems != null && expenseItems.Any())
+                        {
+                            reportItem.TotalPrice = expenseItems.Sum(x => x.Price ?? 0);
+                            results.Add(reportItem);
+                        }
+
+                    }
+                }
+
+            }
+
+            return results;
+        }
+
         private async Task<string> downloadFile (int dmsType, Tenant tenant, string sharepointId, string azureFilePath,
             SharePointSetting sharePointSetting, 
             IDBRepository<SharePointSetting> _sharePointSettingRepository,
@@ -931,6 +1347,54 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return null;
         }
 
+        //private async Task<BackgroundJobDocItem> UpdateDocHeaderFooterFromTemplate(Tenant tenant, string userName, BackgroundJobDocItem item,
+        //                                                                                string TemplatePath, Dictionary<string, object> properties)
+        //{
+        //    try
+        //    {
+        //        SpireDocServices spireDocServices = new SpireDocServices();
+        //        var fileName = await sharePointGraphServices.GetFilePath(item.SharepointId);
+        //        item.FileName = Path.GetFileName(fileName);
+        //        string[] docs = new string[] { ".doc", ".docx" };
+
+        //        if (docs.Contains(Path.GetExtension(fileName)))
+        //        {
+        //            item.Status = Constants.BG_JOB_STATUS_FAILED;
+        //            string tempPath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+        //            string filePath = string.Empty;
+
+        //            try
+        //            {
+        //                filePath = await downloadFile(item.SharepointId, tempPath);
+        //            }
+        //            catch (Exception ex)
+        //            {
+        //                _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - DownloadFile()" + ex.ToString());
+        //            }
+        //            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+        //            {
+        //                spireDocServices.ReplaceHeaderFooterFromAnotherDoc(TemplatePath, filePath);
+        //                try
+        //                {
+        //                    await sharePointGraphServices.UploadFileVersion(item.SharepointId, filePath, properties);
+        //                    item.Status = Constants.BG_JOB_STATUS_COMPLETED;
+        //                }
+        //                catch (Exception ex)
+        //                {
+        //                    _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - UploadFileVersion()" + ex.ToString());
+        //                }
+        //            }
+
+        //        }
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _loggerManager.LogError("UpdateDocHeaderFooterFromTemplate() - " + ex.ToString());
+        //    }
+
+        //    return item;
+        //}
+
         private async Task<string> getSharePointAccessToken(SharePointSetting sharePointSetting, IDBRepository<SharePointSetting> _sharePointSettingRepository)
         {
             if (sharePointSetting.AccessTokenExpiresAt <= DateTime.Now)
@@ -964,6 +1428,29 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
+        private Dictionary<string, object> prepareSharePointProperties(SharePointSetting setting, List<SharePointPropertySaveModel> formProperties)
+        {
+            Dictionary<string, object> properties = new Dictionary<string, object>();
+
+            if (setting != null && !string.IsNullOrEmpty(setting.Properties))
+            {
+                List<string> sp_properties = JsonConvert.DeserializeObject<List<string>>(setting.Properties);
+
+                if (sp_properties != null && sp_properties.Count > 0)
+                {
+                    foreach (var sp_prop in sp_properties)
+                    {
+                        var propObj = formProperties.FirstOrDefault(x => x.Name == sp_prop);
+                        if (propObj != null)
+                        {
+                            properties.Add(propObj.Name, propObj.Value);
+                        }
+                    }
+                }
+            }
+            return properties;
+        }
+
         [AutomaticRetry(Attempts = 0)]
         public async Task DoBulkInspectionChecklistsShare(ShareInspectionChecklistAttachment model, string dbName, int userId)
         {
@@ -994,7 +1481,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     string filesLocation = tempPath + $"order_{Guid.NewGuid()}/";
                     var dmsType = getDMSType(tenant);
 
-                    var sharepointAccessToken = "";
                     ISecondaryAzureStorageServices azureStorageServices = new SecondaryAzureStorageServices(_mapper, _configuration, _backgroundActionsManager, _connectionStringProvider, tenant);
 
                     if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
@@ -1004,7 +1490,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             throw new Exception("No sharepoint setting found!");
                         }
 
-                        sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
+                        var sharepointAccessToken = await getSharePointAccessToken(sharePointSetting, _sharePointSettingRepository);
 
                         if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
                         {
@@ -1030,7 +1516,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             var firstInspctionChecklist = currentInspectionChecklists.First();
                             if (firstInspctionChecklist != null && !string.IsNullOrEmpty(firstInspctionChecklist.Name))
                             {
-                                singleInspectionChecklistName = firstInspctionChecklist.Name + ".pdf";
+                                singleInspectionChecklistName = CommonHelper.getSafeName(firstInspctionChecklist.Name) + ".pdf";
                             }
                         }
 
@@ -1247,6 +1733,111 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             string path = Path.Combine(mainPath, fileName);
             return path;
+        }
+
+
+        private string getFileShareMailTemplate(string content)
+        {
+            string companyInfo = @"<table width=""100%"" cellspacing=""0"" cellpadding=""0"" style=""border:1px solid #e6e6e6"">
+                              <tbody>
+                                <tr>
+                                  <td style=""padding:33px; padding-top:10px; background-color:#f8f8f8"">
+                                    <table cellspacing=""0"" cellpadding=""0"" border=""0"" width=""100%""
+                                      style=""font-size:12px; line-height:16px"">
+                                      <tbody>
+                                        <tr>
+                                          <td style=""padding-top:16px; font-size:10px; color:#6e6d6d"">
+                                            <div style=""font-size:10px; color:#6e6d6d"">©Avalia 2023
+                                                <br aria-hidden=""true"">
+                                                <!-- Read our 
+                                                <a href=""https://processdrive.com/privacy-policy"" target=""_blank"" rel=""noopener noreferrer""
+                                                data-auth=""NotApplicable"" style=""text-decoration:underline; color:#6e6d6d""
+                                                data-linkindex=""0"">privacy policy</a> -->
+                                            </div>
+                                          </td>
+                                        </tr>
+                                      </tbody>
+                                    </table>
+                                  </td>
+                                </tr>
+                              </tbody>
+                            </table>";
+
+            string body = @"<div>
+                    <table cellspacing=""0"" cellpadding=""0"" border=""0"" align=""center"">
+                      <tbody>
+                        <tr>
+                          <td style=""max-width:600px; border:solid; border-width:1px; border-color:#e6e6e6; border-radius:2px"">
+                            <table cellspacing=""0"" cellpadding=""0"" border=""0"" width=""100%"" align=""center""
+                              style=""background-color:#ffffff; object-fit:contain; max-width:600px; border-color:#e6e6e6"">
+                              <tbody>
+                                <tr>
+                                  <td style=""padding-left:22px; padding-top:24px; padding-right:32px"">
+                                    <table cellspacing=""0"" cellpadding=""0"" border=""0"" width=""100%"" style=""min-width:150px"">
+                                      <tbody>
+                                        <tr>
+                                          <td width=""14"" style=""width:14px""></td>
+                                          <td width=""20"" style=""width:20px""></td>
+                                          <td>
+                                            <table cellspacing=""0"" cellpadding=""0"" border=""0"" width=""100%""
+                                              style=""width:100%; max-width:500px; font-size:14px; font-style:normal; font-stretch:normal; letter-spacing:normal; font-stretch:normal; font-weight:normal"">
+                                              <tbody>
+                                                <tr>
+                                                  <td width=""100%""
+                                                    style=""width:100%; color:#5c5b5b; font-size:14px; font-weight:normal"">
+                                                    <div
+                                                      style=""text-decoration:none; max-width:100%; background-color:#f7f7f7; padding-top:12px; padding-left:19px; padding-right:33px; padding-bottom:16px; word-break:break-word; border-radius:4px"">
+                                      
+                                      
+                                                      <table role=""presentation"" border=""0"" cellpadding=""0"" cellspacing=""0""
+                                                        style=""width:100%; margin:0 auto; max-width:640px; border:1px solid #c8c8c8; border-radius:8px; overflow:hidden; background-color:#ffffff"">
+                                                        <tbody>
+                                                          <tr>
+                                                            <td colspan=""3"" align=""middle""
+                                                              style=""padding-top:36px; padding-right:36px; padding-left:36px""><img
+                                                                data-imagetype=""External""
+                                                                src=""https://www.downloadclipart.net/large/share-png-file.png""
+                                                                width=""40"" height=""auto""
+                                                                style=""display:block; min-height:auto; min-width:auto""> </td>
+                                                          </tr>
+                                                          <tr>
+                                                            <td colspan=""3"" align=""center""
+                                                              style=""padding-top:20px; padding-right:36px; padding-left:36px; padding-bottom:36px"">
+                                                              <h4
+                                                                style=""color:#323130; line-height:32px; margin:0; max-width:400px; padding:0; text-align:center"">
+                                                                " + content + @"
+                                                              </h4>
+                                                            </td>
+                                                          </tr>
+                                                        </tbody>
+                                                      </table>
+                                                    </div>
+                                                  </td>
+                                                </tr>
+                                              </tbody>
+                                            </table>
+                                          </td>
+                                        </tr>
+                                      </tbody>
+                                    </table>
+                                  </td>
+                                </tr>
+                                <tr>
+                                  <td height=""22"" style=""height:22px""></td>
+                                </tr>
+                                <tr>
+                                  <td height=""50"" style=""height:50px""></td>
+                                </tr>
+                              </tbody>
+                            </table>
+                             " + companyInfo + @"
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>";
+
+            return body;
         }
     }
 }
