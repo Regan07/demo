@@ -937,6 +937,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EquipmentCategoryIds { get; set; }
         public virtual string DigiQuipId { get; set; }
         public virtual string Default_Map_Navigation { get; set; }
+        public virtual string WorkPhone { get; set; }
+        public virtual string WorkPhone_Dialcode { get; set; }
     }
 
     /// <summary>
@@ -1734,6 +1736,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? InvoiceUseStralforsAPI { get; set; }
         public virtual bool SetCustomerContactOnSupplierOrder { get; set; }
         public virtual bool? ShowPlacementInOrdersEquipment { get; set; }
+        public virtual int? Offer_Acceptance_Template_File_Id { get; set; }
     }
 
     /// <summary>
@@ -8960,6 +8963,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CommentsData { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    [Table("DocumentFileName", Schema = "dbo")]
+    public partial class DocumentFileName
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DocumentKey { get; set; }
+        public virtual string DocumentName { get; set; }
+        public virtual int Type { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
     }

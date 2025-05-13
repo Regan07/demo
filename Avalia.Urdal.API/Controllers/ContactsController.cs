@@ -457,5 +457,21 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<Contact>> UpdateSpecific(int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
     }
 }

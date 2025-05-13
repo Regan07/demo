@@ -41,6 +41,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'hidden', N'Hidden', N'Hidden', N'Hidden', N'Hidden')
 END;
 
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'syncToPO')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'syncToPO', N'Sync to PO', N'Sync to PO', N'Sync to PO', N'Sync to PO')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoicePdf' AND [Key] = 'vatnr2')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoicePdf', N'vatnr2', N'VAT-No', N'MVA-No.', N'VAT-No', N'Momsnr.')
@@ -113,9 +119,36 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'showInvoicedStateWithUninvoicedLinesOnly')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'showInvoicedStateWithUninvoicedLinesOnly', N'Show invoiced orders with uninvoiced lines', N'Show invoiced orders with uninvoiced lines', N'Show invoiced orders with uninvoiced lines', N'Show invoiced orders with uninvoiced lines')
-END:
+END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'leaveEmptyToGenerateNew')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'leaveEmptyToGenerateNew', N'Leave empty to generate new', N'La stå tomt for autonummer', N'Leave empty to generate new', N'Leave empty to generate new')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'privateToCompanySwitchWarningForPO')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'privateToCompanySwitchWarningForPO', 
+    
+    N'There is a temporary error with changing customer type from Private to Company. The solution is to change the type in PowerOffice first and then press Update on this page. Otherwise, the changes will not be saved. We are working on a solution.', 
+    N'Det er en midlertidig feil med endring av kundetype fra Privat til Selskap. Løsningen er å endre type i PowerOffice først og deretter trykke på Oppdater på denne siden. Ellers blir ikke endringene lagret. Vi jobber med å løse dette.', 
+    N'There is a temporary error with changing customer type from Private to Company. The solution is to change the type in PowerOffice first and then press Update on this page. Otherwise, the changes will not be saved. We are working on a solution.', 
+    N'There is a temporary error with changing customer type from Private to Company. The solution is to change the type in PowerOffice first and then press Update on this page. Otherwise, the changes will not be saved. We are working on a solution.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'equipmentPnr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'equipmentPnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr', N'Equipment Pnr')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderReport' AND [Key] = 'equipmentNoShort')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderReport', N'equipmentNoShort', N'Anl.nr.', N'Anl.nr.', N'Anl.nr.', N'Anl.nr.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderReport' AND [Key] = 'equipmentNameShort')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderReport', N'equipmentNameShort', N'Anl.navn.', N'Anl.navn.', N'Anl.navn.', N'Anl.navn.')
 END;

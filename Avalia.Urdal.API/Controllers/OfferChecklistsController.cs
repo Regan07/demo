@@ -141,6 +141,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.HeaderId = checklistTemplate.HeaderId;
                     checklist.FooterId = checklistTemplate.FooterId;
                     checklist.CertificateId = checklistTemplate.CertificateId;
+                    checklist.CheckPointLabels = checklistTemplate.CheckPointLabels;
 
                     var systemCertificateObj = systemCertificates.FirstOrDefault(x => x.Id == checklistTemplate.CertificateId);
                     if (systemCertificateObj != null)
