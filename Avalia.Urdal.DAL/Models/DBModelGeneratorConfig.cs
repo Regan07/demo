@@ -2939,6 +2939,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Default_Sender_Email_For_Inspection_And_Checklist { get; set; }
         public virtual string Email_For_Inspection_And_Checklist { get; set; }
         public virtual bool? Show_Last_Inspection_Report_On_QrDetailPage { get; set; }
+        public virtual bool? Show_All_Files_To_CustomerPortal { get; set; }
     }
 
     /// <summary>

@@ -99,6 +99,17 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'expenses', N'book', N'Book', N'Bokfør', N'Book', N'Book')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'showAllFilesToCustomerPortal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'showAllFilesToCustomerPortal', N'Show all files in customerportal', N'Show all files in customerportal', N'Show all files in customerportal', N'Show all files in customerportal')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'allowedToShowAllFilesOnCustomerPortal')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'allowedToShowAllFilesOnCustomerPortal', N'Allowed to show all files in customerportal', N'Allowed to show all files in customerportal', N'Allowed to show all files in customerportal', N'Allowed to show all files in customerportal')
+END;
+
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'setEndDateAsEmpty')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'setEndDateAsEmpty', N'Set end date as empty', N'Sluttdato skal stå tom', N'Set end date as empty', N'Set end date as empty')
